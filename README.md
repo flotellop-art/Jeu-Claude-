@@ -59,6 +59,10 @@ Le carnet ouvre aussi le cabinet de curiosités : les cinquante-quatre navires, 
 
 ![La carte de la nuit](docs/carte-nuit.jpg)
 
+L'atelier des mers, sur l'accueil, donne le crayon au joueur. On pose récifs, icebergs, tourbillons, portes ou toits sur une carte marine, on choisit le ciel, les navires, les monstres et d'où l'on arrive, puis on joue sa mer. Elle garde sa forme sur tous les écrans, et s'envoie à quelqu'un dans un message, par un code de quelques lignes. Six mers toutes prêtes et un tirage au hasard servent de départ.
+
+![Une mer dessinée à l'atelier, puis jouée](docs/atelier.jpg)
+
 En pleine nuit, la pause ouvre un mode photo : la mer s'arrête, la caméra tourne autour du phare, d'un navire ou d'une bête, et le tirage se garde avec la teinte choisie.
 
 ![Une photo prise dans la Mer de nuages](docs/photo.jpg)
@@ -108,7 +112,9 @@ Ouvre ensuite http://localhost:8080.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/surprises.js`, `js/oddities.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
+- `js/seachart.js` : le papier des cartes marines.
 - `js/nightlog.js`, `js/nightchart.js` : le journal de la nuit et la carte marine qu'on en tire à l'aube.
+- `js/plans.js`, `js/planchart.js`, `js/atelier.js` : les mers dessinées, leur règle, leur carte et l'atelier où on les trace.
 - `js/strolls.js` : ce qui se regarde sans jouer, de la promenade sur l'île au mode photo.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
 - `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.

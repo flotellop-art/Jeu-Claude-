@@ -45,6 +45,7 @@ export const FEATS = [
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
   { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 108 étoiles des épreuves.' },
+  { id: 'cartographe', icon: 'map', name: 'Cartographe', text: 'Dans l’atelier, traverse une mer que tu as dessinée.' },
   { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
   { id: 'vague', icon: 'baleines', name: 'Merci, grande dame', text: 'Fais pousser quatre navires par la vague d’une baleine.' },

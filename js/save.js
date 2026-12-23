@@ -1,12 +1,13 @@
 // Sauvegarde dans le navigateur. Tout doit marcher aussi quand elle est refusée.
 import { SEA_IDS } from './seas.js';
 import { KEEPERS } from './keepers.js';
+import { PLANS_MOST, readPlan } from './plans.js';
 
 const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, paint: { coat: 'mer', light: 'creme', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0,
+  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, paint: { coat: 'mer', light: 'creme', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, plans: [], models: {},
   settings: { son: true, musique: true, secousses: true, vibrations: true, gauche: false, tranquille: false, ouvert: false },
 });
 let data = blank();
@@ -14,12 +15,13 @@ let data = blank();
 // Complète une sauvegarde, y compris celles d'avant les trois mers.
 export function complete(raw) {
   const out = blank();
-  for (const k of ['keepers', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'trials', 'totals', 'daily', 'rush', 'tour', 'duo', 'paint', 'settings']) Object.assign(out[k], raw[k]);
+  for (const k of ['keepers', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'trials', 'totals', 'daily', 'rush', 'tour', 'duo', 'paint', 'models', 'settings']) Object.assign(out[k], raw[k]);
   for (const id of SEA_IDS) {
     // Avant les villages, on ne comptait pas les navires par mer : une partie gagnée en vaut soixante-dix.
     Object.assign(out.seas[id], { saved: 70 * (raw.seas?.[id]?.won ?? 0) }, raw.seas?.[id]);
   }
   if (SEA_IDS.includes(raw.sea)) out.sea = raw.sea;
+  if (Array.isArray(raw.plans)) out.plans = raw.plans.map(readPlan).filter(Boolean).slice(0, PLANS_MOST);
   if (raw.tale > 0) out.tale = Number(raw.tale);
   if (raw.sharp > 0) out.sharp = Number(raw.sharp);
   if (KEEPERS[raw.keeper]) out.keeper = raw.keeper;

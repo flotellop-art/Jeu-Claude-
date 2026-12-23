@@ -32,7 +32,7 @@ const el = (tag, cls, html) => {
   return n;
 };
 const starSvg = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
-const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 étoiles">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'eue' : ''}">${starSvg}</i>`).join('')}</span>`;
+export const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 étoiles">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'eue' : ''}">${starSvg}</i>`).join('')}</span>`;
 
 // Les dangers d'une mer, dans l'ordre où on les rencontre.
 function foesOf(sea) {
@@ -128,7 +128,7 @@ export class UI {
 
   // `rush` : la Grande Veille en cours, qui compte le temps et pas les points.
   updateHud(n, score, rush) {
-    this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
+    this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
     if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
@@ -343,6 +343,7 @@ export class UI {
           ${tourOpen(seas) ? `<button class="fin" data-do="${tour.run ? 'reprendre-tournee' : 'tournee'}">${tour.run ? 'Reprendre la Tournée' : 'La Tournée'}</button>` : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
           ${known ? '<button class="fin" data-do="epreuves">Épreuves</button>' : ''}
+          ${known ? '<button class="fin" data-do="atelier">Atelier des mers</button>' : ''}
           ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
           ${won || gates.open ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
@@ -907,18 +908,18 @@ export class UI {
   }
 
   pause({ settings, owned, sea, turned, trial, tale, rush, tour }) {
-    const again = tale ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+    const again = tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
       <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
-      ${trial && !turned ? '<button class="fin" data-do="refaire-nuit">Recommencer l’épreuve</button>' : ''}
+      ${trial && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${trial ? '<button class="fin" data-do="epreuves">Toutes les épreuves</button>' : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 
@@ -993,6 +994,7 @@ export class UI {
       ['maison', 'Aubes', 'Chaque matin, choisis une amélioration. Un visiteur passe parfois avec un marché.'],
       ['plancton', 'Grandes nuits', 'La cinquième nuit, la mer fait quelque chose d’unique. Il y en a six, une seule par partie.'],
       ['rose', 'Merveilles', 'Certaines améliorations vont par deux. Avec la bonne paire, une troisième s’ouvre à l’aube.'],
+      ['map', 'Atelier des mers', 'Depuis l’accueil, dessine ta propre mer, joue-la, puis envoie-la par un code.'],
       ['vent', 'Vents contraires', 'Une fois un maître vaincu, choisis un vent plus fort avant de partir : la mer se durcit, les points montent.'],
     ];
     this.show('panneau', `<section class="carte etroite"><header><h2>Comment jouer</h2></header>

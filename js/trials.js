@@ -214,7 +214,7 @@ const LIST = {
   ],
 };
 
-const DUELS = {
+export const DUELS = {
   cap: { best: [52, 68], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'roulement'] },
   glace: { best: [80, 105], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'roulement'] },
   feu: { best: [66, 88], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'ancre'] },
@@ -234,10 +234,10 @@ export const TOP_STARS = TRIALS.length * 3;
 
 // Le programme de la mer, au format d'une nuit ordinaire.
 export function trialPlan(t) {
-  if (t.duel) return nightPlan(t.seed, 7, t.sea);
+  if (t.duel && !t.drawn) return nightPlan(t.seed, 7, t.sea);
   const { salt, stars = false, tide = false, air = false } = SEAS[t.sea];
   const sky = { ...WEATHER.calme, ...t.sky };
-  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, tide, air, roofs: 0, bells: 0, vents: 0, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {} };
+  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, tide, air, roofs: 0, bells: 0, vents: 0, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {}, ...t.plan };
 }
 
 // Le temps retenu : celui de la montre, plus la peine de chaque naufrage.

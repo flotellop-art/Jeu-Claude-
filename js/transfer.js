@@ -1,4 +1,5 @@
 // Emporter sa partie d'un appareil à l'autre : la sauvegarde devient un code à copier, puis à coller ailleurs.
+// Une mer dessinée voyage de la même façon. `head` dit ce que le code contient.
 
 const HEAD = 'PHARE1';
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -10,12 +11,12 @@ function check(text) {
   return h.toString(36).padStart(7, '0').slice(-6);
 }
 
-export async function pack(data) {
+export async function pack(data, head = HEAD) {
   const bytes = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw'));
   let raw = '';
   for (const b of bytes) raw += String.fromCharCode(b);
   const body = btoa(raw).replace(/=+$/, '');
-  return HEAD + check(body) + body;
+  return head + check(body) + body;
 }
 
 // Le code vient de l'extérieur : on n'en garde que des nombres, des drapeaux et des mots sans balise.
@@ -30,12 +31,12 @@ function clean(v, depth = 0) {
 }
 
 // Rend la sauvegarde contenue dans un code, ou null. Les messageries coupent parfois les lignes : on ignore les blancs.
-export async function unpack(code) {
+export async function unpack(code, head = HEAD) {
   const text = code.replace(/\s+/g, '');
-  const at = text.indexOf(HEAD);
+  const at = text.indexOf(head);
   if (at < 0) return null;
-  const body = text.slice(at + HEAD.length + 6);
-  if (!body || text.slice(at + HEAD.length, at + HEAD.length + 6) !== check(body)) return null;
+  const body = text.slice(at + head.length + 6);
+  if (!body || text.slice(at + head.length, at + head.length + 6) !== check(body)) return null;
   try {
     const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
     const data = JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw'))));

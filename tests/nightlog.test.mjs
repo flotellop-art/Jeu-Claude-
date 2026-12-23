@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEAT, NightLog, hourAt } from '../js/nightlog.js';
-import { chartSize, showTime } from '../js/nightchart.js';
+import { showTime } from '../js/nightchart.js';
+import { chartSize } from '../js/seachart.js';
 import { Night, PORT, STEP, boundsFor } from '../js/sim.js';
 import { SEA_IDS } from '../js/seas.js';
 import { modsFrom } from '../js/upgrades.js';

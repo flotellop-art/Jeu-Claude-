@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-8b44619d09a7';
+const CACHE = 'le-phare-28d2fe606249';
 const FILES = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FILES = [
   'icons/phare-192.png',
   'icons/phare-512.png',
   'js/aloft.js',
+  'js/atelier.js',
   'js/atlas.js',
   'js/audio.js',
   'js/beasts.js',
@@ -42,6 +43,8 @@ const FILES = [
   'js/offline.js',
   'js/paint.js',
   'js/photo.js',
+  'js/planchart.js',
+  'js/plans.js',
   'js/portraits.js',
   'js/postcard.js',
   'js/quality.js',
@@ -49,6 +52,7 @@ const FILES = [
   'js/rush.js',
   'js/save.js',
   'js/scene.js',
+  'js/seachart.js',
   'js/seas.js',
   'js/shaders.js',
   'js/share.js',

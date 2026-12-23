@@ -25,6 +25,7 @@ import { SEA_IDS, FIRST_SEAS, gates, isOpen, hazards, LAST_NIGHT } from './seas.
 import { adopt, complete, load, save, saved } from './save.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
+import { makeAtelier } from './atelier.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
@@ -158,11 +159,12 @@ function openSea(more) {
 }
 
 // Une épreuve : sa mer, son gardien et sa règle, sans rien garder de la partie en cours.
-function beginTrial(id) {
-  const trial = trialOf(id);
-  const again = run?.trial === id && retry;
+// `which` : l'identifiant d'une épreuve, ou une mer dessinée à l'atelier.
+function beginTrial(which) {
+  const trial = trialOf(which) ?? which;
+  const again = (run?.drawn ?? run?.trial) === which && retry;
   retry = true;
-  run = { trial: id, seed: trial.seed, sea: trial.sea, keeper: trial.keeper, night: trial.duel ? LAST_NIGHT : 4, lives: trial.lives, combo: 0, flash: 1, score: 0, owned: trial.owned, stats: { saved: 0, lost: 0, kills: 0 } };
+  run = { trial: trial.id, drawn: trial.drawn ? trial : null, seed: trial.seed, sea: trial.sea, keeper: trial.keeper, night: trial.duel ? LAST_NIGHT : 4, lives: trial.lives, combo: 0, flash: 1, score: 0, owned: trial.owned, stats: { saved: 0, lost: 0, kills: 0 } };
   world.setSea(run.sea);
   openSea({ trial, maxLives: trial.lives });
   // Une lampe à huile ne brûle pas toute seule sous la souris.
@@ -176,6 +178,11 @@ function finishTrial() {
   const { trial } = night;
   const { trials } = saved();
   const stars = night.over === 'aube' ? starsNow(night) : 0;
+  if (trial.drawn) {
+    const { lost, lives } = night;
+    closeTrial(stars);
+    return atelier.finish({ stars, lost, late: lives > 0 });
+  }
   const value = Math.round(clock(night) * 10) / 10;
   const before = starsIn(trials);
   const record = stars > 0 && logTrial(trials, trial, stars, value);
@@ -186,12 +193,16 @@ function finishTrial() {
   save();
   const list = TRIALS.filter((t) => isOpen(t.sea, saved().seas) && (!t.duel || duelOpen(trials, saved().seas, t.sea)));
   const next = list[(list.indexOf(trial) + 1) % list.length];
+  const { lost, lives } = night;
+  closeTrial(stars);
+  ui.trialEnd({ trial, stars, value, lost, record: record && total > before, faster: record && total === before, best: trials[trial.id], next, feats: newFeats, late: lives > 0 });
+}
+function closeTrial(stars) {
   mode = 'fin';
   world.viewGoal = 0;
   ui.quiet();
   ui.hud(false);
   sound.scene(stars ? 'gagne' : 'perdu', run.sea);
-  ui.trialEnd({ trial, stars, value, lost: night.lost, record: record && total > before, faster: record && total === before, best: trials[trial.id], next, feats: newFeats, late: night.lives > 0 });
   night = null;
   world.clear();
 }
@@ -697,9 +708,22 @@ const strolls = makeStrolls({
   resume: (from) => (from === 'aube' ? showDawn() : from === 'fin' ? ui.end(ending) : toTitle()),
 });
 
+const atelier = makeAtelier({
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  get newFeats() { return newFeats; },
+  unlockFeat: (id) => unlockFeat(id),
+  play: beginTrial,
+  rest: () => toTitle(),
+});
+
 const actions = {
   'carte-nuit': showChart,
   ...strolls.actions,
+  ...atelier.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -813,7 +837,7 @@ const actions = {
   lettres: () => ui.letters(saved()),
   epreuves: () => {
     if (mode !== 'titre') toTitle();
-    ui.trials(saved(), run?.trial ? trialOf(run.trial).sea : saved().sea);
+    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea);
   },
   epreuve: (id) => {
     if (run?.trial !== id) retry = false;
@@ -827,7 +851,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : run.tale ? beginTale() : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.tale ? beginTale() : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -885,7 +909,7 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ tale: run.tale, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: trialOf(run.trial), rush: run.rush, tour: run.tour });
+  ui.pause({ tale: run.tale, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -1310,7 +1334,7 @@ export function advance(dt) {
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) ui.taleEnd({ data: saved(), feats: newFeats });
   strolls.step(dt);
-  if (strolls.still) return;
+  if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(strolls.night ?? night, dt);
   sound.update(dt, night, input);
@@ -1329,7 +1353,7 @@ function frame(now) {
   }
   advance(dt);
   // En pause ou devant la liste du cabinet, rien ne bouge : l'image reste, la batterie aussi.
-  const still = mode === 'pause' || strolls.still;
+  const still = mode === 'pause' || mode === 'atelier' || strolls.still;
   if (!still || stale) world.render();
   stale = !still;
 }
@@ -1365,6 +1389,7 @@ function start(carried) {
     layout();
     if (mode === 'carte') ui.tourChart(run, lanterns());
     ui.measure();
+    atelier.resize();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
