@@ -17,6 +17,7 @@ import { MEETING_IDS } from './meetings.js';
 import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
 import { nightPlan } from './nights.js';
 import { NightLog } from './nightlog.js';
+import { Reel } from './reel.js';
 import { NightChart, showTime } from './nightchart.js';
 import { keeperOf } from './postcard.js';
 import { MASTERS } from './bestiary.js';
@@ -27,6 +28,7 @@ import { adopt, complete, load, save, saved } from './save.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
+import { makeFilm } from './film.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
@@ -72,6 +74,7 @@ let tracker = null;
 let wish = null; // vœu du port pour cette nuit
 let newFeats = []; // exploits débloqués cette nuit
 let log = null; // le journal de la dernière nuit jouée, dont on tire la carte
+let reel = null; // la bobine de la même nuit, dont on tire le film
 let crews = new Map(); // navires de la nuit : id, vers { name, read }
 let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
@@ -140,7 +143,9 @@ function openSea(more) {
   world.resize();
   // En Tournée, chaque étape a son phare, et chaque phare sa robe.
   world.setPaint(run.tour ? { ...saved().paint, coat: stopOf(run).coat } : saved().paint);
-  night = new Night({ ...run, mods: mods(), bounds: boundsFor(world.playAspect()), ...more });
+  const options = { ...run, mods: mods(), bounds: boundsFor(world.playAspect()), ...more };
+  reel = new Reel(options);
+  night = new Night(options);
   world.beginNight(night);
   log = new NightLog(night);
   tracker = null;
@@ -447,7 +452,7 @@ function beginStop() {
   canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 900);
   if (has(run, 'casquette')) run.flash = mods().flashMax;
   openSea({ seed: stopSeed(run), letter: moreLetters(run.sea), noel: world.noel, odd: surprise(stopSeed(run), Math.max(2, run.night)), twist: windTwist(tourTwist(twistOf(run), run), run.force), maxLives: lanterns() });
-  night.place = master ? undefined : stop.name;
+  night.place = reel.place = master ? undefined : stop.name;
   lesson = 0;
   curtain({ place: master ? MASTERS[stop.boss] : stop.name, wind: stop.kind === 'gros' ? 'Gros temps.</b> Plus de monstres, plus de navires, et ils filent.' : '' });
 }
@@ -535,17 +540,19 @@ function showDawn() {
   });
 }
 
+const nightTitle = () => (run.trial ? (run.drawn ?? trialOf(run.trial)).name : run.tour ? 'La Tournée' : run.day ? `Défi du jour, nuit ${run.night}` : `Nuit ${run.night}`);
+
 // La carte de la nuit qui vient de finir.
 async function showChart() {
   if (!log?.beats) return;
   const past = log.close((id) => crews.get(id)?.name);
-  const title = run.trial ? (run.drawn ?? trialOf(run.trial)).name : run.tour ? 'La Tournée' : run.day ? `Défi du jour, nuit ${run.night}` : `Nuit ${run.night}`;
+  const title = nightTitle();
   const chart = await new NightChart(past, { title, ratio: Math.min(1, (Math.min(700, innerWidth) * Math.min(2, devicePixelRatio)) / 1400) }).ready();
   ui.nightChart(chart, showTime(past), async () => {
     const full = (await new NightChart(past, { title }).ready()).draw(1);
     const keep = await keeperOf(full, 'nuit-au-phare.jpg').catch(() => null);
     return keep && Promise.resolve(keep()).then(() => true, () => false);
-  });
+  }, actions.film);
 }
 
 // Un jeton change les trois cartes.
@@ -727,8 +734,22 @@ const atelier = makeAtelier({
   rest: () => toTitle(),
 });
 
+const film = makeFilm({
+  pointer, canvas,
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  get reel() { return reel; },
+  get night() { return night; },
+  get title() { return nightTitle(); },
+  nameOf: (id) => crews.get(id) && nameOf(crews.get(id).name),
+});
+
 const actions = {
   'carte-nuit': showChart,
+  ...film.actions,
   ...strolls.actions,
   ...atelier.actions,
   nouvelle: () => pick('nouvelle'),
@@ -1393,6 +1414,7 @@ export function advance(dt) {
     readInput(dt);
     if (wait > 0) {
       wait -= dt;
+      reel.shoot(dt, input, true);
       night.moveBeam(dt, input);
       input.flash = input.mate.flash = false;
     } else {
@@ -1400,12 +1422,14 @@ export function advance(dt) {
       const time = dt * (saved().settings.tranquille ? 0.72 : 1);
       const steps = Math.max(1, Math.ceil(time / STEP - 0.01));
       for (let i = 0; i < steps; i++) {
+        reel.shoot(time / steps, input);
         night.step(time / steps, input);
         input.flash = input.mate.flash = false;
       }
     }
     const events = night.takeEvents();
     log.step(night, dt, events);
+    reel.note(events);
     react(events);
     readHulls();
     teach();
@@ -1420,10 +1444,11 @@ export function advance(dt) {
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) ui.taleEnd({ data: saved(), feats: newFeats });
   strolls.step(dt);
+  film.step(dt);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
-  else if (mode !== 'pause') world.update(strolls.night ?? night, dt);
-  sound.update(dt, night, input);
+  else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? night, dt);
+  sound.update(dt, mode === 'film' ? null : night, input);
 }
 
 function frame(now) {
@@ -1431,7 +1456,7 @@ function frame(now) {
   const ms = now - last;
   last = now;
   const dt = Math.min(0.05, Math.max(0, ms / 1000));
-  const quality = tuner.push(ms);
+  const quality = mode !== 'film' && tuner.push(ms); // filmer coûte plus que jouer : on ne juge pas là-dessus
   if (quality) {
     world.setQuality(quality);
     saved().sharp = quality;
@@ -1442,6 +1467,7 @@ function frame(now) {
   const still = mode === 'pause' || mode === 'atelier' || strolls.still;
   if (!still || stale) world.render();
   stale = !still;
+  film.develop();
 }
 
 function layout() {
@@ -1479,6 +1505,7 @@ function start(carried) {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
+    if (document.hidden) film.hide();
     sound.hidden(document.hidden);
     stale = true;
   });
@@ -1495,7 +1522,7 @@ function start(carried) {
 }
 
 // Une nouvelle version de la page garde la partie en cours.
-globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats }; }, actions, stopped: false };
+globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats }; }, actions, film, stopped: false };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ save: saved() }));
 if (hot?.ready) hot.ready(start);

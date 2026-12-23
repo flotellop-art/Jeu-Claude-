@@ -63,6 +63,10 @@ Certains matins, quelqu'un frappe à la porte avec un marché. Neuf habitués se
 
 ![La carte de la nuit](docs/carte-nuit.jpg)
 
+Le film de la nuit la repasse en une demi-minute : un accéléré vu de la mer, qui ralentit sur les plus beaux moments, un sauvetage de justesse, un maître vaincu, un naufrage. Il se garde en vidéo, avec le son.
+
+![Trois images d'un film](docs/film.jpg)
+
 L'atelier des mers, sur l'accueil, donne le crayon au joueur. On pose récifs, icebergs, tourbillons, portes ou toits sur une carte marine, on choisit le ciel, les navires, les monstres et d'où l'on arrive, puis on joue sa mer. Elle garde sa forme sur tous les écrans, et s'envoie à quelqu'un dans un message, par un code de quelques lignes. Six mers toutes prêtes et un tirage au hasard servent de départ.
 
 ![Une mer dessinée à l'atelier, puis jouée](docs/atelier.jpg)
@@ -119,6 +123,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/surprises.js`, `js/oddities.js`, `js/drifters.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
 - `js/seachart.js` : le papier des cartes marines.
 - `js/nightlog.js`, `js/nightchart.js` : le journal de la nuit et la carte marine qu'on en tire à l'aube.
+- `js/reel.js`, `js/film.js` : la nuit enregistrée geste par geste, rejouée à l'identique, montée et filmée.
 - `js/plans.js`, `js/planchart.js`, `js/atelier.js` : les mers dessinées, leur règle, leur carte et l'atelier où on les trace.
 - `js/strolls.js` : ce qui se regarde sans jouer, de la promenade sur l'île au mode photo.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.

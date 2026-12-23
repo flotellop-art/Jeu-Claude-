@@ -125,7 +125,7 @@ export function makeAtelier(app) {
       <div class="gagnees n${won}">${stars(won)}</div>
       <header><p>${won ? lights : failed}</p></header>
       ${app.ui.feats(app.newFeats)}
-      <div class="pile"><button class="gros" data-do="plan-jouer">${won === 3 ? 'Rejouer' : 'Réessayer'}</button><button class="fin" data-do="carte-nuit">La carte de la nuit</button>${buttons()}
+      <div class="pile"><button class="gros" data-do="plan-jouer">${won === 3 ? 'Rejouer' : 'Réessayer'}</button><button class="fin" data-do="carte-nuit">Revoir la nuit</button>${buttons()}
         <button class="fin" data-do="atelier">Toutes les mers</button></div></section>`);
   }
 

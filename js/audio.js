@@ -64,6 +64,7 @@ export class Sound {
     limit.attack.value = 0.004;
     limit.release.value = 0.22;
     limit.connect(ctx.destination);
+    this.limit = limit;
     this.master = gain(0.9, limit);
     this.sfx = gain(0.9, this.master);
     this.music = gain(0.5, this.master);
@@ -147,6 +148,13 @@ export class Sound {
   duck(on) {
     this.ducked = on;
     this.levels(this.settings);
+  }
+  // Une prise pour enregistrer ce qu'on entend, ou null si le son n'est pas ouvert. `tape(false)` la débranche.
+  tape(on = true) {
+    if (this.plug) this.limit.disconnect(this.plug);
+    this.plug = on && this.ctx ? this.ctx.createMediaStreamDestination() : null;
+    this.plug && this.limit.connect(this.plug);
+    return this.plug?.stream ?? null;
   }
   hidden(on) {
     if (!this.ctx) return;

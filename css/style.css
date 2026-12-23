@@ -449,6 +449,12 @@ label.regle.ferme { opacity: .6; }
 /* Mode photo : rien que la mer et le viseur. */
 .photo :is(#hud, #boss, #btn-eclat, #voeu, #legendes, #conseil, #annonce, #reperes) { visibility: hidden; }
 .mers.viseur { padding-block: 10px; }
+/* Le film de la nuit : l'image, les textes par-dessus, et de quoi l'arrêter. */
+.pellicule { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#ecran.film { align-content: end; justify-content: end; padding: 0 calc(6px + var(--droite)) var(--bas) 0; pointer-events: none; }
+.film .fin { min-height: 48px; padding: 8px 18px; background: none; text-shadow: 0 1px 6px #04141c; pointer-events: auto; }
+.film i { display: inline-block; width: 12px; height: 12px; margin-right: 10px; border-radius: 50%; background: #ff6b57; animation: pouls 1.4s infinite; }
+#ecran.film-fini { background: #061a2366; }
 /* Le cabinet de curiosités : la mer sert d'atelier derrière la liste, qui la cache. */
 #ecran.panneau.plein { background: linear-gradient(#0d3442, #061a23); }
 .vitrine button { padding: 6px 6px 11px; align-content: start; }
@@ -690,6 +696,7 @@ label.regle.ferme { opacity: .6; }
   .etat { order: 3; flex: 1 0 100%; }
 }
 @keyframes exploit { 0% { transform: translate(-50%, -90px); } 10%, 88% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -20px); opacity: 0; } }
+@keyframes pouls { 50% { opacity: .25; } }
 @keyframes entre { from { opacity: 0; transform: translateY(22px); } }
 @keyframes monte { 0% { opacity: 0; margin-top: 8px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
 @keyframes bat { from { scale: .84; } to { scale: 1.08; } }

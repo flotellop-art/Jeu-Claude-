@@ -570,8 +570,9 @@ export class World {
       const { half, near, s, dist, eye } = this.frameVisit(wide);
       // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
       const flat = this.h < 480 && wide > 1.2;
-      const aside = flat ? dist * half * wide * 0.3 : 0;
-      const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, eye - (flat ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2)), s.z + Math.sin(c.yaw) * aside);
+      const aside = flat && !v.bare ? dist * half * wide * 0.3 : 0;
+      const below = flat || v.bare ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2);
+      const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, eye - below, s.z + Math.sin(c.yaw) * aside);
       const e = Math.min(1, dt * 3.2);
       c.target.lerp(goal, v.frame ? Math.min(1, dt * 9) : e);
       c.dist += (dist - c.dist) * e;
