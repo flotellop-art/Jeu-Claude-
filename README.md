@@ -68,7 +68,7 @@ Cinquante-quatre épreuves durent environ une minute chacune, avec une règle à
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
 
-La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Certaines lueurs ne sont pas des phares : douze rencontres, chacune avec ses choix et leurs suites. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
+La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Certaines lueurs ne sont pas des phares : dix-huit rencontres, chacune avec ses choix et leurs suites. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
 
 ![La carte de la Tournée](docs/tournee.jpg)
 
@@ -152,6 +152,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
+- `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.

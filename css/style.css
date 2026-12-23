@@ -184,6 +184,8 @@ body:has(#annonce.vu .dangers) :is(#voeu, #btn-eclat) { opacity: 0; }
   .titre:has(.deux > *) h1 { font-size: min(17.6vw, 84px); white-space: nowrap; }
 }
 .titre header p { margin-top: 12px; font-size: 20px; line-height: 1.3; max-width: 17em; text-shadow: 0 1px 12px #04141c; }
+.essai { display: block; text-align: left; color: var(--lampe); font-size: 17px; text-shadow: 0 1px 12px #04141c; }
+@media (max-height: 780px) and (max-width: 620px), (max-height: 480px) { .titre .essai { display: none; } }
 .titre nav { display: grid; gap: 12px; width: min(330px, 100%); }
 .mers { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; background: #0c2a36c9; border-radius: 26px; padding: 6px; }
 .mers b { display: block; font: 400 clamp(17px, 5.2vw, 23px)/1.15 Limelight, serif; white-space: nowrap; }

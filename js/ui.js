@@ -22,6 +22,7 @@ import { COATS, LIGHTS, coatOf, earned, lampOf, progress, swatch } from './paint
 import { MAX_LIVES } from './sim.js';
 import { GUEST_TIME } from './surprises.js';
 import { FOES, MASTERS } from './bestiary.js';
+import { nudgeFor } from './nudges.js';
 import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
 import { WORLD_SCREENS } from './worldmap.js';
@@ -389,7 +390,9 @@ export class UI {
     const [a, b] = ['header', 'nav'].map((tag) => this.screen.querySelector(tag)?.getBoundingClientRect());
     return a && b && b.top > a.bottom && b.width > innerWidth / 2 ? (a.bottom + b.top) / 2 : null;
   }
-  title({ sea, seas, daily, totals, tale, family, tour }, day, daySea, dayKeeper, motto) {
+  title(data, day, daySea, dayKeeper, motto) {
+    const { sea, seas, daily, totals, tale, family, tour } = data;
+    const nudge = nudgeFor(data, day);
     const known = totals.runs > 0 || gates.open;
     const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
@@ -399,7 +402,7 @@ export class UI {
     const line = motto || (known ? '' : 'Guide les navires jusqu’au port, sept nuits de suite.');
     const arrow = (step, label) => `<button class="fleche" data-do="mer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
     this.show('titre', `
-      <header><h1>Le Phare</h1>${line ? `<p>${line}</p>` : ''}</header>
+      <header><h1>Le Phare</h1>${line ? `<p>${line}</p>` : ''}${nudge ? `<button class="lien essai" data-do="${nudge.do}">À essayer : ${nudge.name}</button>` : ''}</header>
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}

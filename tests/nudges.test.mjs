@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { NUDGES, nudgeFor } from '../js/nudges.js';
+import { complete } from '../js/save.js';
+import { drawAir } from '../js/airs.js';
+
+const days = Array.from({ length: 40 }, (_, i) => `2026-12-${String(i % 31 + 1).padStart(2, '0')}`);
+
+test('rien au début, puis une proposition qui change selon les jours', () => {
+  const data = complete({ totals: { runs: 0 } });
+  assert.equal(nudgeFor(data, days[0]), null);
+  data.totals.runs = 3;
+  const seen = new Set(days.map((d) => nudgeFor(data, d).id));
+  assert.ok(seen.size >= 3, [...seen].join());
+  assert.ok(!seen.has('tournee') && !seen.has('rush') && !seen.has('boite'));
+});
+
+test('ce qui a été essayé n’est plus proposé', () => {
+  const data = complete({ totals: { runs: 9 }, trials: { trois: { stars: 1 } }, songs: { clair: { doux: 1 } }, daily: { best: 10 }, airs: [drawAir(1)] });
+  data.plans = [{}];
+  data.paint.coat = 'rouge';
+  for (const day of days) assert.equal(nudgeFor(data, day), null);
+});
+
+test('chaque proposition mène à un bouton qui existe', () => {
+  const code = ['main', 'boite', 'atelier', 'strolls'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  for (const n of NUDGES) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
+});

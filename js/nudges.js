@@ -1,0 +1,27 @@
+// « À essayer » : l'accueil propose, chaque jour, une chose du jeu que le joueur n'a jamais ouverte.
+import { rushOpen } from './rush.js';
+import { tourOpen } from './tour.js';
+import { taleOpen } from './epilogue.js';
+
+const none = (o) => !Object.keys(o).length;
+
+// `when` : la chose est accessible, et neuve. L'action est celle d'un bouton du jeu.
+export const NUDGES = [
+  { id: 'epreuves', name: 'une épreuve d’une minute', do: 'epreuves', when: (d) => none(d.trials) },
+  { id: 'veillee', name: 'jouer un air avec la lumière', do: 'veillee', when: (d) => none(d.songs) },
+  { id: 'peindre', name: 'repeindre le phare, sur l’île', do: 'ile', when: (d) => d.paint.coat === 'mer' && d.paint.light === 'creme' && Object.keys(d.paint.known).length > 0 },
+  { id: 'defi', name: 'le défi du jour', do: 'defi', when: (d) => !d.daily.best },
+  { id: 'atelier', name: 'dessiner ta propre mer', do: 'atelier', when: (d) => !d.plans.length },
+  { id: 'boite', name: 'composer un air', do: 'boite-hasard', when: (d) => !d.airs.length && !none(d.songs) },
+  { id: 'tournee', name: 'la Tournée des ports', do: 'tournee', when: (d) => tourOpen(d.seas) && !d.tour.best && !d.tour.run },
+  { id: 'rush', name: 'les cinq maîtres d’affilée', do: 'epreuves', when: (d) => rushOpen(d.seas) && !d.rush.won && !d.rush.run && taleOpen(d.seas) },
+];
+
+// Rien les deux premières parties : on apprend d'abord à guider des navires.
+export function nudgeFor(data, day) {
+  if (data.totals.runs < 2) return null;
+  const list = NUDGES.filter((n) => n.when(data));
+  if (!list.length) return null;
+  const turn = [...day].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return list[turn % list.length];
+}

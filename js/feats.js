@@ -67,7 +67,7 @@ export const FEATS = [
   { id: 'eclair', icon: 'girouette', name: 'Avant le premier café', text: 'Termine la Grande Veille en moins de six minutes.' },
   { id: 'tournee', icon: 'allume', name: 'Du fil doré', text: 'Mène une Tournée jusqu’au bout.' },
   { id: 'coffres', icon: 'epave', name: 'Fond de cale', text: 'Trouve les douze trouvailles de la Tournée.' },
-  { id: 'rencontres', icon: 'lueur', name: 'Drôles de gens, la nuit', text: 'Fais les douze rencontres de la Tournée.' },
+  { id: 'rencontres', icon: 'lueur', name: 'Drôles de gens, la nuit', text: 'Fais les dix-huit rencontres de la Tournée.' },
   { id: 'retour', icon: 'bougie', name: 'Laisse la lampe allumée', text: 'Vis la nuit du retour.' },
   { id: 'famille', icon: 'famille', name: 'Tous sur la photo', text: 'Réunis les huit maîtres pour la photo de famille.' },
   { id: 'immobiles', icon: 'famille', name: 'Personne n’a bougé', text: 'Prends une photo de famille où tout le monde se tient.' },

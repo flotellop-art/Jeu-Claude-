@@ -131,6 +131,63 @@ export const MEETINGS = {
       { icon: 'horn', label: 'Souffler dans le goulot', gain: () => 'Un joli son', go: () => 'Ça fait « hou ». Il applaudit poliment et te rend ta monnaie. Tu ne lui avais rien donné.' },
     ],
   },
+  reflet: {
+    title: 'Le reflet en retard',
+    text: 'Sur l’eau, ton reflet te suit avec une seconde de retard. Depuis ce matin, c’est lui qui passe devant.',
+    choices: [
+      { icon: 'reflet', label: 'Lui faire signe', gain: () => 'Ton pouvoir se recharge', can: (r) => r.flash < 1, go: (r) => ((r.flash = 1), 'Il lève la main le premier. Un éclair saute de sa lampe à la tienne.') },
+      { icon: 'lantern', label: 'Lui tendre une lanterne morte', gain: () => 'Une lanterne rallumée', cost: () => 'Moitié plus de monstres la nuit prochaine', can: (r, max) => r.lives < max, go: (r, a, { max }) => (heal(r, max, 1), next(r, { foes: 1.5, note: 'Le reflet a tout raconté : monstres × 1,5' }), 'Il te la rend allumée. En échange, il est allé raconter ta route à ce qui nage dessous.') },
+      { icon: 'sail', label: 'Le laisser passer', gain: () => 'Rien à perdre', go: () => 'Il te double, salue, et disparaît derrière l’horizon. Tu n’as plus de reflet jusqu’au soir. On s’y fait.' },
+    ],
+  },
+  reveil: {
+    title: 'Le réveil de minuit',
+    text: 'Un réveil gros comme une baleine flotte sur le dos, arrêté à minuit moins une. Il ronfle.',
+    choices: [
+      { icon: 'gear', label: 'Le remonter', gain: () => 'Une amélioration', cost: () => 'Trois navires de plus la nuit prochaine', go: (r, a, { cards }) => (next(r, { ships: 3, note: 'Tout le monde debout : 3 navires de plus' }), cards(1), 'Il sonne. À cent milles à la ronde, les capitaines se lèvent et prennent la mer. Un beau ressort t’est resté dans la main.') },
+      { icon: 'hourglass', label: 'Passer sur la pointe des pieds', gain: () => 'Trois navires de moins la nuit prochaine', go: (r) => (next(r, { ships: -3, note: 'Grasse matinée : 3 navires de moins' }), 'Demain, la moitié du port se lèvera en retard. Personne ne saura que c’est toi.') },
+    ],
+  },
+  chameau: {
+    title: 'Le chameau à la nage',
+    text: 'Il nage très bien, les bosses au sec. Il a l’air vexé que cela t’étonne.',
+    choices: [
+      { icon: 'palmes', label: 'Le suivre', gain: () => 'Une trouvaille', cost: () => 'Deux jetons', can: (r) => r.tokens >= 2, go: (r, a, { find }) => ((r.tokens -= 2), find(3), 'Il s’arrête devant un marché flottant, et tend le cou vers la caisse. L’entrée, c’est pour toi. Pour lui, c’est gratuit.') },
+      { icon: 'jeton', label: 'Lui demander son chemin', gain: () => 'Un jeton', go: (r) => ((r.tokens += 1), 'Il te regarde longtemps, mâche, et crache un jeton. C’était peut-être une réponse.') },
+    ],
+  },
+  nuage: {
+    title: 'Le nuage perdu',
+    text: 'Un tout petit nuage suit la Bernique depuis l’aube. Il ne pleut que sur toi.',
+    choices: [
+      { icon: 'nimbe', label: 'L’adopter', gain: () => 'Moitié moins de monstres la nuit prochaine', cost: () => 'Ton pouvoir se vide', can: (r) => r.flash >= 1, go: (r) => ((r.flash = 0), next(r, { foes: 0.5, note: 'Un peu de brume : monstres divisés par 2' }), 'Il mange des éclairs, voilà tout. Repu, il souffle sur la mer une brume si fine que les monstres s’y perdent.') },
+      { icon: 'lantern', label: 'Le ramener à sa mère', gain: () => 'Une lanterne rallumée', cost: () => 'Un jeton', can: (r, max) => r.tokens > 0 && r.lives < max, go: (r, a, { max }) => ((r.tokens -= 1), heal(r, max, 1), 'Sa mère couvre tout l’horizon. Il a fallu un pourboire au vent. Elle te remercie d’un éclair, pile sur la mèche.') },
+      { icon: 'net', label: 'Ouvrir un parapluie', gain: () => 'Rien, mais au sec', go: () => 'Il boude jusqu’au soir. Puis il neige un peu, pour dire pardon.' },
+    ],
+  },
+  gomme: {
+    title: 'Le cartographe',
+    text: 'Il a fait une tache sur sa carte. Depuis, il gomme. Juste devant son canot, la mer s’arrête net.',
+    choices: [
+      { icon: 'encre', label: 'Lui payer de l’encre', gain: () => 'Une amélioration', cost: () => 'Un jeton', can: (r) => r.tokens > 0, go: (r, a, { cards }) => ((r.tokens -= 1), cards(1), 'Il redessine la mer, trois îles, et ton phare, un peu plus haut qu’avant. Tu n’as rien osé dire.') },
+      { icon: 'compass', label: 'Lui montrer le nord', gain: () => 'Un jeton', go: (r) => ((r.tokens += 1), 'Il tourne sa carte. Tout rentre dans l’ordre, sauf l’Espagne.') },
+    ],
+  },
+  malle: {
+    title: 'La malle qui chante',
+    text: 'Une malle flotte. Elle fredonne, un peu faux. À l’intérieur, quelque chose cogne en mesure.',
+    choices: [
+      {
+        icon: 'coffre', label: 'L’ouvrir', gain: () => 'Une fois sur deux, une trouvaille', cost: () => 'Sinon, une lanterne en moins', can: (r) => r.lives > 1,
+        go(r, a, { rand, find }) {
+          if (rand() < 0.5) return lose(r), 'Un diable à ressort. Il est ravi. Ta lanterne, beaucoup moins.';
+          find(3);
+          return 'Une boîte à musique, un chat mouillé et une trouvaille. Le chat garde la boîte.';
+        },
+      },
+      { icon: 'partition', label: 'Chanter avec elle', gain: () => 'Un jeton', go: (r) => ((r.tokens += 1), 'À deux, c’est presque juste. Elle glisse un jeton par la serrure, pour la quête.') },
+    ],
+  },
 };
 export const MEETING_IDS = Object.keys(MEETINGS);
 
