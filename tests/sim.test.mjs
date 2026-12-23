@@ -201,3 +201,11 @@ test('le carnet reconnaît les exploits d’une nuit', () => {
   assert.ok(!t.see({ type: 'fin', result: 'aube' }).includes('sobre'));
   assert.equal(new Set(FEATS.map((f) => f.id)).size, FEATS.length);
 });
+
+test('un navire détourné avant d’entrer revient vers la mer', () => {
+  const n = quiet({ night: 1 });
+  const s = n.spawnShip('barque');
+  Object.assign(s, { x: n.hw + 5, y: 0, h: 0 });
+  run(n, 30, () => ({ x: 0, y: 0, held: false }));
+  assert.ok(Math.abs(s.x) < n.hw + 1, `x = ${s.x}`);
+});

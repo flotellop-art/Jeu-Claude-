@@ -416,7 +416,8 @@ export class Night {
     if (s.lit || this.flashTime > 0) s.alert = this.mods.alert;
     else s.alert = Math.max(0, s.alert - dt);
 
-    if (!s.entered && Math.abs(s.x) < this.hw && Math.abs(s.y) < this.hh) s.entered = true;
+    // Un navire détourné avant d'entrer finit par revenir, au lieu de se perdre au large.
+    if (!s.entered && ((Math.abs(s.x) < this.hw && Math.abs(s.y) < this.hh) || s.age > 5)) s.entered = true;
     const outside = Math.abs(s.x) > this.hw - 1 || Math.abs(s.y) > this.hh - 1;
 
     let want = null;

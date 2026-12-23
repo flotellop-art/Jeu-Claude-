@@ -177,7 +177,19 @@ svg { display: block; }
   .choix b { font-size: 19px; }
   .carte { gap: 15px; }
 }
+@media (max-height: 700px) and (max-width: 620px) {
+  .titre h1 { font-size: 60px; }
+  .titre header p { font-size: 18px; }
+  #ecran.titre { padding-top: calc(4vh + var(--haut)); padding-bottom: calc(3vh + var(--bas)); }
+  .panneau.jour .carte { gap: 10px; }
+  .panneau.jour .carte h2 { font-size: 34px; }
+  .choix button { padding: 9px 14px 10px 12px; }
+}
+@media (max-width: 340px) {
+  .titre h1 { font-size: 50px; }
+}
 @media (max-height: 480px) {
+  .panneau.jour .gagnes { order: 9; }
   #ecran.titre { padding-top: calc(4vh + var(--haut)); }
   .titre h1 { font-size: 64px; }
   .titre header p { margin-top: 6px; font-size: 17px; }
