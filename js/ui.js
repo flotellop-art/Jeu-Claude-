@@ -101,6 +101,7 @@ export class UI {
     if (!show) {
       for (const f of $('reperes').querySelectorAll('.points')) f.remove();
       $('boss').hidden = true;
+      $('voeu').hidden = true;
       this.clearMarks();
     }
   }
@@ -284,13 +285,23 @@ export class UI {
   }
 
   // Annonce de début de nuit : météo et nouveaux dangers.
-  nightIntro(night, fresh, note) {
+  // Le vœu du port, en bas de l'écran : le texte, le compte, puis le résultat.
+  wish(w) {
+    const p = $('voeu');
+    p.hidden = !w;
+    if (!w) return;
+    p.className = w.state;
+    p.innerHTML = typo(`${ICONS.jeton}<span>${w.text}${w.goal > 1 && w.state === 'cours' ? ` <b>${w.count}/${w.goal}</b>` : ''}</span>`);
+  }
+
+  nightIntro(night, fresh, note, wish) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
     if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
     if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
     if (note) lines.push(`<b>${note}</b>`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
+    if (wish) lines.push(`<b>Vœu du port.</b> ${wish}.`);
     this.introAt = performance.now();
     const ms = 2400 + lines.join('').length * 26;
     this.announce(night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`, lines.join('<br>'), ms);
@@ -478,7 +489,7 @@ export class UI {
       ${d.no ? `<button class="${d.both ? 'gros vert' : 'fin'}" data-do="repondre" data-arg="1">${d.no}</button>` : ''}</div></section>`);
   }
 
-  dawn({ captain, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
+  dawn({ tokens, captain, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       // Réunie avec une amélioration déjà prise, celle-ci ouvrira une merveille.
@@ -492,6 +503,7 @@ export class UI {
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `Choisis deux améliorations. ${extra > 1 ? 'La première.' : 'La seconde.'}` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
+      ${tokens ? `<button class="fin pli relance" data-do="relancer">${ICONS.jeton}Changer les cartes, ${plural(tokens, 'jeton', 'jetons')}</button>` : ''}
       ${this.ownedList(owned, sea)}
     </section>`);
   }

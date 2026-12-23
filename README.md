@@ -15,6 +15,8 @@ Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre p
 
 Les vingt améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a dix, et le carnet montre les paires.
 
+Chaque nuit, le port fait un vœu : ramener tous les voiliers, garder son pouvoir, sauver un navire de justesse… L'exaucer donne un jeton, qui change les trois cartes de l'aube.
+
 Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'algues, un inspecteur… Chacun propose un marché, avec un gain et un prix, à prendre ou à laisser.
 
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les vingt-huit lettres du carnet, qui racontent l'histoire de l'ancienne gardienne.
@@ -51,6 +53,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
+- `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
 - `js/visitors.js` : les visiteurs de l'aube et leurs marchés.

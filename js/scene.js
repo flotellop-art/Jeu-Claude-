@@ -1187,6 +1187,8 @@ export class World {
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
         for (let i = 0; i < 16; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
+      } else if (e.type === 'justesse') {
+        this.ring(e.x, e.y, CREAM, 3, 15, 0.7);
       } else if (e.type === 'rescape') {
         this.ring(PORT.x, PORT.y, CREAM, 3, 20, 1.1);
         for (let i = 0; i < 26; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);

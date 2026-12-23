@@ -93,11 +93,12 @@ export function available(owned, night, sea = 'cap', duo = false) {
   return UPGRADES.filter((u) => !u.heal && count(u.id) < u.max && night >= (u.from ?? 0) && (u.seas?.includes(sea) ?? true) && !(duo && u.id === 'miroir'));
 }
 
-// Trois propositions différentes, tirées au hasard parmi celles encore disponibles.
-export function offer(seed, night, owned, lives, maxLives, sea = 'cap', duo = false) {
+// Trois propositions différentes, tirées au hasard parmi celles encore disponibles. `not` : cartes refusées contre un jeton.
+export function offer(seed, night, owned, lives, maxLives, sea = 'cap', duo = false, not = []) {
   const rand = makeRng(mixSeed(seed, 500 + night));
   const pool = available(owned, night, sea, duo).concat(lives < maxLives ? byId.lanterne : []);
-  const picks = rand.shuffle(pool).slice(0, 3);
+  const fresh = pool.filter((u) => !not.includes(u.id));
+  const picks = rand.shuffle(fresh.length < 3 ? pool : fresh).slice(0, 3);
   // Quand il ne reste qu'une ou deux lanternes, le secours est toujours proposé.
   if (lives <= 2 && !picks.some((u) => u.heal)) picks[2] = byId.lanterne;
   // Une merveille prête prend la place de la première carte qui n'est pas un secours.

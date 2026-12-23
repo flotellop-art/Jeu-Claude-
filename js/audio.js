@@ -581,6 +581,8 @@ export class Sound {
       [50, 57, 62, 66].forEach((m) => this.tone('triangle', hz(m), t, 0.02, 0.09, 2.2));
       [74, 78, 81, 86, 90, 93, 98].forEach((m, i) => this.bell(m, t + 0.08 + i * 0.075, 0.07));
     } else if (name === 'exploit') [81, 86, 90, 93].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.08, 0.06));
+    // Une pièce qui tinte et retombe.
+    else if (name === 'jeton') [90, 97, 95, 102].forEach((m, i) => this.bell(m, t + i * 0.09, 0.07));
     else if (name === 'clic') this.tone('triangle', 520, t, 0.003, 0.1, 0.09);
   }
 
@@ -595,6 +597,12 @@ export class Sound {
         this.bell(m + 7, t + 0.13, 0.09);
         break;
       }
+      case 'justesse':
+        // Un souffle retenu, puis relâché.
+        this.hiss(t, 0.12, 0.12, 0.28, 'bandpass', 1500, 0.8);
+        this.bell(83, t + 0.16, 0.08);
+        this.bell(90, t + 0.26, 0.07);
+        break;
       case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123 }[e.kind] ?? 160, t, 0.38, 0.035); break;
       case 'perdu':
         this.crash(t, 0.5);

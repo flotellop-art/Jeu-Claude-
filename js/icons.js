@@ -57,6 +57,7 @@ export const ICONS = {
   maison: wrap(`${fill('M9 22h30v20H9z', '#fff3d9')}${fill('M4 24L24 7l20 17z', R)}${fill('M20 30h9v12h-9z', T)}${line('M9 22v20h30V22M4 24L24 7l20 17zM20 42V30h9v12')}${line('M33 15V8h5v11')}`),
   lettre: wrap(`${fill('M5 12h38v26H5z', '#fff3d9')}${fill('M5 12l19 16 19-16z', '#eccb8a')}${line('M5 12h38v26H5zM5 12l19 16 19-16')}<circle cx="24" cy="29" r="5" fill="${R}" stroke="${K}" stroke-width="2.400"/>`),
   navire: wrap(`${fill('M5 27h38l-7 13H13z', '#ff8a70')}${fill('M16 17h13v10H16z', '#fff3d9')}${line('M23 17V7', '#fff3d9')}<circle cx="23" cy="7" r="3.400" fill="#ffd58a"/>`),
+  jeton: wrap(`<circle cx="24" cy="24" r="18" fill="${Y}"/><circle cx="24" cy="24" r="12.5" fill="#fff3d9"/>${fill('M24 14l2.9 6.5 7 .7-5.300 4.700 1.500 6.900-6.100-3.600-6.100 3.600 1.500-6.900-5.300-4.700 7-.7z', '#ff8a70')}${line('M24 6a18 18 0 1 0 .01 0z')}`),
   medaille: wrap(`${fill('M13 4h22l-7 17h-8z', T)}${fill('M21 4h6v17h-6z', '#fff3d9')}<circle cx="24" cy="31" r="12" fill="${Y}" stroke="${K}" stroke-width="2.600"/>${fill('M24 23l2.400 5 5.600.6-4.200 3.800 1.200 5.600-5-2.800-5 2.800 1.200-5.600L16 28.600l5.600-.6z', '#fff3d9')}`),
   // Merveilles
   brasier: wrap(`${line('M8 42l14-22M40 42L26 20M15 42l9-18 9 18', '#a8672f', 4.200)}${fill('M24 3c2 8 11 11 11 21a11 11 0 0 1-22 0c0-5 3-7 4-11 3 1 4 3 4 5 2-4 4-9 3-15z', R)}${fill('M24 17c2 4 5 5 5 10a5 5 0 0 1-10 0c0-4 4-5 5-10z', Y)}${line('M5 13l4 3M43 13l-4 3M7 25H3M41 25h4', Y, 3)}`),

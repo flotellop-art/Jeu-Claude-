@@ -14,6 +14,7 @@ const ISLAND = { x: 0, y: 0, r: ISLAND_R };
 export const POOL_R = 12;
 export const BOMB_R = 4.8;
 export const BOMB_TIME = 2.8;
+const CLOSE_CALL = 1.5; // secondes avant le choc
 const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
@@ -234,6 +235,7 @@ export class Night {
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: 0, tow: false,
+      fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
     };
     this.ships.push(ship);
     this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
@@ -816,6 +818,8 @@ export class Night {
     // Temps avant le choc sur la route actuelle : sert aux alertes à l'écran.
     const free = this.clearance(s, s.h, 60, all, 0);
     s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
+    if (!s.lit) s.fear = s.danger;
+    else if (s.fear < CLOSE_CALL && s.danger > 3 && !s.close && !s.raft) this.closeCall(s);
 
     if (dist(s, PORT) < 7.5 * this.mods.dock && this.clearance(s, Math.atan2(PORT.y - s.y, PORT.x - s.x), Math.max(0, dist(s, PORT) - 1), all, -0.4) >= Math.max(0, dist(s, PORT) - 1)) {
       this.dock(s);
@@ -836,6 +840,14 @@ export class Night {
       else return this.crash(s, o, d);
     }
     if (this.phase <= 0 && !through) s.pass = false;
+  }
+
+  // Un navire rattrapé juste avant les rochers, dont la route est de nouveau libre. Une fois par navire.
+  closeCall(s) {
+    s.close = true;
+    const points = Math.round((50 * this.scoreMul) / 10) * 10;
+    this.score += points;
+    this.emit('justesse', { id: s.id, x: s.x, y: s.y, points });
   }
 
   // Cap vers le port, en passant à côté de l'île.

@@ -6,6 +6,7 @@ import { Sound } from './audio.js';
 import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
 import { copy, dayAfter, mark, shareText } from './share.js';
 import { christen, enter, hullName, isRegular } from './fleet.js';
+import { seeWish, wishFor } from './wishes.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
@@ -40,6 +41,7 @@ let lesson = 0;
 let pulse = 0;
 let tuner = null;
 let tracker = null;
+let wish = null; // vœu du port pour cette nuit
 let newFeats = []; // exploits débloqués cette nuit
 let crews = new Map(); // navires de la nuit : id, vers { name, read }
 let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
@@ -65,7 +67,7 @@ function newRun(night = 1, day = '', two = false) {
   if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
   const keeper = day ? dayKeeper(day) : saved().keeper;
-  run = { seed, sea: saved().sea, keeper, day, duo: two, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  run = { seed, sea: saved().sea, keeper, day, duo: two, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], tokens: 0, trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
@@ -105,6 +107,9 @@ function beginNight() {
   night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: twistOf(run), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
+  wish = wishFor(run.seed, night, run.wish);
+  run.wish = wish?.id;
+  ui.wish(wish);
   newFeats = [];
   crews = new Map();
   captain = null;
@@ -125,7 +130,11 @@ function beginNight() {
   const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan.stars));
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
-  wait = Math.min(5.5, ui.nightIntro(night, fresh, twistOf(run)?.note) / 1000 - 0.8);
+  wait = Math.min(5.5, ui.nightIntro(night, fresh, twistOf(run)?.note, wish?.text) / 1000 - 0.8);
+  if (wish && !saved().seen.voeu) {
+    saved().seen.voeu = true;
+    ui.hint('Chaque nuit, le port fait un vœu. Exauce-le : à l’aube, tu pourras changer les cartes.', 9000);
+  }
   if (run.duo && run.night === 1) lesson = 9;
   else lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
   sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, plan.sky);
@@ -219,11 +228,22 @@ function showDawn() {
   record().run = structuredClone(run);
   save();
   if (run.visit) return showVisit();
-  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea, run.duo);
+  const { rolls = 0, not = [] } = run.dawn;
+  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, maxLives(run.keeper), run.sea, run.duo, not);
+  shown = picks.map((u) => u.id);
   ui.dawn({
     ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
-    picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
+    picks, tokens: run.tokens ?? 0, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
   });
+}
+
+// Un jeton change les trois cartes.
+let shown = [];
+function reroll() {
+  if (mode !== 'aube' || !run.tokens) return;
+  run.tokens -= 1;
+  Object.assign(run.dawn, { rolls: (run.dawn.rolls ?? 0) + 1, not: shown });
+  showDawn();
 }
 
 function choose(id) {
@@ -236,6 +256,7 @@ function choose(id) {
   // La veille commence avec trois choix, et un pari gagné en donne deux.
   for (const more of ['kit', 'extra']) if (run.dawn[more] > 1) {
     run.dawn[more] -= 1;
+    run.dawn.not = [];
     return showDawn();
   }
   run.visit = visitFor(run, guests());
@@ -414,6 +435,7 @@ const actions = {
   'refaire-nuit': () => actions.reprendre(run.duo),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
+  relancer: () => reroll(),
   repondre: (i) => reply(Number(i)),
   copier: async () => {
     const text = shareText(ending);
@@ -647,9 +669,10 @@ function react(events) {
   for (const e of events) {
     sound.event(e, night);
     for (const id of tracker.see(e)) unlockFeat(id);
-    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || (e.type === 'caisse' && e.points)) {
+    if (wish) followWish(e);
+    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
-      ui.float(`+${e.points}`, p.x, p.y);
+      ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
       if (e.type === 'port') logShip(e.id, true);
     } else if (e.type === 'navire') {
       const name = christen(e.kind, saved().fleet, new Set([...crews.values()].map((c) => c.name)));
@@ -684,6 +707,19 @@ function react(events) {
       if (e.result === 'aube') world.dawnGoal = 1;
     }
   }
+}
+
+function followWish(e) {
+  const before = wish.count;
+  const over = seeWish(wish, e, night);
+  if (!over && wish.count === before) return;
+  ui.wish(wish);
+  if (wish.state !== 'exauce' || !over) return;
+  run.tokens = (run.tokens ?? 0) + 1;
+  saved().totals.wishes = (saved().totals.wishes ?? 0) + 1;
+  if (saved().totals.wishes >= 10) unlockFeat('voeuport');
+  ui.toast({ icon: 'jeton', name: 'Un jeton pour changer les cartes', label: 'Vœu exaucé' });
+  sound.play('jeton');
 }
 
 const nameOf = (name) => hullName(name, saved().fleet[name]?.lost);
