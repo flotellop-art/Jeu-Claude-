@@ -562,7 +562,11 @@ function frame(now) {
   last = now;
   const dt = Math.min(0.05, Math.max(0, ms / 1000));
   const quality = tuner.push(ms);
-  if (quality) world.setQuality(quality);
+  if (quality) {
+    world.setQuality(quality);
+    saved().sharp = quality;
+    save();
+  }
   advance(dt);
   world.render();
 }
@@ -584,7 +588,10 @@ function start(carried) {
     document.body.insertAdjacentHTML('beforeend', '<p class="panne">Le Phare a besoin de la 3D (WebGL 2). Active l’accélération graphique ou essaie un autre navigateur.</p>');
     return;
   }
-  tuner = new Tuner({ quality: world.quality, max: Math.min(2, devicePixelRatio || 1) });
+  // On repart de la finesse trouvée la dernière fois, l'image est fluide tout de suite.
+  const max = world.quality;
+  world.quality = Math.min(max, Math.max(0.6, saved().sharp || max));
+  tuner = new Tuner({ quality: world.quality, max });
   sound = new Sound();
   ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action, setting });
   applySettings();

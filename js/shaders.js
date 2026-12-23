@@ -98,6 +98,7 @@ uniform vec4 uGlows[10];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[10];
 uniform vec4 uIce[8];          // x, z, rayon, éclairé
 uniform vec4 uPools[3];        // x, z, rayon, sens
+uniform vec3 uMany;            // combien de fanaux, d'icebergs et de tourbillons cette image
 ${LIGHT}
 void main() {
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -136,7 +137,8 @@ void main() {
 
   // Icebergs : ils bougent, leur ombre et leur écume se calculent ici.
   float frost = 99.0;
-  for (int i = 0; i < 8; i++) {
+  int glows = int(uMany.x), bergs = int(uMany.y), pools = int(uMany.z);
+  for (int i = 0; i < bergs; i++) {
     float r = uIce[i].z;
     if (r <= 0.0) continue;
     vec2 c = uIce[i].xy;
@@ -158,8 +160,7 @@ void main() {
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
   // Fanaux des navires et feux du port
-  for (int i = 0; i < 10; i++) {
-    if (uGlows[i].w <= 0.0) continue;
+  for (int i = 0; i < glows; i++) {
     float g = max(0.0, 1.0 - length(vW.xz - uGlows[i].xy) / uGlows[i].z);
     col += uGlowCols[i] * g * g * uGlows[i].w * (0.45 + 0.8 * tone);
   }
@@ -172,7 +173,7 @@ void main() {
     col += vec3(0.10, 0.30, 0.34) * exp(-max(frost, 0.0) * 0.75) * (0.55 + 0.9 * L);
     col = mix(col, uFoam, clamp(max(edge, ring * 0.7) * (0.30 + 0.8 * L + 0.5 * uDawn), 0.0, 1.0));
   }
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < pools; i++) {
     vec2 q = vW.xz - uPools[i].xy;
     float d = length(q) / max(uPools[i].z, 0.01);
     if (d >= 1.05) continue;
@@ -196,10 +197,11 @@ void main() {
     // Un récif repéré garde un liseré phosphorescent.
     col += vec3(0.10, 0.34, 0.32) * seen * exp(-abs(rock - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn);
   }
-  // Aube
-  float glare = pow(max(dot(reflect(-normalize(vec3(0.5, 0.42, -0.75)), N), V), 0.0), 7.0);
-  vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
-  col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));
+  if (uDawn > 0.0) {
+    float glare = pow(max(dot(reflect(-normalize(vec3(0.5, 0.42, -0.75)), N), V), 0.0), 7.0);
+    vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
+    col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));
+  }
   gl_FragColor = vec4(fogged(col, dCam), 1.0);
 }`;
 

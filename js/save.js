@@ -6,7 +6,7 @@ const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 },
+  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, sharp: 0,
   settings: { son: true, musique: true, secousses: true, tranquille: false },
 });
 let data = blank();
@@ -17,6 +17,7 @@ export function complete(raw) {
   for (const k of ['keepers', 'letters', 'seen', 'feats', 'totals', 'daily', 'settings']) Object.assign(out[k], raw[k]);
   for (const id of SEA_IDS) Object.assign(out.seas[id], raw.seas?.[id]);
   if (SEA_IDS.includes(raw.sea)) out.sea = raw.sea;
+  if (raw.sharp > 0) out.sharp = Number(raw.sharp);
   if (KEEPERS[raw.keeper]) out.keeper = raw.keeper;
   if (!raw.seas) Object.assign(out.seas.cap, { best: raw.best ?? 0, night: raw.bestNight ?? 0, won: raw.won ?? 0, run: raw.run ?? null });
   return out;

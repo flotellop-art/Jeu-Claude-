@@ -161,6 +161,7 @@ export class World {
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
       uGlows: { value: Array.from({ length: 10 }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: 10 }, () => new Vector3()) },
       uIce: { value: Array.from({ length: 8 }, () => new Vector4()) }, uPools: { value: Array.from({ length: 3 }, () => new Vector4(0, 0, 0, 1)) },
+      uMany: { value: new Vector3() },
     };
     this.sea = new Mesh(g, new ShaderMaterial({ uniforms: this.seaU, vertexShader: S.SEA_VERT, fragmentShader: S.SEA_FRAG }));
     this.sea.frustumCulled = false;
@@ -1102,7 +1103,8 @@ export class World {
       if (!this.reefs.size) this.syncShips(this.parade(), dt);
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
-    for (let i = this.glowCount; i < 10; i++) this.seaU.uGlows.value[i].w = 0;
+    const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);
+    this.seaU.uMany.value.set(this.glowCount, used(this.seaU.uIce.value), used(this.seaU.uPools.value));
     this.beam2.visible = shared.uSpot2.value.w > 0;
 
     // Halos de la lanterne et des feux du port
