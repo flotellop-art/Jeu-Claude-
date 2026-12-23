@@ -4,6 +4,7 @@ import { modsFrom, offer } from '../js/upgrades.js';
 import { answer, settle, twistOf, visitFor } from '../js/visitors.js';
 import { windLives, windMods, windTwist } from '../js/winds.js';
 import { KEEPERS } from '../js/keepers.js';
+import { newRush, rushOffer, rushStage } from '../js/rush.js';
 import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -247,7 +248,7 @@ export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect =
     [run.lives, run.combo, run.flash] = [n.lives, n.combo, n.flash];
     if (n.over !== 'aube') return { won: false, night, log, visits, score: run.score, owned: run.owned };
     const back = settle(run, n);
-    for (let k = back?.extra ?? 0; k >= 0; k--) {
+    for (let k = (back?.extra ?? 0) + (n.prize ? 1 : 0); k >= 0; k--) {
       const picks = offer(seed + k * 77, night, run.owned, run.lives, ctx.maxLives, sea, duo);
       const pick = (run.lives <= 3 && picks.find((p) => p.heal)) || rand.pick(picks);
       if (pick.heal) run.lives = Math.min(ctx.maxLives, run.lives + 1);
@@ -259,4 +260,26 @@ export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect =
     if (visit && answer(run, visit, deals(visit, run) ? 0 : 1, ctx)) visits.push([night, visit.deal]);
   }
   return { won: true, night: maxNight, log, visits, score: run.score, owned: run.owned };
+}
+
+// La Grande Veille, du premier maître au dernier.
+export function playRush({ seed, skill, keeper = 'rosalie', aspect = 0.5 }) {
+  const maxLives = KEEPERS[keeper].lives ?? MAX_LIVES;
+  const rand = makeRng(seed ^ 99);
+  const run = newRush(seed, keeper, maxLives);
+  const pick = () => {
+    const picks = rushOffer(run, maxLives);
+    const card = (run.lives <= 3 && picks.find((p) => p.heal)) || rand.pick(picks);
+    if (card.heal) run.lives = Math.min(maxLives, run.lives + 1);
+    else run.owned.push(card.id);
+    if (card.id === 'huile') run.flash += 1;
+  };
+  for (; run.dawn.kit > 0; run.dawn.kit--) pick();
+  for (;;) {
+    const n = new Night({ ...run, mods: modsFrom(run.owned, KEEPERS[keeper]), maxLives, bounds: boundsFor(aspect) });
+    playNight(n, makeBot(skill, seed + run.stage));
+    const end = rushStage(run, n);
+    if (end !== 'suite') return { ...run, won: end === 'gagne' };
+    pick();
+  }
 }

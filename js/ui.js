@@ -5,6 +5,7 @@ import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
 import { DUEL_STARS, PENALTY, TOP_STARS, clock, duelOpen, starsIn, starsNow, trialsOf } from './trials.js';
+import { RUSH, RUSH_KIT, rushOpen } from './rush.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
 import { SPECIAL_IDS } from './specials.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
@@ -31,6 +32,9 @@ const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 é
 const minutes = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const seconds = (t) => `${(Math.floor(t * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1 })} s`;
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+// Les maîtres, avec leur article.
+const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir' };
 
 // `seas` : les mers où il se montre.
 export const FOES = {
@@ -152,13 +156,17 @@ export class UI {
     if (this.last.soon !== soon) g.classList.toggle('bientot', (this.last.soon = soon));
   }
 
-  updateHud(n, score) {
-    this.set('nuit-nom', n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
+  // `rush` : la Grande Veille en cours, qui compte le temps et pas les points.
+  updateHud(n, score, rush) {
+    this.set('nuit-nom', rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
     if (!n.trial?.goal) this.set('nuit-reste', n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
-    if (!n.trial) {
+    if (rush) {
+      this.set('score-val', minutes(rush.time + n.time));
+      this.set('serie', '');
+    } else if (!n.trial) {
       this.set('score-val', fmt(score + n.score));
       this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
     }
@@ -367,6 +375,15 @@ export class UI {
     return ms;
   }
 
+  // Un maître de la Grande Veille : son nom, son rang, et comment le battre.
+  stageIntro(stage, boss) {
+    const { text } = FOES[boss];
+    this.introAt = performance.now();
+    const ms = 2600 + text.length * 28;
+    this.announce(MASTERS[boss], `<b>Maître ${stage + 1} sur ${RUSH.length}.</b> ${text}`, ms, true);
+    return ms;
+  }
+
   trialIntro(trial, touch) {
     const best = trial.by === 'temps' ? `Trois étoiles en ${plural(trial.best[0], 'seconde', 'secondes')}.` : 'Une étoile par lanterne encore allumée.';
     const text = (!touch && trial.mouse) || trial.text;
@@ -420,13 +437,21 @@ export class UI {
   }
 
   // Les épreuves, mer par mer. `sea` : celle qu'on montre d'abord.
-  trials({ trials, seas }, sea) {
+  // La Grande Veille, en tête des épreuves : fermée, à commencer ou à reprendre.
+  rushCard({ won, stage, time, run }, open) {
+    const best = won ? `Record :\u00a0${minutes(time)}.` : stage ? `Meilleur essai : ${plural(stage, 'maître', 'maîtres')} sur ${RUSH.length}.` : '';
+    const go = !open ? '' : `<div class="deux">${run ? `<button class="gros" data-do="reprendre-rush">Reprendre au maître ${run.stage + 1}</button><button class="fin" data-do="rush">Recommencer</button>` : '<button class="gros" data-do="rush">Commencer</button>'}</div>`;
+    return `<section class="veillee${open ? '' : ' ferme'}">${ICONS.girouette}<div><h3>La Grande Veille</h3><p>${open ? `Les cinq maîtres à la suite, sans changer de lanternes. ${best}` : 'Les cinq maîtres à la suite. Elle s’ouvre quand ceux des trois premières mers sont vaincus.'}</p></div>${go}</section>`;
+  }
+
+  trials({ trials, seas, rush }, sea) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
+      ${this.rushCard(rush, rushOpen(seas))}
       ${SEA_IDS.map(part).join('')}
       <div class="pile"><button class="gros" data-do="titre">Retour à l’accueil</button></div></section>`);
     if (sea !== SEA_IDS[0]) $(`mer-${sea}`).scrollIntoView({ block: 'start' });
@@ -599,20 +624,51 @@ export class UI {
       ${d.no ? `<button class="${d.both ? 'gros vert' : 'fin'}" data-do="repondre" data-arg="1">${d.no}</button>` : ''}</div></section>`);
   }
 
-  dawn({ tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
-    const cards = picks.map((u) => {
-      const have = count(u.id);
+  // Les cartes à choisir. `picks` : les améliorations proposées ; `owned` : celles qu'on a déjà.
+  cards(picks, owned) {
+    return `<div class="choix">${picks.map((u) => {
+      const have = owned.filter((o) => o === u.id).length;
       // Réunie avec une amélioration déjà prise, celle-ci ouvrira une merveille.
       const pair = !have && owned.includes(partnerOf(u.id)?.id);
       const tag = u.wonder ? `<em>Merveille</em>` : have ? `<em>Niveau ${have + 1}</em>` : pair ? `<em class="paire">Avec ${ICONS[partnerOf(u.id).icon]} : une merveille</em>` : '';
       return `<button ${u.wonder ? 'class="merveille" ' : ''}data-do="choisir" data-arg="${u.id}">${ICONS[u.icon]}<b>${u.name}</b><span>${u.text}</span>${tag}</button>`;
-    }).join('');
+    }).join('')}</div>`;
+  }
+
+  // Entre deux maîtres : le temps passé, les lanternes qui restent, et une carte.
+  rushDawn({ run, kit, split, built, picks, feats }) {
+    const { stage, time, lives, owned } = run;
+    this.show('panneau jour', `<section class="carte">
+      <header><h2>${kit ? 'La Grande Veille' : ['Et d’un !', 'Et de deux !', 'Et de trois !', 'Et de quatre !'][stage - 1]}</h2>${kit === RUSH_KIT ? '<p>Une nuit par an, les cinq maîtres se réveillent ensemble. Tu n’as qu’un jeu de lanternes.</p>' : ''}</header>
+      ${kit ? '' : `<div class="chiffres"><div><b>${minutes(split)}</b><span>ce duel</span></div><div><b>${minutes(time)}</b><span>en tout</span></div><div><b>${lives}</b><span>${many(lives, 'lanterne')}</span></div></div>${this.raised(built)}`}
+      ${this.feats(feats)}
+      <header><p>${kit ? `Choisis trois améliorations avant de partir. ${RUSH_KIT + 1 - kit} sur ${RUSH_KIT}.` : `Prochain maître : ${lower(MASTERS[SEAS[RUSH[stage]].boss])}. Choisis une amélioration.`}</p></header>
+      ${this.cards(picks, owned)}
+      ${this.ownedList(owned)}
+    </section>`);
+  }
+
+  rushEnd({ won, first, best, run, book, built, feats }) {
+    const { stage, time, lives, splits, keeper, owned } = run;
+    const text = won ? `Les cinq maîtres sont repartis au fond.${first ? ' Une girouette d’or tourne maintenant sur tous tes phares.' : ''}` : `${MASTERS[SEAS[RUSH[stage]].boss]} a soufflé ta dernière lanterne. ${stage ? `${plural(stage, 'maître vaincu', 'maîtres vaincus')} sur ${RUSH.length}.` : ''}`;
+    const old = best ? 'C’est ton meilleur essai.' : book.won ? `Ton record : ${minutes(book.time)}.` : `Ton meilleur essai : ${plural(book.stage, 'maître', 'maîtres')}.`;
+    this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
+      <header><h2>${won ? 'Grande Veille tenue' : 'Le phare s’éteint'}</h2><p>${text}</p></header>
+      <div class="chiffres"><div><b>${minutes(time)}</b><span>en tout</span></div>${won ? `<div><b>${lives}</b><span>${many(lives, 'lanterne')}</span></div>` : ''}</div>
+      <header><p>${old}</p></header>
+      <ol class="manches">${RUSH.map((sea, i) => `<li class="${i < stage ? 'battu' : ''}"><b>${FOES[SEAS[sea].boss].name}</b><span>${splits[i] ? minutes(splits[i]) : ''}</span></li>`).join('')}</ol>
+      ${this.voice(keeper, won ? VOICES[keeper].victoire : VOICES[keeper].fin)}
+      ${this.raised(built)}${this.feats(feats)}${this.ownedList(owned)}
+      <div class="pile"><button class="gros" data-do="rush">Recommencer la Veille</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
+  }
+
+  dawn({ tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
       <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${of > 2 ? 'trois' : 'deux'} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
-      <div class="choix">${cards}</div>
+      ${this.cards(picks, owned)}
       ${tokens ? `<button class="fin pli relance" data-do="relancer">${ICONS.jeton}Changer les cartes, ${plural(tokens, 'jeton', 'jetons')}</button>` : ''}
       ${this.ownedList(owned, sea)}
     </section>`);
@@ -706,11 +762,12 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned, trial }) {
+  pause({ settings, owned, sea, turned, trial, rush }) {
+    const again = trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
-      ${turned ? `<header><p>L’écran a tourné. Recommence cette ${trial ? 'épreuve' : 'nuit'} pour retrouver une mer à sa taille.</p></header>` : ''}
-      <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${trial ? 'l’épreuve' : 'la nuit'}</button>` : ''}
+      ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
+      <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
       ${trial && !turned ? '<button class="fin" data-do="refaire-nuit">Recommencer l’épreuve</button>' : ''}</div>
       ${this.toggles(settings)}

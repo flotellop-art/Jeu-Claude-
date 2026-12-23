@@ -10,6 +10,7 @@ import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
 import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
+import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
@@ -80,8 +81,8 @@ const lanterns = () => windLives(maxLives(run.keeper), run.force ?? 0);
 // Constructions debout dans chaque mer.
 const villages = () => Object.fromEntries(SEA_IDS.map((id) => [id, builtFor(saved().seas[id].saved)]));
 
-// Records et partie en cours de la mer où l'on joue. À deux, ils sont à part.
-const record = () => (run.duo ? saved().duo : saved().seas[run.sea]);
+// Records et partie en cours de la mer où l'on joue. À deux ou en Grande Veille, ils sont à part.
+const record = () => (run.rush ? saved().rush : run.duo ? saved().duo : saved().seas[run.sea]);
 
 // La veille sans fin commence à l'aube de la dernière nuit, avec trois améliorations au choix.
 function newWatch() {
@@ -165,6 +166,50 @@ function finishTrial() {
   ui.hud(false);
   sound.scene(stars ? 'gagne' : 'perdu', run.sea);
   ui.trialEnd({ trial, stars, value, lost: night.lost, record: record && total > before, faster: record && total === before, best: trials[trial.id], next, feats: newFeats, late: night.lives > 0 });
+  night = null;
+  world.clear();
+}
+
+// La Grande Veille : on passe d'une mer à l'autre, derrière un fondu.
+function beginStage() {
+  run.dawn = null;
+  record().run = structuredClone(run);
+  save();
+  world.setSea(run.sea);
+  canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 900);
+  openSea({ maxLives: lanterns() });
+  tracker = new Tracker(night);
+  lesson = 0;
+  wait = Math.min(5, ui.stageIntro(run.stage, night.plan.boss) / 1000 - 0.8);
+  sound.scene('boss', run.sea, night.plan.sky);
+}
+
+function finishStage() {
+  const data = saved();
+  const built = raise();
+  const split = night.time;
+  const end = rushStage(run, night);
+  for (const k of ['saved', 'kills', 'rescued']) data.totals[k] += night[k];
+  ui.quiet();
+  ui.hud(false);
+  if (end === 'suite') {
+    world.dawnGoal = 1;
+    run.dawn = { split, built };
+    return showDawn();
+  }
+  const won = end === 'gagne';
+  const first = won && !data.rush.won;
+  const best = logRush(data.rush, run);
+  data.rush.run = null;
+  if (won) unlockFeat('rush');
+  if (won && run.time < RUSH_FAST) unlockFeat('eclair');
+  world.vane = data.rush.won > 0;
+  save();
+  mode = 'fin';
+  world.viewGoal = 0;
+  if (won) world.dawnGoal = 1;
+  sound.scene(won ? 'gagne' : 'perdu', run.sea);
+  ui.rushEnd({ won, first, best, run, book: data.rush, built, feats: newFeats });
   night = null;
   world.clear();
 }
@@ -262,6 +307,17 @@ function finishNight() {
   showDawn();
 }
 
+// Trois cartes, puis le premier maître.
+function startRush() {
+  const { keeper, totals } = saved();
+  totals.runs += 1;
+  newFeats = [];
+  run = newRush((Math.random() * 2 ** 32) >>> 0, keeper, maxLives(keeper));
+  world.setSea(run.sea);
+  world.dawnGoal = 1;
+  showDawn();
+}
+
 // Les navires de la nuit font grandir l'île. Renvoie la dernière construction sortie de terre.
 function raise() {
   const top = saved().seas[run.sea];
@@ -292,12 +348,16 @@ function showDawn() {
   record().run = structuredClone(run);
   save();
   if (run.visit) return showVisit();
+  if (run.rush) {
+    const picks = rushOffer(run, lanterns());
+    return ui.rushDawn({ ...run.dawn, run, picks, feats: newFeats });
+  }
   const { rolls = 0, not = [] } = run.dawn;
   const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra ? ((run.dawn.of ?? 2) - run.dawn.extra) * 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, lanterns(), run.sea, run.duo, not);
   shown = picks.map((u) => u.id);
   ui.dawn({
     ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
-    picks, tokens: run.tokens ?? 0, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
+    picks, tokens: run.tokens ?? 0, feats: newFeats, owned: run.owned,
   });
 }
 
@@ -323,6 +383,7 @@ function choose(id) {
     run.dawn.not = [];
     return showDawn();
   }
+  if (run.rush) return beginStage();
   run.visit = visitFor(run, guests());
   if (run.visit) showDawn();
   else nextNight();
@@ -374,6 +435,7 @@ function toTitle() {
   world.clear();
   world.setSea(saved().sea);
   world.fleet = saved().seas.bout.won > 0;
+  world.vane = saved().rush.won > 0;
   world.viewGoal = 0;
   world.dawnGoal = 0;
   ui.quiet();
@@ -408,16 +470,16 @@ const wind = () => {
   const sea = saved().seas[saved().sea];
   return Math.min(sea.blow ?? 0, openWind(sea));
 };
-const showKeepers = () => ui.keepers(saved(), picking === 'veille' ? null : { force: wind(), open: openWind(saved().seas[saved().sea]) });
+const showKeepers = () => ui.keepers(saved(), ['veille', 'rush'].includes(picking) ? null : { force: wind(), open: openWind(saved().seas[saved().sea]) });
 
 // Choix du gardien, dès qu'il y en a plusieurs.
 let picking = '';
 function pick(kind) {
   const data = saved();
-  if (!isOpen(data.sea, data.seas)) return;
+  if (kind === 'rush' ? !rushOpen(data.seas) : !isOpen(data.sea, data.seas)) return;
   picking = kind;
   if (!unlocked(data.keeper, data)) data.keeper = 'rosalie';
-  if (free().length < 2 && !openWind(data.seas[data.sea])) return actions.garder(data.keeper);
+  if (free().length < 2 && (kind === 'rush' || !openWind(data.seas[data.sea]))) return actions.garder(data.keeper);
   mode = 'titre';
   showKeepers();
 }
@@ -440,6 +502,7 @@ const actions = {
     const kind = picking || (mode === 'fin' && run.duo ? 'duo' : '');
     picking = '';
     if (kind === 'veille') return newWatch();
+    if (kind === 'rush') return startRush();
     newRun({ duo: kind === 'duo', force: mode === 'fin' ? run.force : wind() });
     beginNight();
   },
@@ -461,6 +524,16 @@ const actions = {
     showDawn();
   },
   veille: () => pick('veille'),
+  rush: () => pick('rush'),
+  'reprendre-rush': () => {
+    run = structuredClone(saved().rush.run);
+    if (!run) return actions.rush();
+    newFeats = [];
+    if (!run.dawn) return beginStage();
+    world.setSea(run.sea);
+    world.dawnGoal = 1;
+    showDawn();
+  },
   duo: () => ui.duo(saved(), pointer.touch),
   'duo-jouer': () => pick('duo'),
   mer: (step) => changeSea(Number(step)),
@@ -519,7 +592,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : run.rush ? actions['reprendre-rush']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -557,7 +630,7 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: trialOf(run.trial) });
+  ui.pause({ settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: trialOf(run.trial), rush: run.rush });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -760,7 +833,7 @@ function react(events) {
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       // Une épreuve ne compte pas les points.
-      if (!run.trial) ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
+      if (!run.trial && !run.rush) ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
       else if (e.type === 'justesse') ui.float('De justesse !', p.x, p.y);
       if (e.type === 'port') logShip(e.id, true);
     } else if (e.type === 'renvoi') {
@@ -877,11 +950,11 @@ export function advance(dt) {
     react(night.takeEvents());
     readHulls();
     teach();
-    ui.updateHud(night, run.score);
+    ui.updateHud(night, run.score, run.rush && run);
     ui.updateMarks(night, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) (run.trial ? finishTrial : finishNight)();
+      if (endWait <= 0) (run.trial ? finishTrial : run.rush ? finishStage : finishNight)();
     }
   }
   if (mode !== 'pause') world.update(night, dt);

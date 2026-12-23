@@ -44,6 +44,8 @@ export const FEATS = [
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
   { id: 'vague', icon: 'baleines', name: 'Merci, grande dame', text: 'Fais pousser quatre navires par la vague d’une baleine.' },
   { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les six grandes nuits.' },
+  { id: 'rush', icon: 'girouette', name: 'La girouette d’or', text: 'Vaincs les cinq maîtres de la Grande Veille.' },
+  { id: 'eclair', icon: 'girouette', name: 'Avant le premier café', text: 'Termine la Grande Veille en moins de six minutes.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

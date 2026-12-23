@@ -6,7 +6,7 @@ const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, duo: { best: 0, night: 0, run: null }, sharp: 0,
+  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, duo: { best: 0, night: 0, run: null }, sharp: 0,
   settings: { son: true, musique: true, secousses: true, tranquille: false },
 });
 let data = blank();
@@ -14,7 +14,7 @@ let data = blank();
 // Complète une sauvegarde, y compris celles d'avant les trois mers.
 export function complete(raw) {
   const out = blank();
-  for (const k of ['keepers', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'trials', 'totals', 'daily', 'duo', 'settings']) Object.assign(out[k], raw[k]);
+  for (const k of ['keepers', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'trials', 'totals', 'daily', 'rush', 'duo', 'settings']) Object.assign(out[k], raw[k]);
   for (const id of SEA_IDS) {
     // Avant les villages, on ne comptait pas les navires par mer : une partie gagnée en vaut soixante-dix.
     Object.assign(out.seas[id], { saved: 70 * (raw.seas?.[id]?.won ?? 0) }, raw.seas?.[id]);

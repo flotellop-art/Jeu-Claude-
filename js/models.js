@@ -604,6 +604,32 @@ function canot() {
   return b.build();
 }
 
+// La girouette d'or, gagnée en Grande Veille : un coq au sommet de tous les phares.
+export const VANE_AT = 21.6;
+export function weathervane() {
+  const b = new Builder();
+  const [gold, deep, pale] = ['#ffb428', '#c9781c', '#ffd080'];
+  b.pole(0, -0.4, 0, 2.3, 0.08, deep);
+  b.box(0, 0.3, 0, 2.0, 0.1, 0.1, deep);
+  b.box(0, 0.3, 0, 0.1, 0.1, 2.0, deep);
+  // Une plaque découpée, vue des deux côtés
+  const plate = (pts, color, w = 0.1) => {
+    for (let i = 1; i < pts.length - 1; i++) {
+      const at = ([x, y], z) => [x, y + 1.5, z];
+      b.tri(at(pts[0], w), at(pts[i], w), at(pts[i + 1], w), color, 0.6);
+      b.tri(at(pts[0], -w), at(pts[i + 1], -w), at(pts[i], -w), color, 0.6);
+    }
+  };
+  // Les plumes de la queue, le corps, le cou, puis la tête
+  for (const [x, y, c] of [[-2.1, 1.0, deep], [-1.75, 1.75, gold], [-1.05, 2.2, pale]]) plate([[-0.5, 0.35], [x + 0.75, y - 0.9], [x, y], [x + 0.95, y - 0.15]], c, 0.09);
+  plate([[0, 0.05], [0.75, 0.35], [0.95, 0.9], [0.4, 1.05], [-0.7, 1.0], [-0.95, 0.6], [-0.6, 0.15]], gold, 0.16);
+  plate([[0.2, 0.8], [0.95, 0.75], [1.15, 1.7], [0.75, 1.75]], pale, 0.13);
+  plate([[0.7, 1.55], [1.25, 1.5], [1.35, 1.95], [0.95, 2.1], [0.7, 1.9]], gold, 0.15);
+  plate([[1.3, 1.6], [1.8, 1.7], [1.32, 1.88]], deep, 0.08);
+  plate([[0.7, 1.95], [0.7, 2.4], [0.95, 2.15], [1.1, 2.5], [1.2, 2.12], [1.4, 2.3], [1.35, 1.9]], '#e2483c', 0.07);
+  return b.build();
+}
+
 export function gullModel() {
   const b = new Builder();
   b.box(0, -0.1, 0, 1.2, 0.26, 0.3, '#ffffff', { top: 0.7 });

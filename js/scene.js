@@ -525,6 +525,16 @@ export class World {
     }
     if (this.decor) this.decor.visible = on;
   }
+  // La girouette d'or, une fois la Grande Veille tenue.
+  set vane(on) {
+    if (on && !this.cock) {
+      this.cock = new Mesh(this.model('girouette', M.weathervane), this.objMat({ base: 1.7 }));
+      this.cock.position.y = M.VANE_AT;
+      this.scene.add(this.cock);
+    }
+    if (this.cock) this.cock.visible = on;
+  }
+
   twinkle() {
     if (!this.noel) return;
     const t = this.time;
@@ -1480,6 +1490,7 @@ export class World {
     this.ribbons.begin();
     this.animateVillage(dt);
     this.twinkle();
+    if (this.cock) this.cock.rotation.y = 0.5 + Math.sin(this.time * 0.23) * 0.7 + Math.sin(this.time * 0.9) * 0.15;
 
     this.blackout = Math.max(0, this.blackout - dt);
     const lampOn = (1 - this.dawn) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);

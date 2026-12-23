@@ -281,6 +281,17 @@ button.gardien:hover { background: #fff; }
 .epreuves .ferme { opacity: .6; }
 .epreuves small { font-size: 14px; line-height: 1.25; text-wrap: balance; }
 p.ferme { text-align: center; opacity: .75; }
+.veillee { display: grid; grid-template-columns: 56px 1fr; gap: 10px 14px; align-items: center; padding: 14px 16px; border-radius: 20px; background: #0c2a36d9; }
+.veillee > svg { width: 56px; height: 56px; }
+.carte .veillee h3 { margin: 0 0 4px; text-align: left; }
+.veillee p { font-size: 16px; line-height: 1.35; }
+.veillee .deux { grid-column: 1 / -1; }
+.veillee.ferme { opacity: .7; }
+.veillee.ferme svg { filter: grayscale(1) brightness(.75); }
+.manches { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.manches li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: 14px; background: #0c2a3699; color: var(--creme); opacity: .65; }
+.manches b { font-weight: 600; }
+.manches .battu { opacity: 1; background: #0c2a36d9; }
 .gagnees { display: grid; justify-items: center; }
 .gagnees .etoiles { gap: 10px; }
 .gagnees svg { width: 74px; height: 74px; }
