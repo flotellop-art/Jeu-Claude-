@@ -12,6 +12,7 @@ export const VOICES = {
     dure: ['On fera mieux ce soir. La mèche est neuve.', 'Je n’ai pas quitté la vitre des yeux, et pourtant.'],
     fin: 'La tempête a soufflé la lampe. Je garde les allumettes au sec.',
     victoire: 'Ouvre la fenêtre. Écoute. Plus rien ne gronde.',
+    ys: 'Grand-mère parlait d’une clé de bronze. Je croyais qu’elle parlait de la nôtre. Je crois que c’est la même.',
     bout: 'La sœur d’Élise, c’était ma grand-mère. La clé est toujours sous la troisième marche.',
   },
   anselme: {
@@ -26,6 +27,7 @@ export const VOICES = {
     dure: ['La mer prend sa part. À nous de la réduire.', 'J’ai vu pire. Pas souvent.'],
     fin: 'Le port est noir ce soir. On rallumera.',
     victoire: 'Je vais enfin pouvoir baisser le drapeau rouge. Il a déteint.',
+    ys: 'J’ai entendu l’angélus sous la quille. J’ai enlevé ma casquette.',
     bout: 'Trois cents navires à quai demain. Il va me falloir une plus grande cloche.',
   },
   nour: {
@@ -40,6 +42,7 @@ export const VOICES = {
     dure: ['Le plan était bon. C’est la mer qui ne l’a pas lu.', 'Je note ce qui a cassé. La liste est longue.'],
     fin: 'Bon. Version suivante.',
     victoire: 'Tu crois qu’on peut lui emprunter une écaille ? Pour la science.',
+    ys: 'Il porte une cathédrale sur le dos et il court ! Il me faut les plans.',
     bout: 'Une tour qui avale la lumière ! Et on l’a cassée. Dommage. Enfin, non.',
   },
   barnabe: {
@@ -54,6 +57,7 @@ export const VOICES = {
     dure: ['Elle mord, cette mer. Moi aussi.', 'Ils reviendront. Josette aussi.'],
     fin: 'Ils m’ont pris le phare. Pas le harpon.',
     victoire: 'Trente ans que je raconte cette histoire. Maintenant, elle est vraie.',
+    ys: 'Un crabe. Trente ans de mer, et c’est un crabe qui m’a fait peur. Tu ne dis rien.',
     bout: 'Josette n’a rien eu à piquer. Elle a pleuré quand même. L’humidité, sans doute.',
   },
   yse: {
@@ -68,6 +72,7 @@ export const VOICES = {
     dure: ['Le ciel était clair. La mer, beaucoup moins.', 'Même les étoiles s’éteignent. Elles prennent leur temps, elles.'],
     fin: 'La nuit a gagné celle-ci. Il y en aura d’autres.',
     victoire: 'Je l’avais prise pour une constellation. Elle bougeait un peu trop.',
+    ys: 'Ys. Ysé. Ma mère n’a jamais voulu m’expliquer. Maintenant, je sais nager autrement.',
     bout: 'Il y a une étoile de plus, ce soir. Elle n’est sur aucune carte.',
   },
   corbin: {
@@ -82,6 +87,7 @@ export const VOICES = {
     dure: ['Il y a de la place en bas. Mais quand même.', 'De nouveaux voisins. J’aurais préféré pas.'],
     fin: 'On s’y habitue, tu verras.',
     victoire: 'C’est elle qui m’avait coulé. Nous sommes quittes.',
+    ys: 'J’ai croisé les gens d’en bas. Ils dansent encore. Ils te remercient pour la lumière.',
     bout: 'Élise m’attend au bout de la jetée. Ne m’attendez pas pour dîner.',
   },
 };

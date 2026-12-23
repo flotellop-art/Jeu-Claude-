@@ -62,7 +62,7 @@ export function stepTug(n, dt) {
 // Fait route vers un point en contournant les rochers.
 function sail(n, t, goal, dt) {
   const far = dist(t, goal);
-  const want = n.safeHeading(t, toward(t, goal), clamp(far, 3, 13), n.solid);
+  const want = n.safeHeading(t, toward(t, goal), clamp(far, 3, 13), n.ahead);
   t.h = steer(t.h, want, 3.4 * dt);
   // Il ralentit dans les virages serrés et à l'arrivée.
   const v = Math.min(TUG_SPEED, 2.5 + far * 1.6) * (Math.abs(wrap(want - t.h)) > 0.9 ? 0.45 : 1);

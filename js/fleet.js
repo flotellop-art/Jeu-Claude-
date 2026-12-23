@@ -59,6 +59,17 @@ const NAMES = {
     'Fend-la-Bise': 'Moins trente sur le pont. Garde-moi une soupe.',
     'Le Nanouk': 'Il connaît la banquise. Moi, je connais le chemin de ta lampe.',
   },
+  thonier: {
+    'La Bigoudène': 'Trente-trois centimètres de coiffe, et jamais un cheveu de travers.',
+    'Le Thon Tranquille': 'C’est lui qui choisit quand il est pêché.',
+    'Beurre-Salé': 'Ici, on ne discute pas du nom.',
+    'Le Goéland Borgne': 'Il voit la moitié de la mer. Tu éclaires l’autre.',
+    'Kouign-Amann': 'Lourd, doré, et tout le monde en reprend.',
+    'La Belle d’Ys': 'Ma grand-mère disait qu’on y entendait encore danser.',
+    'Rayon Vert': 'Je l’ai vu une fois. Je faisais des nœuds, évidemment.',
+    'Le Vieux Loup': 'Loup de mer. Il mord surtout ses tartines.',
+    'Dix-Lignes': 'Dix lignes à l’eau, deux perches, et une seule bouée.',
+  },
   pirogue: {
     'Colibri': 'Trois coups de pagaie, et me voilà.',
     'Ti-Mouche': 'Minuscule, bruyante, impossible à attraper.',

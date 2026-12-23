@@ -36,6 +36,18 @@ export const LETTERS = {
       ['Le même soir', 'Je ne viendrai pas vous chercher, Madame Élise. Je crois que vous avez allumé quelque chose, là-bas, et qu’il ne faut pas vous déranger. Mais ce soir, j’ai regardé vers l’ouest, très loin. Et j’ai vu un grain de riz.'],
     ],
   },
+  ys: {
+    title: 'Lettres de Maëlan',
+    list: [
+      ['Ys, le soir de la Saint-Jean', 'Je m’appelle Maëlan et je sonne les cloches d’Ys. Notre ville est plus basse que la mer. Une digue la garde, une porte de bronze garde la digue, et une lampe, tout en haut, garde la porte. On ne m’a jamais dit de quoi.'],
+      ['Ys, au temps des moissons', 'J’ai trouvé un bernard-l’ermite dans le bénitier. Il n’est pas plus gros que mon pouce et il habite un dé à coudre. Je l’appelle Monseigneur. Quand je sonne, il sort les yeux et ne bouge plus. C’est mon meilleur paroissien.'],
+      ['Ys, première gelée', 'Le vieux de la lampe m’a laissé monter. Au pied de la digue, là où tombe la lumière, des centaines de bêtes dormaient contre la pierre. Il a remis de l’huile. « Tu vois, dit-il, on croit que je guide des bateaux. »'],
+      ['Ys, la veille de la fête', 'La princesse donne un bal. Mille bougies au palais, et rien d’autre qui brille : elle veut qu’on éteigne la lampe. Une seule nuit. « Qui s’en apercevra ? » a-t-elle dit. Le vieux n’a pas répondu. Il a mis longtemps à redescendre.'],
+      ['La même nuit', 'Elles s’en sont aperçues. Elles avaient froid. Elles ont poussé la porte sans colère, comme on tire à soi une couverture. J’ai sonné toutes mes cloches jusqu’à avoir de l’eau à la taille. Presque tout le monde a gagné les barques.'],
+      ['Sur la dernière barque', 'Le vieux m’a laissé la clé de bronze. Je l’ai donnée à un marin qui part vers un cap sans nom. Je lui ai dit : bâtis une tour, allume-la chaque soir, et cache la clé sous une marche. Il a demandé laquelle. J’ai dit la troisième.'],
+      ['Bien plus tard, à marée basse', 'Monseigneur a grandi. Il a essayé une marmite, une barque, une maison. Ce matin, il s’est glissé dans la cathédrale, et ils sont partis ensemble vers le large. J’ai entendu sonner sous l’eau. Je ne crois pas qu’il l’ait prise. Je crois qu’il me la garde.'],
+    ],
+  },
   bout: {
     title: 'Dernières lettres d’Élise',
     list: [

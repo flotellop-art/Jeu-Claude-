@@ -20,6 +20,9 @@ export const FEATS = [
   { id: 'voleuse', icon: 'pie', name: 'Rends ça', text: 'Reprends leur butin à trois pies en une nuit.' },
   { id: 'voeux', icon: 'etoile', name: 'Cueillette d’étoiles', text: 'Repêche trois étoiles en une nuit.' },
   { id: 'porte', icon: 'porte', name: 'Raccourci', text: 'Fais passer cinq navires par des portes d’étoiles en une nuit.' },
+  { id: 'sirene', icon: 'sirene', name: 'Sourde oreille', text: 'Chasse une sirène.' },
+  { id: 'volee', icon: 'cloche', name: 'À toute volée', text: 'Fais entendre une cloche à trois navires à la fois.' },
+  { id: 'ermitage', icon: 'ermitage', name: 'Pose ça là', text: 'Dans la baie d’Ys, vaincs l’Ermite.' },
   { id: 'tour', icon: 'tour', name: 'Dix minutes', text: 'Au Bout du monde, abats le Phare noir.' },
   { id: 'grandfrais', icon: 'vent', name: 'Pied marin', text: 'Vaincs un maître par vent de force 3.' },
   { id: 'ouragan', icon: 'vent', name: 'Œil du cyclone', text: 'Vaincs un maître par vent de force 6.' },
@@ -28,7 +31,7 @@ export const FEATS = [
   { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },
   { id: 'cadeaux', icon: 'cadeau', name: 'Tournée de Noël', text: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.' },
   { id: 'merveille', icon: 'rose', name: 'Faites l’une pour l’autre', text: 'Réunis deux améliorations en une merveille.' },
-  { id: 'merveilles', icon: 'constellation', name: 'Les dix merveilles', text: 'Découvre les dix merveilles.' },
+  { id: 'merveilles', icon: 'constellation', name: 'Cabinet de curiosités', text: 'Découvre les onze merveilles.' },
   { id: 'visiteurs', icon: 'maison', name: 'Porte ouverte', text: 'Reçois les six visiteurs de l’aube.' },
   { id: 'pari', icon: 'medaille', name: 'Registre impeccable', text: 'Gagne le pari de l’inspecteur.' },
   { id: 'voeuport', icon: 'jeton', name: 'Rien à redire', text: 'Exauce dix vœux du port.' },
@@ -36,7 +39,7 @@ export const FEATS = [
   { id: 'duo', icon: 'mirror', name: 'À quatre mains', text: 'À deux, tenez trois nuits.' },
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
-  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 72 étoiles des épreuves.' },
+  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 90 étoiles des épreuves.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];
@@ -67,9 +70,10 @@ export class Tracker {
     else if (e.type === 'etoile' && ++this.stars >= 3) won.push('voeux');
     else if (e.type === 'cadeau' && ++this.gifts >= 3) won.push('cadeaux');
     else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
+    else if (e.type === 'cloche' && e.heard >= 3) won.push('volee');
     else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
     else if (e.type === 'brule') {
-      if (['kraken', 'fantome', 'narval', 'pirate'].includes(e.kind)) won.push(e.kind);
+      if (['kraken', 'fantome', 'narval', 'pirate', 'sirene'].includes(e.kind)) won.push(e.kind);
       if (e.kind === 'pirate' && ++this.pirates >= 4) won.push('pirates');
       if (e.kind === 'pie' && e.loot && ++this.stolen >= 3) won.push('voleuse');
       if (e.kind === 'phalene' && n.flashTime > 2 && ++this.moths >= 3) won.push('phalenes');

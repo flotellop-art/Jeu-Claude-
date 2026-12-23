@@ -47,13 +47,21 @@ export const VILLAGE = {
     { name: 'La pagode', text: 'Trois toits, un par vœu. Le troisième se garde pour soi.', at: WEST, draw: pagoda },
     { name: 'La tortue d’or', text: 'Offerte par l’archipel. La vraie vient parfois la regarder.', at: NORTH, draw: goldTurtle },
   ],
+  ys: [
+    { name: 'Les casiers', text: 'Les homards entrent et ne ressortent pas. Les bernard-l’ermite ressortent avec l’appât.', at: FRONT, draw: pots },
+    { name: 'Le séchoir à goémon', text: 'L’algue sèche, le vent sent l’iode, et toute l’île éternue.', at: PORT, draw: weedRacks, moving: flatBoats },
+    { name: 'Le moulin à marée', text: 'La mer monte, il moud. La mer descend, il moud aussi.', at: BACK, draw: tideMill, moving: tideWheel },
+    { name: 'La crêperie', text: 'Beurre salé. Personne n’a jamais osé demander l’autre.', at: SIDE, draw: creperie, smoke: [-1.3, 4.9, 0] },
+    { name: 'Les pierres levées', text: 'Elles étaient là avant la ville. Elles comptent les marées.', at: WEST, draw: standingStones },
+    { name: 'Le clocher d’Ys', text: 'Remonté pierre par pierre, à marée basse. Il sonne pour la ville d’en bas.', at: NORTH, draw: belfry, moving: greatBell },
+  ],
   bout: [
     { name: 'Le jardin de lune', text: 'Ces fleurs ne s’ouvrent que la nuit. Ici, elles ont le temps.', at: FRONT, draw: moonGarden },
     { name: 'Les lanternes flottantes', text: 'Une par navire perdu. On les éteint quand ils rentrent.', at: PORT, draw: null, moving: floatingLights },
     { name: 'L’observatoire', text: 'D’ici, on voit le Cap. Il faut attendre que l’étoile passe.', at: BACK, draw: observatory, moving: dome },
     { name: 'La maison des lettres', text: 'Toutes celles qui n’ont jamais trouvé leur bouteille.', at: SIDE, draw: letterHouse },
     { name: 'Le carillon', text: 'Sept notes. Elles forment le prénom de quelqu’un.', at: WEST, draw: chimes },
-    { name: 'La sphère des mers', text: 'Quatre anneaux, un par mer. Au centre, une toute petite lampe.', at: NORTH, draw: pedestal, moving: rings },
+    { name: 'La sphère des mers', text: 'Cinq anneaux, un par mer. Au centre, une toute petite lampe.', at: NORTH, draw: pedestal, moving: rings },
   ],
 };
 
@@ -80,7 +88,7 @@ export function village(sea, n, plant) {
   return b.build();
 }
 
-// Pièces animées : [{ make, at, spin: [axe, vitesse], bob, light }], placées dans le repère de l'île.
+// Pièces animées : [{ make, at, spin: [axe, vitesse], swing: [axe, angle, vitesse], bob, light }], placées dans le repère de l'île.
 export function movingParts(sea, n) {
   return VILLAGE[sea].slice(0, n).flatMap((v, i) => {
     if (!v.moving) return [];
@@ -434,6 +442,140 @@ function goldTurtle(b) {
   });
 }
 
+// --- La baie d'Ys -----------------------------------------------------------------
+
+const GRANITE = '#a9968f';
+const SLATE = '#4b5b70';
+const LICHEN = '#d8b24a';
+
+function pots(b, rand) {
+  // Des casiers d'osier empilés, leurs flotteurs et une ancre.
+  const pot = (x, y, z, turn) => b.place([x, y, z], turn, () => {
+    b.box(0, 0, 0, 1.1, 0.1, 0.75, WOOD);
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 5; k++) {
+      const p = (a) => [Math.cos(a) * 0.36, 0.1 + Math.sin(a) * 0.52];
+      const [[z0, y0], [z1, y1]] = [p((k / 5) * Math.PI), p(((k + 1) / 5) * Math.PI)];
+      const px = -0.42 + i * 0.42;
+      b.quad([px - 0.05, y0, z0], [px + 0.05, y0, z0], [px + 0.05, y1, z1], [px - 0.05, y1, z1], '#c79a62');
+    }
+    for (const dz of [-0.3, 0, 0.3]) b.box(0, dz ? 0.35 : 0.58, dz, 1.0, 0.06, 0.06, '#a87c50');
+    ball(b, 0.1, 0.24, 0, 0.13, '#3f6f8a');
+  });
+  for (const [x, y, z, t] of [[-0.8, 0.1, 0.5, 0.1], [0.5, 0.1, 0.6, -0.12], [-0.2, 0.72, 0.55, 0.05], [-0.5, 0.1, -0.7, 0.5], [0.9, 0.1, -0.6, 1.3]]) pot(x, y, z, t);
+  for (let i = 0; i < 5; i++) ball(b, 1.6 + rand.range(-0.2, 0.2), 0.25 + (i > 2 ? 0.32 : 0), -0.4 + i * 0.32 - (i > 2 ? 0.8 : 0), 0.22, i % 2 ? '#e8743b' : CREAM);
+  b.pole(-1.7, 0, -0.2, 1.5, 0.06, WOOD);
+  b.box(-1.7, 1.2, -0.2, 0.08, 0.5, 0.9, '#d6433a', { top: 0.7 });
+}
+function weedRacks(b, rand) {
+  for (const x of [-2.7, 0.1]) {
+    for (const s of [-1, 1]) b.pole(x + s * 0.95, 0.95, -4.3, 1.5, 0.05, WOOD);
+    b.box(x, 2.4, -4.3, 2.1, 0.08, 0.08, WOOD);
+    for (let i = 0; i < 8; i++) {
+      const len = rand.range(0.7, 1.25);
+      b.box(x - 0.84 + i * 0.24, 2.4 - len, -4.3 + (i % 2 ? 0.06 : -0.06), 0.19, len, 0.06, rand.pick(['#4a7a4a', '#6a8a3e', '#8a6a34', '#3f6a55']), { top: 0.7 });
+    }
+  }
+  // Un tas de goémon et une fourche
+  b.lathe(2.3, -3.5, [{ y: 0.95, r: 0.75, color: '#6a7a3a' }, { y: 1.35, r: 0.5, color: '#55703c' }, { y: 1.7, r: 0.1, color: '#7f8a44' }], 7, { noise: 0.2, rand });
+  b.pole(2.75, 0.95, -3.7, 1.7, 0.04, WOOD);
+}
+function flatBoats() {
+  const pile = (color) => () => {
+    const b = new Builder();
+    b.hull(3.8, 1.6, -0.35, 0.36, { side: color, stripe: '#2f3a44', bottom: '#33302f', floor: '#a87c50', sheer: 0.3, rail: 0.12 });
+    b.lathe(-0.4, 0, [{ y: 0.35, r: 0.6, color: '#6a8a3e' }, { y: 0.75, r: 0.1, color: '#8a9a4a' }], 7);
+    b.pole(0.75, 0.3, 0, 1.9, 0.05, WOOD);
+    return b.build();
+  };
+  return [
+    { make: pile('#3f7f9a'), at: [-4.3, 0.1, -0.4], turn: 1.5, bob: true },
+    { make: pile('#e6b64e'), at: [4.3, 0.1, 1.3], turn: 1.7, bob: true },
+  ];
+}
+function tideMill(b) {
+  b.box(0, 0, 0, 3.0, 2.3, 2.3, GRANITE, { topColor: DARK });
+  for (const [x, y, z] of [[-1.1, 0.4, 1.16], [0.9, 1.3, 1.16], [0.2, 0.2, 1.16], [-0.5, 1.7, 1.16], [1.0, 0.5, -1.16], [-0.7, 1.1, -1.16]]) b.box(x, y, z, 0.6, 0.28, 0.06, shade(GRANITE, 0.86));
+  gable(b, 3.0, 2.3, 2.3, 1.6, SLATE, 0.3);
+  gableEnds(b, 3.0, 2.3, 2.3, 1.5, GRANITE);
+  pane(b, -0.75, 1.1, 1.17, 0.45, 0.6);
+  pane(b, 0.75, 1.1, 1.17, 0.45, 0.6);
+  b.box(0, 0, 1.2, 0.65, 1.3, 0.1, '#3f6f8a');
+  // Le bief où tourne la roue
+  b.box(1.95, 0, 0, 0.9, 0.35, 2.9, '#6f6462', { topColor: '#4f9aa0' });
+  b.box(-1.2, 3.0, 0, 0.45, 1.1, 0.45, shade(GRANITE, 0.9));
+}
+function tideWheel() {
+  return [{ at: [1.95, 1.25, 0], spin: ['x', -0.6], make: () => {
+    const b = new Builder();
+    const n = 12;
+    const p = (i, r, x) => [x, Math.sin((i / n) * TAU) * r, Math.cos((i / n) * TAU) * r];
+    for (const x of [-0.3, 0.3]) for (let i = 0; i < n; i++) b.quad(p(i, 1.35, x), p(i + 1, 1.35, x), p(i + 1, 1.1, x), p(i, 1.1, x), '#8a6242');
+    for (let i = 0; i < n; i++) b.quad(p(i, 1.5, -0.34), p(i, 1.5, 0.34), p(i, 0.98, 0.34), p(i, 0.98, -0.34), i % 2 ? '#a87c50' : '#6d4c37');
+    for (let i = 0; i < n; i += 2) for (const x of [-0.3, 0.3]) b.quad(p(i - 0.2, 1.15, x), p(i + 0.2, 1.15, x), p(i + 0.6, 0.15, x), p(i - 0.6, 0.15, x), WOOD);
+    b.box(-0.1, -0.12, 0, 1.0, 0.24, 0.24, DARK);
+    return b.build();
+  } }];
+}
+function creperie(b) {
+  b.box(0, 0, 0, 3.6, 1.6, 2.3, '#f6f1e6');
+  for (const s of [-1, 1]) for (const y of [0, 0.55, 1.1]) b.box(s * 1.72, y, 0, 0.26, 0.42, 2.38, GRANITE);
+  gable(b, 3.6, 2.3, 1.6, 1.9, SLATE, 0.24);
+  gableEnds(b, 3.6, 2.3, 1.6, 1.85, '#f6f1e6');
+  for (const s of [-1, 1]) b.box(s * 1.3, 2.7, 0, 0.55, 1.6, 0.7, shade(GRANITE, 0.95), { topColor: DARK });
+  // Porte et volets bleus
+  b.box(0, 0, 1.17, 0.7, 1.25, 0.08, '#2f6fa0');
+  for (const x of [-1.05, 1.05]) {
+    pane(b, x, 0.55, 1.16, 0.5, 0.6);
+    for (const s of [-1, 1]) b.box(x + s * 0.4, 0.5, 1.18, 0.22, 0.72, 0.06, '#2f6fa0');
+  }
+  b.box(0, 1.9, 1.0, 0.5, 0.5, 0.35, WARM, { glow: 0.9 });
+  // Une table, des bancs, et la pile de crêpes sur l'enseigne
+  b.box(0.2, 0.62, 2.35, 1.5, 0.09, 0.6, '#c9a06a');
+  for (const x of [-0.4, 0.8]) b.box(x, 0, 2.35, 0.1, 0.62, 0.45, WOOD);
+  for (const z of [1.85, 2.85]) b.box(0.2, 0.32, z, 1.4, 0.07, 0.22, '#c9a06a');
+  for (let i = 0; i < 3; i++) b.lathe(0.3, 2.35, [{ y: 0.71 + i * 0.05, r: 0.24, color: i % 2 ? '#e6b05a' : '#f3cd84' }, { y: 0.75 + i * 0.05, r: 0.24, color: '#f3cd84' }], 8);
+  b.pole(-1.9, 0, 1.7, 2.2, 0.06, WOOD);
+  b.lathe(-1.9, 1.7, [{ y: 2.15, r: 0.1, color: '#e6b05a' }, { y: 2.2, r: 0.46, color: '#f3cd84', glow: 0.35 }, { y: 2.3, r: 0.46, color: '#ffe08a', glow: 0.35 }], 10);
+}
+function standingStones(b, rand) {
+  const signs = [[[0, 0.5], [0.16, 0.3], [0, 0.1], [-0.16, 0.3]], [[-0.16, 0.45], [0, 0.32], [0.16, 0.45], [0, 0.15]], [[-0.14, 0.2], [0.14, 0.2], [0, 0.45], [0, 0.05]]];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + 0.3;
+    const h = [2.9, 2.0, 2.5, 1.7, 2.7, 2.1][i];
+    b.place([Math.cos(a) * 1.85, 0, Math.sin(a) * 1.85], a + Math.PI / 2, () => {
+      const c = shade('#8f8a92', rand.range(0.9, 1.1));
+      b.box(0, -0.2, 0, 0.95, 0.4 + h * 0.6, 0.62, c, { top: 0.92, shift: rand.range(-0.05, 0.05) });
+      b.box(0, 0.2 + h * 0.6, 0, 0.87, h * 0.4, 0.57, shade(c, 1.05), { top: 0.55, shift: rand.range(-0.1, 0.1), topColor: LICHEN });
+      for (const [x, y] of signs[i % 3]) for (const s of [-1, 1]) b.box(x, 0.7 + y * 1.5, s * 0.31, 0.12, 0.12, 0.04, '#8fe8c8', { glow: 1 });
+    });
+  }
+  // La table au milieu
+  for (const s of [-1, 1]) b.box(s * 0.5, 0, 0, 0.35, 0.65, 0.6, '#7f7a84');
+  b.box(0, 0.65, 0, 1.6, 0.26, 0.95, '#9a959c', { top: 0.92, topColor: '#b0a878' });
+}
+function belfry(b) {
+  b.box(0, 0, 0, 2.5, 0.35, 2.5, shade(GRANITE, 0.8));
+  b.box(0, 0.35, 0, 2.05, 2.5, 2.05, GRANITE, { top: 0.94 });
+  b.box(0, 0.35, 1.02, 0.7, 1.3, 0.1, '#7d4a2c');
+  for (const s of [-1, 1]) b.box(s * 1.0, 1.3, 0, 0.1, 0.85, 0.36, '#8fe8c8', { glow: 0.8 });
+  b.box(0, 2.85, 0, 2.2, 0.2, 2.2, shade(GRANITE, 1.1));
+  for (const x of [-0.82, 0.82]) for (const z of [-0.82, 0.82]) b.box(x, 3.05, z, 0.36, 1.75, 0.36, GRANITE);
+  b.box(0, 4.7, 0, 1.6, 0.14, 0.16, WOOD);
+  b.box(0, 4.8, 0, 2.25, 0.2, 2.25, shade(GRANITE, 1.1));
+  b.lathe(0, 0, [{ y: 5.0, r: 1.35, color: SLATE }, { y: 7.7, r: 0.06, color: shade(SLATE, 1.3) }], 8);
+  b.box(0, 7.6, 0, 0.08, 0.7, 0.08, '#e6b64e', { glow: 0.5 });
+  for (const x of [-0.95, 0.95]) for (const z of [-0.95, 0.95]) b.lathe(x, z, [{ y: 5.0, r: 0.22, color: GRANITE }, { y: 5.8, r: 0.03, color: shade(GRANITE, 1.2) }], 4);
+  for (const [x, y, z] of [[-1.04, 0.5, 0.5], [0.4, 0.4, 1.03], [1.02, 0.6, -0.6]]) b.box(x, y, z, 0.16, 0.7, 0.16, '#5a9058');
+}
+function greatBell() {
+  return [{ at: [0, 4.68, 0], swing: ['z', 0.42, 1.9], make: () => {
+    const b = new Builder();
+    b.lathe(0, 0, [{ y: -1.25, r: 0.66, color: '#e0ac4a', glow: 0.3 }, { y: -1.08, r: 0.56, color: '#c8923a', glow: 0.2 }, { y: -0.45, r: 0.38, color: '#d9a548', glow: 0.2 }, { y: -0.1, r: 0.3, color: '#e6b85c', glow: 0.2 }, { y: 0, r: 0.08, color: '#c8923a' }], 10);
+    b.box(0, -1.5, 0, 0.18, 0.4, 0.18, '#8a5a2a');
+    return b.build();
+  } }];
+}
+
 // --- Le Bout du monde --------------------------------------------------------------------
 
 function moonGarden(b, rand) {
@@ -531,6 +673,7 @@ function rings() {
     { at, spin: ['y', 0.32], make: () => hoop(1.95, 0.09, '#e6b64e', 0.35).build() },
     { at, spin: ['y', -0.5], make: () => hoop(1.6, 0.08, '#7fd0ff', 1.1).build() },
     { at, spin: ['y', 0.72], make: () => hoop(1.27, 0.07, '#ff9a6a', -0.75).build() },
+    { at, spin: ['y', -0.24], make: () => hoop(2.3, 0.09, '#8fe8c8', -0.3).build() },
     { at, spin: ['y', -1.0], make: () => {
       const b = hoop(0.95, 0.06, '#b9a6ff', 1.6);
       ball(b, 0, 0, 0, 0.3, '#fff0c4', 1);

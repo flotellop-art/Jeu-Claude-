@@ -1,4 +1,4 @@
-// La musique des quatre mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
+// La musique des cinq mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
 // `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
@@ -87,7 +87,31 @@ const bout = {
   ],
 };
 
-export const THEMES = { cap, glace, feu, bout };
+const Gm4 = [43, [58, 62, 67]];
+const F4 = [41, [57, 60, 65]];
+const C4 = [36, [55, 60, 64]];
+const Dm5 = [38, [57, 62, 65]];
+const Bb4 = [46, [58, 62, 65]];
+
+// La baie d'Ys : une danse bretonne pour bombarde, harpe et cloches, en sol dorien.
+const ys = {
+  beats: 4, bright: minor([10, 5]),
+  bpm: { titre: 112, nuit: 88, boss: 150, aube: 108, gagne: 120, perdu: 58 },
+  chords: [Gm4, F4, C4, Dm5, Gm4, Bb4, F4, Gm4, Gm4, F4, C4, Dm5, Bb4, C4, Dm5, Gm4],
+  boss: [Gm4, Gm4, F4, F4, Bb4, Bb4, Dm5, Dm5],
+  tune: [
+    [[0, 1, 67], [1, 0.5, 69], [1.5, 0.5, 70], [2, 1, 72], [3, 1, 74]], [[0, 1, 77], [1, 0.5, 74], [1.5, 0.5, 72], [2, 2, 69]],
+    [[0, 1, 72], [1, 0.5, 74], [1.5, 0.5, 76], [2, 1, 74], [3, 1, 72]], [[0, 1, 74], [1, 0.5, 72], [1.5, 0.5, 70], [2, 2, 69]],
+    [[0, 1, 67], [1, 0.5, 69], [1.5, 0.5, 70], [2, 1, 72], [3, 1, 74]], [[0, 1, 77], [1, 0.5, 76], [1.5, 0.5, 77], [2, 2, 74]],
+    [[0, 1, 72], [1, 0.5, 70], [1.5, 0.5, 69], [2, 1, 72], [3, 1, 69]], [[0, 4, 67]],
+    [[0, 1, 79], [1, 0.5, 77], [1.5, 0.5, 76], [2, 1, 74], [3, 1, 77]], [[0, 1, 76], [1, 0.5, 74], [1.5, 0.5, 72], [2, 2, 72]],
+    [[0, 1, 76], [1, 0.5, 74], [1.5, 0.5, 72], [2, 1, 74], [3, 1, 76]], [[0, 3, 74], [3, 1, 69]],
+    [[0, 1, 74], [1, 0.5, 76], [1.5, 0.5, 77], [2, 1, 79], [3, 1, 77]], [[0, 1, 76], [1, 0.5, 74], [1.5, 0.5, 72], [2, 2, 76]],
+    [[0, 1, 74], [1, 0.5, 72], [1.5, 0.5, 69], [2, 1, 70], [3, 1, 69]], [[0, 4, 67]],
+  ],
+};
+
+export const THEMES = { cap, glace, feu, ys, bout };
 
 // Ce que joue chaque moment de la partie.
 export const SCENES = {

@@ -1,6 +1,6 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
 import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
-import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
+import { SEAS, SEA_IDS, WEATHER, beaten, hazards, isOpen, needed } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
@@ -49,9 +49,15 @@ export const FOES = {
   etoile: { name: 'Étoiles filantes', text: 'Écarte les navires du cercle rouge. Puis éclaire l’étoile tombée : elle recharge ton pouvoir.' },
   pie: { name: 'Pies de nuit', text: 'Elles volent les lanternes. Brûle la voleuse, ou éclaire le navire resté dans le noir.' },
   oubli: { name: 'Oublis', text: 'Dans leurs nappes noires, un navire perd son cap. Garde la lumière dessus pour les dissiper.' },
+  toit: { name: 'Toits d’Ys', text: 'À marée haute, on passe au-dessus. À marée basse, ce sont des récifs.' },
+  cloche: { name: 'Cloches', text: 'Garde la lumière dessus pour les faire sonner : les navires proches rentrent, les monstres se figent.' },
+  ermite: { name: 'Ermites', text: 'Un récif qui marche. Éclaire-le : il rentre dans sa maison et ne bouge plus.' },
+  sirene: { name: 'Sirènes', text: 'Leur chant attire ta lumière. Vise de l’autre côté, ou brûle-les.' },
+  murene: { name: 'Murènes', text: 'Elles guettent sous un rocher et bondissent. Éclaire l’œil jaune avant l’attaque.' },
   leviathan: { name: 'Léviathan', text: 'Il fonce sur ta lumière. Attire-le contre les récifs, puis brûle-le quand il est sonné.' },
   baleine: { name: 'Baleine blanche', text: 'Elle suit ta lumière sous l’eau. Fais-la surgir sous un iceberg, puis brûle-la.' },
   tortue: { name: 'Tortue-volcan', text: 'Brûle son cratère quand il s’ouvre, ou envoie des pirates contre sa carapace.' },
+  ermitage: { name: 'Ermite d’Ys', text: 'Il dort au fond à marée haute. Brûle-le quand il lève la pince, avant qu’elle retombe.' },
   tour: { name: 'Phare noir', text: 'Allume ensemble les quatre brasiers pour le fendre, puis brûle-le. Son faisceau noir les souffle.' },
 };
 
@@ -104,6 +110,7 @@ export class UI {
   hud(show) {
     $('hud').hidden = !show;
     $('jauge').hidden = true;
+    $('jauge').className = '';
     $('btn-eclat').hidden = !show;
     if (!show) {
       for (const f of $('reperes').querySelectorAll('.points')) f.remove();
@@ -128,11 +135,28 @@ export class UI {
     $('jauge').classList.toggle('bas', fuel < 0.25);
   }
 
+  // La hauteur de la mer. La jauge clignote quand la marée va tourner.
+  tideHud({ phase, level, t }) {
+    const g = $('jauge');
+    if (this.last.tide !== phase) {
+      this.last.tide = phase;
+      g.hidden = false;
+      g.className = 'maree';
+      g.setAttribute('role', 'img');
+      g.setAttribute('aria-label', { haute: 'Marée haute', jusant: 'La mer descend', basse: 'Marée basse', flot: 'La mer monte' }[phase]);
+    }
+    const fill = Math.round(level * 50) / 50;
+    if (this.last.level !== fill) g.firstChild.style.width = `${(this.last.level = fill) * 100}%`;
+    const soon = t < 3 && (phase === 'haute' || phase === 'basse');
+    if (this.last.soon !== soon) g.classList.toggle('bientot', (this.last.soon = soon));
+  }
+
   updateHud(n, score) {
     this.set('nuit-nom', n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.plan.boss ? (n.plan.boss === 'tour' ? 'Abats la tour' : 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial?.goal) this.set('nuit-reste', n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (n.tide) this.tideHud(n.tide);
     if (!n.trial) {
       this.set('score-val', fmt(score + n.score));
       this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
@@ -286,7 +310,7 @@ export class UI {
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}
-          <div aria-live="polite"><b>${name}</b><span>${won ? `Maître vaincu${wind ? `, force ${wind}` : ''}` : guards.length ? `Maîtres vaincus : ${after.length - guards.length} sur ${after.length}` : level}</span>
+          <div aria-live="polite"><b>${name}</b><span>${won ? `Maître vaincu${wind ? `, force ${wind}` : ''}` : guards.length ? `Maîtres vaincus : ${beaten(sea, seas)} sur ${needed(sea)}` : level}</span>
             <i>${SEA_IDS.map((id) => `<u class="${id === sea ? 'ici' : ''}${seas[id].won ? ' gagnee' : ''}"></u>`).join('')}</i></div>
           ${arrow(1, 'Mer suivante')}
           <p>${text}</p>
@@ -635,7 +659,7 @@ export class UI {
       ${this.trace(trail)}
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
-      ${this.voice(keeper, VOICES[keeper][won ? (sea === 'bout' ? 'bout' : 'victoire') : 'fin'])}
+      ${this.voice(keeper, won ? VOICES[keeper][sea] ?? VOICES[keeper].victoire : VOICES[keeper].fin)}
       ${opened ? `<header class="ouvert"><p>${ICONS.vent}Un vent plus fort s’est levé : ${lower(WINDS[opened - 1].name)}, force ${opened}. Il t’attend dans une nouvelle partie.</p></header>` : ''}
       ${this.raised(built)}
       ${this.found(letter)}

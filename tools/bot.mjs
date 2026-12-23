@@ -31,6 +31,14 @@ const DETOURS = {
     const next = a + Math.sign(off) * Math.min(0.5, Math.abs(off));
     return { x: Math.cos(next) * 35, y: Math.sin(next) * 35 };
   },
+  // On attend la marée en tournant au large.
+  gue(s, n) {
+    const r = Math.hypot(s.x, s.y);
+    const { phase, t, level } = n.tide;
+    if (r < 24 || r > 42 || (phase === 'haute' && t > (r - 24) / 6) || (phase === 'flot' && level > 0.3)) return null;
+    const a = Math.atan2(s.y, s.x) + 0.5;
+    return { x: Math.cos(a) * 38, y: Math.sin(a) * 38 };
+  },
   porte: (s, n) => (Math.hypot(s.x, s.y) > 24 ? n.gates[0] : null),
   brise: (s, n) => n.ice.filter((o) => o.r > 1.6 && Math.abs(o.x) < n.hw && Math.abs(o.y) < n.hh).sort((a, b) => dist(a, s) - dist(b, s))[0] ?? { x: 0, y: -30 },
   ordre: (s, n) => (s.order > n.due && dist(s, PORT) < 22 ? { x: s.x * 2, y: s.y * 2 } : null),
@@ -153,12 +161,23 @@ function choose(n, skill, taken) {
       continue;
     }
     if (f.type === 'kraken' && f.state === 'bubble') continue;
+    if (f.type === 'murene') {
+      if (f.state === 'vise') tasks.push({ on: f, u: 0.8 + (1 - skill), go: () => (f.dead || f.state !== 'vise' ? null : f) });
+      continue;
+    }
     const near = Math.min(...n.ships.filter((s) => s.state === 'sail' && !s.ghost).map((s) => dist(s, f)), 99);
-    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
+    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' || f.type === 'ermite' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
     tasks.push({ on: f, u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
   for (const o of n.stars) if (n.flash < n.mods.flashMax || n.trial?.goal) tasks.push({ on: o, u: 6, go: () => (o.t > 0 ? o : null) });
+  // Une cloche prête rend service quand plusieurs navires avancent dans le noir.
+  for (const o of n.bells) {
+    const heard = n.ships.filter((s) => n.prey(s) && s.entered && !s.lit && s.guide <= 0 && dist(s, o) < 24).length;
+    if (o.rest <= 0 && heard > 1) tasks.push({ on: o, u: 5 - heard + (1 - skill) * 2, go: () => (o.rest <= 0 ? o : null) });
+  }
   const m = n.boss;
+  // Surprendre l'Ermite pendant que sa pince est en l'air.
+  if (m?.type === 'ermitage' && m.state === 'leve') tasks.push({ on: m, u: 0.4 + (1 - skill) * 0.8, go: () => (m.state === 'leve' || m.state === 'stun' ? m : null) });
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.
     const away = (f) => Math.abs(Math.atan2(Math.sin(Math.atan2(f.y - m.y, f.x - m.x) - m.a), Math.cos(Math.atan2(f.y - m.y, f.x - m.x) - m.a)));

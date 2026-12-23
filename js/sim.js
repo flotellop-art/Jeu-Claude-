@@ -6,6 +6,7 @@ import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
+import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -85,10 +86,14 @@ export class Night {
     this.bombs = []; // bombes de lave en l'air, ou étoiles qui tombent
     this.stars = []; // étoiles tombées, à repêcher
     this.gates = []; // portes d'étoiles, par paires
+    this.bells = []; // cloches d'Ys, sur leurs bouées
+    this.tide = this.plan.tide ? makeTide(this.plan, mods) : null;
     this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh) : [];
     this.nextBomb = trial?.first ?? (trial ? 4 : 10);
     this.makePools(this.plan.pools);
-    this.makeReefs(this.plan.reefs);
+    if (this.plan.roofs) makeRoofs(this, this.plan.roofs);
+    this.makeReefs(this.plan.roofs + this.plan.reefs);
+    if (this.plan.bells) makeBells(this, this.plan.bells);
     this.makeGates(this.plan.gates);
     this.makeIce(this.plan.ice);
     this.queueShips();
@@ -302,16 +307,19 @@ export class Night {
     dt = this.stepPowers(dt);
     this.time += dt;
     this.stepWeather(dt);
+    if (this.tide) stepTide(this, dt);
     this.stepSpawns(dt);
     this.stepReefs(dt);
     this.stepIce(dt);
     this.stepBombs(dt);
     this.stepStars(dt);
+    stepBells(this, dt);
     this.stepBottle(dt);
     this.stepSleigh(dt);
     stepEcho(this, dt);
     this.solid = this.rocks();
-    this.hazards = this.solid.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
+    this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
+    this.hazards = this.ahead.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
     if (this.mods.lamps) stepLamps(this, dt);
     if (this.tug) stepTug(this, dt);
     for (const ship of this.ships) this.stepShip(ship, dt);
@@ -336,8 +344,9 @@ export class Night {
     if (b.held) {
       if (this.running) this.oil = Math.max(0, this.oil - dt);
       const side = this.trial?.mirrored ? -1 : 1;
-      const a = Math.atan2(side * input.y, side * input.x);
-      const r = clamp(Math.hypot(input.x, input.y), 5, Math.hypot(this.hw, this.hh));
+      const to = charm(this, { x: side * input.x, y: side * input.y });
+      const a = Math.atan2(to.y, to.x);
+      const r = clamp(Math.hypot(to.x, to.y), 5, Math.hypot(this.hw, this.hh));
       const maxA = 3.0 * this.mods.swing * dt;
       b.a = wrap(b.a + clamp(wrap(a - b.a) * Math.min(1, dt * 14), -maxA, maxA));
       b.r += clamp((r - b.r) * Math.min(1, dt * 14), -150 * dt, 150 * dt);
@@ -466,7 +475,7 @@ export class Night {
 
   // Tout ce sur quoi une coque se brise.
   rocks() {
-    const list = this.reefs.concat(this.ice, ISLAND);
+    const list = this.reefs.filter((r) => !r.under).concat(this.ice, this.foes.filter((f) => MONSTERS[f.type].rock && !f.dead), ISLAND);
     if (this.boss?.type === 'tour' && this.boss.state !== 'dead') list.push(this.boss);
     return list;
   }
@@ -827,7 +836,7 @@ export class Night {
     s.lured = lured;
 
     // Éclairé ou tout juste éclairé, l'équipage voit les rochers. Une bouée suffit toujours.
-    const all = this.solid;
+    const all = this.ahead;
     const near = s.ram ? this.hazards.filter((o) => !o.r0) : this.hazards;
     const known = this.phase > 0 ? [ISLAND] : s.alert > 0 ? near : all.filter((o) => o.buoy);
     if (known.length && !lured) {
@@ -865,7 +874,7 @@ export class Night {
       else if (!s.ram) return this.dock(s);
     }
     let through = false;
-    for (const o of all) {
+    for (const o of this.solid) {
       const d = dist(s, o);
       if (d >= o.r * 0.92 + s.r * 0.75) continue;
       // Un navire fantôme le reste tant qu'il est dans la roche. Seule l'île l'arrête.
@@ -990,7 +999,7 @@ export class Night {
       this.emit('choc', { id: s.id, x: s.x, y: s.y });
       return;
     }
-    this.sink(s, 'recif');
+    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.roof ? 'toit' : 'recif');
   }
 
   sink(s, cause) {

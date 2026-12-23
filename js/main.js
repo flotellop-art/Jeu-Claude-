@@ -774,6 +774,12 @@ function react(events) {
     } else if (e.type === 'bouteille') {
       if (!saved().seen.bouteille) ui.hint('Une bouteille à la mer ! Garde la lumière dessus pour la repêcher.', 6000);
       saved().seen.bouteille = true;
+    } else if (e.type === 'jusant') {
+      if (!saved().seen.jusant) ui.hint('La mer se retire : les toits vont percer. La jauge, en haut, montre la marée.', 6500);
+      saved().seen.jusant = true;
+    } else if (e.type === 'cloche' && e.heard > 1) {
+      const p = world.project(e.x, e.y, 8);
+      ui.float(`${e.heard} navires guidés`, p.x, p.y);
     } else if (e.type === 'traineau') {
       if (!saved().seen.traineau) ui.hint('Des grelots ? Garde la lumière sur le traîneau : il lâchera ses cadeaux.', 6500);
       saved().seen.traineau = true;
@@ -828,7 +834,7 @@ function logShip(id, home) {
   if (Object.keys(saved().fleet).filter((name) => isRegular(saved().fleet, name)).length >= 10) unlockFeat('habitues');
 }
 
-const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates' };
+const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates', toit: 'Éventré par un toit', ermite: 'Heurté par une maison', murene: 'Mordu par une murène', ermitage: 'Écrasé par l’Ermite' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
   saved().feats[id] = today();

@@ -1,9 +1,10 @@
 // L'image des monstres et des maîtres des mers. `w` est le monde (scene.js), `o` ce qu'il garde pour chacun.
 import { Mesh, Group, ShaderMaterial, Vector3, Vector4, Color, DoubleSide } from '../vendor/three.min.js';
 import * as B from './beasts.js';
+import * as Y from './drowned.js';
 import { waveAt, shared, BEAM_VERT, BEAM_FRAG } from './shaders.js';
-import { BREACH_R, DARK_HALF } from './bosses.js';
-import { WARM, DANGER, WISP, VIOLET, ICE, LAVA, PINK, CREAM, FOAM, arr } from './fx.js';
+import { BREACH_R, DARK_HALF, SLAM_R } from './bosses.js';
+import { WARM, DANGER, WISP, VIOLET, ICE, LAVA, PINK, GOLD, CREAM, FOAM, arr } from './fx.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -199,7 +200,149 @@ FOE_VIEWS.pie = {
   },
 };
 
+// Une maison qui marche. Éclairée, elle se pose et le crabe rentre dedans.
+FOE_VIEWS.ermite = {
+  make(w) {
+    const g = new Group();
+    g.material = w.objMat({ defines: { WING: 1 }, base: 1.5, flap: 9 });
+    g.material.uniforms.uTint.value.setRGB(1, 1, 1);
+    g.add(new Mesh(w.model('ermite', Y.hermit), g.material), new Mesh(w.model('maison', Y.hermitHouse), g.material));
+    return g;
+  },
+  draw(w, o, f, dt) {
+    const t = w.time;
+    const [crab, house] = o.mesh.children;
+    const out = 1 - f.tuck;
+    const step = Math.sin(t * 7 + f.id) * out;
+    const rise = Math.min(1, f.age * 1.5);
+    o.mesh.position.set(f.x, -0.4 - 3 * (1 - rise), f.y);
+    o.mesh.rotation.order = 'YXZ';
+    o.mesh.rotation.y = -f.h;
+    o.mesh.scale.setScalar(1.05);
+    crab.position.set(0.5 - 2.1 * f.tuck, 1.0 + 0.12 * step - 1.3 * f.tuck, 0);
+    crab.scale.setScalar(1.22 - 0.75 * f.tuck);
+    crab.rotation.y = 0.12 * step;
+    house.position.set(-0.8 * out, 1.9 * out + 0.16 * Math.abs(step), 0);
+    house.rotation.set(0.07 * step, 0, -0.05 * out + (f.lit ? Math.sin(t * 38) * 0.03 : 0));
+    w.glow.put(f.x, 2.6, f.y, 5.4 + Math.sin(t * 3 + f.id) * 0.3, f.lit ? CREAM : LAVA, 0.5);
+    w.addSeaGlow(f.x, f.y, 9, 0.5, WARM);
+    if (out > 0.5) for (const k of [-1, 1]) {
+      const [c, n] = [Math.cos(f.h), Math.sin(f.h)];
+      w.glow.put(f.x + c * 3.7 - n * k * 0.6, 3.1, f.y + n * 3.7 + c * k * 0.6, 1.1, DANGER, 0.9);
+    }
+    if (some(14 * out, dt)) w.bubble(f.x + spread(5), f.y + spread(5));
+  },
+};
+
+FOE_VIEWS.sirene = {
+  make: (w) => new Mesh(w.model('sirene', Y.siren), w.objMat({ base: 1.7 })),
+  draw(w, o, f, dt, night) {
+    const t = w.time;
+    const up = clamp01(f.age * 1.4) * clamp01(f.life);
+    const y = -4 * (1 - up);
+    o.mesh.position.set(f.x, y, f.y);
+    // Elle se tourne vers la lumière.
+    const b = night.nearBeam(f);
+    const turn = -Math.atan2(b.y - f.y, b.x - f.x) - o.mesh.rotation.y;
+    o.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 2);
+    o.mesh.rotation.z = Math.sin(t * 1.6 + f.id) * 0.05;
+    o.mesh.scale.setScalar(1.3);
+    w.glow.put(f.x, y + 4.4, f.y, 5 + f.song * 2 + Math.sin(t * 5) * 0.3, PINK, 0.35 + 0.4 * f.song);
+    w.addSeaGlow(f.x, f.y, 10, 0.45 + 0.35 * f.song, PINK);
+    if (f.song < 0.3) return;
+    o.next -= dt;
+    if (o.next <= 0) {
+      o.next = 0.75;
+      w.ring(f.x, f.y, PINK, 2, 15, 1.4);
+    }
+    if (some(5, dt)) w.glow.add({ x: f.x + spread(2), y: y + 5, z: f.y + spread(2), vy: 3, vx: spread(3), size: 0.8, life: 1.3, color: Math.random() < 0.5 ? PINK : CREAM, alpha: 0.9 });
+  },
+};
+
+FOE_VIEWS.murene = {
+  make: (w) => new Mesh(w.model('murene', Y.eel), w.objMat({ base: 1.6 })),
+  draw(w, o, f, dt) {
+    const t = w.time;
+    const [c, n] = [Math.cos(f.h), Math.sin(f.h)];
+    const { x, y } = f.home;
+    const far = Math.hypot(f.x - x, f.y - y);
+    const aim = f.state === 'vise' ? 1 : 0;
+    o.grow += (Math.max(aim * 0.42, far / Y.EEL_LENGTH) - o.grow) * Math.min(1, dt * (f.state === 'bond' ? 30 : 9));
+    o.mesh.visible = o.grow > 0.05;
+    const high = Math.sin(clamp01(far / 19) * Math.PI) * 3.2;
+    o.mesh.position.set(x, 1.1 + aim * 0.8, y);
+    o.mesh.rotation.order = 'YXZ';
+    o.mesh.rotation.set(0, -f.h, aim * 0.5 + (far > 1 ? high * 0.05 : 0));
+    o.mesh.scale.set(Math.max(0.05, o.grow), 0.9 + aim * 0.15, 0.95);
+    // Ses yeux, dans le noir d'une fenêtre.
+    const wink = f.state === 'guet' ? (f.lit ? 0 : 0.35 + 0.35 * Math.max(0, Math.sin(t * 1.4 + f.id))) : 1;
+    const d = far + 3 + aim * 2;
+    for (const k of [-1, 1]) w.glow.put(x + c * d - n * k * 0.6, 2.4 + aim, y + n * d + c * k * 0.6, 1.5 + aim, aim ? DANGER : arr('#ffec7a'), wink);
+    if (far > 1 && some(40, dt)) w.splash(f.x, f.y, 1, 6);
+    if (!aim) return;
+    // Le bond s'annonce : une langue rouge, du toit jusqu'où elle portera.
+    const k = 1 - clamp01(f.t / 1.15);
+    const at = (l, side) => [x + c * l - n * side, 0.95, y + n * l + c * side];
+    for (const s of [-1, 1]) w.ribbons.quad(at(3, s * 2.6), at(3, s * 2.2), at(21, s * 1.6), at(21, s * 2.0), DANGER, 0.9, 0.5);
+    w.ribbons.quad(at(3, -2.4), at(3, 2.4), at(3 + 18 * k, 2), at(3 + 18 * k, -2), DANGER, 0.3, 0.16, -2, -2);
+  },
+};
+
 export const BOSS_VIEWS = {
+  // Le crabe, sa grande pince et la cathédrale, en trois morceaux.
+  ermitage: {
+    make: (w) => [
+      new Mesh(w.model('grand-ermite', Y.giantBody), w.objMat({ defines: { WING: 1 }, base: 1.5, flap: 6 })),
+      new Mesh(w.model('grande-pince', Y.giantClaw), w.objMat({ base: 1.6 })),
+      new Mesh(w.model('cathedrale', Y.cathedral), w.objMat({ base: 1.35 })),
+    ],
+    draw(w, o, b, dt) {
+      const t = w.time;
+      const [body, claw, church] = o.parts;
+      const ease = (k, want, speed) => (o[k] = (o[k] ?? want) + (want - (o[k] ?? want)) * Math.min(1, dt * speed));
+      const sunk = ease('sunk', b.deep ? 1 : 0, 1.6);
+      const tuck = ease('tuck', b.state === 'coquille' ? 1 : 0, 9);
+      const lift = ease('lift', b.state === 'leve' ? 1 : 0, b.state === 'leve' ? 4 : 16);
+      const flat = ease('flat', b.state === 'stun' || b.state === 'dead' ? 1 : 0, 5);
+      const step = b.state === 'marche' ? Math.sin(t * 5) : 0;
+      const [c, n] = [Math.cos(b.h), Math.sin(b.h)];
+      const y = -10.5 * sunk - o.sink * 17 + 0.18 * Math.abs(step);
+      const hurt = b.state === 'stun' ? 0.22 + (b.lit ? 0.35 + 0.2 * Math.sin(t * 30) : 0) : 0;
+      for (const m of o.parts) {
+        m.rotation.order = 'YXZ';
+        m.material.uniforms.uHurt.value = m === church ? hurt * 0.4 : hurt;
+      }
+      body.position.set(b.x - c * 2.2 * tuck, y - 1.6 * tuck, b.y - n * 2.2 * tuck);
+      body.rotation.set(0.03 * step, -b.h, 0);
+      body.scale.setScalar(1 - 0.28 * tuck);
+      church.position.set(b.x, y + 1.5 * (1 - tuck) - 0.9 * tuck - 0.8 * flat, b.y);
+      church.rotation.set(0.025 * step + flat * 0.12, -b.h, -0.06 * lift + (b.state === 'stun' ? Math.sin(t * 9) * 0.03 : 0));
+      church.scale.setScalar(1.02);
+      // La pince se dresse, puis s'abat là où le cercle rouge l'annonce.
+      const side = 3.1;
+      claw.position.set(b.x + c * (4.6 - 3 * tuck) - n * side, y + 1.6 + lift * 1.8 - tuck, b.y + n * (4.6 - 3 * tuck) + c * side);
+      claw.rotation.set(0, -b.h - 0.12, lift * 1.15 - flat * 0.12 + 0.05 * step);
+      claw.scale.setScalar(1 - 0.6 * tuck);
+      if (b.state === 'dead') return;
+      w.glow.put(b.x + c * 5.6, y + 7.6, b.y + n * 5.6, 5.5 + lift * 4 + Math.sin(t * 3) * 0.4, PINK, 0.55 * (1 - sunk));
+      w.glow.put(b.x + c * 4, y + 9.4, b.y + n * 4, 9 + flat * 4, GOLD, 0.35);
+      w.glow.put(b.x - c * 1.6, y + 18, b.y - n * 1.6, 2.6, GOLD, 0.9);
+      w.addSeaGlow(b.x + c * 8, b.y + n * 8, 15, 0.7 * (1 - sunk * 0.6), PINK);
+      if (b.deep) {
+        under(w, b.x, b.y, 7.5, 0.4);
+        if (some(20, dt)) w.bubble(b.x + spread(12), b.y + spread(12));
+      }
+      if (b.state === 'stun') w.dizzy(b.x, y + 15, b.y);
+      if (b.state !== 'leve') return;
+      const k = 1 - clamp01(b.t / (b.rage ? 1.35 : 1.8));
+      w.glow.put(b.aim.x, 0.8, b.aim.y, SLAM_R * 1.14, DANGER, 0.65 + 0.35 * Math.sin(t * (8 + k * 20)), 2);
+      w.glow.put(b.aim.x, 0.8, b.aim.y, SLAM_R * k, DANGER, 0.36, 3);
+      // Un appel : c'est maintenant qu'il faut l'éclairer.
+      w.glow.put(b.x, 0.9, b.y, 10 + Math.sin(t * 14) * 0.6, CREAM, 0.8, 2);
+      w.star(b.x, y + 20, b.y, 3.4 + Math.sin(t * 16) * 0.5, t * 2, 0.95);
+    },
+  },
+
   leviathan: {
     make(w) {
       const parts = [new Mesh(w.model('tete', B.leviathanHead), w.objMat({ base: 1.35 }))];

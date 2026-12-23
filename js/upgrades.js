@@ -22,6 +22,8 @@ export const BASE_MODS = {
   fuse: 1, // durée des pannes dues aux méduses
   star: 1, // recharge donnée par une étoile tombée
   compass: 0, // les navires gardent leur cap dans l'oubli
+  ebb: 1, // durée de la mer basse
+  clapper: 1, // vitesse à laquelle une cloche peut resonner
   pace: 1, // allure des capitaines
   score: 1,
   // Merveilles
@@ -35,6 +37,7 @@ export const BASE_MODS = {
   thaw: 0, // la glace ne peut plus rien contre les navires
   cage: 0, // les méduses rechargent le pouvoir
   stars: 0, // secondes de route offertes à tous par une étoile repêchée
+  carillon: 0, // toutes les cloches sonnent quand la mer se retire
 };
 
 export const UPGRADES = [
@@ -57,6 +60,8 @@ export const UPGRADES = [
   { id: 'fusible', icon: 'fuse', name: 'Paratonnerre', text: 'Une décharge de méduse n’éteint presque plus le phare.', max: 1, from: 2, seas: ['feu'], apply: (m) => (m.fuse = 0.25) },
   { id: 'filet', icon: 'net', name: 'Filet à étoiles', text: 'Une étoile repêchée recharge ton pouvoir deux fois plus.', max: 1, seas: ['bout'], apply: (m) => (m.star = 2) },
   { id: 'boussole', icon: 'compass', name: 'Boussoles d’Élise', text: 'Les navires gardent leur cap dans l’oubli, et leur lanterne ne se vole plus.', max: 1, from: 2, seas: ['bout'], apply: (m) => (m.compass = 1) },
+  { id: 'almanach', icon: 'tide', name: 'Almanach des marées', text: 'La mer basse dure presque deux fois moins longtemps.', max: 1, seas: ['ys'], apply: (m) => (m.ebb = 0.55) },
+  { id: 'battant', icon: 'bell', name: 'Battants d’argent', text: 'Les cloches portent plus loin et sonnent deux fois plus souvent.', max: 1, seas: ['ys'], apply: (m) => (m.clapper = 2) },
   { id: 'prime', icon: 'coin', name: 'Prime d’armateur', text: 'Chaque navire rapporte 30 % de points en plus.', max: 3, apply: (m) => (m.score *= 1.3) },
   { id: 'lanterne', icon: 'lantern', name: 'Lanterne de secours', text: 'Tu retrouves une lanterne.', max: 99, heal: 1, apply: () => {} },
 ];
@@ -73,6 +78,7 @@ export const WONDERS = [
   { id: 'courant', needs: ['sel', 'poele'], seas: ['glace'], icon: 'courant', name: 'Courant chaud', text: 'Les icebergs se brisent sur les coques, et plus rien ne gèle un navire.', apply: (m) => (m.thaw = 1) },
   { id: 'cage', needs: ['ancre', 'fusible'], seas: ['feu'], icon: 'cage', name: 'Cage à foudre', text: 'Une décharge de méduse recharge ton pouvoir, et les tourbillons ne prennent plus personne.', apply: (m) => ([m.cage, m.anchor] = [1, 0]) },
   { id: 'constellation', needs: ['filet', 'boussole'], seas: ['bout'], icon: 'constellation', name: 'Constellation', text: 'Une étoile repêchée ramène tous les navires vers le port pendant 6 secondes.', apply: (m) => (m.stars = 6) },
+  { id: 'carillon', needs: ['almanach', 'battant'], seas: ['ys'], icon: 'carillon', name: 'Carillon d’Ys', text: 'Quand la mer se retire, toutes les cloches sonnent et mettent chaque navire sur la route du port.', apply: (m) => (m.carillon = 1) },
 ].map((w) => ({ ...w, max: 1, wonder: true }));
 
 export const byId = Object.fromEntries([...UPGRADES, ...WONDERS].map((u) => [u.id, u]));

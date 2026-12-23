@@ -54,9 +54,28 @@ export const SEAS = {
     always: 'pirate', extra: ['meduse', 'phalene', 'feu', 'fantome'],
     endless: { reefs: 7, pools: 2, bombs: 8, types: { pirogue: 3, voilier: 3, jonque: 2, paquebot: 1 } },
   },
+  ys: {
+    name: 'La baie d’Ys', level: 'La ville sous la mer', salt: 0x1501, boss: 'ermitage', bossWeather: 'glas',
+    // Une seule victoire, dans n'importe laquelle de ces mers, suffit à l'ouvrir.
+    after: ['cap', 'glace', 'feu'], needs: 1, tide: true,
+    text: 'Une ville dort sous la mer. Quand la marée se retire, ses toits percent l’eau.', to: 'la baie d’Ys',
+    victory: 'L’Ermite a reposé la cathédrale sur le sable. À marée basse, ses cloches sonnent encore.',
+    weather: ['bruine', 'vives', 'etale', 'courant', 'rousse', 'luisante'],
+    nights: [
+      { ships: 7, gap: 7.8, cap: 2, reefs: 3, roofs: 5, types: { barque: 3, thonier: 1 }, foes: {} },
+      { ships: 9, gap: 7, cap: 3, reefs: 3, roofs: 6, bells: 1, types: { barque: 3, thonier: 2 }, foes: { ermite: 2 } },
+      { ships: 10, gap: 6.3, cap: 3, reefs: 3, roofs: 7, bells: 1, types: { barque: 3, thonier: 2, voilier: 1 }, foes: { ermite: 2, sirene: 2 } },
+      { ships: 11, gap: 5.8, cap: 4, reefs: 3, roofs: 7, bells: 1, types: { barque: 3, thonier: 2, voilier: 1, cargo: 1 }, foes: { ermite: 3, sirene: 2, murene: 2 } },
+      { ships: 12, gap: 5.5, cap: 4, reefs: 3, roofs: 8, bells: 2, types: { barque: 3, thonier: 3, cargo: 1, paquebot: 1 }, foes: { ermite: 3, sirene: 2, murene: 3 } },
+      { ships: 13, gap: 5.2, cap: 4, reefs: 4, roofs: 8, bells: 2, types: { barque: 3, thonier: 3, voilier: 1, cargo: 1, paquebot: 1 }, foes: { ermite: 4, sirene: 3, murene: 3, fantome: 1 } },
+      { ships: 99, gap: 7, cap: 3, reefs: 2, roofs: 6, bells: 1, types: { barque: 3, thonier: 2, cargo: 1 }, foes: {}, boss: true },
+    ],
+    always: 'ermite', extra: ['sirene', 'murene', 'ombre', 'fantome'],
+    endless: { reefs: 3, roofs: 7, bells: 1, types: { barque: 3, thonier: 3, voilier: 1, cargo: 1, paquebot: 1 } },
+  },
   bout: {
     name: 'Le Bout du monde', level: 'Pour finir l’histoire', salt: 0xb0d7, boss: 'tour', bossWeather: 'eclipse',
-    // Elle s'ouvre quand ces mers sont gagnées. Ici, ce sont des étoiles qui tombent, pas de la lave.
+    // Elle s'ouvre quand ces mers sont gagnées, toutes les trois. Ici, ce sont des étoiles qui tombent, pas de la lave.
     after: ['cap', 'glace', 'feu'], stars: true,
     text: 'La mer s’arrête au bord des étoiles. Des navires perdus y cherchent un port.', to: 'le Bout du monde',
     first: 'Leurs fanaux sont verts : ici, ce ne sont pas des ennemis.',
@@ -78,15 +97,19 @@ export const SEAS = {
 
 export const SEA_IDS = Object.keys(SEAS);
 // Les dangers propres à une nuit, en dehors des monstres.
-export const hazards = (n, stars) => [n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
+export const hazards = (n, stars) => [n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
 export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
-export const isOpen = (id, seas) => (SEAS[id].after ?? []).every((k) => seas[k].won);
+// Combien de maîtres il faut vaincre pour ouvrir une mer, et combien l'ont été.
+export const needed = (id) => SEAS[id].needs ?? SEAS[id].after?.length ?? 0;
+export const beaten = (id, seas) => (SEAS[id].after ?? []).filter((k) => seas[k].won).length;
+export const isOpen = (id, seas) => beaten(id, seas) >= needed(id);
 
 // Chaque météo change quelques règles :
 //   spot, memory : portée du faisceau, mémoire des récifs     push : courant
 //   storm : éclairs et rafales                                 pace : allure des navires
 //   clear : récifs visibles sans lumière                       foes, score : monstres, points
 //   reefs, ice : obstacles en plus                             melt, drift, bombs : glace et lave
+//   tide, low : vitesse de la marée, durée de la mer basse
 // et l'image : swell (houle), mist, rain, snow, ash, aurora.
 export const WEATHER = {
   calme: { name: 'Mer calme', text: 'Rien à signaler. Profites-en.' },
@@ -105,6 +128,11 @@ export const WEATHER = {
   mousson: { name: 'Mousson', text: 'Les éclairs montrent tout un instant, les rafales dévient les navires.', storm: true, swell: 1.6, rain: 0.6 },
   alizes: { name: 'Alizés', text: 'Le vent pousse tous les navires du même côté.', push: 1.4, swell: 1.3 },
   braise: { name: 'Lune de braise', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5 },
+  bruine: { name: 'Bruine', text: 'Le faisceau porte moins large et les récifs s’effacent plus vite.', spot: 0.86, memory: 0.5, swell: 0.8, mist: 0.45, rain: 0.25 },
+  vives: { name: 'Vives-eaux', text: 'La marée monte et descend presque deux fois plus vite.', tide: 1.7, swell: 1.3 },
+  etale: { name: 'Grande basse mer', text: 'La mer reste basse bien plus longtemps, mais les navires rapportent moitié plus.', low: 1.6, score: 1.5, swell: 0.6 },
+  luisante: { name: 'Mer luisante', text: 'Récifs et toits luisent dans l’eau, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.7 },
+  glas: { name: 'Nuit du glas', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 1.4, rain: 0.35 },
   voie: { name: 'Voie lactée', text: 'Les étoiles éclairent les récifs, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.7 },
   filante: { name: 'Pluie d’étoiles', text: 'Elles tombent bien plus souvent. Gare dessous, puis repêche-les.', bombs: 0.55, swell: 0.8 },
   eclipse: { name: 'Éclipse', text: 'Le faisceau porte moins large, mais les navires rapportent moitié plus.', spot: 0.86, score: 1.5, swell: 0.6 },

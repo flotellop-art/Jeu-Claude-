@@ -27,6 +27,16 @@ export const PALETTES = {
     braise: { deep: '#331018', mid: '#702a2a', lit: '#ee8a5e', foam: '#ffe6d0', ambient: '#613236', moon: '#ff8f6a', top: '#240a14', horizon: '#ac3c30' },
     nacre: { deep: '#28285a', mid: '#665ca0', lit: '#c4e4e6', foam: '#ffffff', ambient: '#665a8c', moon: '#e0c8f0', top: '#1c1744', horizon: '#ae84ac' },
   },
+  ys: {
+    calme: { deep: '#06302f', mid: '#13675a', lit: '#8fe0a4', foam: '#f6ffe9', ambient: '#2c5a50', moon: '#a9cf9c', top: '#0b2530', horizon: '#6f9a70' },
+    bruine: { deep: '#23413f', mid: '#45685f', lit: '#a3c9a0', foam: '#f3f8e8', ambient: '#456058', moon: '#a9bfae', top: '#2a4244', horizon: '#83a08c' },
+    vives: { deep: '#04343c', mid: '#0f7a78', lit: '#7fe6c4', foam: '#f2fff4', ambient: '#215f60', moon: '#8fd8c4', top: '#06242f', horizon: '#3f9a8c' },
+    etale: { deep: '#2c3a2c', mid: '#5f7a50', lit: '#d0dc94', foam: '#fbf8e0', ambient: '#50624a', moon: '#d0cf98', top: '#1f2f2a', horizon: '#a8a470' },
+    courant: { deep: '#052a44', mid: '#116082', lit: '#74d0c4', foam: '#eefcf8', ambient: '#23506a', moon: '#8cc0c8', top: '#071f34', horizon: '#3c8090' },
+    rousse: { deep: '#2a1a22', mid: '#63403c', lit: '#dca070', foam: '#ffecd6', ambient: '#54403e', moon: '#e29a78', top: '#1c1220', horizon: '#98604c' },
+    luisante: { deep: '#083a40', mid: '#1f8a78', lit: '#b4f4c0', foam: '#fbfff0', ambient: '#357068', moon: '#b8f0cc', top: '#0a2c38', horizon: '#66b494' },
+    glas: { deep: '#0e2024', mid: '#294b46', lit: '#8cc49a', foam: '#ecf6e8', ambient: '#2f4c46', moon: '#8fa88c', top: '#0a161c', horizon: '#48685a' },
+  },
   bout: {
     calme: { deep: '#0d0b2e', mid: '#262159', lit: '#8fb6ea', foam: '#f3efff', ambient: '#3c3668', moon: '#a99be0', top: '#06051c', horizon: '#3a2f78' },
     voie: { deep: '#141040', mid: '#352c78', lit: '#a7c4f4', foam: '#ffffff', ambient: '#4a4280', moon: '#c4b4f4', top: '#0a0828', horizon: '#54409a' },
@@ -38,5 +48,5 @@ export const PALETTES = {
   },
 };
 
-export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], bout: [0.46, 0.43, 0.66] };
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66] };
 export const paletteFor = (sea, weather) => PALETTES[sea][weather] ?? PALETTES[sea].calme;

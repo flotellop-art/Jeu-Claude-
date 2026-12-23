@@ -1,4 +1,4 @@
-// Les maîtres des trois mers. Chacun se combat autrement ; `n` est la nuit en cours.
+// Les maîtres des mers. Chacun se combat autrement ; `n` est la nuit en cours.
 import { ISLAND_R, PORT, clamp, dist, steer, toward, wrap } from './space.js';
 
 const go = (m, speed, dt) => {
@@ -331,4 +331,111 @@ const tour = {
   },
 };
 
-export const BOSSES = { leviathan, baleine, tortue, tour };
+// --- L'Ermite d'Ys : un crabe qui porte la cathédrale -----------------------------------
+// Éclairé, il se rentre et plus rien ne l'atteint. Il faut le surprendre, la pince en l'air.
+
+export const SLAM_R = 6.5;
+const REACH = 27; // portée de sa pince
+const SURPRISE = 0.12; // secondes de lumière qui suffisent à le surprendre
+const ermitage = {
+  hp: 16, r: 6,
+  spawn: (n) => ({ ...n.edgePoint(9), t: 6, state: 'marche', orbit: n.rand.sign(), caught: 0, deep: false }),
+  step(n, m, dt) {
+    if (m.state === 'dead') return;
+    // À mer haute, seul le clocher dépasse : il marche au fond, hors d'atteinte.
+    const deep = n.tide?.level > 0.6 && m.state !== 'stun';
+    if (deep !== m.deep) {
+      m.deep = deep;
+      if (deep) [m.state, m.t] = ['marche', 1.2];
+      n.emit(deep ? 'immerge' : 'emerge', { x: m.x, y: m.y });
+    }
+    if (m.state === 'marche') {
+      this.walk(n, m, dt);
+      if (m.deep) m.t = Math.max(m.t, 0.9);
+      else if (m.lit) this.hide(n, m, 1.1);
+      else if (m.t <= 0 && Math.abs(m.x) < n.hw - 2 && Math.abs(m.y) < n.hh - 2) this.raise(n, m);
+    } else if (m.state === 'coquille') {
+      if (m.lit) m.t = Math.max(m.t, 0.7);
+      if (m.t <= 0) [m.state, m.t] = ['marche', m.rage ? 0.7 : 1.3];
+    } else if (m.state === 'leve') {
+      if (m.prey && m.t > 0.4) this.track(n, m);
+      m.h = steer(m.h, toward(m, m.aim), 2.4 * dt);
+      m.caught = m.lit ? m.caught + dt : 0;
+      if (m.caught > SURPRISE) this.surprise(n, m);
+      else if (m.t <= 0) this.slam(n, m);
+    } else if (m.state === 'stun') {
+      burn(n, m, dt, 1.5);
+      if (m.state === 'stun' && m.t <= 0) {
+        [m.state, m.t] = ['marche', m.rage ? n.rand.range(1.2, 2) : n.rand.range(2, 3.2)];
+        call(n, m, 'ermite', 2);
+      }
+    }
+    for (const s of n.ships) if (n.prey(s) && dist(s, m) < m.r * 0.8 + s.r * 0.5) n.strike(s, m, 'ermitage');
+    for (const r of n.reefs) if (!r.under && dist(r, m) < r.r + m.r * 0.6) {
+      n.breakReef(r);
+      break;
+    }
+    if (n.reefs.length < 5) n.raiseReefs();
+  },
+  // Il tourne autour du phare et se rapproche des navires.
+  walk(n, m, dt) {
+    const ring = Math.max(ISLAND_R + 13, Math.min(n.hw, n.hh) * 0.72);
+    const a = Math.atan2(m.y, m.x) + 0.4 * m.orbit;
+    let goal = { x: Math.cos(a) * ring, y: Math.sin(a) * ring };
+    const s = this.near(n, m, 60);
+    if (s && Math.hypot(s.x, s.y) > ISLAND_R + 12) goal = s;
+    if (dist(goal, m) > 9) {
+      m.h = steer(m.h, toward(m, goal), 1.3 * dt);
+      go(m, (m.deep ? 8 : 4.4) + (m.rage ? 1.4 : 0), dt);
+    }
+    const d = Math.hypot(m.x, m.y);
+    if (d < ISLAND_R + 9) [m.x, m.y] = [(m.x * (ISLAND_R + 9)) / d, (m.y * (ISLAND_R + 9)) / d];
+    if (m.y > 0 && Math.abs(m.x) < 15 && m.y < 36) m.x += Math.sign(m.x || 1) * 7 * dt;
+  },
+  near(n, m, most) {
+    let best = null;
+    for (const s of n.ships) if (n.prey(s) && s.entered && dist(s, m) < (best ? dist(best, m) : most)) best = s;
+    return best;
+  },
+  // La pince se lève : c'est le moment de l'éclairer.
+  raise(n, m) {
+    m.state = 'leve';
+    m.t = m.rage ? 1.35 : 1.8;
+    m.caught = 0;
+    m.prey = this.near(n, m, REACH)?.id ?? 0;
+    if (!this.track(n, m)) m.aim = { x: m.x + Math.cos(m.h) * 14, y: m.y + Math.sin(m.h) * 14 };
+    n.emit('leve', { x: m.x, y: m.y });
+  },
+  // Elle suit sa proie jusqu'au dernier moment.
+  track(n, m) {
+    const s = n.ships.find((k) => k.id === m.prey && n.prey(k));
+    if (!s) return false;
+    const at = { x: s.x + Math.cos(s.h) * s.v * m.t, y: s.y + Math.sin(s.h) * s.v * m.t };
+    const d = dist(at, m);
+    const k = Math.min(1, REACH / d);
+    m.aim = { x: m.x + (at.x - m.x) * k, y: m.y + (at.y - m.y) * k };
+    return true;
+  },
+  slam(n, m) {
+    n.emit('abat', { x: m.aim.x, y: m.aim.y });
+    for (const s of n.ships) if (n.prey(s) && dist(s, m.aim) < SLAM_R + s.r * 0.4) n.strike(s, m.aim, 'ermitage');
+    // Furieux, il frappe deux fois de suite.
+    m.twice = m.rage && !m.twice;
+    [m.state, m.t] = ['marche', m.twice ? 0.5 : m.rage ? n.rand.range(1.8, 2.8) : n.rand.range(2.6, 4)];
+    if (!m.twice && n.rand() < 0.3) m.orbit = -m.orbit;
+  },
+  surprise(n, m) {
+    n.emit('surpris', { x: m.x, y: m.y });
+    stun(n, m, 2, 4.8);
+  },
+  hide(n, m, time) {
+    [m.state, m.t] = ['coquille', time];
+    n.emit('rentre', { x: m.x, y: m.y });
+  },
+  flash(n, m) {
+    if (m.state === 'leve') this.surprise(n, m);
+    else if (m.state === 'marche' && !m.deep) this.hide(n, m, 2.4);
+  },
+};
+
+export const BOSSES = { leviathan, baleine, tortue, tour, ermitage };

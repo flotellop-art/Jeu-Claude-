@@ -155,6 +155,7 @@ const ISLES = {
   cap: { base: ['#4d4a50', '#6d6867', '#857d76'], top: ['#6f8a58', '#7d9a60'], stones: ['#55525a', '#736d6e', '#8d857f'], bands: [CREAM, RED], roof: '#4b5a72', cap: ['#8d2f2c', RED, '#c23a33'], pier: ['#8b8580', '#979089', '#a9a29a'], dock: ['#9a7048', '#b98a5b'] },
   glace: { base: ['#3c5570', '#6f8fa8', '#a9c4d4'], top: ['#e2eef4', '#f4fafc'], stones: ['#4f6d88', '#8fb0c6', '#e6f2f7'], bands: ['#f4f8fb', '#2f6fa8'], roof: '#eef6fa', cap: ['#1d3f66', '#2f6fa8', '#28598c'], pier: ['#7f96a6', '#8ea5b4', '#e9f3f7'], dock: ['#7b6656', '#dfeaf0'] },
   feu: { base: ['#221d2b', '#332a38', '#453642'], top: ['#4c6a3a', '#5f8243'], stones: ['#241f2d', '#3a303f', '#524049'], bands: ['#ffe2ae', '#2a2433'], roof: '#c79a52', cap: ['#8a3a1c', '#e8743b', '#c9572a'], pier: ['#4a3f4c', '#574a56', '#6d5c64'], dock: ['#a87842', '#cf9c5a'] },
+  ys: { base: ['#584a50', '#8d7670', '#b8a096'], top: ['#64804e', '#83a05c'], stones: ['#5f5056', '#927b74', '#c0a89c'], bands: [CREAM, '#256f6c'], roof: '#46566a', cap: ['#174a48', '#2a7f7a', '#236b67'], pier: ['#8d7c78', '#9d8b85', '#bba89f'], dock: ['#8f6c4c', '#b5905f'] },
   bout: { base: ['#4a4562', '#6f6a8a', '#9b96b6'], top: ['#b3b0cc', '#cfccdf'], stones: ['#524d6c', '#7f7a9a', '#b8b4cf'], bands: [CREAM, '#4d3f92'], roof: '#39346a', cap: ['#8f6d30', '#e6b64e', '#c99a3c'], pier: ['#57443c', '#6a5446', '#8d715a'], dock: ['#5f4a3e', '#8d715a'] },
 };
 
@@ -211,11 +212,14 @@ function palm(b, x, z, r, rand) {
   }
 }
 
+// Ajoncs en fleur, hortensias bleus et hortensias roses.
+const HEATH = [['#4f7350', '#6f8f4a', '#f2c93c'], ['#47705a', '#6a86c4', '#9db4ec'], ['#47705a', '#c86f9a', '#f0a6c0']];
 // Ce qui pousse sur l'île de chaque mer, là où le village laisse de la place.
 export const plant = (sea) => (b, x, z, r, rand, i) => {
   if (sea === 'cap' || (sea === 'feu' && i % 2)) bush(b, x, z, r, rand);
   else if (sea === 'glace') fir(b, x, z, r);
   else if (sea === 'bout') silverTree(b, x, z, r, rand);
+  else if (sea === 'ys') bush(b, x, z, r, rand, HEATH[i % 3]);
   else palm(b, x, z, r, rand);
 };
 
@@ -318,6 +322,7 @@ const REEFS = {
   cap: { tones: ['#6a6a78', '#6f6670', '#5f6b74'], foot: '#3b4348', weed: '#4a5f55', tip: 1 },
   glace: { tones: ['#5d7088', '#64788c', '#566a80'], foot: '#2f4256', weed: '#4c6a7c', tip: 1.5 },
   feu: { tones: ['#4a3a44', '#51404a', '#43363f'], foot: '#241c28', weed: '#3a3a34', tip: 1 },
+  ys: { tones: ['#7d6a68', '#86716c', '#715f62'], foot: '#3f3a42', weed: '#4d6a50', tip: 1 },
   bout: { tones: ['#4d486c', '#565074', '#454062'], foot: '#231f38', weed: '#3b3858', tip: 1.35 },
 };
 
@@ -340,9 +345,13 @@ export function reef(r, shape, buoy, sea = 'cap', lamp = false) {
       { y: h, r: s * 0.12, color: shade(tone, 1.45 * look.tip) },
     ], 6 + Math.floor(rand() * 2), { noise: 0.17, rand, turn: rand() * 2 });
   }
+  signal(b, r * 0.8, r, buoy, lamp);
+  return b.build();
+}
+
+// Ce qui balise un écueil : le petit phare du chapelet, posé à la hauteur `top`, ou une simple bouée.
+function signal(b, top, r, buoy, lamp) {
   if (lamp) {
-    // Le chapelet de phares : une petite tour sur le rocher.
-    const top = r * 0.8;
     b.lathe(0, 0, [
       { y: top - 1.4, r: 1.35, color: CREAM }, { y: top + 0.7, r: 1.12, color: CREAM }, { y: top + 0.7, r: 1.14, color: RED }, { y: top + 2.1, r: 0.98, color: RED },
       { y: top + 2.1, r: 0.96, color: CREAM }, { y: top + 3.3, r: 0.84, color: CREAM }, { y: top + 3.3, r: 1.25, color: '#33454d' }, { y: top + 3.6, r: 1.25, color: '#33454d' },
@@ -353,8 +362,15 @@ export function reef(r, shape, buoy, sea = 'cap', lamp = false) {
       b.lathe(0, 0, [{ y: -0.7, r: 0.7, color: RED }, { y: 0.5, r: 0.85, color: CREAM }, { y: 0.9, r: 0.5, color: RED }, { y: 2.1, r: 0.22, color: '#ffe08a', glow: 1 }, { y: 2.7, r: 0.2, color: RED }], 8);
     });
   }
-  return b.build();
 }
+
+// Sur un toit d'Ys, la balise tient au bout d'un mât : elle dépasse même à mer haute.
+export const perch = (r, lamp) => (b, top) => {
+  b.lathe(0, 0, [{ y: 0, r: lamp ? 0.7 : 0.26, color: '#6f4e33' }, { y: top, r: lamp ? 0.55 : 0.2, color: '#8f6a48' }], 6);
+  if (lamp) return signal(b, top + 1.2, r, true, true);
+  b.lathe(0, 0, [{ y: top, r: 0.75, color: RED }, { y: top + 0.9, r: 0.75, color: CREAM }, { y: top + 0.9, r: 0.4, color: '#ffe08a', glow: 1 }, { y: top + 1.7, r: 0.4, color: '#ffe08a', glow: 1 }, { y: top + 2.3, r: 0.05, color: RED }], 8);
+  return null;
+};
 
 // --- Navires -------------------------------------------------------------------
 
@@ -507,6 +523,28 @@ function jonque() {
   return b.build();
 }
 
+function thonier() {
+  // Un dundee : coque bleue, voiles tannées et deux longs tangons pour pêcher le thon.
+  const b = new Builder();
+  b.hull(9.8, 3.0, -1.0, 0.95, { side: '#23507a', stripe: '#f4ecdc', bottom: '#7a2f2b', floor: '#c39a6b', sheer: 1.0, rail: 0.26, bow: 0.8 });
+  b.pole(1.0, 1.0, 0, 7.6, 0.13, '#7a5a3c');
+  b.pole(-3.1, 1.0, 0, 5.6, 0.1, '#7a5a3c');
+  b.box(-0.7, 1.9, 0, 3.5, 0.14, 0.14, '#7a5a3c');
+  sail(b, [[0.8, 2.1, 0], [0.8, 7.9, 0], [-2.4, 2.1, 0.45]], '#c8553a', 0.7);
+  sail(b, [[0.8, 7.9, 0], [-2.4, 2.1, 0.45], [-1.7, 6.3, 0.35]], '#b5482f', 0.5);
+  sail(b, [[1.2, 7.4, 0], [1.2, 1.9, 0.3], [5.0, 1.7, 0]], '#e0a04a', 0.55);
+  sail(b, [[-3.2, 1.9, 0], [-3.2, 5.9, 0], [-5.2, 2.0, 0.3]], '#c8553a', 0.4);
+  for (const s of [-1, 1]) {
+    b.quad([0.9, 2.0, s * 0.1], [1.15, 2.0, s * 0.1], [0.4, 5.8, s * 4.0], [0.25, 5.8, s * 4.0], '#d9b27a');
+    b.quad([1.15, 2.0, s * 0.1], [0.9, 2.0, s * 0.1], [0.25, 5.8, s * 4.0], [0.4, 5.8, s * 4.0], '#d9b27a');
+  }
+  b.box(-1.7, 1.0, 0, 1.6, 0.75, 1.5, '#f4ecdc', { top: 0.88 });
+  for (const s of [-1, 1]) b.box(-1.7, 1.25, s * 0.74, 0.7, 0.34, 0.06, WARM, { glow: 1 });
+  for (const [x, z] of [[2.6, 0.4], [3.1, -0.3]]) b.box(x, 1.1, z, 0.7, 0.4, 0.5, '#8fa8b4');
+  lantern(b, 1.0, 8.8, 0, '#ffd98c', 0.44);
+  return b.build();
+}
+
 // Le Vaillant : court, trapu, cheminée rouge et gros pare-battage.
 export function tug() {
   const b = new Builder();
@@ -547,7 +585,7 @@ export function gullModel() {
   return b.build();
 }
 
-export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque };
+export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque, thonier };
 // Une bouteille couchée, avec sa lettre et son bouchon.
 export function bottle() {
   const b = new Builder();
@@ -559,4 +597,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0] };

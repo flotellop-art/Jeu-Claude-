@@ -1,7 +1,8 @@
-// Les épreuves : vingt-quatre missions courtes, chacune avec sa règle et trois étoiles à gagner.
+// Les épreuves : trente missions courtes, chacune avec sa règle et trois étoiles à gagner.
 // Une épreuve se rejoue à l'identique : même mer, mêmes arrivées, même hasard.
 import { SEAS, WEATHER } from './seas.js';
 import { nightPlan } from './nights.js';
+import { addBell, addRoof } from './tides.js';
 
 export const PENALTY = 15; // secondes ajoutées par naufrage dans les épreuves au temps
 export const DUEL_STARS = 8; // étoiles à gagner dans une mer pour y défier son maître
@@ -18,12 +19,12 @@ export function edgeAt(n, deg, margin = 6) {
 }
 
 // Un anneau de récifs, ouvert entre les angles de `gap` s'il est donné.
-function ring(n, r, count, size, gap = [0, 0]) {
+function ring(n, r, count, size, gap = [0, 0], add = (x, y, k) => n.addReef(x, y, k)) {
   for (let i = 0; i < count; i++) {
     const deg = (360 / count) * i;
     if (deg > gap[0] && deg < gap[1]) continue;
     const p = polar(deg, r + (i % 2 ? 0.5 : -0.5));
-    n.addReef(p.x, p.y, size + (i % 3) * 0.12);
+    add(p.x, p.y, size + (i % 3) * 0.12);
   }
 }
 
@@ -141,15 +142,44 @@ const LIST = {
       reefs: 6, waves: () => waves('oubli', every(5, 10, 0.5)), fleet: () => fleet(['barque', 'voilier'], every(6, 10), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180]),
     },
   ],
+  // Toujours en dernier : le hasard de chaque épreuve dépend de sa place dans cette liste.
+  ys: [
+    {
+      id: 'gue', name: 'Le gué', text: 'Un anneau de toits entoure le port. On ne passe qu’à marée haute.', by: 'temps', best: [46, 60], limit: 150,
+      sky: { clear: true }, place: (n) => ring(n, 27.5, 18, 3.3, [0, 0], (x, y, r) => addRoof(n, x, y, r)), fleet: () => fleet('barque', [1, 4, 7, 10], [-90, 180, 0, -45]),
+    },
+    {
+      id: 'sonneur', name: 'Le sonneur', text: 'Des navires partout, et cinq cloches. Chacune ramène ceux qui l’entendent.', by: 'lanternes',
+      reefs: 6, place: (n) => {
+        const wide = n.hw > n.hh;
+        for (const [a, b] of [[-46, -12], [-24, 27], [0, -30], [26, 26], [46, -14]]) addBell(n, wide ? { x: a, y: b } : { x: b, y: a });
+      },
+      fleet: () => fleet(['barque', 'thonier', 'barque'], every(3, 16), [-90, 180, 0, -45, -135, 20, 160, -90, 0, 180, -60, -120, 5, 175, -90, -30]),
+    },
+    {
+      id: 'choeur', name: 'Le chœur', text: 'Des sirènes chantent de tous les côtés. Ta lumière dérive : vise plus loin.', by: 'lanternes',
+      reefs: 5, waves: () => waves('sirene', every(4, 14, 0.5)), fleet: () => fleet(['barque', 'thonier'], every(6, 9), [-90, 180, 0, -60, -120, 20, 160, -90, 0]),
+    },
+    {
+      id: 'transhumance', name: 'La transhumance', text: 'Les maisons changent de rue. Un coup de lumière, et elles s’arrêtent net.', by: 'lanternes',
+      reefs: 3, sky: { clear: true }, waves: () => waves('ermite', every(3.6, 14, 0.5)), fleet: () => fleet(['barque', 'thonier', 'voilier'], every(6, 9), [-90, 0, 180, -120, -60, 160, 20, -90, 180]),
+    },
+    {
+      id: 'murenes', name: 'Le garde-manger', text: 'Une murène dans chaque trou. Brûles-en cinq quand leur œil s’allume.', by: 'temps', best: [38, 56], limit: 150,
+      goal: { event: 'brule', kind: 'murene', count: 5, label: 'murènes' }, reefs: 9, sky: { clear: true }, waves: () => waves('murene', every(2.6, 24, 0.5)),
+      fleet: () => fleet('thonier', every(6.5, 20), every(77, 20, -90)), cap: 3,
+    },
+  ],
 };
 
 const DUELS = {
   cap: { best: [52, 68], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'roulement'] },
   glace: { best: [80, 105], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'roulement'] },
   feu: { best: [66, 88], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'ancre'] },
+  ys: { best: [78, 105], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'almanach'] },
   bout: { best: [85, 110], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'filet'] },
 };
-const MASTERS = { cap: 'Léviathan', glace: 'Baleine blanche', feu: 'Tortue-volcan', bout: 'Phare noir' };
+const MASTERS = { cap: 'Léviathan', glace: 'Baleine blanche', feu: 'Tortue-volcan', ys: 'Ermite d’Ys', bout: 'Phare noir' };
 
 export const TRIALS = Object.keys(LIST).flatMap((sea, k) => [
   ...LIST[sea],
@@ -162,9 +192,9 @@ export const TOP_STARS = TRIALS.length * 3;
 // Le programme de la mer, au format d'une nuit ordinaire.
 export function trialPlan(t) {
   if (t.duel) return nightPlan(t.seed, 7, t.sea);
-  const { salt, stars = false } = SEAS[t.sea];
+  const { salt, stars = false, tide = false } = SEAS[t.sea];
   const sky = { ...WEATHER.calme, ...t.sky };
-  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {} };
+  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, tide, roofs: 0, bells: 0, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {} };
 }
 
 // Le temps retenu : celui de la montre, plus la peine de chaque naufrage.

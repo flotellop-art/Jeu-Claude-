@@ -2,7 +2,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { SHIPS } from './nights.js';
 
-const PLURAL = { barque: 'barques', voilier: 'voiliers', cargo: 'cargos', paquebot: 'paquebots', briseglace: 'brise-glaces', pirogue: 'pirogues', jonque: 'jonques' };
+const PLURAL = { barque: 'barques', voilier: 'voiliers', cargo: 'cargos', paquebot: 'paquebots', briseglace: 'brise-glaces', pirogue: 'pirogues', jonque: 'jonques', thonier: 'thoniers' };
 const words = (k) => ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'][k] ?? String(k);
 const PAIR = 1.6; // secondes entre deux arrivées jumelles
 
@@ -47,13 +47,16 @@ const WISHES = {
     see: (w, e) => w.count + (e.type === 'port' && e.kind === w.kind),
   },
   fonte: { goal: (n) => (n.ice.length < 3 ? 0 : 2), text: (k) => `Fais fondre ${words(k)} icebergs`, see: (w, e) => w.count + (e.type === 'fonte') },
+  cloches: { goal: (n) => (n.bells.length ? 1 + n.bells.length : 0), text: (k) => `Fais sonner ${words(k)} fois les cloches`, see: (w, e) => w.count + (e.type === 'cloche') },
   etoiles: { goal: (n) => (n.plan.stars && n.plan.bombs ? 2 : 0), text: (k) => `Repêche ${words(k)} étoiles`, see: (w, e) => w.count + (e.type === 'etoile') },
 };
 
 // Le vœu de cette nuit, dans un ordre propre à la partie. `last` : celui de la veille, qui ne revient pas.
 export function wishFor(seed, night, last = '') {
   if (night.night < 2 || night.plan.boss) return null;
-  const order = makeRng(mixSeed(seed ^ 0x70e0, 1)).shuffle(Object.keys(WISHES));
+  // Les cloches ne sonnent qu'à Ys : ailleurs, l'ordre des vœux reste celui d'avant.
+  const order = makeRng(mixSeed(seed ^ 0x70e0, 1)).shuffle(Object.keys(WISHES).filter((id) => id !== 'cloches'));
+  if (night.bells.length) order.splice(3, 0, 'cloches');
   for (let i = 0; i < order.length; i++) {
     const id = order[(night.night + i) % order.length];
     if (id === last) continue;

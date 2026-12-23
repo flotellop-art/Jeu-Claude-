@@ -12,6 +12,8 @@ export const SHIPS = {
   // L'Archipel de feu
   pirogue: { name: 'Pirogue', speed: 5.8, turn: 2.1, r: 1.7, points: 120, hull: 0 },
   jonque: { name: 'Jonque', speed: 4.3, turn: 1.1, r: 2.7, points: 250, hull: 1 },
+  // La baie d'Ys
+  thonier: { name: 'Thonier', speed: 5.7, turn: 1.45, r: 2.3, points: 170, hull: 0 },
   canot: { name: 'Canot', speed: 5.4, turn: 2.6, r: 1.2, points: 0, hull: 99 },
   fantome: { name: 'Vaisseau fantôme', speed: 3.5, turn: 1.1, r: 2.2, points: 200, hull: 0 },
 };
@@ -39,7 +41,7 @@ export const DUO = { ships: 1.4, gap: 0.7, cap: 2, foes: 1.5, boss: 1.2 };
 
 // `twist` : ce qu'un marché conclu à l'aube change à la nuit.
 export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
-  const { nights, salt, always, extra, endless, boss, stars = false } = SEAS[sea];
+  const { nights, salt, always, extra, endless, boss, stars = false, tide = false } = SEAS[sea];
   const weather = twist?.calm ? 'calme' : weatherFor(seed, night, sea);
   const sky = WEATHER[weather];
   let plan;
@@ -79,5 +81,5 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   if (more > 1) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * more);
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
-  return { sea, night, weather, sky, salt, stars, ice: 0, pools: 0, gates: 0, bombs: 0, ...plan };
+  return { sea, night, weather, sky, salt, stars, tide, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, ...plan };
 }

@@ -52,6 +52,8 @@ svg { display: block; }
 #jauge { display: block; width: 112px; height: 8px; margin: 4px auto 0; border-radius: 4px; background: #04141ccc; overflow: hidden; }
 #jauge b { display: block; height: 100%; border-radius: 4px; background: var(--lampe); }
 #jauge.bas b { background: var(--corail); }
+#jauge.maree b { background: linear-gradient(#a8f0de, #3f9fa6); }
+#jauge.bientot { animation: bientot .5s infinite alternate; }
 #serie .etoiles { justify-content: end; min-height: 18px; }
 #serie .etoiles svg { width: 18px; height: 18px; }
 #btn-pause { width: 44px; height: 44px; padding: 10px; border: 0; border-radius: 50%; background: #fff3d91f; }
@@ -387,6 +389,7 @@ p.ferme { text-align: center; opacity: .75; }
 @keyframes entre { from { opacity: 0; transform: translateY(22px); } }
 @keyframes monte { 0% { opacity: 0; margin-top: 8px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
 @keyframes bat { from { scale: .84; } to { scale: 1.08; } }
+@keyframes bientot { to { box-shadow: 0 0 0 2px #a8f0de; } }
 @keyframes perd { 0%, 60% { scale: 1.5; opacity: 1; } }
 @keyframes pret { 50% { box-shadow: 0 0 0 9px #ffd58a33; } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .points { animation: monte 1.4s forwards !important; } .exploit { animation: exploit 3.6s both !important; } }

@@ -76,6 +76,7 @@ export function waveAt(x, y, t) {
 
 // Ce que la mer sait dessiner à la fois. Le dernier numéro de récif veut dire « aucun ».
 export const MOST = { reefs: 32, ice: 12, pools: 4, glows: 24 };
+export const ROOFS = 64; // ajouté au numéro d'un toit d'Ys
 
 export const SEA_VERT = /* glsl */ `
 varying vec3 vW;
@@ -103,11 +104,12 @@ void main() {
 export const SEA_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW;
-uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher
+uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher, a : ombre des toits d'Ys
 uniform vec2 uFieldSize;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos;
+uniform vec2 uTide;            // niveau de la mer sur les toits d'Ys, de 0 à 1, et force des lumières du fond
 uniform vec4 uGlows[${MOST.glows}];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[${MOST.glows}];
 uniform vec4 uIce[${MOST.ice}];          // x, z, rayon, éclairé
@@ -121,12 +123,14 @@ void main() {
   float dCam = length(cameraPosition - vW);
   vec2 uv = vW.xz / uFieldSize + 0.5;
   bool inside = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
-  float rock = 16.0, shade = 0.0, seen = 0.0;
+  float rock = 16.0, shade = 0.0, seen = 0.0, wet = 0.0;
   if (inside) {
     vec4 f = texture2D(uField, uv);
     rock = f.r * 20.0 - 4.0;
-    shade = f.g;
+    shade = max(f.g, f.a * (1.0 - smoothstep(0.1, 0.5, uTide.x)));
     int id = int(texelFetch(uField, ivec2(uv * vec2(textureSize(uField, 0))), 0).b * 255.0 + 0.5);
+    // Les toits d'Ys portent un numéro à part : la marée les couvre.
+    if (id >= ${ROOFS}) { id -= ${ROOFS}; wet = uTide.x; }
     if (id < ${MOST.reefs}) seen = uSeen[id];
   }
   float facet = dot(N, normalize(vec3(-0.55, 0.9, 0.35)));
@@ -147,6 +151,34 @@ void main() {
     vec3 sky = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.66), step(0.93, s)) * max(star, 0.0) * 0.8 + vec3(0.10, 0.06, 0.20) * haze * haze * 0.8;
     float rim = smoothstep(150.0, 182.0, length(vW.xz));
     col += (sky + uFoam * rim * 0.4) * uCosmos * (1.0 - uDawn);
+  }
+
+  if (uTide.y > 0.01) {
+    // La ville sous la mer : des toits au fond de l'eau, leurs fenêtres, et un réverbère à chaque carrefour.
+    vec2 p = mat2(0.94, 0.34, -0.34, 0.94) * vW.xz + N.xz * 1.8;
+    vec2 g = p / vec2(9.5, 8.0);
+    vec2 cell = floor(g);
+    vec2 l = (g - cell - 0.5) * vec2(9.5, 8.0);
+    float s = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+    if (s > 0.55) l = l.yx;
+    vec2 size = vec2(2.5, 1.7) + vec2(fract(s * 13.0), fract(s * 29.0)) * vec2(0.8, 0.7);
+    float far = length(vW.xz);
+    float town = smoothstep(18.0, 34.0, far) * (1.0 - smoothstep(70.0, 130.0, far));
+    float quarter = smoothstep(0.0, 0.6, sin(vW.x * 0.055 + 1.0) * sin(vW.z * 0.047 - 0.6) + 0.5) * town * uTide.y * (1.0 - uDawn) * mix(1.0, 0.62, uTide.x);
+    float lived = step(0.22, fract(s * 7.0));
+    vec2 out2 = abs(l) - size;
+    float roof = 1.0 - smoothstep(0.0, 0.35, max(out2.x, out2.y));
+    col *= 1.0 + roof * lived * quarter * (l.y > 0.0 ? 0.36 : -0.18);
+    // Deux ou trois fenêtres le long de chaque façade, et leur lueur dans la rue
+    float row = fract(l.x / 1.7 + 0.5) - 0.5;
+    float eave = abs(abs(l.y) - size.y - 0.3);
+    float along = 1.0 - smoothstep(size.x - 0.7, size.x - 0.2, abs(l.x));
+    float on = step(0.45, fract(s * 53.0 + floor(l.x / 1.7 + 0.5) * 0.37 + step(0.0, l.y) * 0.21));
+    float win = (1.0 - smoothstep(0.16, 0.24, abs(row))) * (1.0 - smoothstep(0.22, 0.42, eave)) + 0.22 * (1.0 - smoothstep(0.2, 1.5, eave));
+    float breath = 0.7 + 0.3 * sin(uTime * 0.7 + s * 40.0);
+    col += vec3(1.0, 0.70, 0.32) * win * along * on * lived * quarter * breath * 0.42;
+    float lamp = length((g - floor(g + 0.5)) * vec2(9.5, 8.0));
+    col += vec3(0.36, 1.0, 0.76) * (0.5 * (1.0 - smoothstep(0.15, 0.4, lamp)) + 0.12 * (1.0 - smoothstep(0.2, 2.2, lamp))) * quarter * 0.6;
   }
 
   // Icebergs : ils bougent, leur ombre et leur écume se calculent ici.
@@ -206,11 +238,18 @@ void main() {
     float wob = sin(vW.x * 1.7 + vW.z * 0.9) * 0.35 + sin(vW.z * 2.3 - vW.x) * 0.25;
     float rings = smoothstep(0.35, 0.85, sin((rock + wob) * 2.1 - uTime * 1.5));
     float edge = 1.0 - smoothstep(0.15, 0.9, rock + wob * 0.6 + 0.25 * sin(uTime * 1.3 + vW.x));
-    float f = max(edge, rings * exp(-max(rock, 0.0) * 0.55) * 0.9);
+    float dry = 1.0 - smoothstep(0.12, 0.62, wet);
+    float f = max(edge, rings * exp(-max(rock, 0.0) * 0.55) * 0.9) * dry;
+    if (wet > 0.0 && dry < 1.0) {
+      // Un toit noyé : sa masse claire sous l'eau, et l'écume qui se lève quand la mer se retire.
+      float body = 1.0 - smoothstep(-1.2, 0.6, rock + wob);
+      col = mix(col, mix(uMid, uLit, 0.45), body * (0.12 + 0.42 * seen + 0.25 * L) * (1.0 - dry));
+      f += (1.0 - smoothstep(0.0, 1.6, abs(rock + wob))) * smoothstep(0.98, 0.7, wet) * (0.6 + 0.4 * sin(uTime * 9.0 + vW.x * 2.0)) * (1.0 - dry);
+    }
     float vis = 0.09 + 0.5 * seen + 0.95 * L + 0.6 * uDawn;
     col = mix(col, uFoam, clamp(f * vis, 0.0, 1.0));
     // Un récif repéré garde un liseré phosphorescent.
-    col += vec3(0.10, 0.34, 0.32) * seen * exp(-abs(rock - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn);
+    col += vec3(0.10, 0.34, 0.32) * seen * exp(-abs(rock - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn) * (0.35 + 0.65 * dry);
   }
   if (uDawn > 0.0) {
     float glare = pow(max(dot(reflect(-normalize(vec3(0.5, 0.42, -0.75)), N), V), 0.0), 7.0);

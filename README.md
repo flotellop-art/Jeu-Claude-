@@ -7,13 +7,14 @@ Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tom
 | Le Cap | récifs, ombres, phalènes, feux follets, krakens | le Léviathan |
 | La Banquise | icebergs qui dérivent et fondent à la lumière, givre, narvals | la Baleine blanche |
 | L'Archipel de feu | tourbillons, pluie de lave, pirates, méduses | la Tortue-volcan |
+| La baie d'Ys | marée qui découvre les toits d'une ville engloutie, maisons qui marchent, sirènes, murènes | l'Ermite d'Ys |
 | Le Bout du monde | étoiles filantes, portes, pies voleuses, oubli | la Tour noire |
 
-Le Bout du monde s'ouvre une fois les trois premiers maîtres vaincus.
+La baie d'Ys s'ouvre dès qu'un des trois premiers maîtres est vaincu, le Bout du monde quand ils le sont tous les trois.
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
-Les vingt améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a dix, et le carnet montre les paires.
+Les vingt-deux améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a onze, et le carnet montre les paires.
 
 Une mer gagnée peut se rejouer par vent contraire : six forces, de la jolie brise à l'ouragan, qui s'ouvrent une à une et s'ajoutent.
 
@@ -21,7 +22,7 @@ Chaque nuit, le port fait un vœu : ramener tous les voiliers, garder son pouvoi
 
 Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'algues, un inspecteur… Chacun propose un marché, avec un gain et un prix, à prendre ou à laisser.
 
-Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les vingt-huit lettres du carnet, qui racontent l'histoire de l'ancienne gardienne.
+Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les trente-cinq lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
 
 Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses retours et ses naufrages ; au troisième retour, son capitaine laisse un mot.
 
@@ -29,7 +30,7 @@ Les navires sauvés font grandir l'île de leur mer : six constructions par île
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
 
-Vingt-quatre épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
+Trente épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
@@ -54,6 +55,7 @@ Ouvre ensuite http://localhost:8080.
 
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
+- `js/tides.js` : la marée, les toits et les cloches de la baie d'Ys.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
@@ -65,7 +67,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/visitors.js` : les visiteurs de l'aube et leurs marchés.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
-- `js/models.js`, `js/beasts.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
+- `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.

@@ -356,4 +356,101 @@ const oubli = {
   },
 };
 
-export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli };
+// --- La baie d'Ys ----------------------------------------------------------------------
+
+// Une maison engloutie qui marche : le navire qui la heurte coule. Éclairé, il se rentre et ne bouge plus.
+const ermite = {
+  points: 70, reach: 2, rock: true,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 1.7, r: 2.7, tuck: 0 };
+  },
+  step(n, f, dt) {
+    f.tuck = clamp(f.tuck + (f.lit ? 5 : -0.9) * dt, 0, 1);
+    const prey = nearestPrey(n, f, 0);
+    // Il coupe la route du navire au lieu de le suivre.
+    const lead = prey ? Math.min(3, dist(prey, f) / 9) : 0;
+    const want = prey ? toward(f, { x: prey.x + Math.cos(prey.h) * prey.v * lead, y: prey.y + Math.sin(prey.h) * prey.v * lead }) : outward(f) + 1.4;
+    f.h = steer(f.h, want, 1.5 * dt);
+    go(f, f.h, (3.7 + Math.min(n.night, 14) * 0.11) * (1 - f.tuck), dt);
+    offIsland(f, 5);
+    // Le chenal du port lui reste interdit.
+    if (f.y > 0 && Math.abs(f.x) < 11 && f.y < 32) f.x += Math.sign(f.x || 1) * 5 * dt;
+  },
+};
+
+// Elle chante, et la lumière dérive vers elle. Éclairée un instant, elle plonge.
+const SONG = 5;
+const BREATH = 2.6;
+const sirene = {
+  points: 80,
+  spawn(n) {
+    const spot = openWater(n, 4, 4);
+    return spot && { ...spot, h: n.rand.range(0, TAU), hp: 1, r: 2.2, song: 0, t: 1.5, sings: false, life: 34 };
+  },
+  scare: (n, f) => ([f.sings, f.song, f.t] = [false, 0, BREATH]),
+  step(n, f, dt) {
+    f.life -= dt;
+    f.t -= dt;
+    if (f.t <= 0) {
+      f.sings = !f.sings;
+      f.t = f.sings ? SONG : BREATH;
+      if (f.sings) n.emit('chant', { x: f.x, y: f.y, id: f.id });
+    }
+    f.song = clamp(f.song + (f.sings ? 1.4 : -2.5) * dt, 0, 1);
+    if (f.life > 0) return;
+    f.dead = true;
+    n.emit('plonge', { x: f.x, y: f.y, id: f.id });
+  },
+};
+
+// Tapie dans un toit ou un récif, elle bondit sur le navire qui passe trop près.
+const LUNGE = 19;
+const AIMING = 1.15;
+const murene = {
+  points: 90, reach: 4,
+  spawn(n) {
+    const free = n.reefs.filter((r) => !r.buoy && !n.foes.some((f) => f.type === 'murene' && f.reef === r.id));
+    if (!free.length) return null;
+    const reef = n.rand.pick(free);
+    return { x: reef.x, y: reef.y, h: 0, hp: 1.3, r: 2, reef: reef.id, home: { x: reef.x, y: reef.y }, state: 'guet', t: 2, life: 45 };
+  },
+  scare: (n, f) => f.state === 'vise' && ([f.state, f.t] = ['guet', 2.5]),
+  step(n, f, dt) {
+    f.t -= dt;
+    f.life -= dt;
+    if (f.state === 'guet') {
+      // La lumière la fait rentrer dans son trou.
+      if (f.lit) f.t = Math.max(f.t, 1.5);
+      if (f.life <= 0 || !n.reefs.some((r) => r.id === f.reef)) {
+        f.dead = true;
+        n.emit('plonge', { x: f.x, y: f.y, id: f.id });
+        return;
+      }
+      const prey = f.t <= 0 && nearestPrey(n, f, 0);
+      if (!prey || !prey.entered || dist(prey, f) > LUNGE - 2) return;
+      [f.state, f.t] = ['vise', AIMING];
+      f.h = toward(f, { x: prey.x + Math.cos(prey.h) * prey.v * (AIMING + 0.25), y: prey.y + Math.sin(prey.h) * prey.v * (AIMING + 0.25) });
+      n.emit('guette', { x: f.x, y: f.y, id: f.id });
+    } else if (f.state === 'vise') {
+      if (f.lit) [f.state, f.t] = ['guet', 2.5];
+      else if (f.t <= 0) {
+        [f.state, f.t, f.hit] = ['bond', LUNGE / 38, false];
+        n.emit('bond', { x: f.x, y: f.y, id: f.id });
+      }
+    } else if (f.state === 'bond') {
+      go(f, f.h, 38, dt);
+      const s = !f.hit && n.ships.find((k) => n.prey(k) && dist(k, f) < 2 + k.r * 0.6);
+      if (s) {
+        f.hit = true;
+        n.strike(s, f, 'murene');
+      }
+      if (f.t <= 0 || f.hit) f.state = 'retour';
+    } else {
+      go(f, toward(f, f.home), Math.min(13, dist(f, f.home) / dt), dt);
+      if (dist(f, f.home) < 0.1) [f.state, f.t] = ['guet', 3.5];
+    }
+  },
+};
+
+export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene };
