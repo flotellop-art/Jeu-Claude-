@@ -240,7 +240,7 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
-  title({ sea, seas, daily, totals }, day, daySea, dayKeeper) {
+  title({ sea, seas, daily, totals }, day, daySea, dayKeeper, motto) {
     const known = totals.runs > 0;
     const { run, best, night, won } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
@@ -249,7 +249,7 @@ export class UI {
     const record = best ? `Record : ${fmt(best)} points, nuit ${night}` : '';
     const arrow = (step, label) => `<button class="fleche" data-do="mer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
     this.show('titre', `
-      <header><h1>Le Phare</h1><p>Guide les navires jusqu’au port, sept nuits de suite.</p></header>
+      <header><h1>Le Phare</h1><p>${motto || 'Guide les navires jusqu’au port, sept nuits de suite.'}</p></header>
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}

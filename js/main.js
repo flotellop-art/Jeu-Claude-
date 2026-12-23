@@ -11,6 +11,7 @@ import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
+import { isNoel, isEve } from './noel.js';
 import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
@@ -47,7 +48,7 @@ const today = () => {
 const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
-const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()));
+const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : '');
 
 function newRun(night = 1, day = '') {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
@@ -90,7 +91,7 @@ function beginNight() {
   save();
   world.dawnGoal = 0;
   world.resize();
-  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), bounds: boundsFor(world.playAspect()) });
+  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
   newFeats = [];
@@ -544,7 +545,7 @@ function react(events) {
   for (const e of events) {
     sound.event(e, night);
     for (const id of tracker.see(e)) unlockFeat(id);
-    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile') {
+    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau') {
       const p = world.project(e.x, e.y, 6);
       ui.float(`+${e.points}`, p.x, p.y);
     } else if (e.type === 'perdu') {
@@ -557,6 +558,9 @@ function react(events) {
     } else if (e.type === 'bouteille') {
       if (!saved().seen.bouteille) ui.hint('Une bouteille à la mer ! Garde la lumière dessus pour la repêcher.', 6000);
       saved().seen.bouteille = true;
+    } else if (e.type === 'traineau') {
+      if (!saved().seen.traineau) ui.hint('Des grelots ? Garde la lumière sur le traîneau : il lâchera ses cadeaux.', 6500);
+      saved().seen.traineau = true;
     } else if (e.type === 'lettre') {
       const i = saved().letters[night.plan.sea] ?? 0;
       saved().letters[night.plan.sea] = i + 1;
@@ -664,6 +668,7 @@ function start(carried) {
   });
   world.setSea(saved().sea, true);
   world.setVillage(villages());
+  world.setNoel(isNoel());
   toTitle();
   last = performance.now();
   requestAnimationFrame(frame);

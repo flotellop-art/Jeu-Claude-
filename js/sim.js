@@ -16,7 +16,7 @@ export const BOMB_TIME = 2.8;
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, bounds }) {
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, bounds }) {
     this.plan = nightPlan(seed, night, sea);
     const { sky } = this.plan;
     this.night = night;
@@ -80,6 +80,11 @@ export class Night {
     this.bottle = null;
     this.luck = makeRng(mixSeed(seed ^ 0xb077, night));
     this.bottleAt = letter ? this.luck.range(9, 24) : Infinity;
+    // À Noël, un traîneau traverse le ciel et sème des cadeaux si on l'éclaire. Hasard à part, lui aussi.
+    this.sleigh = null;
+    this.gifts = [];
+    this.joy = makeRng(mixSeed(seed ^ 0x2412, night));
+    this.sleighAt = noel && !this.plan.boss ? this.joy.range(15, 32) : Infinity;
     this.placeBeam();
   }
 
@@ -265,6 +270,7 @@ export class Night {
     this.stepBombs(dt);
     this.stepStars(dt);
     this.stepBottle(dt);
+    this.stepSleigh(dt);
     this.solid = this.rocks();
     this.hazards = this.solid.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
     for (const ship of this.ships) this.stepShip(ship, dt);
@@ -499,7 +505,6 @@ export class Night {
     this.bombs = this.bombs.filter((b) => b.t > 0);
   }
 
-  // Un tourbillon entraîne tout ce qui flotte ; k est la prise qu'il a sur l'objet.
   // Une étoile tombée flotte un moment : la lumière la ramène, et elle recharge le pouvoir.
   stepStars(dt) {
     for (const o of this.stars) {
@@ -559,6 +564,44 @@ export class Night {
     if (o.held > 0.9 || o.t <= 0 || Math.abs(o.x) > this.hw + 3 || Math.abs(o.y) > this.hh + 3) this.bottle = null;
   }
 
+  stepSleigh(dt) {
+    const { joy } = this;
+    if (this.time > this.sleighAt) {
+      this.sleighAt = Infinity;
+      const side = joy() < 0.5 ? -1 : 1;
+      const y = (joy() < 0.5 ? -1 : 1) * joy.range(ISLAND_R + 10, Math.max(ISLAND_R + 12, this.hh * 0.72));
+      this.sleigh = { x: -side * (this.hw + 9), y, base: y, side, held: 0, left: 3, wait: 0 };
+      this.emit('traineau', { x: this.sleigh.x, y });
+    }
+    const o = this.sleigh;
+    if (o) {
+      o.x += o.side * 13 * dt;
+      o.y = o.base + Math.sin(o.x * 0.09) * 3;
+      o.wait -= dt;
+      if (this.beam.held && dist(o, this.beam) < this.beam.R + 1.5) o.held += dt;
+      if (o.held > 0.35 && o.left > 0 && o.wait <= 0 && Math.abs(o.x) < this.hw - 4) {
+        o.held = 0;
+        o.wait = 0.75;
+        o.left -= 1;
+        this.gifts.push({ id: this.nextId++, x: o.x - o.side * 3, y: o.y + joy.range(-3, 3), t: 13, held: 0, kind: o.left });
+        this.emit('largue', { x: o.x, y: o.y });
+      }
+      if (Math.abs(o.x) > this.hw + 16) this.sleigh = null;
+    }
+    for (const g of this.gifts) {
+      g.t -= dt;
+      g.held = g.t < 12 && this.beam.held && dist(g, this.beam) < this.beam.R ? g.held + dt : 0;
+      if (g.held < 0.35) continue;
+      g.t = 0;
+      this.flash = Math.min(this.mods.flashMax, this.flash + 0.25);
+      const points = Math.round(((90 + this.night * 10) * this.scoreMul) / 10) * 10;
+      this.score += points;
+      this.emit('cadeau', { x: g.x, y: g.y, points });
+    }
+    this.gifts = this.gifts.filter((g) => g.t > 0);
+  }
+
+  // Un tourbillon entraîne tout ce qui flotte ; k est la prise qu'il a sur l'objet.
   swirl(o, dt, k) {
     for (const p of this.pools) {
       const d = dist(o, p);

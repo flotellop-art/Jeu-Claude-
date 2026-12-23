@@ -492,6 +492,15 @@ export class Sound {
 
   // --- Effets ------------------------------------------------------------------
 
+  // Grelots au trot : `n` foulées de quatre coups.
+  sleighBells(t, n, v) {
+    for (let i = 0; i < n * 4; i++) {
+      const at = t + i * 0.2;
+      const k = v * (i % 4 ? 0.6 : 1) * Math.min(1, (n * 4 - i) / 6);
+      for (const f of [4180, 5230, 6640]) this.tone('sine', f * rnd(0.985, 1.015), at + rnd(0, 0.012), 0.002, k * 0.5, 0.16);
+      this.hiss(at, 0.002, k, 0.07, 'highpass', 7000, 0.8);
+    }
+  }
   bell(m, t, v) {
     for (const [k, a, d] of [[1, 1, 1.8], [2.01, 0.5, 1.2], [2.76, 0.35, 0.8], [5.4, 0.14, 0.35]]) this.tone('sine', hz(m) * k, t, 0.003, v * a, d);
   }
@@ -625,6 +634,15 @@ export class Sound {
       case 'fendu':
         this.crash(t, 0.6);
         [47, 54, 59, 66, 71].forEach((m, i) => this.bell(m, t + i * 0.03, 0.1));
+        break;
+      case 'traineau': this.sleighBells(t, 7, 0.05); break;
+      case 'largue':
+        this.sleighBells(t, 1, 0.05);
+        this.tone('sine', 1250, t, 0.01, 0.09, 0.8, this.sfx, 0.35);
+        break;
+      case 'cadeau':
+        // « Vive le vent », deux mesures de boîte à musique
+        [[88, 0], [88, 0.15], [88, 0.3], [91, 0.5], [84, 0.65], [86, 0.8], [88, 0.95]].forEach(([m, k]) => this.bell(m, t + k, 0.055));
         break;
       case 'bouteille': [88, 95].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.18, 0.004, 0.06, 0.8)); break;
       case 'lettre':

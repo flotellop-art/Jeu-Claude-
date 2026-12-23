@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isNoel } from '../js/noel.js';
 import assert from 'node:assert/strict';
 import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer, UPGRADES, BASE_MODS } from '../js/upgrades.js';
@@ -491,6 +492,28 @@ test('une bouteille se repêche à la lumière, sans changer la nuit', () => {
   assert.equal(caught, 1);
   const play = (letter) => playNight(make({ seed: 8, night: 3, letter }), makeBot(1, 2));
   assert.equal(play(true).score, play(false).score);
+});
+
+test('le traîneau de Noël sème trois cadeaux si on le suit, sans changer la nuit', () => {
+  const n = make({ seed: 5, night: 2, noel: true, lives: 99 });
+  const seen = { traineau: 0, largue: 0, cadeau: 0 };
+  for (let i = 0; i < 60 / STEP && !n.over && seen.cadeau < 3; i++) {
+    const at = n.sleigh?.left ? n.sleigh : n.gifts[0];
+    n.step(STEP, at ? { x: at.x, y: at.y, held: true, flash: false } : off);
+    for (const e of n.takeEvents()) if (e.type in seen) seen[e.type]++;
+  }
+  assert.deepEqual(seen, { traineau: 1, largue: 3, cadeau: 3 });
+  const boss = make({ seed: 5, night: 7, noel: true });
+  assert.equal(boss.sleighAt, Infinity);
+  // Laissé dans le noir, il passe sans rien donner.
+  const dark = make({ seed: 5, night: 2, noel: true, lives: 99 });
+  for (let i = 0; i < 50 / STEP && !dark.over; i++) dark.step(STEP, off);
+  assert.equal(dark.gifts.length, 0);
+});
+
+test('Noël dure du 18 décembre au 2 janvier', () => {
+  const day = (m, d) => isNoel(new Date(2026, m, d));
+  assert.deepEqual([day(11, 17), day(11, 18), day(11, 24), day(0, 2), day(0, 3), day(6, 14)], [false, true, true, true, false, false]);
 });
 
 // --- Le Bout du monde ------------------------------------------------------------------

@@ -24,6 +24,7 @@ export const FEATS = [
   { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois premières mers.' },
   { id: 'courrier', icon: 'lettre', name: 'Courrier en retard', text: 'Repêche les sept lettres d’une mer.' },
   { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },
+  { id: 'cadeaux', icon: 'cadeau', name: 'Tournée de Noël', text: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];
@@ -39,6 +40,7 @@ export class Tracker {
     this.stolen = 0;
     this.stars = 0;
     this.gates = 0;
+    this.gifts = 0;
   }
   see(e) {
     const n = this.night;
@@ -51,6 +53,7 @@ export class Tracker {
     else if (e.type === 'fonte') won.push('fonte');
     else if (e.type === 'degel' && ++this.thawed >= 3) won.push('degel');
     else if (e.type === 'etoile' && ++this.stars >= 3) won.push('voeux');
+    else if (e.type === 'cadeau' && ++this.gifts >= 3) won.push('cadeaux');
     else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
     else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
     else if (e.type === 'brule') {

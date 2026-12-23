@@ -13,6 +13,7 @@ import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET,
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
 import { FLARE_TIME } from './keepers.js';
+import { decorModel, bulbs, lightOf, sleighModel, giftModel, TREE } from './noel.js';
 
 const { shared, waveAt } = S;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -59,6 +60,8 @@ export class World {
     this.bombs = new Map();
     this.stars = new Map();
     this.gates = new Map();
+    this.gifts = new Map();
+    this.sleigh = null;
     this.foes = new Map();
     this.boss = null;
     this.geo = {};
@@ -241,8 +244,8 @@ export class World {
     this.mist.visible = mist.uDensity.value > 0.02;
     const falling = this.rain.material.uniforms;
     for (const [key, name] of [['uRain', 'rain'], ['uSnow', 'snow'], ['uAsh', 'ash']]) {
-      // Sur l'accueil de la Banquise, il neige un peu.
-      const want = (sky[name] ?? (!night && name === 'snow' && this.seaId === 'glace' ? 0.55 : 0)) * (1 - this.dawn);
+      // Sur l'accueil de la Banquise, il neige un peu. Au Cap aussi, à Noël.
+      const want = (sky[name] ?? (!night && name === 'snow' ? (this.seaId === 'glace' ? 0.55 : this.noel && this.seaId === 'cap' ? 0.4 : 0) : 0)) * (1 - this.dawn);
       falling[key].value += (want - falling[key].value) * ease;
     }
     falling.uAspect.value = this.w / this.h;
@@ -494,6 +497,72 @@ export class World {
     this.hearths = hearths(sea, n);
   }
 
+  // Guirlande, sapin et neige, du 18 décembre au 2 janvier.
+  setNoel(on) {
+    this.noel = on;
+    if (on && !this.decor) {
+      this.bulbs = bulbs().filter((_, i) => i % 2 === 0);
+      this.decor = new Mesh(this.model('noel', decorModel), this.objMat({ base: 1.5 }));
+      this.scene.add(this.decor);
+    }
+    if (this.decor) this.decor.visible = on;
+  }
+  twinkle() {
+    if (!this.noel) return;
+    const t = this.time;
+    const k = 1 - this.dawn * 0.8;
+    this.bulbs.forEach((b, i) => {
+      const on = 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.9 + i * 2.1));
+      this.glow.put(...b.at, 1.15, lightOf(b), on * 0.85 * k);
+    });
+    this.glow.put(TREE[0], TREE[1] + 4.75, TREE[2], 3.4 + Math.sin(t * 2) * 0.3, GOLD, 0.9 * k);
+  }
+
+  syncSleigh(night, dt) {
+    const t = this.time;
+    const o = night.sleigh;
+    if (o && !this.sleigh) {
+      this.sleigh = new Mesh(this.model('traineau', sleighModel), this.objMat({ base: 2.4 }));
+      this.sleigh.scale.setScalar(1.15);
+      this.scene.add(this.sleigh);
+    }
+    if (this.sleigh) this.sleigh.visible = !!o;
+    if (o) {
+      const y = 5.2 + Math.sin(t * 2.2) * 0.5;
+      this.sleigh.position.set(o.x, y, o.y);
+      this.sleigh.rotation.set(0, o.side > 0 ? 0 : Math.PI, Math.cos(t * 2.2) * 0.07 * o.side);
+      this.glow.put(o.x + o.side * 6.4, y + 2.5, o.y, 2.6, DANGER, 0.9);
+      this.glow.put(o.x - o.side * 3, y + 1.5, o.y, 8, GOLD, 0.35);
+      this.addSeaGlow(o.x, o.y, 12, 0.6, GOLD);
+      for (let i = 0; i < 2; i++) if (Math.random() < dt * 34) {
+        this.glow.add({ x: o.x - o.side * 5, y: y + 0.5 + Math.random(), z: o.y + (Math.random() - 0.5) * 2, vx: -o.side * 2, vy: -0.8, vz: (Math.random() - 0.5) * 2, size: 0.3 + Math.random() * 0.3, life: 1.5, color: Math.random() < 0.5 ? GOLD : CREAM, alpha: 1 });
+      }
+    }
+    const live = new Set();
+    for (const g of night.gifts) {
+      live.add(g.id);
+      let m = this.gifts.get(g.id);
+      if (!m) {
+        m = { mesh: new Mesh(this.model(`cadeau-${g.kind}`, () => giftModel(g.kind)), this.objMat({ base: 1.9 })) };
+        this.scene.add(m.mesh);
+        this.gifts.set(g.id, m);
+      }
+      const fall = clamp01(g.t - 12);
+      const end = g.t < 3 ? 0.55 + 0.45 * Math.sin(t * 14) : 1;
+      const y = waveAt(g.x, g.y, t) + 0.8 + fall * fall * 6 + g.held * 5;
+      m.mesh.position.set(g.x, y, g.y);
+      m.mesh.rotation.set(Math.sin(t * 1.4 + g.id) * 0.14, t * 0.8 + g.id, Math.cos(t * 1.2 + g.id) * 0.14);
+      m.mesh.scale.setScalar(1.25);
+      this.glow.put(g.x, y, g.y, 6, WARM, 0.55 * end);
+      this.glow.put(g.x, 0.8, g.y, 3 + ((t * 0.8) % 1) * 5, WARM, 0.6 * end * (1 - ((t * 0.8) % 1)), 2);
+      this.addSeaGlow(g.x, g.y, 11, 0.6 * end, WARM);
+    }
+    for (const [id, m] of this.gifts) if (!live.has(id)) {
+      this.drop(m);
+      this.gifts.delete(id);
+    }
+  }
+
   // Ailes, manège, barques, fumées et flammes.
   animateVillage(dt) {
     const t = this.time;
@@ -552,13 +621,14 @@ export class World {
   }
 
   clear() {
-    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs, this.stars, this.gates]) {
+    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs, this.stars, this.gates, this.gifts]) {
       for (const o of map.values()) this.drop(o);
       map.clear();
     }
     if (this.boss) for (const m of this.boss.parts) this.scene.remove(m);
     this.boss = null;
     if (this.bottle) this.bottle.visible = false;
+    if (this.sleigh) this.sleigh.visible = false;
     for (const list of [this.seaU.uIce, this.seaU.uPools]) for (const v of list.value) v.z = 0;
     this.bakeField([]);
   }
@@ -1105,6 +1175,11 @@ export class World {
           for (let i = 0; i < 14; i++) this.spark(p.x, 1.5, p.y, i % 2 ? GATES[p.pair ?? e.to.pair] : CREAM);
         }
         for (const [i, o] of this.gates) if (night.gates[i].pair === e.to.pair) o.pulse = 1;
+      } else if (e.type === 'largue') {
+        for (let i = 0; i < 10; i++) this.spark(e.x, 5, e.y, i % 2 ? GOLD : CREAM);
+      } else if (e.type === 'cadeau') {
+        this.ring(e.x, e.y, WARM, 2, 13, 0.8);
+        for (let i = 0; i < 26; i++) this.spark(e.x, 2, e.y, [GOLD, DANGER, CREAM, GHOST][i % 4]);
       } else if (e.type === 'etoile') {
         this.ring(e.x, e.y, GOLD, 2, 15, 0.8);
         for (let i = 0; i < 24; i++) this.spark(e.x, 2, e.y, i % 2 ? GOLD : CREAM);
@@ -1191,6 +1266,7 @@ export class World {
     this.soft.step(dt);
     this.ribbons.begin();
     this.animateVillage(dt);
+    this.twinkle();
 
     this.blackout = Math.max(0, this.blackout - dt);
     const lampOn = (1 - this.dawn) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);
@@ -1207,6 +1283,7 @@ export class World {
       this.syncStars(night, dt);
       this.syncGates(night);
       this.syncBottle(night, dt);
+      this.syncSleigh(night, dt);
       this.syncFoes(night, dt);
       this.syncBoss(night, dt);
     } else {
