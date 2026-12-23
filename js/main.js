@@ -31,6 +31,7 @@ import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
 import { PHOTO, drawCard, keeperOf } from './postcard.js';
 import { FULL, Stage, collected, pieceOf } from './cabinet.js';
+import { TINTS, develop as print, matrixOf, sizeFor, subjects } from './photo.js';
 import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
@@ -66,6 +67,7 @@ let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
 let retry = false; // la même épreuve vient d'être jouée : on passe la consigne
+let lens = null; // mode photo : { list, i, tint }
 let showcase = null; // pièce du cabinet à l'écran : { from, dawn, stage }
 let stroll = null; // promenade : { from, spot, day }
 
@@ -888,6 +890,45 @@ const actions = {
     world.dawnGoal = showcase.day = showcase.day ? 0 : 1;
     showPiece();
   },
+  // Le mode photo, depuis la pause : la nuit reste arrêtée, seule la caméra bouge.
+  viseur: () => {
+    mode = 'photo';
+    pointer.id = null;
+    lens = { list: subjects(night, (s) => crews.get(s.id) && nameOf(crews.get(s.id).name)), i: 0, tint: TINTS[0] };
+    document.body.classList.add('photo');
+    world.candid = true;
+    world.update(night, 0);
+    world.startShow(() => lens.list[lens.i], { yaw: 0.45, elev: 0.36 }, true);
+    showLens();
+  },
+  cadrer: (step) => {
+    lens.i = (lens.i + Number(step) + lens.list.length) % lens.list.length;
+    world.visit.pan.set(0, 0, 0);
+    world.visit.zoom = 1;
+    showLens();
+  },
+  teinter: () => {
+    lens.tint = TINTS[(TINTS.indexOf(lens.tint) + 1) % TINTS.length];
+    showLens();
+  },
+  declic: async () => {
+    const [w, h] = sizeFor(world.w, world.h);
+    const place = run.tale ? '24 décembre' : night.trial ? night.trial.name : `nuit ${night.night}`;
+    const shot = await print(world.photo(w, h), lens.tint, `${SEAS[run.sea].name}, ${place}`);
+    ui.postcard(shot.toDataURL('image/jpeg', 0.92), await keeperOf(shot).catch(() => null), { alt: 'Ta photo', w, h });
+    unlockFeat('photo');
+  },
+  'viseur-fin': () => {
+    document.body.classList.remove('photo');
+    canvas.style.filter = '';
+    lens = null;
+    world.visit = null;
+    world.visiting = 0;
+    world.candid = false;
+    world.update(night, 0);
+    stale = true;
+    showPause();
+  },
   transfert: () => ui.transfer(),
   emporter: async () => {
     const code = await pack(saved());
@@ -945,6 +986,13 @@ function develop() {
   showcase.stage = null;
 }
 
+function showLens() {
+  const { list, i, tint } = lens;
+  ui.viewfinder({ name: list[i].name, tint: tint.name, touch: pointer.touch });
+  document.getElementById('teinture').setAttribute('values', matrixOf(tint));
+  canvas.style.filter = tint.m ? 'url(#teinte)' : '';
+}
+
 function showPiece() {
   const { stage } = showcase;
   const list = collected(saved(), gates.open);
@@ -991,6 +1039,7 @@ function togglePause() {
   if (ui.backButton()) ui.backButton().click();
   else if (mode === 'ile') actions[stroll.tab ? 'ile-voir' : 'ile-retour'](-1);
   else if (mode === 'cabinet') actions.cabinet();
+  else if (mode === 'photo') actions['viseur-fin']();
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1072,7 +1121,7 @@ function teach() {
 
 // --- Commandes -------------------------------------------------------------------
 
-// Deux doigts écartés rapprochent la caméra. Renvoie vrai si le geste était un pincement.
+// Deux doigts écartés rapprochent la caméra ; ensemble, ils déplacent le cadre. Renvoie vrai si le geste était un pincement.
 const grips = new Map();
 function pinch(e) {
   if (grips.size < 2 || !grips.has(e.pointerId)) return false;
@@ -1081,13 +1130,15 @@ function pinch(e) {
     return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
   };
   const before = spread();
+  const [x, y] = grips.get(e.pointerId);
   grips.set(e.pointerId, [e.clientX, e.clientY]);
   world.zoomVisit(spread() / before);
+  world.panVisit((e.clientX - x) / 2, (e.clientY - y) / 2);
   [pointer.lastX, pointer.lastY] = grips.get(pointer.id) ?? [e.clientX, e.clientY];
   return true;
 }
 // La caméra tourne sous le doigt : autour de l'île, ou d'une pièce du cabinet.
-const turning = () => mode === 'ile' || mode === 'cabinet';
+const turning = () => mode === 'ile' || mode === 'cabinet' || mode === 'photo';
 
 function aim(e, seat = pointer) {
   const r = canvas.getBoundingClientRect();
@@ -1140,7 +1191,7 @@ canvas.addEventListener('pointermove', (e) => {
   const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : pointer;
   if (!seat) return;
   if (turning()) {
-    if (e.pointerId === pointer.id) world.turnVisit(e.clientX - pointer.lastX, e.clientY - pointer.lastY);
+    if (e.pointerId === pointer.id) world[e.buttons & 2 || e.shiftKey ? 'panVisit' : 'turnVisit'](e.clientX - pointer.lastX, e.clientY - pointer.lastY);
     [pointer.lastX, pointer.lastY] = [e.clientX, e.clientY];
     return;
   }
@@ -1375,7 +1426,8 @@ export function advance(dt) {
     world.handle(events, stage.night);
     for (const e of events) sound.event(e, stage.night);
   }
-  if (mode !== 'pause') world.update(showcase?.stage?.night ?? night, dt);
+  if (mode === 'photo') world.updateCamera(dt);
+  else if (mode !== 'pause') world.update(showcase?.stage?.night ?? night, dt);
   sound.update(dt, night, input);
 }
 

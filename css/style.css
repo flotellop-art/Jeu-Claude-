@@ -329,6 +329,9 @@ button.gardien:hover { background: #fff; }
 .epreuves .ferme { opacity: .6; }
 .epreuves small { font-size: 14px; line-height: 1.25; text-wrap: balance; }
 p.ferme { text-align: center; opacity: .75; }
+/* Mode photo : rien que la mer et le viseur. */
+.photo :is(#hud, #boss, #btn-eclat, #voeu, #conseil, #annonce, #reperes) { visibility: hidden; }
+.mers.viseur { padding-block: 10px; }
 /* Le cabinet de curiosités : la mer sert d'atelier derrière la liste, qui la cache. */
 #ecran.panneau.plein { background: linear-gradient(#0d3442, #061a23); }
 .vitrine button { padding: 6px 6px 11px; align-content: start; }

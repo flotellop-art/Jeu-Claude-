@@ -444,7 +444,8 @@ export class World {
     this.setCam(this.camera, target, dist, elev, yaw);
     this.camera.updateMatrixWorld(true);
     const far = this.camera.position.length();
-    shared.uFogRange.value.set(lerp(70, far + 60, k), lerp(560, far + 420, k));
+    const up = k * (1 - v); // au ras de l'eau, l'horizon se perd dans la brume
+    shared.uFogRange.value.set(lerp(70, far + 60, up), lerp(560, far + 420, up));
   }
 
   // Promenade autour de l'île : la caméra tourne sous le doigt, ou s'approche d'une construction.
@@ -464,11 +465,25 @@ export class World {
     v.yaw += Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
   }
   // Une chose seule au large, pour le cabinet. `frame` : sa place et sa taille, relues à chaque image.
-  startShow(frame, { yaw, elev }) {
-    this.visit = { yaw, elev, spot: -1, idle: 0, zoom: 1, frame };
-    this.visiting = 1;
+  // `fly` : la caméra descend vers son sujet au lieu d'y être déjà.
+  startShow(frame, { yaw, elev }, fly = false) {
+    this.visit = { yaw, elev, spot: -1, idle: 0, zoom: 1, frame, still: fly, pan: new Vector3() };
+    if (!fly) this.visiting = 1;
     const { s, dist, eye } = this.frameVisit(this.w / this.h);
     Object.assign(this.visitCam, { yaw: yaw - 0.5, elev: elev + 0.15, dist: dist * 1.25 }).target.set(s.x, eye, s.z);
+  }
+  // Glisse le cadre sous deux doigts, dans le plan de l'écran.
+  panVisit(dx, dy) {
+    const v = this.visit;
+    if (!v.pan) return;
+    const { half, dist } = this.frameVisit(this.w / this.h);
+    const k = (2 * half * dist) / this.h;
+    const [c, s, up] = [Math.cos(v.yaw), Math.sin(v.yaw), Math.sin(v.elev)];
+    v.pan.x += (-c * dx - s * up * dy) * k;
+    v.pan.y += Math.cos(v.elev) * dy * k;
+    v.pan.z += (s * dx - c * up * dy) * k;
+    v.pan.clampLength(0, 60);
+    v.idle = 0;
   }
   // Rapproche ou éloigne la caméra : `k` au-dessus de 1 rapproche.
   zoomVisit(k) {
@@ -484,10 +499,11 @@ export class World {
   }
   // Ce qu'on cadre pendant la visite, pour une image `wide` fois plus large que haute.
   frameVisit(wide) {
-    const { spot, tower, frame, zoom = 1 } = this.visit;
+    const { spot, tower, frame, pan, zoom = 1 } = this.visit;
     const near = spot >= 0;
     // Un coin du village, la tour chez le peintre, ou l'île entière.
-    const f = frame?.();
+    const f = frame && { ...frame() };
+    if (f && pan) [f.x, f.eye, f.z] = [f.x + pan.x, Math.max(0, f.eye + pan.y), f.z + pan.z];
     const [across, tall, eye] = f ? [f.wide / 1.7, f.tall / 1.4, f.eye] : near ? [5.2, 6.5, 5] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
     const half = Math.tan((this.titleFov * Math.PI) / 360);
     return { half, near, eye, s: f ?? (near ? viewOf(this.seaId, spot) : { x: 0, z: 0 }), dist: Math.max(across / (half * wide), tall / half) / zoom };
@@ -500,7 +516,7 @@ export class World {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    this.setCam(camera, new Vector3(s.x, eye, s.z), dist * (this.visit.spot < 0 ? 0.92 : 1.05), this.visitCam.elev, this.visitCam.yaw);
+    this.setCam(camera, new Vector3(s.x, eye, s.z), dist * (this.visit.frame ? 1 : this.visit.spot < 0 ? 0.92 : 1.05), this.visitCam.elev, this.visitCam.yaw);
     camera.updateMatrixWorld(true);
     this.render();
     const out = document.createElement('canvas');
@@ -538,7 +554,7 @@ export class World {
     const c = this.visitCam;
     if (v) {
       v.idle += dt;
-      if (v.spot < 0 && v.idle > 2.5) v.yaw += dt * 0.09;
+      if (v.spot < 0 && v.idle > 2.5 && !v.still) v.yaw += dt * 0.09;
       const wide = this.w / this.h;
       const { half, near, s, dist, eye } = this.frameVisit(wide);
       // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
@@ -1249,6 +1265,7 @@ export class World {
 
   // Ligne pointillée devant chaque navire : sa route s'il n'est plus guidé.
   drawCourse(s) {
+    if (this.candid) return; // sur une photo, la mer sans les repères du jeu
     const danger = s.danger < 4.2;
     const len = Math.min(danger ? Math.max(3, s.danger * s.v) : 15, 17);
     const col = danger ? DANGER : CREAM;
@@ -1588,7 +1605,7 @@ export class World {
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
     shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn * 0.92);
-    this.far.visible = !!FAR[this.seaId] && this.view < 0.6;
+    this.far.visible = !!FAR[this.seaId] && (this.view < 0.6 || !!this.candid);
     this.farFog.copy(shared.uFog.value).multiplyScalar(FAR[this.seaId]?.fog ?? 1);
     if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {
       const p = this.far.position;

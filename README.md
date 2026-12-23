@@ -53,6 +53,10 @@ Le carnet ouvre aussi le cabinet de curiosités : les quarante-huit navires, bê
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
 
+En pleine nuit, la pause ouvre un mode photo : la mer s'arrête, la caméra tourne autour du phare, d'un navire ou d'une bête, et le tirage se garde avec la teinte choisie.
+
+![Une photo prise dans la Mer de nuages](docs/photo.jpg)
+
 La partie reste dans le navigateur. Pour la continuer sur un autre appareil, « Changer d'appareil », dans les réglages, la met dans un code à copier d'un côté et à coller de l'autre.
 
 Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes.
@@ -98,6 +102,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
+- `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.
 - `js/save.js`, `js/transfer.js` : la partie enregistrée, et le code qui l'emporte ailleurs.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.

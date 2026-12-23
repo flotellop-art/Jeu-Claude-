@@ -55,6 +55,7 @@ export const FEATS = [
   { id: 'coffres', icon: 'epave', name: 'Fond de cale', text: 'Trouve les douze trouvailles de la Tournée.' },
   { id: 'rencontres', icon: 'lueur', name: 'Drôles de gens, la nuit', text: 'Fais les huit rencontres de la Tournée.' },
   { id: 'retour', icon: 'bougie', name: 'Laisse la lampe allumée', text: 'Vis la nuit du retour.' },
+  { id: 'photo', icon: 'eye', name: 'Ne bougeons plus', text: 'Prends une photo au milieu d’une nuit.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

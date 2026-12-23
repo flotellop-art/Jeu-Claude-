@@ -598,8 +598,8 @@ export class UI {
   }
 
   // La carte postale. `keep` la garde sur l'appareil ; sans lui, un appui long sur l'image suffit souvent.
-  postcard(src, keep) {
-    const d = this.sheet(`<img src="${src}" alt="Carte postale de ton île" width="1080" height="1350">${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);
+  postcard(src, keep, { alt = 'Carte postale de ton île', w = 1080, h = 1350 } = {}) {
+    const d = this.sheet(`<img src="${src}" alt="${alt}" width="${w}" height="${h}">${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);
     d.classList.add('carte-postale');
     const b = d.querySelector('.gros');
     b?.addEventListener('click', (e) => {
@@ -755,6 +755,15 @@ export class UI {
     $(`vue-${id}`)?.replaceChildren(canvas);
   }
 
+  // Le viseur : le sujet, la teinte et le déclencheur.
+  viewfinder({ name, tint, touch }) {
+    const arrow = (step, label) => `<button class="fleche" data-do="cadrer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
+    this.legend(`
+      <div class="mers viseur">${arrow(-1, 'Sujet précédent')}<div aria-live="polite"><b>${name}</b><span>${touch ? 'Un doigt tourne, deux doigts cadrent' : 'Glisse pour tourner, molette pour approcher'}</span></div>${arrow(1, 'Sujet suivant')}</div>
+      <button class="gros" data-do="declic">Prendre la photo</button>
+      <div class="deux"><button class="fin" data-do="teinter">${tint}</button><button class="fin" data-do="viseur-fin">Retour</button></div>`);
+  }
+
   // Une pièce du cabinet, en grand sur sa mer.
   piece({ piece, pose, i, list, book, day }) {
     const go = (k) => list[(i + k + list.length) % list.length].id;
@@ -854,7 +863,8 @@ export class UI {
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
       <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
-      ${trial && !turned ? '<button class="fin" data-do="refaire-nuit">Recommencer l’épreuve</button>' : ''}</div>
+      ${trial && !turned ? '<button class="fin" data-do="refaire-nuit">Recommencer l’épreuve</button>' : ''}
+      <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
