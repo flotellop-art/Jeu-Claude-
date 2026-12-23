@@ -76,7 +76,7 @@ const phalene = {
     return { ...n.edgePoint(4), h: 0, hp: 2.6, r: 1.2, phase: n.rand.range(0, TAU) };
   },
   step(n, f, dt) {
-    const b = n.beam;
+    const b = n.nearBeam(f);
     const swing = f.phase + n.time * 0.4;
     const t = b.held ? b : { x: Math.cos(swing) * 30, y: Math.sin(swing) * 30 };
     const d = dist(f, t);
@@ -85,7 +85,7 @@ const phalene = {
     const a = toward(f, goal);
     f.h = steer(f.h, a, 7 * dt);
     go(f, a, Math.min(15, dist(f, goal) * 5), dt);
-    f.cling = b.held && d < b.R * 0.9;
+    f.cling = b.held && d < b.R * 0.9 ? b : null; // le faisceau qu'elle voile
   },
 };
 
@@ -235,7 +235,7 @@ const pirate = {
   },
   step(n, f, dt) {
     const prey = nearestPrey(n, f, 0);
-    const b = n.beam;
+    const b = n.nearBeam(f);
     const rocks = n.rocks();
     let want = prey ? toward(f, prey) : outward(f) + 1.4;
     if (f.lit) {

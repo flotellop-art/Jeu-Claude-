@@ -28,7 +28,7 @@ const give = (r, id) => {
 const drop = (r, id) => r.owned.splice(r.owned.lastIndexOf(id), 1);
 // Une amélioration à offrir : de préférence la moitié d'une paire déjà commencée.
 function gift(r, rand, not = []) {
-  const pool = available(r.owned, r.night, r.sea).filter((u) => !not.includes(u.id));
+  const pool = available(r.owned, r.night, r.sea, r.duo).filter((u) => !not.includes(u.id));
   const pairs = pool.filter((u) => !r.owned.includes(u.id) && r.owned.includes(partnerOf(u.id).id));
   return (pairs.length && rand() < 0.6 ? rand.pick(pairs) : pool.length ? rand.pick(pool) : null)?.id;
 }

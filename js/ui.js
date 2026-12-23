@@ -265,6 +265,7 @@ export class UI {
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
+          ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
           ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
         <footer>
@@ -340,6 +341,22 @@ export class UI {
   }
 
   // Qui garde le phare ? `day` : le gardien imposé par le défi du jour.
+  // Deux joueurs, deux lumières, un seul écran.
+  duo({ duo: { run, best, night }, sea }, touch) {
+    const how = touch
+      ? ['Chacun pose un doigt sur la mer. Le doigt prend la lumière libre la plus proche.', 'Le pouvoir et les lanternes sont à vous deux : prévenez avant de vous en servir.']
+      : ['L’un joue à la souris, l’autre avec les flèches du clavier. Sur un écran tactile, chacun son doigt.', 'Le pouvoir et les lanternes sont à vous deux. Clic droit ou Espace pour le pouvoir.'];
+    this.show('panneau', `<section class="carte etroite"><header><h2>À deux</h2><p>Deux gardiens, deux lumières, un seul écran. La mer aussi se remplit.</p></header>
+      <ul class="guide deuxiemes"><li><i class="lueur"></i><div><b>Lumière dorée, lumière bleue</b><p>${how[0]}</p></div></li>
+      <li>${ICONS.lantern}<div><b>Même phare</b><p>${how[1]}</p></div></li></ul>
+      <div class="pile">
+        ${run ? `<button class="gros" data-do="reprendre" data-arg="duo">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}, ${SEAS[run.sea].name}</button>` : ''}
+        <button class="${run ? 'fin' : 'gros'}" data-do="duo-jouer">${run ? 'Nouvelle partie' : 'Jouer'}, ${SEAS[sea].name}</button>
+        <button class="fin" data-do="titre">Retour à l’accueil</button>
+      </div>
+      ${best ? `<header><p>Record à deux : ${fmt(best)} points, nuit ${night}</p></header>` : ''}</section>`);
+  }
+
   keepers(data) {
     const cards = KEEPER_IDS.map((id) => {
       const k = KEEPERS[id];
@@ -495,7 +512,8 @@ export class UI {
     else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
   }
 
-  end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, dayRecord, dayBest, feats }) {
+  end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
+    const again = duo ? 'duo-jouer' : 'nouvelle';
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
@@ -510,7 +528,7 @@ export class UI {
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}
       <div class="pile">
-        ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : '<button class="fin" data-do="nouvelle">Nouvelle partie</button>'}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? '<button class="fin" data-do="nouvelle">Changer de gardien</button>' : ''}`}
+        ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
         ${day || record ? '<button class="fin" data-do="copier">Copier mon score</button>' : ''}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);

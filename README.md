@@ -21,6 +21,8 @@ Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
+À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local

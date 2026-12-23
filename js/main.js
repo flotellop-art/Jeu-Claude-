@@ -18,8 +18,13 @@ import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const input = { x: 0, y: 40, held: false, flash: false };
+// `mate` : la lumière du second gardien, quand on joue à deux.
+const input = { x: 0, y: 40, held: false, flash: false, mate: { x: 0, y: -40, held: false, flash: false } };
 const pointer = { id: null, x: 0, y: 0, touch: matchMedia('(pointer: coarse)').matches, keys: new Set(), byKeys: false };
+// Qui tient quelle lumière : au doigt, chacun prend la plus proche ; sur ordinateur, la souris et le clavier se partagent.
+const seats = [pointer, { id: null, x: 0, y: 0, byKeys: false }];
+const lights = [input, input.mate];
+const duo = () => mode === 'nuit' && !!run?.duo;
 
 let world;
 let ui;
@@ -52,12 +57,12 @@ const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
 const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : '');
 
-function newRun(night = 1, day = '') {
+function newRun(night = 1, day = '', two = false) {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
   if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
   const keeper = day ? dayKeeper(day) : saved().keeper;
-  run = { seed, sea: saved().sea, keeper, day, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  run = { seed, sea: saved().sea, keeper, day, duo: two, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
@@ -65,8 +70,8 @@ const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
 // Constructions debout dans chaque mer.
 const villages = () => Object.fromEntries(SEA_IDS.map((id) => [id, builtFor(saved().seas[id].saved)]));
 
-// Records et partie en cours de la mer où l'on joue.
-const record = () => saved().seas[run.sea];
+// Records et partie en cours de la mer où l'on joue. À deux, ils sont à part.
+const record = () => (run.duo ? saved().duo : saved().seas[run.sea]);
 
 // La veille sans fin commence à l'aube de la dernière nuit, avec trois améliorations au choix.
 function newWatch() {
@@ -102,11 +107,13 @@ function beginNight() {
   world.viewGoal = 1;
   mode = 'nuit';
   endWait = 0;
-  input.flash = false;
+  input.flash = input.mate.flash = false;
   ui.hide();
   ui.quiet();
   ui.last = {};
   ui.power(night.keeper);
+  Object.assign(seats[1], { id: null, byKeys: false });
+  input.mate.held = false;
   ui.hud(true);
   ui.updateHud(night, run.score);
   const { plan } = night;
@@ -114,7 +121,8 @@ function beginNight() {
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
   wait = Math.min(5.5, ui.nightIntro(night, fresh, twistOf(run)?.note) / 1000 - 0.8);
-  lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
+  if (run.duo && run.night === 1) lesson = 9;
+  else lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
   sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, plan.sky);
 }
 
@@ -147,7 +155,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu', run.sea);
-    showEnd({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, built, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, built, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
@@ -158,7 +166,7 @@ function finishNight() {
   run.dawn = { visitor, extra: visitor?.extra ? 2 : 0, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
-    top.won += 1;
+    data.seas[run.sea].won += 1;
     world.fleet = run.sea === 'bout';
     if (FIRST_SEAS.every((id) => data.seas[id].won)) unlockFeat('trois');
     if (best) top.best = run.score;
@@ -168,16 +176,17 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    showEnd({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
+  if (run.duo && run.night >= 3) unlockFeat('duo');
   meetKeepers();
   showDawn();
 }
 
 // Les navires de la nuit font grandir l'île. Renvoie la dernière construction sortie de terre.
 function raise() {
-  const top = record();
+  const top = saved().seas[run.sea];
   const before = builtFor(top.saved);
   top.saved += night.saved;
   const after = builtFor(top.saved);
@@ -205,7 +214,7 @@ function showDawn() {
   record().run = structuredClone(run);
   save();
   if (run.visit) return showVisit();
-  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea);
+  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea, run.duo);
   ui.dawn({
     ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
     picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
@@ -329,15 +338,17 @@ const actions = {
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
-    const kind = picking;
+    // « Rallumer le phare » après une partie à deux en relance une à deux.
+    const kind = picking || (mode === 'fin' && run.duo ? 'duo' : '');
     picking = '';
     if (kind === 'veille') return newWatch();
-    newRun();
+    newRun(1, '', kind === 'duo');
     beginNight();
   },
-  reprendre: () => {
-    run = structuredClone(saved().seas[saved().sea].run);
+  reprendre: (two) => {
+    run = structuredClone(two ? saved().duo.run : saved().seas[saved().sea].run);
     if (!run) return actions.nouvelle();
+    if (two) saved().sea = run.sea;
     run.keeper ??= 'rosalie';
     world.setSea(run.sea);
     newFeats = [];
@@ -346,6 +357,8 @@ const actions = {
     showDawn();
   },
   veille: () => pick('veille'),
+  duo: () => ui.duo(saved(), pointer.touch),
+  'duo-jouer': () => pick('duo'),
   mer: (step) => changeSea(Number(step)),
   'mer-suivante': (id) => {
     mode = 'titre';
@@ -392,7 +405,7 @@ const actions = {
     ui.log(saved(), FEATS);
   },
   merveilles: () => ui.wonders(saved()),
-  'refaire-nuit': () => actions.reprendre(),
+  'refaire-nuit': () => actions.reprendre(run.duo),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   repondre: (i) => reply(Number(i)),
@@ -467,6 +480,12 @@ function applySettings() {
 
 function teach() {
   if (!lesson || !night) return;
+  if (lesson === 9) {
+    if (!night.ships.length) return;
+    ui.hint(pointer.touch ? 'Chacun son doigt : l’un mène la lumière dorée, l’autre la bleue.' : 'L’un mène la lumière dorée à la souris, l’autre la bleue avec les flèches.', 8000);
+    lesson = 0;
+    return;
+  }
   const ship = night.ships.find((s) => s.state === 'sail');
   const say = (step, text) => {
     if (lesson !== step) return;
@@ -494,27 +513,43 @@ function teach() {
 
 // --- Commandes -------------------------------------------------------------------
 
-function aim(e) {
+function aim(e, seat = pointer) {
   const r = canvas.getBoundingClientRect();
-  pointer.x = e.clientX - r.left;
-  pointer.y = e.clientY - r.top;
+  seat.x = e.clientX - r.left;
+  seat.y = e.clientY - r.top;
   // Au doigt, la lumière se place un peu au-dessus pour rester visible.
-  if (e.pointerType === 'touch') pointer.y -= 58 * Math.min(1, Math.max(0, (r.height - pointer.y) / 130));
+  if (e.pointerType === 'touch') seat.y -= 58 * Math.min(1, Math.max(0, (r.height - seat.y) / 130));
+}
+
+// À deux, un doigt prend la lumière libre la plus proche. Un troisième ne prend rien.
+function takeSeat(e) {
+  const open = seats.filter((s) => s.id === null);
+  if (!open.length) return;
+  const far = (s) => {
+    const b = night.beams[seats.indexOf(s)];
+    const p = world.project(b.x, b.y, 0);
+    return Math.hypot(p.x - e.clientX, p.y - e.clientY);
+  };
+  const seat = open.sort((a, b) => far(a) - far(b))[0];
+  Object.assign(seat, { id: e.pointerId, byKeys: false });
+  lights[seats.indexOf(seat)].held = true;
+  aim(e, seat);
 }
 
 canvas.addEventListener('pointerdown', (e) => {
   sound?.unlock();
   pointer.touch = e.pointerType === 'touch';
-  pointer.byKeys = false;
-  if (e.pointerType === 'touch' && pointer.id !== null && pointer.id !== e.pointerId) {
-    input.flash = true;
-    return;
-  }
   if (e.button === 2) input.flash = true;
   if (mode === 'nuit' && wait > 0.3 && ui.introAge() > 0.9) {
     // Toucher la mer passe l'annonce.
     wait = 0.3;
     ui.quiet();
+  }
+  if (duo() && e.pointerType === 'touch') return takeSeat(e);
+  pointer.byKeys = false;
+  if (e.pointerType === 'touch' && pointer.id !== null && pointer.id !== e.pointerId) {
+    input.flash = true;
+    return;
   }
   pointer.id = e.pointerId;
   pointer.from = pointer.lastX = e.clientX;
@@ -524,20 +559,23 @@ canvas.addEventListener('pointerdown', (e) => {
   aim(e);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' && e.pointerId !== pointer.id) return;
+  const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : pointer;
+  if (!seat) return;
   if (mode === 'ile') {
     if (e.pointerId === pointer.id) world.turnVisit(e.clientX - pointer.lastX, e.clientY - pointer.lastY);
     [pointer.lastX, pointer.lastY] = [e.clientX, e.clientY];
     return;
   }
   if (e.pointerType !== 'touch') input.held = true;
-  pointer.byKeys = false;
-  aim(e);
+  seat.byKeys = false;
+  aim(e, seat);
 });
 const release = (e) => {
-  if (e.pointerId !== pointer.id && e.pointerType === 'touch') return;
-  pointer.id = null;
-  if (e.pointerType === 'touch') input.held = false;
+  const touch = e.pointerType === 'touch';
+  const i = touch ? seats.findIndex((s) => s.id === e.pointerId) : 0;
+  if (i < 0) return;
+  seats[i].id = null;
+  if (touch) lights[i].held = false;
 };
 canvas.addEventListener('pointerup', (e) => {
   // Sur l'accueil, glisser le doigt change de mer.
@@ -567,30 +605,33 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') {
     e.preventDefault();
-    if (!e.repeat) input.flash = true;
+    if (!e.repeat) lights[duo() ? 1 : 0].flash = true;
   } else if (ARROWS[e.code]) {
     e.preventDefault();
-    if (!pointer.byKeys && night) [input.x, input.y] = [night.beam.x, night.beam.y];
-    pointer.byKeys = true;
+    const i = duo() ? 1 : 0;
+    if (!seats[i].byKeys && night) [lights[i].x, lights[i].y] = [night.beams[i].x, night.beams[i].y];
+    seats[i].byKeys = true;
     pointer.keys.add(e.code);
-    input.held = true;
+    lights[i].held = true;
   }
 });
 addEventListener('keyup', (e) => pointer.keys.delete(e.code));
 
 function readInput(dt) {
-  if (pointer.byKeys) {
-    for (const k of pointer.keys) {
-      input.x += ARROWS[k][0] * 58 * dt;
-      input.y += ARROWS[k][1] * 58 * dt;
+  night.beams.forEach((_, i) => {
+    const [seat, light] = [seats[i], lights[i]];
+    if (!seat.byKeys) {
+      const p = world.pick(seat.x, seat.y);
+      [light.x, light.y] = [p.x, p.y];
+      return;
     }
-    input.x = Math.max(-night.hw, Math.min(night.hw, input.x));
-    input.y = Math.max(-night.hh, Math.min(night.hh, input.y));
-  } else {
-    const p = world.pick(pointer.x, pointer.y);
-    input.x = p.x;
-    input.y = p.y;
-  }
+    for (const k of pointer.keys) {
+      light.x += ARROWS[k][0] * 58 * dt;
+      light.y += ARROWS[k][1] * 58 * dt;
+    }
+    light.x = Math.max(-night.hw, Math.min(night.hw, light.x));
+    light.y = Math.max(-night.hh, Math.min(night.hh, light.y));
+  });
 }
 
 // --- Événements de la nuit ---------------------------------------------------------
@@ -653,14 +694,14 @@ export function advance(dt) {
     if (wait > 0) {
       wait -= dt;
       night.moveBeam(dt, input);
-      input.flash = false;
+      input.flash = input.mate.flash = false;
     } else {
       // Un pas par image au plus : le mouvement reste lisse à 60, 90 ou 120 images par seconde.
       const time = dt * (saved().settings.tranquille ? 0.72 : 1);
       const steps = Math.max(1, Math.ceil(time / STEP - 0.01));
       for (let i = 0; i < steps; i++) {
         night.step(time / steps, input);
-        input.flash = false;
+        input.flash = input.mate.flash = false;
       }
     }
     react(night.takeEvents());
@@ -730,7 +771,7 @@ function start(carried) {
 }
 
 // Une nouvelle version de la page garde la partie en cours.
-globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer }; }, actions, stopped: false };
+globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats }; }, actions, stopped: false };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ save: saved() }));
 if (hot?.ready) hot.ready(start);

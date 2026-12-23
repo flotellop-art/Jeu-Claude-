@@ -38,7 +38,7 @@ export const KEEPERS = {
     need: { text: 'Atteins la nuit 4 dans une mer.', done: (d) => Object.values(d.seas).some((s) => s.night >= 4 || s.run?.night >= 4 || s.won) },
     mods: (m) => ([m.recharge, m.swing] = [m.recharge * 1.5, m.swing * 0.85]),
     use(n) {
-      n.flare = { x: n.beam.x, y: n.beam.y, R: n.beam.R * 0.95, t: FLARE_TIME };
+      n.flare = { x: n.caller.x, y: n.caller.y, R: n.caller.R * 0.95, t: FLARE_TIME };
       return true;
     },
   },
@@ -52,7 +52,7 @@ export const KEEPERS = {
     use(n) {
       const aims = n.foes.filter((f) => !f.dead && !MONSTERS[f.type].hidden?.(f)).concat(n.ships.filter((s) => s.ghost && s.state === 'sail'));
       if (n.boss && n.boss.state !== 'dead') aims.push(n.boss);
-      const f = aims.sort((a, b) => dist(a, n.beam) - dist(b, n.beam))[0];
+      const f = aims.sort((a, b) => dist(a, n.caller) - dist(b, n.caller))[0];
       if (!f) return false;
       n.emit('harpon', { x: f.x, y: f.y });
       if (f === n.boss) hurt(n, f, 2);

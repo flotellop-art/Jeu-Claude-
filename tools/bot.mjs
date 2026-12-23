@@ -46,7 +46,8 @@ function wantsPower(n) {
 }
 
 // skill 0 = débutant (lent, imprécis), 1 = habitué.
-export function makeBot(skill, seed = 1) {
+// `mates` : ce que chacun vise, quand deux robots jouent ensemble.
+export function makeBot(skill, seed = 1, mates = [], me = 0) {
   const rand = makeRng(seed);
   const think = 0.65 - 0.4 * skill;
   const noise = 3.4 - 2.4 * skill;
@@ -57,9 +58,11 @@ export function makeBot(skill, seed = 1) {
     if (n.time >= next) {
       next = n.time + think * (0.7 + rand() * 0.6);
       err = { x: (rand() - 0.5) * noise * 2, y: (rand() - 0.5) * noise * 2 };
-      job = choose(n, skill);
+      const task = choose(n, skill, mates[1 - me]);
+      mates[me] = task?.on;
+      job = task?.go;
     }
-    const flash = n.flash >= 1 && skill > 0.2 && wantsPower(n);
+    const flash = !me && n.flash >= 1 && skill > 0.2 && wantsPower(n);
     if (!job) return { x: 0, y: 0, held: false, flash };
     const p = job(n);
     if (!p) return { x: 0, y: 30, held: true, flash };
@@ -67,12 +70,19 @@ export function makeBot(skill, seed = 1) {
   };
 }
 
-function choose(n, skill) {
+// Deux robots sur la même sortie : chacun son faisceau, jamais la même cible.
+export function makeDuo(skill, seed = 1) {
+  const mates = [];
+  const [one, two] = [0, 1].map((me) => makeBot(skill, seed + me * 101, mates, me));
+  return (n) => ({ ...one(n), mate: two(n) });
+}
+
+function choose(n, skill, taken) {
   const tasks = [];
   for (const s of n.ships) {
     if (s.state !== 'sail') continue;
     if (s.ghost) {
-      tasks.push({ u: 6 + dist(s, PORT) * 0.12, go: () => (s.state === 'sail' ? s : null) });
+      tasks.push({ on: s, u: 6 + dist(s, PORT) * 0.12, go: () => (s.state === 'sail' ? s : null) });
       continue;
     }
     const w = waypoint(s);
@@ -83,7 +93,7 @@ function choose(n, skill) {
     if (!s.entered) u += 6;
     if (s.held) {
       const f = n.foes.find((k) => k.id === s.held);
-      tasks.push({ u: 1.5, go: () => (f && !f.dead ? f : null) });
+      tasks.push({ on: f, u: 1.5, go: () => (f && !f.dead ? f : null) });
       continue;
     }
     if (s.bite > 0) u = 0.5;
@@ -91,14 +101,15 @@ function choose(n, skill) {
     if (bomb && skill >= 0) {
       // S'écarte de la bombe annoncée, du côté où il est déjà.
       const side = Math.sin(Math.atan2(bomb.y - s.y, bomb.x - s.x) - s.h) > 0 ? -1 : 1;
-      tasks.push({ u: bomb.t * 0.8, go: () => (s.state === 'sail' && bomb.t > 0 ? { x: s.x + Math.cos(s.h + side * 1.4) * 6, y: s.y + Math.sin(s.h + side * 1.4) * 6 } : null) });
+      tasks.push({ on: s, u: bomb.t * 0.8, go: () => (s.state === 'sail' && bomb.t > 0 ? { x: s.x + Math.cos(s.h + side * 1.4) * 6, y: s.y + Math.sin(s.h + side * 1.4) * 6 } : null) });
       continue;
     }
     if (s.frozen > 0) {
-      tasks.push({ u: 7 - s.cold * 0.7 - (s.lit ? 2 : 0), go: () => (s.state === 'sail' && s.frozen > 0 ? s : null) });
+      tasks.push({ on: s, u: 7 - s.cold * 0.7 - (s.lit ? 2 : 0), go: () => (s.state === 'sail' && s.frozen > 0 ? s : null) });
       continue;
     }
     tasks.push({
+      on: s,
       u,
       go: () => {
         if (s.state !== 'sail') return null;
@@ -113,28 +124,28 @@ function choose(n, skill) {
     if (f.type === 'phalene' || f.type === 'meduse' || (f.type === 'narval' && f.state === 'rush')) continue;
     if (f.type === 'pirate') {
       const near = Math.min(...n.ships.filter((s) => n.prey(s)).map((s) => dist(s, f)), 99);
-      tasks.push({ u: near / 6 + (1 - skill) - (f.lit ? 1.5 : 0), go: () => (f.dead ? null : wreck(n, f)) });
+      tasks.push({ on: f, u: near / 6 + (1 - skill) - (f.lit ? 1.5 : 0), go: () => (f.dead ? null : wreck(n, f)) });
       continue;
     }
     if (f.type === 'kraken' && f.state === 'bubble') continue;
     const near = Math.min(...n.ships.filter((s) => s.state === 'sail' && !s.ghost).map((s) => dist(s, f)), 99);
     const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
-    tasks.push({ u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
+    tasks.push({ on: f, u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
-  for (const o of n.stars) if (n.flash < n.mods.flashMax) tasks.push({ u: 6, go: () => (o.t > 0 ? o : null) });
+  for (const o of n.stars) if (n.flash < n.mods.flashMax) tasks.push({ on: o, u: 6, go: () => (o.t > 0 ? o : null) });
   const m = n.boss;
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.
     const away = (f) => Math.abs(Math.atan2(Math.sin(Math.atan2(f.y - m.y, f.x - m.x) - m.a), Math.cos(Math.atan2(f.y - m.y, f.x - m.x) - m.a)));
-    const next = n.fires.filter((f) => !f.on).sort((a, b) => away(b) - away(a))[0];
-    if (next) tasks.push({ u: 2.4 + (1 - skill), go: () => (next.on ? null : next) });
+    const next = n.fires.filter((f) => !f.on && f !== taken).sort((a, b) => away(b) - away(a))[0];
+    if (next) tasks.push({ on: next, u: 2.4 + (1 - skill), go: () => (next.on ? null : next) });
   }
   if (m?.type === 'baleine' && m.state === 'dive' && m.t < 3) {
     // Attend la baleine sous un iceberg, sans le faire fondre trop tôt.
     const ice = n.ice.filter((o) => o.r > 1.9 && Math.hypot(o.x, o.y) > 21).sort((a, b) => dist(a, m) - dist(b, m))[0];
-    if (ice) tasks.push({ u: 2.6, go: () => (ice.gone ? null : ice) });
+    if (ice) tasks.push({ on: m, u: 2.6, go: () => (ice.gone ? null : ice) });
   }
-  if (m?.type === 'tortue' && m.state === 'erupt' && !m.burned) tasks.push({ u: 1.5, go: () => m });
+  if (m?.type === 'tortue' && m.state === 'erupt' && !m.burned) tasks.push({ on: m, u: 1.5, go: () => m });
   if (m?.type === 'leviathan' && (m.state === 'aim' || (m.state === 'swim' && m.t < 1.2))) {
     // Attire la charge sur un récif aligné.
     let best = null;
@@ -142,11 +153,11 @@ function choose(n, skill) {
       const d = dist(r, m);
       if (d > 14 && d < 70 && (!best || d < dist(best, m))) best = r;
     }
-    if (best) tasks.push({ u: m.state === 'aim' ? 0.2 : 3, go: () => best });
+    if (best) tasks.push({ on: m, u: m.state === 'aim' ? 0.2 : 3, go: () => best });
   }
-  if (m && m.state === 'stun' && !m.burned) tasks.push({ u: 1, go: () => m });
+  if (m && m.state === 'stun' && !m.burned) tasks.push({ on: m, u: 1, go: () => m });
   tasks.sort((a, b) => a.u - b.u);
-  return tasks[0]?.go ?? null;
+  return tasks.find((t) => t.on !== taken) ?? null;
 }
 
 // Mène un pirate sur l'écueil le plus proche.
@@ -168,10 +179,10 @@ export function playNight(night, bot, limit = 420) {
   return night;
 }
 
-export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null }) {
+export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null, duo = false }) {
   const ctx = { maxLives: KEEPERS[keeper].lives ?? MAX_LIVES };
   const rand = makeRng(seed ^ 77);
-  const run = { seed, sea, keeper, night: 1, lives: ctx.maxLives, combo: 0, flash: 1, score: 0, owned: [], pact: null };
+  const run = { seed, sea, keeper, night: 1, lives: ctx.maxLives, combo: 0, flash: 1, score: 0, owned: [], pact: null, duo };
   const log = [];
   const visits = [];
   for (; run.night <= maxNight; run.night++) {
@@ -180,14 +191,14 @@ export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect =
     const mods = modsFrom(run.owned, KEEPERS[keeper]);
     twist?.mods?.(mods);
     const n = new Night({ ...run, mods, twist, bounds: boundsFor(aspect) });
-    playNight(n, makeBot(skill, botSeed + night));
+    playNight(n, (duo ? makeDuo : makeBot)(skill, botSeed + night));
     log.push({ night, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over, weather: n.plan.weather, saved: n.saved, causes: n.causes });
     run.score += n.score;
     [run.lives, run.combo, run.flash] = [n.lives, n.combo, n.flash];
     if (n.over !== 'aube') return { won: false, night, log, visits, score: run.score, owned: run.owned };
     const back = settle(run, n);
     for (let k = back?.extra ?? 0; k >= 0; k--) {
-      const picks = offer(seed + k * 77, night, run.owned, run.lives, ctx.maxLives, sea);
+      const picks = offer(seed + k * 77, night, run.owned, run.lives, ctx.maxLives, sea, duo);
       const pick = (run.lives <= 3 && picks.find((p) => p.heal)) || rand.pick(picks);
       if (pick.heal) run.lives = Math.min(ctx.maxLives, run.lives + 1);
       else run.owned.push(pick.id);

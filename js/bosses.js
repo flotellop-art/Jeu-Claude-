@@ -8,7 +8,8 @@ const go = (m, speed, dt) => {
 
 // Ce qu'il vise : la lumière, ou à défaut le navire le plus proche.
 function prize(n, m) {
-  if (n.beam.held && n.beam.off <= 0) return n.beam;
+  const b = n.nearBeam(m);
+  if (b.held) return b;
   let target = null;
   for (const s of n.ships) if (n.prey(s) && (!target || dist(s, m) < dist(target, m))) target = s;
   return target ?? { x: 0, y: 0 };
@@ -285,7 +286,7 @@ const tour = {
         // Il vise un brasier allumé, sinon la lumière du phare.
         const lit = n.fires.filter((f) => f.on);
         const near = (f) => Math.abs(wrap(toward(m, f) - m.a));
-        m.goal = lit.length ? lit.sort((a, b) => near(a) - near(b))[0] : { x: n.beam.x, y: n.beam.y };
+        m.goal = lit.length ? lit.sort((a, b) => near(a) - near(b))[0] : { ...n.nearBeam(m) };
         m.t = m.rage ? 2.6 : 3.6;
       }
       m.a = steer(m.a, toward(m, m.goal), (m.rage ? 0.7 : 0.5) * dt);

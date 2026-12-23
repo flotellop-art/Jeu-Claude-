@@ -14,9 +14,9 @@ export function dayName(day) {
 // La trace d'une nuit : lettre gardée dans la partie.
 export const mark = (night) => (night.over === 'naufrage' ? 'x' : night.perfect ? 'p' : 'o');
 
-export function shareText({ day, sea, keeper, night, score, won, trail = [], streak = 0 }) {
+export function shareText({ day, duo, sea, keeper, night, score, won, trail = [], streak = 0 }) {
   const lines = [
-    day ? `Le Phare, défi du ${dayName(day)}` : 'Le Phare',
+    day ? `Le Phare, défi du ${dayName(day)}` : duo ? 'Le Phare, à deux' : 'Le Phare',
     `${SEAS[sea].name}, avec ${KEEPERS[keeper].name}`,
     `${won ? 'Maître vaincu' : `Nuit ${night}`}, ${score.toLocaleString('fr-FR')} points`,
   ];

@@ -8,6 +8,8 @@ export const shared = {
   uSpot2: { value: new Vector4(0, 0, 0, 0) },
   uSpot3: { value: new Vector4(0, 0, 0, 0) }, // les deux bras de la rose des vents
   uSpot4: { value: new Vector4(0, 0, 0, 0) },
+  uMate: { value: new Vector4(0, 0, 0, 0) }, // la lumière bleue du second gardien
+  uMateCol: { value: new Color(0.62, 0.9, 1.0) },
   uFlare: { value: new Vector4(0, 0, 1, 0) }, // fusée éclairante : un rond sans traînée
   uBeamCol: { value: new Color(1.0, 0.93, 0.77) },
   uAmbient: { value: new Color('#16303a') },
@@ -22,8 +24,8 @@ export const shared = {
 
 export const LIGHT = /* glsl */ `
 uniform float uTime, uFlash, uDawn;
-uniform vec3 uLamp, uBeamCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
-uniform vec4 uSpot, uSpot2, uSpot3, uSpot4, uFlare;
+uniform vec3 uLamp, uBeamCol, uMateCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
+uniform vec4 uSpot, uSpot2, uSpot3, uSpot4, uMate, uFlare;
 uniform vec2 uFogRange;
 
 float spotAt(vec2 p, vec4 s) {
@@ -45,7 +47,13 @@ float spotAt(vec2 p, vec4 s) {
 float beamAt(vec2 p) {
   float flare = uFlare.w * (1.0 - smoothstep(0.55, 1.05, length(p - uFlare.xy) / uFlare.z));
   float side = max(spotAt(p, uSpot2), max(spotAt(p, uSpot3), spotAt(p, uSpot4)));
-  return max(max(spotAt(p, uSpot), side * 0.55), flare);
+  return max(max(spotAt(p, uSpot), spotAt(p, uMate)), max(side * 0.55, flare));
+}
+// À deux, chaque lumière garde sa couleur ; où elles se croisent, elles se mêlent.
+vec3 beamCol(vec2 p) {
+  if (uMate.w <= 0.0) return uBeamCol;
+  float mate = spotAt(p, uMate);
+  return mix(uBeamCol, uMateCol, mate / max(mate + spotAt(p, uSpot), 0.001));
 }
 vec3 fogged(vec3 c, float d) {
   return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d));
@@ -159,7 +167,8 @@ void main() {
   vec3 toLamp = normalize(uLamp - vW);
   float diff = 0.55 + 0.75 * max(dot(N, toLamp), 0.0);
   float spec = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
-  vec3 lit = (mix(uLit, vec3(1.0, 0.93, 0.80), 0.30) * (0.72 + 0.5 * tone) + 0.10) * diff * uBeamCol + uBeamCol * spec * 0.6;
+  vec3 beam = beamCol(vW.xz);
+  vec3 lit = (mix(uLit, vec3(1.0, 0.93, 0.80), 0.30) * (0.72 + 0.5 * tone) + 0.10) * diff * beam + beam * spec * 0.6;
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
   // Fanaux des navires et feux du port
@@ -272,9 +281,10 @@ void main() {
   vec3 col = base * (uAmbient * (0.8 + 0.9 * top) + uMoonCol * max(dot(N, uMoonDir), 0.0) * 0.75) * uBase;
   // Un récif que personne n'a éclairé se confond presque avec l'eau.
   col = mix(col, uVeil * (0.72 + 0.5 * top), uHide);
-  col += base * uBeamCol * L * dl * 1.12;
+  vec3 beam = beamCol(vW.xz);
+  col += base * beam * L * dl * 1.12;
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  col += uBeamCol * rim * L * 0.22;
+  col += beam * rim * L * 0.22;
   vec3 sunDir = normalize(vec3(0.5, 0.45, -0.75));
   vec3 day = base * (vec3(0.55, 0.55, 0.62) + uSunCol * 0.75 * max(dot(N, sunDir), 0.0));
   col = mix(col, day, uDawn * 0.9);

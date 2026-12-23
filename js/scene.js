@@ -31,6 +31,10 @@ const GATES = [SKY, PINK];
 // Un peu plus de clarté sur l'île quand on la visite de nuit.
 const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, bout: 0.25 };
 
+// La lumière du phare, plus dorée à deux pour se distinguer de la bleue.
+const CREAM_BEAM = [1, 0.93, 0.77];
+const GOLD_BEAM = [1, 0.8, 0.46];
+
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
@@ -198,9 +202,9 @@ export class World {
     const g = new BufferGeometry();
     g.setAttribute('cone', new BufferAttribute(new Float32Array(cone), 2));
     g.setAttribute('position', new BufferAttribute(new Float32Array((cone.length / 2) * 3), 3));
-    const make = (aim) => {
+    const make = (aim, col = shared.uBeamCol) => {
       const mesh = new Mesh(g, new ShaderMaterial({
-        uniforms: { uLamp: shared.uLamp, uAim: aim, uBeamCol: shared.uBeamCol, uTime: shared.uTime, uStrength: { value: 1 } },
+        uniforms: { uLamp: shared.uLamp, uAim: aim, uBeamCol: col, uTime: shared.uTime, uStrength: { value: 1 } },
         vertexShader: S.BEAM_VERT, fragmentShader: S.BEAM_FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
       }));
       mesh.frustumCulled = false;
@@ -210,6 +214,7 @@ export class World {
     };
     this.beam1 = make(shared.uSpot);
     this.sideBeams = [shared.uSpot2, shared.uSpot3, shared.uSpot4].map((aim) => ({ aim, mesh: make(aim) }));
+    this.sideBeams.push({ aim: shared.uMate, mesh: make(shared.uMate, shared.uMateCol) });
   }
 
   buildWeather() {
@@ -1356,14 +1361,18 @@ export class World {
 
     this.blackout = Math.max(0, this.blackout - dt);
     const lampOn = (1 - this.dawn) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);
+    shared.uBeamCol.value.setRGB(...(night?.beams[1] ? GOLD_BEAM : CREAM_BEAM));
     if (night) {
       const b = night.beam;
       shared.uSpot.value.set(b.x, b.y, b.R, lampOn * (b.held ? 1 : 0.72));
-      this.sideBeams.forEach(({ aim }, i) => {
+      [shared.uSpot2, shared.uSpot3, shared.uSpot4].forEach(({ value }, i) => {
         const m = b.more[i];
-        if (m) aim.value.set(m.x, m.y, m.R, lampOn * 0.8);
-        else aim.value.w = 0;
+        if (m) value.set(m.x, m.y, m.R, lampOn * 0.8);
+        else value.w = 0;
       });
+      const mate = night.beams[1];
+      if (mate) shared.uMate.value.set(mate.x, mate.y, mate.R, lampOn * (mate.held ? 1 : 0.72));
+      else shared.uMate.value.w = 0;
       this.syncReefs(night);
       this.drawPowers(night, dt);
       this.syncShips(night, dt);
@@ -1381,7 +1390,7 @@ export class World {
       const a = t * 0.42 + 1.2;
       shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, lampOn);
       shared.uSpot2.value.set(-Math.cos(a) * 62, -Math.sin(a) * 62, 12, lampOn);
-      shared.uSpot3.value.w = shared.uSpot4.value.w = 0;
+      shared.uSpot3.value.w = shared.uSpot4.value.w = shared.uMate.value.w = 0;
       shared.uFlare.value.w = 0;
       if (!this.reefs.size) this.syncShips(this.parade(), dt);
       if (this.fleet && this.seaId === 'bout') this.drawFleet();

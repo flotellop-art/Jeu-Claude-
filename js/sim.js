@@ -1,7 +1,7 @@
 // Les règles d’une nuit. Aucun affichage ici : le moteur avance par petits pas et
 // range dans `events` ce que l'image et le son doivent montrer.
 import { makeRng, mixSeed } from './rng.js';
-import { SHIPS, nightPlan } from './nights.js';
+import { DUO, SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
@@ -14,11 +14,12 @@ const ISLAND = { x: 0, y: 0, r: ISLAND_R };
 export const POOL_R = 12;
 export const BOMB_R = 4.8;
 export const BOMB_TIME = 2.8;
+const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, bounds }) {
-    this.plan = nightPlan(seed, night, sea, twist);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, bounds }) {
+    this.plan = nightPlan(seed, night, sea, twist, duo);
     const { sky } = this.plan;
     this.night = night;
     this.mods = mods;
@@ -64,7 +65,11 @@ export class Night {
     // Les capitaines sont plus pressés de nuit en nuit.
     this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (sky.pace ?? 1);
     this.current = { x: Math.cos(drift) * push, y: Math.sin(drift) * push };
-    this.beam = { a: Math.PI / 2, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0, off: 0 };
+    const lamp = (a) => ({ a, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0, off: 0, more: [] });
+    this.beam = lamp(Math.PI / 2);
+    // À deux, chaque gardien a son faisceau.
+    this.beams = duo ? [this.beam, lamp(-Math.PI / 2)] : [this.beam];
+    this.caller = this.beam; // celui qui appelle le pouvoir
     this.reefs = [];
     this.ice = []; // icebergs : ils dérivent et fondent
     this.pools = []; // tourbillons
@@ -241,8 +246,9 @@ export class Night {
     const master = BOSSES[type];
     if (master) {
       const spot = master.spawn(this);
+      const hp = Math.round(master.hp * (this.beams[1] ? DUO.boss : 1));
       this.boss = {
-        id, type, h: Math.atan2(-spot.y, -spot.x), hp: master.hp, maxHp: master.hp, r: master.r, state: 'swim', rage: false,
+        id, type, h: Math.atan2(-spot.y, -spot.x), hp, maxHp: hp, r: master.r, state: 'swim', rage: false,
         burnt: 0, burned: false, aim: { x: 0, y: 0 }, lit: false, ...spot,
       };
       this.emit('boss', { x: spot.x, y: spot.y, kind: type });
@@ -258,11 +264,15 @@ export class Night {
 
   // --- Boucle --------------------------------------------------------------
 
-  // input : { x, y, held, flash } en coordonnées de mer.
+  // input : { x, y, held, flash } en coordonnées de mer. À deux, `mate` : { x, y, held, flash } du second gardien.
   step(dt, input) {
     if (this.over) return;
     this.moveBeam(dt, input);
-    if (input.flash) this.usePower();
+    const mate = this.beams[1];
+    if (input.flash || (mate && input.mate?.flash)) {
+      this.caller = mate && (input.mate?.flash || (mate.held && !this.beam.held)) ? mate : this.beam;
+      this.usePower();
+    }
     this.flashTime = Math.max(0, this.flashTime - dt);
     dt = this.stepPowers(dt);
     this.time += dt;
@@ -289,7 +299,12 @@ export class Night {
   }
 
   moveBeam(dt, input) {
-    const b = this.beam;
+    this.aimBeam(this.beam, dt, input);
+    if (this.beams[1]) this.aimBeam(this.beams[1], dt, input.mate ?? IDLE);
+    this.placeBeam();
+  }
+
+  aimBeam(b, dt, input) {
     b.off = Math.max(0, b.off - dt);
     b.held = !!input.held && b.off <= 0;
     if (b.held) {
@@ -304,27 +319,37 @@ export class Night {
       const cruise = Math.min(this.hw, this.hh) * (0.72 + 0.2 * Math.sin(this.time * 0.5));
       b.r += (cruise - b.r) * Math.min(1, dt * 1.2);
     }
-    const moths = this.foes.filter((f) => f.type === 'phalene' && f.cling).length;
+    const moths = this.foes.filter((f) => f.cling === b).length;
     const gloom = this.boss?.type === 'tour' && BOSSES.tour.shades(this.boss, b) ? 0.35 : 0;
     b.dim += (Math.min(0.55, moths * 0.1 + gloom) - b.dim) * Math.min(1, dt * 4);
     b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim);
-    this.placeBeam();
   }
 
   placeBeam() {
-    const b = this.beam;
-    b.x = Math.cos(b.a) * b.r;
-    b.y = Math.sin(b.a) * b.r;
+    for (const b of this.beams) {
+      b.x = Math.cos(b.a) * b.r;
+      b.y = Math.sin(b.a) * b.r;
+    }
     // Les autres faisceaux : l'opposé de la lentille double, et les deux bras de la rose des vents.
+    const b = this.beam;
     b.more = [];
     if (this.mods.mirror) b.more.push({ x: -b.x, y: -b.y, R: b.R * 0.8 });
     if (this.mods.cross) b.more.push({ x: -b.y, y: b.x, R: b.R * 0.65 }, { x: b.y, y: -b.x, R: b.R * 0.65 });
   }
 
+  // Le faisceau dirigé le plus proche de ce point, s'il l'éclaire à `r` près.
+  lightOn(o, r = 0) {
+    const b = this.nearBeam(o);
+    return b.held && dist(o, b) < b.R + r ? b : null;
+  }
+  nearBeam(o) {
+    return this.beams.reduce((a, b) => (b.held > a.held || (b.held === a.held && dist(o, b) < dist(o, a)) ? b : a));
+  }
+
   // Le point est-il dans la lumière qui brûle (rond principal ou second faisceau) ?
   inLight(o, r = 0) {
     const b = this.beam;
-    if (b.held && Math.hypot(o.x - b.x, o.y - b.y) < b.R + r * 0.6) return true;
+    if (this.lightOn(o, r * 0.6)) return true;
     if (this.flare && dist(o, this.flare) < this.flare.R + r * 0.6) return true;
     return b.held && b.more.some((m) => dist(o, m) < m.R + r * 0.6);
   }
@@ -398,9 +423,8 @@ export class Night {
   stepReefs(dt) {
     const floor = this.plan.sky.clear ? 0.55 : 0;
     for (const reef of this.reefs) {
-      const b = this.beam;
-      const lit = Math.hypot(reef.x - b.x, reef.y - b.y) < b.R + reef.r
-        || b.more.some((m) => dist(reef, m) < m.R + reef.r)
+      const lit = this.beams.some((b) => dist(reef, b) < b.R + reef.r)
+        || this.beam.more.some((m) => dist(reef, m) < m.R + reef.r)
         || (this.flare && dist(reef, this.flare) < this.flare.R + reef.r);
       if (lit) reef.seen = Math.min(1, reef.seen + dt * 5);
       else reef.seen = Math.max(floor, reef.seen - dt / this.memory);
@@ -438,7 +462,7 @@ export class Night {
   // --- Glace, lave et tourbillons ------------------------------------------
 
   stepIce(dt) {
-    const { plan, beam: b, rand } = this;
+    const { plan, rand } = this;
     if (!plan.ice && !this.ice.length) return;
     const melt = 0.42 * (plan.sky.melt ?? 1) * this.mods.melt * Math.sqrt(this.burn) * dt;
     for (const o of this.ice) {
@@ -520,7 +544,7 @@ export class Night {
   stepStars(dt) {
     for (const o of this.stars) {
       o.t -= dt;
-      o.held = this.beam.held && dist(o, this.beam) < this.beam.R ? o.held + dt : 0;
+      o.held = this.lightOn(o) ? o.held + dt : 0;
       if (o.held < 0.45) continue;
       o.t = 0;
       this.flash = Math.min(this.mods.flashMax, this.flash + 0.34 * this.mods.star);
@@ -571,7 +595,7 @@ export class Night {
     o.x += (o.vx + this.current.x) * dt;
     o.y += (o.vy + this.current.y) * dt;
     o.t -= dt;
-    o.held = this.beam.held && dist(o, this.beam) < this.beam.R ? o.held + dt : Math.max(0, o.held - dt * 0.5);
+    o.held = this.lightOn(o) ? o.held + dt : Math.max(0, o.held - dt * 0.5);
     if (o.held > 0.9) this.emit('lettre', { x: o.x, y: o.y });
     if (o.held > 0.9 || o.t <= 0 || Math.abs(o.x) > this.hw + 3 || Math.abs(o.y) > this.hh + 3) this.bottle = null;
   }
@@ -590,7 +614,7 @@ export class Night {
       o.x += o.side * 13 * dt;
       o.y = o.base + Math.sin(o.x * 0.09) * 3;
       o.wait -= dt;
-      if (this.beam.held && dist(o, this.beam) < this.beam.R + 1.5) o.held += dt;
+      if (this.lightOn(o, 1.5)) o.held += dt;
       if (o.held > 0.35 && o.left > 0 && o.wait <= 0 && Math.abs(o.x) < this.hw - 4) {
         o.held = 0;
         o.wait = 0.75;
@@ -602,7 +626,7 @@ export class Night {
     }
     for (const g of this.gifts) {
       g.t -= dt;
-      g.held = g.t < 12 && this.beam.held && dist(g, this.beam) < this.beam.R ? g.held + dt : 0;
+      g.held = g.t < 12 && this.lightOn(g) ? g.held + dt : 0;
       if (g.held < 0.35) continue;
       g.t = 0;
       this.flash = Math.min(this.mods.flashMax, this.flash + 0.25);
@@ -648,7 +672,7 @@ export class Night {
       this.emit('capture', { x: f.x, y: f.y });
       return;
     }
-    this.beam.off = 1.7 * this.mods.fuse;
+    for (const b of this.beams) b.off = 1.7 * this.mods.fuse;
     for (const s of this.ships) if (this.prey(s) && dist(s, f) < reach) s.numb = 3;
     this.emit('decharge', { x: f.x, y: f.y, id: f.id, reach });
   }
@@ -709,8 +733,8 @@ export class Night {
     }
     if (s.state === 'dock') return this.stepDocking(s, dt);
 
-    const b = this.beam;
-    s.lit = b.held && Math.hypot(s.x - b.x, s.y - b.y) < b.R + s.r * 0.5;
+    const b = this.lightOn(s, s.r * 0.5);
+    s.lit = !!b;
     if (s.ghost) return this.stepGhost(s, dt);
     if (s.raft && (s.left -= dt) <= 0) {
       s.state = 'sink';

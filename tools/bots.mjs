@@ -1,4 +1,4 @@
-// Mesure la difficulté : node tools/bots.mjs [parties] [format écran] [niveaux] [mer] [gardien]
+// Mesure la difficulté : node tools/bots.mjs [parties] [format écran] [niveaux] [mer] [gardien] [duo]
 import { Night, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom } from '../js/upgrades.js';
 import { SEAS } from '../js/seas.js';
@@ -11,7 +11,8 @@ const aspect = Number(process.argv[3] ?? 0.56);
 const levels = (process.argv[4] ?? '-0.5,0,0.5,1').split(',').map(Number);
 const sea = process.argv[5] ?? 'cap';
 const keeper = process.argv[6] ?? 'rosalie';
-console.log(`${SEAS[sea].name}, ${KEEPERS[keeper].name}, format ${aspect}, ${games} parties par ligne`);
+const duo = process.argv[7] === 'duo';
+console.log(`${SEAS[sea].name}, ${KEEPERS[keeper].name}${duo ? ', à deux' : ''}, format ${aspect}, ${games} parties par ligne`);
 let lost = 0;
 let saved = 0;
 for (let seed = 1; seed <= games; seed++) {
@@ -22,7 +23,7 @@ for (let seed = 1; seed <= games; seed++) {
 console.log(`Nuit 1 sans jouer : ${((100 * saved) / (saved + lost)).toFixed(0)} % des navires au port`);
 
 for (const skill of levels) {
-  const runs = Array.from({ length: games }, (_, i) => playRun({ seed: i + 1, skill, aspect, sea, keeper }));
+  const runs = Array.from({ length: games }, (_, i) => playRun({ seed: i + 1, skill, aspect, sea, keeper, duo }));
   const won = runs.filter((r) => r.won).length;
   const reach = [1, 2, 3, 4, 5, 6, 7].map((n) => runs.filter((r) => r.night >= n).length);
   const perNight = [1, 2, 3, 4, 5, 6, 7].map((n) => {
