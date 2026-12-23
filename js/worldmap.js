@@ -26,21 +26,24 @@ const SITES = {
   ciel: `<path d="M22 52h50l-10 12-9 4-6 13-9-11-8-4z" fill="#8d7a68"/><path d="M18 52c5-8 16-11 28-11s24 3 30 11z" fill="#8fae7e"/><path d="M38 42V30" fill="none"/><path d="M38 14c8 0 11 6 9 11 3 6-3 11-9 10-6 1-12-4-9-10-2-5 1-11 9-11z" fill="#5d946a"/><path d="M52 41v-8l6-6 6 6v8z" fill="#fff5dc"/><path d="M50 34l8-8 8 8z" fill="#a85a44"/><path d="M92 5c11 0 17 7 17 15 0 8-8 12-12 19H87c-4-7-12-11-12-19 0-8 6-15 17-15z" fill="#d2452f"/><path d="M92 5c6 8 6 24 2 34h-4c-4-10-4-26 2-34z" fill="#ffe3a8"/><path d="M88 39v6M96 39v6" fill="none"/><path d="M87 45h10v7H87z" fill="#8a5a3a"/><path d="M4 84c-4-9 5-15 12-11 3-10 17-10 20-1 8-3 14 4 11 12z" fill="#fff"/><path d="M66 84c-2-8 6-13 12-9 3-9 16-9 19 0 9-3 16 2 14 9z" fill="#fff"/>`,
   sable: `<path d="M27 6a12 12 0 1011 17A10 10 0 0127 6z" fill="#fff3c8"/><path d="M2 72c18-2 28-20 42-32 8 17 22 30 42 32z" fill="#e8c07a"/><path d="M44 40c-4 13 2 26 13 32h29C68 68 51 57 44 40z" fill="#c4934a"/><path d="M70 68l16-25 16 25z" fill="#fff5dc"/><path d="M86 43l5 25H81z" fill="#d2452f"/><path d="M86 43v-8l8 3-8 3" fill="#ffd76a"/><path d="M0 80c26-11 50-3 65-8s31-9 55-2v15H0z" fill="#f1d69b"/><path d="M14 82c10-4 20-5 32-3M66 80c12-4 24-5 38-3" fill="none" stroke-opacity=".45"/>`,
   miroir: `${MIRROR}<g transform="matrix(1 0 0 -1 0 92)" opacity=".5">${MIRROR}</g>${SPARKS([[14, 16, 4], [36, 10, 3], [14, 74, 3], [112, 60, 3]])}<path d="M4 46h112" fill="none" stroke-width="2"/>`,
+  meca: `<path d="M64.0 50.0L68.9 52.8L68.3 56.6L62.8 57.8L61.4 61.3L64.6 65.9L62.4 69.1L57.0 67.8L54.2 70.3L55.1 75.9L51.7 77.8L47.4 74.3L43.8 75.3L42.2 80.7L38.3 81.0L35.9 75.9L32.2 75.3L28.4 79.5L24.8 78.0L24.9 72.4L21.8 70.3L16.6 72.4L13.9 69.5L16.4 64.5L14.6 61.3L9.0 60.9L7.8 57.2L12.3 53.7L12.0 50.0L7.1 47.2L7.7 43.4L13.2 42.2L14.6 38.7L11.4 34.1L13.6 30.9L19.0 32.2L21.8 29.7L20.9 24.1L24.3 22.2L28.6 25.7L32.2 24.7L33.8 19.3L37.7 19.0L40.1 24.1L43.8 24.7L47.6 20.5L51.2 22.0L51.1 27.6L54.2 29.7L59.4 27.6L62.1 30.5L59.6 35.5L61.4 38.7L67.0 39.1L68.2 42.8L63.7 46.3z" fill="#d9a04a"/><circle cx="38" cy="50" r="19" fill="#f1cf8c"/><path d="M38 31v38M19 50h38M24.600 36.600l26.800 26.800M51.400 36.600L24.600 63.400" stroke-width="2"/><path d="M104.0 64.0L107.8 66.5L107.1 69.9L102.6 70.6L100.9 73.4L102.6 77.7L100.0 80.0L95.9 77.9L92.9 79.2L91.7 83.6L88.3 84.0L86.2 79.9L83.1 79.2L79.5 82.1L76.4 80.3L77.2 75.8L75.1 73.4L70.5 73.6L69.1 70.4L72.3 67.2L72.0 64.0L68.2 61.5L68.9 58.1L73.4 57.4L75.1 54.6L73.4 50.3L76.0 48.0L80.1 50.1L83.1 48.8L84.3 44.4L87.7 44.0L89.8 48.1L92.9 48.8L96.5 45.9L99.6 47.7L98.8 52.2L100.9 54.6L105.5 54.4L106.9 57.6L103.7 60.8z" fill="#c8705a"/><circle cx="88" cy="64" r="11" fill="#e8a48c"/><circle cx="88" cy="64" r="3.500" fill="#fff5dc"/><path d="M31 50l2.500-26h9L45 50z" fill="#fff5dc"/><path d="M32.700 33h10.600l.7 8H32z" fill="#d2452f"/><path d="M33 24v-7h10v7z" fill="#ffd76a"/><path d="M30.500 17L38 9l7.500 8z" fill="#2f6f74"/><path d="M74 44V20L88 8l14 12v24z" fill="#4a3a78"/><circle cx="88" cy="26" r="9" fill="#fff5dc"/><path d="M88 26v-7M88 26l4 2.500" stroke="#d2452f" stroke-width="2.200"/>${swell}`,
 };
 const FOG = '<path d="M14 72c-9-14 6-26 19-18 4-18 34-19 39-2 15-7 30 7 21 20z" fill="#f7ecd2"/><path d="M52 47c0-9 15-9 15 0 0 6-7 6-7 12M60 65v.5" fill="none" stroke-width="3.4"/>';
 
 // Le voyage serpente : de bas en haut sur une feuille debout, en deux rangs sur une feuille couchée.
 export function worldLayout(w, h) {
   const wide = w > h * 1.12;
-  const cols = wide ? 4 : 2;
-  const rows = SEA_IDS.length / cols;
+  const cols = wide ? 5 : 2;
+  const rows = Math.ceil(SEA_IDS.length / cols);
   const pad = 22;
   const [cw, ch] = [(w - pad * 2) / cols, (h - pad * 2) / rows];
   const k = Math.min(cw / 134, (ch - 20) / 92, 1.9);
   const place = {};
   for (const [i, id] of SEA_IDS.entries()) {
     const row = Math.floor(i / cols);
-    const col = row % 2 ? cols - 1 - (i % cols) : i % cols;
+    // Un rang incomplet se met au milieu.
+    const count = Math.min(cols, SEA_IDS.length - row * cols);
+    const col = (cols - count) / 2 + (row % 2 ? count - 1 - (i % cols) : i % cols);
     const sway = ((i * 37) % 11) / 11 - 0.5; // un peu de travers, comme de vraies îles
     place[id] = { x: pad + cw * (col + 0.5) + sway * Math.max(0, cw - 134 * k) * 0.7, y: h - pad - ch * (row + 0.5) - 8 + sway * Math.max(0, ch - 20 - 92 * k) * 0.9 };
   }

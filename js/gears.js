@@ -138,7 +138,7 @@ export const vigour = (s) => (s.spring >= TIRED ? 1 : 0.1 + 0.9 * (s.spring / TI
 export function windUp(n, s, amount) {
   const was = s.spring;
   s.spring = Math.min(1, s.spring + amount);
-  if (was < TIRED && s.spring >= TIRED) n.emit('remonte', { x: s.x, y: s.y, id: s.id });
+  if (was < TIRED && s.spring >= TIRED) n.emit('retend', { x: s.x, y: s.y, id: s.id });
   if (s.spring >= 1 && n.mods.perpetual && !s.forever) {
     s.forever = true;
     n.emit('perpetuel', { x: s.x, y: s.y, id: s.id });

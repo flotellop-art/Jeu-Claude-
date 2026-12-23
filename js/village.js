@@ -3,6 +3,7 @@
 import { Builder, TAU, shade } from './models.js';
 import * as O from './oasis.js';
 import * as P from './pavilions.js';
+import * as J from './toys.js';
 import { makeRng } from './rng.js';
 
 const CREAM = '#f3ead6';
@@ -88,6 +89,14 @@ export const VILLAGE = {
     { name: 'Le grand miroir', text: 'On s’y voit tel qu’on sera demain matin. Décoiffé, en général.', at: SIDE, draw: P.mirrorStand, moving: P.mirrorGlass },
     { name: 'Le bassin aux cygnes', text: 'Ils nagent toujours par deux. On a essayé avec trois : ils ont attendu le quatrième.', at: WEST, draw: P.pond, moving: P.swans },
     { name: 'La boîte à musique', text: 'Une danseuse, une manivelle. Elle tourne tant que quelqu’un regarde.', at: NORTH, draw: P.musicBox, moving: P.dancer },
+  ],
+  meca: [
+    { name: 'La ménagerie', text: 'Un éléphant, deux pingouins, un singe à cymbales. On les remonte à l’heure du goûter.', at: FRONT, draw: J.menagerie, moving: J.beasts },
+    { name: 'La grande clé', text: 'Elle remonte l’île. Quand on l’oublie, les mouettes ralentissent.', at: PORT, draw: J.keyStand, moving: J.key },
+    { name: 'L’horlogerie', text: 'Douze pendules, douze heures différentes. Le patron dit qu’au moins on a le choix.', at: BACK, draw: J.clockShop, moving: J.pendulum },
+    { name: 'L’hôpital des jouets', text: 'On y recolle, on y recoud, on y retrouve des bras. Personne n’a jamais mal.', at: SIDE, draw: J.hospital, smoke: [1.5, 5.2, -0.6] },
+    { name: 'Le petit train', text: 'Il part, il fait le tour, il revient. Les voyageurs sont toujours enchantés.', at: WEST, draw: J.track, moving: J.train },
+    { name: 'Le petit manège', text: 'Quatre chevaux, un cygne, une baleine. La baleine est toujours prise.', at: NORTH, draw: J.carouselBase, moving: J.carousel },
   ],
 };
 

@@ -96,5 +96,17 @@ export const LETTERS = {
       ['À qui gardera la lampe', 'Éclaire-les tous les deux ensemble, lui et elle. C’est la seule chose qu’il écoute. Il y laissera quelques plumes et il se fâchera. Mais un reflet, il faut bien que cela vienne de quelque part. Le jour où le verre se fendra pour de bon, ne regarde pas en bas. Lève la tête.'],
     ],
   },
+  meca: {
+    title: 'Lettres de Séraphin',
+    list: [
+      ['Au grenier, un soir de pluie', 'Ma petite Lison garde le lit depuis l’automne, et le docteur lui défend la mer. Alors je la lui fabrique. J’ai pris la grande bassine de cuivre, des roues d’horloge et du papier bleu. Ce soir, la première barque a fait trois tours. Lison a ri. Je continue.'],
+      ['Au grenier, l’hiver', 'Elle voulait des souris, j’ai fait des souris. Elle voulait un coucou, j’en ai fait douze. Au milieu, j’ai posé un phare haut comme mon pouce, avec une vraie petite lampe. « Et qui l’allume ? » Je n’ai pas su répondre. Elle, si : « Quelqu’un de gentil. »'],
+      ['Sans date', 'Cette nuit, je me suis penché pour remonter un navire en panne, et j’ai perdu l’équilibre. Quand j’ai relevé la tête, la barque était plus grande que moi. J’ai marché jusqu’au phare. La porte était ouverte. Il y avait du café.'],
+      ['Au phare', 'Tout marche, ici, tant qu’on remonte. Un ressort n’a pas de patience : il donne tout, puis il s’endort. J’ai appris à ne m’attarder sur personne, et à n’oublier personne. C’est à peu près le métier de père.'],
+      ['Au phare, toujours la nuit', 'La grande horloge aussi, c’est moi. Lison allait mieux. Le docteur avait dit : demain matin, elle descendra voir la vraie mer, et bientôt elle prendra le bateau. J’étais heureux. J’ai quand même construit une horloge où demain n’arrive pas.'],
+      ['Au phare, même heure', 'Je l’ai appelée Minuit. Chaque fois que l’aube approche, elle la repousse d’un tour d’aiguille. Depuis, dans cette mer, il est toujours trop tôt pour se dire au revoir. C’est la plus belle pièce que j’aie faite, et la seule que je regrette.'],
+      ['À quelqu’un de gentil', 'Retiens ses aiguilles. Pas par la force : garde seulement la lumière dessus, jusqu’à ce qu’elles cèdent. Alors son cœur s’ouvrira, et il fera jour. J’entends des pas au-dessus de la mer, de grands pas, et une voix que je connais. Elle cherche la clé. Dis-lui que j’arrive.'],
+    ],
+  },
 };
 export const letterCount = Object.values(LETTERS).reduce((n, s) => n + s.list.length, 0);

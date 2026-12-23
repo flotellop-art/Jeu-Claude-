@@ -83,10 +83,22 @@ PALETTES.miroir = {
   cristal: { deep: '#0c0a1c', mid: '#302850', lit: '#d8ccee', foam: '#f4f0ff', ambient: '#443c68', moon: '#9c94cc', top: '#08060f', horizon: '#4a4070' },
 };
 
-export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93], sable: [0.80, 0.62, 0.48], miroir: [0.74, 0.76, 0.90] };
+// La Mer mécanique : un coffre à jouets, la nuit. Bleu canard, laiton, et le rouge des boîtes de fer-blanc.
+PALETTES.meca = {
+  calme: { deep: '#0c2436', mid: '#1f5564', lit: '#7fcfb8', foam: '#fff4dc', ambient: '#4a5668', moon: '#c8b890', top: '#141a3e', horizon: '#8a6a5c' },
+  tictac: { deep: '#122a4a', mid: '#2a5c86', lit: '#8fd0d8', foam: '#fff6e4', ambient: '#4c5c7c', moon: '#b8c4d8', top: '#121c46', horizon: '#6a6c94' },
+  rouille: { deep: '#2c1a22', mid: '#6a3f34', lit: '#e8a870', foam: '#ffe8d0', ambient: '#64444a', moon: '#e8a078', top: '#1e1226', horizon: '#a85a40' },
+  heure: { deep: '#0e1c4a', mid: '#2c4c96', lit: '#a4c8f4', foam: '#f6f8ff', ambient: '#48548c', moon: '#c4ccf4', top: '#0c1244', horizon: '#6458a4' },
+  vapeur: { deep: '#2c3a44', mid: '#58707a', lit: '#b4d0c8', foam: '#fbf6ea', ambient: '#5c6870', moon: '#c0c4c0', top: '#343e4c', horizon: '#a09a94' },
+  laiton: { deep: '#2e2a1e', mid: '#7a6438', lit: '#ffdc8c', foam: '#fff4d4', ambient: '#6c5c44', moon: '#f4d08c', top: '#221c30', horizon: '#c8904c' },
+  emballe: { deep: '#0a3038', mid: '#167a74', lit: '#9cf0cc', foam: '#f6fff0', ambient: '#34686c', moon: '#a4e0cc', top: '#0a1e38', horizon: '#c0785c' },
+  douze: { deep: '#150f34', mid: '#3a2c6e', lit: '#c8b0f0', foam: '#fdf0e0', ambient: '#4c4478', moon: '#b8a0e0', top: '#0c0824', horizon: '#7a4a74' },
+};
+
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93], sable: [0.80, 0.62, 0.48], miroir: [0.74, 0.76, 0.90], meca: [0.80, 0.76, 0.70] };
 
 // Une grande nuit teinte les couleurs de la mer où elle tombe : [couleur, force].
-const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34], floraison: ['#352a80', 0.34], cerfs: ['#5a4aa0', 0.3], bal: ['#4a1f5c', 0.4] };
+const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34], floraison: ['#352a80', 0.34], cerfs: ['#5a4aa0', 0.3], bal: ['#4a1f5c', 0.4], manege: ['#6a2450', 0.36] };
 const TINTED = ['deep', 'mid', 'ambient', 'moon', 'top', 'horizon'];
 const mixHex = (a, b, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 

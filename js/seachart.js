@@ -9,9 +9,9 @@ export const VIOLET = '#6d4a86';
 const FLARE = '#c0388c'; // la larme magenta des phares, sur les vraies cartes
 const WATER = {
   cap: ['#cfe3d6', '#b4d3cb'], glace: ['#dcecee', '#bfdce4'], feu: ['#f0dcc0', '#e4c3a0'],
-  ys: ['#d5e2c4', '#b9d0ad'], bout: ['#ddd3e4', '#c5b7d3'], ciel: ['#dbe6f2', '#bdd0e6'], sable: ['#f3dfb8', '#e5c48f'], miroir: ['#e2e4f0', '#c3c9e0'],
+  ys: ['#d5e2c4', '#b9d0ad'], bout: ['#ddd3e4', '#c5b7d3'], ciel: ['#dbe6f2', '#bdd0e6'], sable: ['#f3dfb8', '#e5c48f'], miroir: ['#e2e4f0', '#c3c9e0'], meca: ['#f1dfc0', '#d9b98a'],
 };
-export const NAMES = { cap: 'Le Cap', glace: 'La Banquise', feu: 'L’Archipel de feu', ys: 'La baie d’Ys', bout: 'Le Bout du monde', ciel: 'La Mer de nuages', sable: 'La Mer de sable', miroir: 'La Mer miroir' };
+export const NAMES = { cap: 'Le Cap', glace: 'La Banquise', feu: 'L’Archipel de feu', ys: 'La baie d’Ys', bout: 'Le Bout du monde', ciel: 'La Mer de nuages', sable: 'La Mer de sable', miroir: 'La Mer miroir', meca: 'La Mer mécanique' };
 export const EDGE = 40;
 
 const WIDE = 1080;

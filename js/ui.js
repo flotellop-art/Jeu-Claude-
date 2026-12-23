@@ -135,7 +135,7 @@ export class UI {
     this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
@@ -875,7 +875,7 @@ export class UI {
   // Le cabinet de curiosités : tout ce que l'on a croisé en mer, rangé par vitrine.
   // `thumbs` : les vignettes déjà prises ; les autres arrivent une à une.
   cabinet(list, thumbs, at) {
-    const icon = (p) => (p.room === 'navires' && !ICONS[p.id] ? (SEAS[p.sea].air ? ICONS.colonne : SEAS[p.sea].dry ? ICONS.sillon : SEAS[p.sea].glass ? ICONS.reflet : ICONS.navire) : ICONS[p.id] ?? ICONS.lettre);
+    const icon = (p) => (p.room === 'navires' && !ICONS[p.id] ? (SEAS[p.sea].air ? ICONS.colonne : SEAS[p.sea].dry ? ICONS.sillon : SEAS[p.sea].glass ? ICONS.reflet : SEAS[p.sea].gears ? ICONS.rouage : ICONS.navire) : ICONS[p.id] ?? ICONS.lettre);
     const card = (p) => (list.includes(p)
       ? `<li><button data-do="piece" data-arg="${p.id}"><i id="vue-${p.id}">${thumbs.has(p.id) ? '' : icon(p)}</i><b>${p.name}</b></button></li>`
       : `<li class="ferme">${ICONS.mystere}<small>${SEAS[p.sea].name}</small></li>`);
@@ -1105,7 +1105,7 @@ export class UI {
       ['coin', 'Points', 'Chaque retour sans naufrage fait monter la série, qui multiplie les points. Écarter un navire juste avant le choc en rapporte aussi.'],
       ['jeton', 'Vœu du port', 'Un but facultatif, affiché en bas de l’écran. Exaucé, il donne un jeton pour changer les cartes à l’aube.'],
       ['maison', 'Aubes', 'Chaque matin, choisis une amélioration. Un visiteur passe parfois avec un marché.'],
-      ['plancton', 'Grandes nuits', 'La cinquième nuit, la mer fait quelque chose d’unique. Il y en a neuf, une seule par partie.'],
+      ['plancton', 'Grandes nuits', 'La cinquième nuit, la mer fait quelque chose d’unique. Il y en a dix, une seule par partie.'],
       ['rose', 'Merveilles', 'Certaines améliorations vont par deux. Avec la bonne paire, une troisième s’ouvre à l’aube.'],
       ['map', 'Atelier des mers', 'Depuis l’accueil, dessine ta propre mer, joue-la, puis envoie-la par un code.'],
       ['vent', 'Vents contraires', 'Une fois un maître vaincu, choisis un vent plus fort avant de partir : la mer se durcit, les points montent.'],

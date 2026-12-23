@@ -17,6 +17,7 @@ export const VOICES = {
     ciel: 'On a cherché Élise au nord, à l’ouest et au bout. Personne n’avait pensé à lever la tête. J’ai laissé un mot aux aigles.',
     sable: 'Un phare au milieu du sable. La mer est sortie sans ses clés. Moi, je laisse la lampe allumée, au cas où elle rentrerait tard.',
     miroir: 'Tout est rangé en double, ici. Même la poussière. J’ai lavé deux vitres, et je n’en avais lavé qu’une.',
+    meca: 'Il y a une petite clé dans le dos de ma chaise. Je n’ai pas osé la tourner. Le café, lui, est vrai.',
   },
   anselme: {
     aube: [
@@ -35,6 +36,7 @@ export const VOICES = {
     ciel: 'Un port sans une goutte d’eau. J’ai fait mettre des bouées quand même. On ne se refait pas.',
     sable: 'J’ai fait creuser un bassin et peindre des bouées. On me regarde drôlement. On verra bien qui rira, à la prochaine marée.',
     miroir: 'Des jumeaux à quai, tous les soirs. J’ai salué le même capitaine deux fois. Aucun des deux ne s’est vexé.',
+    meca: 'Un port à remonter tous les matins. J’ai mis deux mousses sur la clé. Ils se relaient, et ils grincent moins qu’elle.',
   },
   nour: {
     aube: [
@@ -53,6 +55,7 @@ export const VOICES = {
     ciel: 'Ça vole ! Avec une casserole, deux poulies et de l’air chaud ! Je l’avais dessiné à six ans, on m’avait dit de finir ma soupe.',
     sable: 'Des bateaux à roues ! Personne ne m’avait prévenue ! J’ai déjà cassé un essieu, mais c’était pour comprendre.',
     miroir: 'J’ai fait tomber ma clé. J’en ai ramassé deux ! Si je laisse tomber le café, on est riches.',
+    meca: 'J’ai démonté la souris pour voir. J’ai remonté la souris. Il reste une vis. Elle court mieux qu’avant.',
   },
   barnabe: {
     aube: [
@@ -71,6 +74,7 @@ export const VOICES = {
     ciel: 'Josette a le vertige. C’est elle qui le dit. Moi, je n’ai pas regardé en bas, voilà tout.',
     sable: 'Josette cherche le poisson. Je lui ai dit qu’il fallait creuser. Elle creuse.',
     miroir: 'Il y a un vieux borgne sous la glace qui me fixe. Je l’ai fixé aussi. Josette nous a séparés.',
+    meca: 'J’ai harponné une horloge. Raconte ça à un marin, il te paie à boire. Raconte-le deux fois, il t’emmène chez le docteur.',
   },
   yse: {
     aube: [
@@ -89,6 +93,7 @@ export const VOICES = {
     ciel: 'Trois mille mètres plus près des étoiles. Il y en a une qui m’a reconnue.',
     sable: 'Les dunes sont des vagues qui prennent leur temps. Il suffit de les regarder mille ans.',
     miroir: 'Autant d’étoiles en bas qu’en haut. J’ai recompté. Il en manque une au-dessous, et je sais laquelle.',
+    meca: 'J’ai regardé le ciel de près. Il est peint. Très bien peint. Quelqu’un a signé la Grande Ourse : S.',
   },
   corbin: {
     aube: [
@@ -107,6 +112,7 @@ export const VOICES = {
     ciel: 'J’ai traversé un nuage. Il s’est excusé. Enfin quelqu’un de poli.',
     sable: 'Un naufrage à trois cents lieues de l’eau. En un siècle, on ne m’avait encore jamais fait celle-là.',
     miroir: 'Je n’ai pas de reflet. J’ai cherché partout. C’est peut-être lui qui a fini par rentrer.',
+    meca: 'Cent douze ans que je cherchais minuit pour lui dire deux mots. Il n’a pas su quoi répondre. Il a sonné.',
   },
 };
 

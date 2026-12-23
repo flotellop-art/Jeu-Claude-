@@ -49,6 +49,7 @@ test('les roues et les ressorts n’existent que là', () => {
     const here = sea === 'meca';
     assert.equal(plan.gears, here, sea);
     assert.equal(hazards(plan, plan).includes('rouage'), here, sea);
+    assert.equal(hazards(plan, plan).includes('tension'), here, sea);
     const n = new Night({ seed: 3, night, sea, mods: modsFrom([]), lives: 4, bounds: boundsFor(0.56) });
     assert.equal(n.wheels.length > 0, here, sea);
     const [type] = Object.keys(plan.types);
@@ -113,7 +114,7 @@ test('un ressort se détend, la lumière le remonte', () => {
   const events = run(n, SPRING + 0.5, at(-30, 60), () => Object.assign(s, { x: 30, y: -60 }));
   assert.equal(s.spring, 0);
   assert.deepEqual(types(events).filter((t) => ['ralentit', 'cale'].includes(t)), ['ralentit', 'cale']);
-  assert.ok(types(run(n, 1.2, () => at(s.x, s.y), () => Object.assign(s, { x: 30, y: -60 }))).includes('remonte'));
+  assert.ok(types(run(n, 1.2, () => at(s.x, s.y), () => Object.assign(s, { x: 30, y: -60 }))).includes('retend'));
   assert.ok(s.spring > 0.95);
 });
 

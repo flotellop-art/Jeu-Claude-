@@ -1,5 +1,6 @@
 // Tous les matériaux partagent la même lumière : lune, faisceau du phare, éclat et aube.
 import { Vector2, Vector3, Vector4, Color } from '../vendor/three.min.js';
+import { RIMS } from './gears.js';
 
 export const shared = {
   uTime: { value: 0 },
@@ -112,7 +113,7 @@ export function waveAt(x, y, t) {
 }
 
 // Ce que la mer sait dessiner à la fois. Le dernier numéro de récif veut dire « aucun ».
-export const MOST = { reefs: 32, ice: 12, pools: 18, glows: 24 };
+export const MOST = { reefs: 32, ice: 16, pools: 18, glows: 24 };
 export const ROOFS = 64; // ajouté au numéro d'un toit d'Ys
 
 const DUNES = /* glsl */ `
@@ -195,7 +196,9 @@ uniform float uPlankton, uBloom;
 uniform vec2 uTide;            // niveau de la mer sur les toits d'Ys, de 0 à 1, et force des lumières du fond
 uniform vec4 uGlows[${MOST.glows}];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[${MOST.glows}];
-uniform vec4 uIce[${MOST.ice}];          // x, z, rayon, éclairé
+uniform vec4 uIce[${MOST.ice}];          // x, z, rayon, éclairé (les pignons aussi, qui bougent)
+uniform float uGears;          // 1 sur la Mer mécanique
+uniform vec4 uWheels[${RIMS.length - 1}];       // angle, arrêt, élan
 uniform vec4 uPools[${MOST.pools}];        // x, z, rayon, sens
 uniform vec3 uMany;            // combien de fanaux, d'icebergs et de tourbillons cette image
 ${LIGHT}
@@ -333,8 +336,43 @@ void main() {
     col += (bio * (trace.r * (0.34 + 0.5 * trace.r + 0.5 * tone) + mote * (0.22 * drift + 1.3 * trace.r)) + vec3(0.75, 1.0, 0.92) * trace.g * 0.22) * uPlankton * (1.0 - uDawn);
   }
 
+  // Les roues dentées, juste sous la surface : un cercle ajouré et ses dents, un moyeu de rivets, et l'eau qui les trouble.
+  float metal = 0.0, line = 0.0, held = 0.0;
+  vec3 brass = vec3(0.0);
+  if (uGears > 0.5 && dCam < 420.0) {
+    vec2 p = vW.xz + N.xz * 0.9;
+    float d = length(p), turn = atan(p.y, p.x);
+    vec4 wheel = vec4(0.0);
+    float r0 = 0.0, r1 = 0.0;
+    int id = -1;
+    ${RIMS.slice(1).map((r1, i) => `${i ? 'else ' : ''}if (d > ${RIMS[i].toFixed(1)} && d <= ${r1.toFixed(1)}) { id = ${i}; r0 = ${RIMS[i].toFixed(1)}; r1 = ${r1.toFixed(1)}; wheel = uWheels[${i}]; }`).join('\n    ')}
+    if (id >= 0) {
+      float wide = r1 - r0, a = turn - wheel.x;
+      float teeth = floor(6.2832 * r1 / 4.4 + 0.5);
+      float t = abs(fract(a * teeth / 6.2832) - 0.5) * 2.0; // 0 au creux, 1 sur la dent
+      float edge = r1 - 0.45 - 1.7 * (1.0 - smoothstep(0.42, 0.62, t));
+      float sd = min(edge - d, d - r0 - 0.9);
+      metal = smoothstep(0.0, 0.3, sd);
+      // Les jours, entre deux bras
+      float arms = floor(6.2832 * r0 / 11.0 + 0.5);
+      float side = (0.5 - abs(fract(a * arms / 6.2832) - 0.5)) * 6.2832 / arms * d - 1.3;
+      float hole = min(side, min(d - r0 - wide * 0.24, r0 + wide * 0.66 - d));
+      metal *= 1.0 - smoothstep(0.0, 0.3, hole);
+      line = metal * max(1.0 - smoothstep(0.25, 0.75, sd), 1.0 - smoothstep(0.0, 0.5, -hole)) ;
+      // Un rivet au pied de chaque dent
+      float bolt = length(vec2((fract(a * teeth / 6.2832) - 0.5) * 6.2832 / teeth * d, d - r1 + 3.5));
+      line = max(line, metal * (1.0 - smoothstep(0.24, 0.42, bolt)) * 0.9);
+      held = wheel.y;
+      brass = mix(id % 2 == 0 ? vec3(0.86, 0.60, 0.26) : vec3(0.76, 0.40, 0.30), vec3(1.0, 0.82, 0.42), 0.55 * held);
+      metal *= (1.0 - smoothstep(300.0, 420.0, dCam)) * (0.25 + 0.75 * smoothstep(0.10, 0.45, V.y));
+      line *= 1.0 - smoothstep(180.0, 320.0, dCam);
+      col = mix(col, brass * (0.24 + 0.24 * tone + 0.12 * held), metal * (0.6 + 0.1 * held));
+      col += brass * line * (0.14 + 0.36 * held);
+    }
+  }
+
   // Icebergs : ils bougent, leur ombre et leur écume se calculent ici.
-  float frost = 99.0;
+  float frost = 99.0, known = 0.0;
   int glows = int(uMany.x), bergs = int(uMany.y), pools = int(uMany.z);
   for (int i = 0; i < bergs; i++) {
     float r = uIce[i].z;
@@ -345,7 +383,9 @@ void main() {
     float along = dot(vW.xz, dir) - d0;
     float lat = abs(vW.x * dir.y - vW.z * dir.x);
     if (along > 0.0 && along < r * 4.0) shade = max(shade, (1.0 - along / (r * 4.0)) * clamp((r - lat) * 1.2, 0.0, 1.0));
-    frost = min(frost, length(vW.xz - c) - r * 0.98);
+    float off = length(vW.xz - c) - r * 0.98;
+    if (off < frost) known = uIce[i].w;
+    frost = min(frost, off);
   }
 
   float L = beamAt(vW.xz);
@@ -365,6 +405,8 @@ void main() {
   // Sur le verre, la lumière laisse voir le reflet qu'elle traverse.
   if (uGlass > 0.0) lit = lit * 0.66 + image * (0.42 + 0.3 * tone) + beam * 0.05;
   col = mix(col, lit, clamp(L, 0.0, 1.0));
+  // Dans la lumière, les roues prennent leur vraie couleur.
+  if (metal > 0.0) col = mix(col, brass * beam * (0.62 + 0.42 * tone + 0.5 * line), metal * 0.5 * clamp(L, 0.0, 1.0));
 
   // Le désert en fleurs : une mousse verte, et un semis de corolles trop petites pour leur modèle.
   float moss = uBloom > 0.5 && inside ? texture2D(uTrail, uv).r : 0.0;
@@ -406,7 +448,16 @@ void main() {
     col += uGlowCols[i] * uGlows[i].w * (g * g * (0.45 + 0.8 * tone) + g * dance * dance * dance * (1.0 - max(uCloud, uSand)));
   }
 
-  if (frost < 6.0) {
+  if (uGears > 0.5) {
+    if (frost < 5.0) {
+      // Un pignon brasse l'eau autour de lui.
+      float wob = sin(vW.x * 1.9 + vW.z * 1.1 + uTime * 2.2) * 0.25;
+      float ring = smoothstep(0.35, 0.85, sin((frost + wob) * 2.6 - uTime * 2.4)) * exp(-max(frost, 0.0) * 0.6);
+      float f = max(1.0 - smoothstep(0.1, 0.95, frost + wob), ring * 0.85);
+      col = mix(col, uFoam, clamp(f * (0.13 + 0.5 * known + 0.95 * L + 0.6 * uDawn), 0.0, 1.0));
+      col += vec3(0.42, 0.28, 0.10) * known * exp(-abs(frost - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn);
+    }
+  } else if (frost < 6.0) {
     float wob = sin(vW.x * 1.9 + vW.z * 1.1 + uTime * 0.6) * 0.3;
     float edge = 1.0 - smoothstep(0.1, 1.0, frost + wob);
     float ring = smoothstep(0.5, 0.95, sin((frost + wob) * 2.4 - uTime * 1.2)) * exp(-max(frost, 0.0) * 0.7);
@@ -471,6 +522,7 @@ void main() {
     sunny = mix(sunny, mix(vec3(0.62, 0.56, 0.72), vec3(1.0, 0.86, 0.78), clamp(tone, 0.0, 1.0)), uCloud);
     sunny = mix(sunny, mix(vec3(0.62, 0.36, 0.34), vec3(1.0, 0.80, 0.56), clamp(slope * 0.9 + 0.14 * ripple + 0.1, 0.0, 1.0)), uSand);
     if (uGlass > 0.0) sunny = mix(sunny, image * 1.04, 0.62);
+    if (metal > 0.0) sunny = mix(sunny, brass * (0.86 + 0.3 * tone + 0.4 * line), metal * 0.55);
     sunny = mix(mix(sunny, sunny * vec3(0.56, 0.86, 0.50), moss * 0.8), seed, dot0);
     sunny = mix(sunny * pit, vec3(1.0, 0.96, 0.90), froth);
     col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));

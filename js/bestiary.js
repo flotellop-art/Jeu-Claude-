@@ -1,6 +1,6 @@
 // Les monstres et les dangers : leur nom, et ce qu'il faut en savoir.
 // Les maîtres, avec leur article.
-export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage', ver: 'Mille-Anneaux', narcisse: 'Narcisse' };
+export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage', ver: 'Mille-Anneaux', narcisse: 'Narcisse', minuit: 'Minuit' };
 
 // `seas` : les mers où il se montre.
 export const FOES = {
@@ -47,4 +47,10 @@ export const FOES = {
   gerris: { name: 'Gerris', text: 'Des araignées d’eau grandes comme des barques. Ta lumière les fait bondir. Seul son reflet les brûle.' },
   marteau: { name: 'Requins-marteaux', text: 'Ils cognent sous le verre, juste devant un navire. Trois coups, et il se fend. Éclaire-les dès le premier : entre-temps, ils nagent trop bas.' },
   narcisse: { name: 'Narcisse', text: 'Il ne craint rien tant qu’il est seul. Quand il se penche sur son image, éclaire-les tous les deux à la fois.' },
+  rouage: { name: 'Pignons', text: 'Ils tournent autour du phare, posés sur de grandes roues. Garde la lumière sur l’un d’eux : toute sa roue s’arrête.' },
+  tension: { name: 'Ressorts', text: 'Ici, les navires sont des jouets. Leur ressort se détend et ils ralentissent. Un instant de lumière le remonte.' },
+  souris: { name: 'Souris mécaniques', text: 'Elles courent sur le bord des roues, sautent sur un navire et mangent son ressort, puis sa coque. Éclaire-les.' },
+  aimant: { name: 'Aimants', text: 'Les navires sont en fer, ils les attirent de loin. Éclairés, ils les repoussent, et ils chauffent.' },
+  coucou: { name: 'Coucous', text: 'Quand la porte s’ouvre, l’oiseau va jaillir au bout de son ressort. La lumière tient la porte fermée, ou le brûle si elle est ouverte.' },
+  minuit: { name: 'Minuit', text: 'Ses aiguilles balaient la mer. Garde la lumière sur la pointe de l’une d’elles : le ressort lâche, et tu peux brûler le cœur de l’horloge.' },
 };

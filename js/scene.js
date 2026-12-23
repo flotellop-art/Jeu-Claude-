@@ -14,6 +14,8 @@ import * as D from './desert.js';
 import * as C from './crystal.js';
 import { bakeDistances } from './field.js';
 import { DUST, blowDust, burst, drawMired, drawTracks, handleSand, kickDust, sandModel, sandTug, stirMires } from './sandview.js';
+import { WHEELS, drawGears, drawSpring, handleGears, toyModel, turnWheels } from './gearview.js';
+import * as K from './clockwork.js';
 import { LookingGlass, drawCracks, glassMat, glassModel, handleGlass } from './glassview.js';
 import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
@@ -45,10 +47,10 @@ const CALM = new Color('#3b3a86');
 const MORNING = new Color(1, 0.62, 0.42); // le bas du ciel au petit jour, dans `SKY_FRAG`
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
-const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks }, sable: { make: D.mesas, fog: 0.8 }, miroir: { make: C.stillWaves, fog: 0.8 } };
+const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks }, sable: { make: D.mesas, fog: 0.8 }, miroir: { make: C.stillWaves, fog: 0.8 }, meca: { make: K.works, fog: 0.82 } };
 const GATES = [SKY, PINK];
 // Un peu plus de clarté sur l'île quand on la visite de nuit.
-const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25, ciel: 0.3, sable: 0.45, miroir: 0.5 };
+const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25, ciel: 0.3, sable: 0.45, miroir: 0.5, meca: 0.5 };
 
 // La lumière du phare, plus dorée à deux pour se distinguer de la bleue.
 const GOLD_BEAM = [1, 0.8, 0.46];
@@ -106,6 +108,7 @@ export class World {
     this.cloud = { value: 0 }; // 1 au-dessus des nuages
     this.sand = { value: 0 }; // 1 dans la Mer de sable
     this.glass = { value: 0 }; // 1 sur la Mer miroir, 0.5 si le téléphone peine à dessiner le reflet
+    this.gears = { value: 0 }; // 1 sur la Mer mécanique
     this.looking = new LookingGlass(this);
     this.cosmos = { value: 0 }; // 1 au bout du monde : étoiles dans l'eau, voie lactée, mer qui tombe
     this.buildSky();
@@ -232,7 +235,7 @@ export class World {
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
       uGlows: { value: Array.from({ length: S.MOST.glows }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: S.MOST.glows }, () => new Vector3()) },
       uIce: { value: Array.from({ length: S.MOST.ice }, () => new Vector4()) }, uPools: { value: Array.from({ length: S.MOST.pools }, () => new Vector4(0, 0, 0, 1)) },
-      uMany: { value: new Vector3() },
+      uMany: { value: new Vector3() }, uGears: this.gears, uWheels: { value: Array.from({ length: WHEELS }, (_, i) => new Vector4(i, 0, 1, 0)) },
     };
     this.sea = new Mesh(g, new ShaderMaterial({ uniforms: this.seaU, vertexShader: S.SEA_VERT, fragmentShader: S.SEA_FRAG }));
     this.sea.frustumCulled = false;
@@ -745,6 +748,7 @@ export class World {
       S.ground.sand = sea === 'sable';
       this.glass.value = sea === 'miroir' ? 1 : 0;
       if (!this.glass.value) this.looking.drop();
+      this.gears.value = sea === 'meca' ? 1 : 0;
       this.skyMat.uniforms.uMoonDisc.value.set(...(sea === 'bout' ? [-0.29, 0.232, -0.928] : [0.34, 0.33, -0.88]));
       this.dropShips();
       this.soft.list.length = this.glow.list.length = 0; // la fumée du volcan ne suit pas sur la banquise
@@ -815,8 +819,8 @@ export class World {
       const h = (speed > 0 ? 0 : Math.PI) - yaw;
       return { id, type, x: along * Math.cos(yaw) - far * Math.sin(yaw), y: -along * Math.sin(yaw) - far * Math.cos(yaw), h, r: 2, v: Math.abs(speed), state: 'dock', bump: 0, bite: 0, held: 0 };
     };
-    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'], ys: ['barque', 'thonier'], bout: ['barque', 'cargo'], ciel: ['ballon', 'dirigeable'], sable: ['felouque', 'roulotte'], miroir: ['gondole', 'catamaran'] }[this.seaId];
-    const [fast, large] = { ciel: ['avion', 'palace'], sable: ['char', 'serail'], miroir: ['aviron', 'opera'] }[this.seaId] ?? ['voilier', 'paquebot'];
+    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'], ys: ['barque', 'thonier'], bout: ['barque', 'cargo'], ciel: ['ballon', 'dirigeable'], sable: ['felouque', 'roulotte'], miroir: ['gondole', 'catamaran'], meca: ['ferblanc', 'tortillard'] }[this.seaId];
+    const [fast, large] = { ciel: ['avion', 'palace'], sable: ['char', 'serail'], miroir: ['aviron', 'opera'], meca: ['grenouille', 'boite'] }[this.seaId] ?? ['voilier', 'paquebot'];
     return { ships: [pass(-1, fast, 30, 2.4, 70), pass(-2, large, 105, -3, 150), pass(-3, near, 52, -2, 60), pass(-4, big, 78, 2.2, 160)] };
   }
 
@@ -842,7 +846,8 @@ export class World {
   syncReefs(night) {
     const ids = night.reefs.map((r) => r.id).join();
     if (ids !== this.reefKey) {
-      this.bakeField(night.reefs);
+      this.bakeField(night.plan.gears ? [] : night.reefs); // les pignons bougent : `drawGears` s'en charge
+      this.reefKey = ids;
       const live = new Set(night.reefs.map((r) => r.id));
       for (const [id, o] of this.reefs) if (!live.has(id)) {
         this.drop(o);
@@ -852,8 +857,8 @@ export class World {
         const lamp = r.buoy && night.mods.lamps;
         const make = () => (r.roof ? Y.roof(r.r, r.shape, r.buoy ? M.perch(r.r, lamp) : null)
           : night.plan.air ? H.crag(r.r, r.shape, r.low, r.buoy ? (b, top) => M.signal(b, top, r.r, true, lamp) : null)
-            : night.plan.dry ? D.rock(r.r, r.shape, r.buoy, lamp) : night.plan.glass ? C.crystals(r.r, r.shape, r.buoy, lamp) : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp));
-        const mesh = new Mesh(make(), this.objMat({ base: r.roof ? 0.8 : night.plan.air ? 0.95 : night.plan.dry ? 0.8 : night.plan.glass ? 0.85 : 0.62 }));
+            : night.plan.dry ? D.rock(r.r, r.shape, r.buoy, lamp) : night.plan.glass ? C.crystals(r.r, r.shape, r.buoy, lamp) : night.plan.gears ? K.cogs(r.r, r.shape, r.buoy, lamp) : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp));
+        const mesh = new Mesh(make(), this.objMat({ base: r.roof ? 0.8 : night.plan.air ? 0.95 : night.plan.dry ? 0.8 : night.plan.glass ? 0.85 : night.plan.gears ? 0.8 : 0.62 }));
         mesh.position.set(r.x, 0, r.y);
         this.scene.add(mesh);
         this.reefs.set(r.id, { mesh, own: true, rise: r.born > 0 ? 0 : 1 });
@@ -863,7 +868,7 @@ export class World {
       if (i < S.MOST.reefs - 1) this.seaU.uSeen.value[i] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
-      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : night.plan.glass ? 0.6 : 0.74) * (1 - r.seen);
+      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : night.plan.glass ? 0.6 : night.plan.gears ? 0.62 : 0.74) * (1 - r.seen);
       if (r.roof) this.tideRoof(r, night.tide);
     });
     this.seaU.uSeen.value[S.MOST.reefs - 1] = 0.3; // la côte de l'île : on la voit toujours un peu
@@ -1148,7 +1153,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
+        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.gears.value ? toyModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
@@ -1174,6 +1179,7 @@ export class World {
       else {
         this.drawWake(s, o, dt, clear);
         if (this.sand.value) drawMired(this, mesh, s);
+        if (this.gears.value) drawSpring(this, s, o, y, dt);
       }
       if (clear < 0.4) continue;
       if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen && !s.dark && !s.lost) this.drawCourse(s);
@@ -1474,7 +1480,7 @@ export class World {
     const gala = GALAS[night?.plan.special];
     for (const e of events) {
       gala?.handle?.(this, this.gala, e);
-      if (handleSky(this, e) || (this.sand.value && handleSand(this, e)) || (this.glass.value && handleGlass(this, e))) continue;
+      if (handleSky(this, e) || (this.sand.value && handleSand(this, e)) || (this.glass.value && handleGlass(this, e)) || (this.gears.value && handleGears(this, e, night))) continue;
       ODD_FX[e.type]?.(this, e);
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
@@ -1723,6 +1729,7 @@ export class World {
       this.syncTug(night, dt);
       this.syncIce(night, dt);
       this.syncPools(night, dt);
+      if (night.plan.gears) drawGears(this, night, dt);
       if (night.plan.dry) {
         drawTracks(this, night);
         stirMires(this, night, dt);
@@ -1763,6 +1770,7 @@ export class World {
       if (this.nap) this.glow.put(-125, 2.2, -215, 4.5 + Math.sin(t * 1.7) * 0.6, CREAM, 0.9 * (1 - this.dawn)); // un grain de riz, à l'ouest
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
+    if (this.gears.value) turnWheels(this, night, dt);
     const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);
     this.seaU.uMany.value.set(this.glowCount, used(this.seaU.uIce.value), used(this.seaU.uPools.value));
     for (const { aim, mesh } of this.sideBeams) mesh.visible = aim.value.w > 0;

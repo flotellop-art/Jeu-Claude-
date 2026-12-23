@@ -34,6 +34,9 @@ export const FEATS = [
   { id: 'jumeaux', icon: 'reflet', name: 'Comme deux gouttes d’eau', text: 'Fais rentrer ensemble trois paires de jumeaux en une nuit.' },
   { id: 'recolle', icon: 'felure', name: 'Ni vu ni connu', text: 'Recolle huit fêlures en une nuit.' },
   { id: 'narcisse', icon: 'narcisse', name: 'Lève la tête', text: 'Dans la Mer miroir, vaincs Narcisse.' },
+  { id: 'remontoir', icon: 'graisse', name: 'Le tour de clé', text: 'Dans la Mer mécanique, remonte vingt navires à bout de ressort en une nuit.' },
+  { id: 'arret', icon: 'rouage', name: 'Arrêt sur image', text: 'Arrête trois roues à la fois.' },
+  { id: 'minuit', icon: 'minuit', name: 'Treize coups', text: 'Dans la Mer mécanique, vaincs Minuit.' },
   { id: 'grandfrais', icon: 'vent', name: 'Pied marin', text: 'Vaincs un maître par vent de force 3.' },
   { id: 'ouragan', icon: 'vent', name: 'Œil du cyclone', text: 'Vaincs un maître par vent de force 6.' },
   { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois premières mers.' },
@@ -41,7 +44,7 @@ export const FEATS = [
   { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },
   { id: 'cadeaux', icon: 'cadeau', name: 'Tournée de Noël', text: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.' },
   { id: 'merveille', icon: 'rose', name: 'Faites l’une pour l’autre', text: 'Réunis deux améliorations en une merveille.' },
-  { id: 'merveilles', icon: 'constellation', name: 'Deux fois sept', text: 'Découvre les quatorze merveilles.' },
+  { id: 'merveilles', icon: 'constellation', name: 'Quinze sur quinze', text: 'Découvre les quinze merveilles.' },
   { id: 'cabinet', icon: 'eye', name: 'Vitrine pleine', text: 'Réunis quarante pièces dans le cabinet de curiosités.' },
   { id: 'visiteurs', icon: 'maison', name: 'Porte ouverte', text: 'Reçois les neuf visiteurs de l’aube.' },
   { id: 'pari', icon: 'medaille', name: 'Registre impeccable', text: 'Gagne le pari de l’inspecteur.' },
@@ -50,14 +53,15 @@ export const FEATS = [
   { id: 'duo', icon: 'mirror', name: 'À quatre mains', text: 'À deux, tenez trois nuits.' },
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
-  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 144 étoiles des épreuves.' },
+  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 162 étoiles des épreuves.' },
   { id: 'cartographe', icon: 'map', name: 'Cartographe', text: 'Dans l’atelier, traverse une mer que tu as dessinée.' },
   { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
   { id: 'vague', icon: 'baleines', name: 'Merci, grande dame', text: 'Fais pousser quatre navires par la vague d’une baleine.' },
-  { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les neuf grandes nuits.' },
+  { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les dix grandes nuits.' },
   { id: 'jardin', icon: 'floraison', name: 'La main verte', text: 'La nuit où il a plu, fais fleurir presque tout le désert.' },
   { id: 'cavalier', icon: 'bal', name: 'Ouvrir le bal', text: 'La nuit du grand bal, réunis tous les danseurs.' },
+  { id: 'ecuyer', icon: 'manege', name: 'Tous en selle', text: 'La nuit du grand manège, réveille les six chevaux à la fois.' },
   { id: 'envolee', icon: 'cerfs', name: 'Une belle envolée', text: 'Fais tirer trois navires à la fois par des cerfs-volants.' },
   { id: 'rush', icon: 'girouette', name: 'La girouette d’or', text: 'Vaincs les cinq maîtres de la Grande Veille.' },
   { id: 'eclair', icon: 'girouette', name: 'Avant le premier café', text: 'Termine la Grande Veille en moins de six minutes.' },
@@ -96,6 +100,7 @@ export class Tracker {
     this.followers = 0;
     this.twins = 0;
     this.mended = 0;
+    this.wound = 0;
   }
   see(e) {
     const n = this.night;
@@ -121,6 +126,9 @@ export class Tracker {
     else if (e.type === 'feu-artifice') won.push('lampions');
     else if (e.type === 'jardin') won.push('jardin');
     else if (e.type === 'bal') won.push('cavalier');
+    else if (e.type === 'manege') won.push('ecuyer');
+    else if (e.type === 'retend' && ++this.wound >= 20) won.push('remontoir');
+    else if (e.type === 'cran' && n.wheels.filter((q) => q.hold > 0).length >= 3) won.push('arret');
     else if (e.type === 'hale' && e.pulling >= 3) won.push('envolee');
     else if (e.type === 'survol' && ++this.hops >= 10) won.push('mouton');
     else if (e.type === 'colonne' && ++this.lifts >= 5) won.push('ascenseur');

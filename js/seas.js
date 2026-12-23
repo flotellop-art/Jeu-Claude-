@@ -174,7 +174,7 @@ export const SEAS = {
 
 export const SEA_IDS = Object.keys(SEAS);
 // Les dangers propres à une nuit, en dehors des monstres.
-export const hazards = (n, { stars, air, dry, glass, gears }) => [gears && 'rouage', air && 'altitude', dry && 'sillon', glass && 'reflet', n.mires && 'mire', n.cracks && 'felure', n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.vents && 'colonne', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
+export const hazards = (n, { stars, air, dry, glass, gears }) => [gears && 'rouage', gears && 'tension', air && 'altitude', dry && 'sillon', glass && 'reflet', n.mires && 'mire', n.cracks && 'felure', n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.vents && 'colonne', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
 export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
 // Les cinq mers de l'histoire. Celles des nuages, du sable, du miroir et des rouages viennent après la fin.
 export const TALE_SEAS = SEA_IDS.filter((id) => !SEAS[id].air && !SEAS[id].dry && !SEAS[id].glass && !SEAS[id].gears);

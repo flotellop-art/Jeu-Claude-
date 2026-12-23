@@ -7,6 +7,7 @@ import { addBell, addRoof } from './tides.js';
 import { addVent } from './sky.js';
 import { MIRE_R, addMire } from './dunes.js';
 import { addFault } from './mirror.js';
+import { addGear } from './gears.js';
 import { TURNS } from './turns.js';
 import { DUELS, edgeAt } from './trials.js';
 import { TOWER_Y, fireSpots } from './bosses.js';
@@ -32,8 +33,8 @@ export const PIECES = {
   arrivee: { name: 'Arrivée', most: 8, sizes: [3], edge: true }, // d'où viennent les navires
 };
 export const KINDS = Object.keys(PIECES);
-// Dans la Mer de nuages, un récif est un pic ; dans la Mer de sable, un rocher ; dans la Mer miroir, un cristal.
-const LOCAL = { ciel: { recif: 'Pic', balise: 'Pic balisé' }, sable: { recif: 'Rocher', balise: 'Rocher balisé' }, miroir: { recif: 'Cristal', balise: 'Cristal balisé' } };
+// Dans la Mer de nuages, un récif est un pic ; dans la Mer de sable, un rocher ; dans la Mer miroir, un cristal ; dans la Mer mécanique, un pignon.
+const LOCAL = { ciel: { recif: 'Pic', balise: 'Pic balisé' }, sable: { recif: 'Rocher', balise: 'Rocher balisé' }, miroir: { recif: 'Cristal', balise: 'Cristal balisé' }, meca: { recif: 'Pignon', balise: 'Pignon balisé' } };
 export const nameOf = (kind, sea) => LOCAL[sea]?.[kind] ?? PIECES[kind].name;
 export const piecesFor = (sea) => KINDS.filter((k) => PIECES[k].seas?.includes(sea) ?? true);
 
@@ -116,7 +117,7 @@ function place(n, plan) {
     const p = spotOf(piece, n);
     const r = sizeOf(piece);
     if (PIECES[kind].edge || !allowed(kind, p, r, taken)) continue;
-    if (kind === 'recif' || kind === 'balise') n.addReef(p.x, p.y, r).buoy = kind === 'balise';
+    if (kind === 'recif' || kind === 'balise') (n.wheels.length ? addGear(n, p, r) : n.addReef(p.x, p.y, r)).buoy = kind === 'balise';
     else if (kind === 'toit') addRoof(n, p.x, p.y, r);
     else if (kind === 'iceberg') n.addIce(p, r, n.rand.range(0, Math.PI * 2));
     else if (kind === 'tourbillon') n.pools.push({ id: n.nextId++, ...p, r, spin: n.rand.sign() });
@@ -157,7 +158,7 @@ export function trialFrom(plan) {
   const pace = PACES[plan.pace];
   const fleet = FLEETS[plan.fleet];
   const types = { ...(nights[fleet.night - 1]?.types ?? endless.types) };
-  if (fleet.big) for (const k of ['cargo', 'paquebot', 'briseglace', 'jonque', 'thonier', 'dirigeable', 'palace', 'roulotte', 'serail', 'catamaran', 'opera']) if (types[k]) types[k] *= fleet.big;
+  if (fleet.big) for (const k of ['cargo', 'paquebot', 'briseglace', 'jonque', 'thonier', 'dirigeable', 'palace', 'roulotte', 'serail', 'catamaran', 'opera', 'tortillard', 'boite']) if (types[k]) types[k] *= fleet.big;
   const sky = WEATHER[plan.sky];
   const more = sky.foes ?? 1;
   const foes = Object.fromEntries(Object.entries(plan.foes).map(([k, v]) => [k, Math.ceil(v * more)]));
@@ -250,7 +251,7 @@ export function drawLots(sea, size, rand = Math.random) {
   return readPlan(plan);
 }
 
-// --- Huit mers toutes faites, une par mer, pour jouer sans dessiner ou pour partir de là ------------
+// --- Neuf mers toutes faites, une par mer, pour jouer sans dessiner ou pour partir de là ------------
 
 const SQUARE = { hw: 54.3, hh: 54.3 };
 const at = (kind, x, y, size = 0) => [kind, ...noteOf(kind, x, y, SQUARE, sizeOf([kind, 0, 0, size])), size];
@@ -278,4 +279,5 @@ export const MODELS = [
   { name: 'Les Cheminées', sea: 'ciel', sky: 'calme', ships: 10, pace: 0, fleet: 1, foes: { pie: 2 }, seed: 11, pieces: [...[45, 135, 225, 315].map((deg) => ['colonne', deg, 42, 0]), ...turn(8, (k, i) => ['recif', 360 * k + 22, 60, i % 3])] },
   { name: 'Les Quatre Marmites', sea: 'sable', sky: 'rosee', ships: 11, pace: 1, fleet: 1, foes: { scorpion: 2, mirage: 2 }, seed: 17, pieces: [...[35, 145, 215, 325].map((deg) => ['mire', deg, 55, 0]), ...turn(6, (k, i) => ['recif', (360 * k + 270) % 360, i % 2 ? 30 : 78, i % 3])] },
   { name: 'Le Papillon', sea: 'miroir', sky: 'lunes', ships: 10, pace: 0, fleet: 1, foes: { double: 2, gerris: 1 }, seed: 9, pieces: [...wings, at('felure', -28, -24), at('felure', 28, -24)] },
+  { name: 'La Grande Roue', sea: 'meca', sky: 'laiton', ships: 10, pace: 0, fleet: 1, foes: { souris: 2, coucou: 1 }, seed: 12, pieces: [...turn(5, (k) => ['recif', 360 * k + 20, 32, 0]), ...turn(7, (k, i) => ['recif', 360 * k + 40, 68, 1 + (i % 2)])] },
 ].map(readPlan);

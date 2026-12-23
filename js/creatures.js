@@ -5,6 +5,7 @@ import * as Y from './drowned.js';
 import { NUEE, SKY_FOES } from './aloft.js';
 import { SAND_FOES, VER } from './sandview.js';
 import { GLASS_FOES, NARCISSE } from './glassview.js';
+import { GEAR_FOES, MINUIT } from './gearview.js';
 import { waveAt, shared, BEAM_VERT, BEAM_FRAG } from './shaders.js';
 import { BREACH_R, DARK_HALF, SLAM_R } from './bosses.js';
 import { WARM, DANGER, WISP, VIOLET, ICE, LAVA, PINK, GOLD, CREAM, FOAM, arr } from './fx.js';
@@ -21,6 +22,7 @@ export const FOE_VIEWS = {
   ...SKY_FOES,
   ...SAND_FOES,
   ...GLASS_FOES,
+  ...GEAR_FOES,
   ombre: {
     make: (w) => new Mesh(w.model('ombre', B.shadeModel), w.objMat({ defines: { SHADE: 1 }, base: 0.9 })),
     draw(w, o, f, dt) {
@@ -298,6 +300,7 @@ export const BOSS_VIEWS = {
   nuee: NUEE,
   ver: VER,
   narcisse: NARCISSE,
+  minuit: MINUIT,
   // Le crabe, sa grande pince et la cathédrale, en trois morceaux.
   ermitage: {
     make: (w) => [

@@ -1422,6 +1422,7 @@ const ODD_SAYS = {
   ficelle: () => 'La ficelle casse',
   couple: (e) => `Ils se retrouvent ! +${e.points}`,
   bal: (e) => `Que le bal commence ! +${e.points}`,
+  manege: (e) => `Tous en selle ! +${e.points}`,
   griffe: () => 'Attrapé !',
 };
 
@@ -1445,7 +1446,7 @@ function logShip(id, home) {
   if (Object.keys(saved().fleet).filter((name) => isRegular(saved().fleet, name)).length >= 10) unlockFeat('habitues');
 }
 
-const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates', toit: 'Éventré par un toit', ermite: 'Heurté par une maison', nuages: 'Perdu dans les nuages', pic: 'Heurté par un pic', foudre: 'Foudroyé', murene: 'Mordu par une murène', ermitage: 'Écrasé par l’Ermite', sables: 'Avalé par les sables', scorpion: 'Piqué par un scorpion', ver: 'Gobé par Mille-Anneaux', fente: 'Avalé par une fêlure', double: 'Brisé contre son double', gerris: 'Croqué par un gerris', narcisse: 'Renversé par Narcisse' };
+const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates', toit: 'Éventré par un toit', ermite: 'Heurté par une maison', nuages: 'Perdu dans les nuages', pic: 'Heurté par un pic', foudre: 'Foudroyé', murene: 'Mordu par une murène', ermitage: 'Écrasé par l’Ermite', sables: 'Avalé par les sables', scorpion: 'Piqué par un scorpion', ver: 'Gobé par Mille-Anneaux', fente: 'Avalé par une fêlure', double: 'Brisé contre son double', gerris: 'Croqué par un gerris', narcisse: 'Renversé par Narcisse', pignon: 'Broyé par un pignon', souris: 'Rongé par une souris', aimant: 'Collé par un aimant', coucou: 'Assommé par un coucou', aiguille: 'Fauché par une aiguille', horloge: 'Brisé contre l’horloge' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
   saved().feats[id] = today();

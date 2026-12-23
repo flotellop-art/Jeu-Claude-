@@ -161,6 +161,7 @@ export const ISLES = {
   ciel: { base: ['#4a5470', '#747f9a', '#9ea8bc'], top: ['#6f9560', '#8ab06e'], stones: ['#56607c', '#8893ac', '#eef2f8'], bands: [CREAM, '#e08a2e'], roof: '#8a4a34', cap: ['#8a3f1c', '#e08a2e', '#c97426'], pier: ['#7c859c', '#8b94aa', '#c3cad8'], dock: ['#9a7048', '#c79a62'] },
   sable: { base: ['#6e4038', '#a8603f', '#cf8a58'], top: ['#d49a5c', '#e6b878'], stones: ['#7a4638', '#b86c48', '#e0a066'], bands: [CREAM, '#2a8a90'], roof: '#c8603a', cap: ['#1d5a62', '#2f8f94', '#27787e'], pier: ['#9a7050', '#b08660', '#d0a878'], dock: ['#8f6a48', '#b98a5b'] },
   miroir: { base: ['#2c2848', '#4a4676', '#7c7cae'], top: ['#3f7a74', '#5c9c8e'], stones: ['#322e52', '#5a5688', '#a4a8d2'], bands: ['#f4eee2', '#2f2850'], roof: '#c89a48', cap: ['#8f6d30', '#e8bd62', '#c99a3c'], pier: ['#46416a', '#5c5784', '#8a88b4'], dock: ['#5a4034', '#8a6446'] },
+  meca: { base: ['#6a4a34', '#8f6640', '#b88650'], top: ['#58a05c', '#78b86a'], stones: ['#5c6474', '#8a94a4', '#c89a54'], bands: ['#fbefd2', '#3f74b8'], roof: '#d6433a', cap: ['#8f3a2c', '#d6433a', '#c0392f'], pier: ['#8a6038', '#a87848', '#d0a060'], dock: ['#7a4c2c', '#c08a50'] },
 };
 
 function bush(b, x, z, r, rand, [low, mid, top] = ['#4f7350', '#5f8757', '#76a063']) {
@@ -201,6 +202,18 @@ function topiary(b, x, z, r) {
   b.pole(x, 3.4, z, r * 2.6, 0.07, '#6a5a6c');
   for (const [y, k] of [[3.9, 0.72], [3.9 + r * 1.7, 0.5]]) b.lathe(x, z, [{ y: y - r * k * 0.9, r: r * k * 0.4, color: '#2f6a68' }, { y: y - r * k * 0.3, r: r * k, color: '#3f8078' }, { y: y + r * k * 0.4, r: r * k * 0.92, color: '#5c9c8e' }, { y: y + r * k, r: r * k * 0.25, color: '#8fc4b0' }], 9);
 }
+// Des arbres de boîte de jeu : une boule sur un pied tourné, ou deux tôles découpées, emboîtées en croix.
+function turned(b, x, z, r) {
+  b.lathe(x, z, [{ y: 2.6, r: r * 0.75, color: '#3f7f46' }, { y: 3.0, r: r * 0.7, color: '#58a05c' }, { y: 3.01, r: 0.13, color: '#b8783c' }, { y: 3.7 + r * 0.5, r: 0.11, color: '#a8672f' }], 8);
+  b.lathe(x, z, [{ y: 3.6 + r * 0.4, r: r * 0.4, color: '#3a8a4a' }, { y: 3.8 + r * 0.9, r: r * 0.98, color: '#4a9a56' }, { y: 4 + r * 1.6, r: r * 0.86, color: '#5cb04a' }, { y: 4 + r * 2.2, r: r * 0.2, color: '#78c45c' }], 9);
+}
+function tinTree(b, x, z, r) {
+  b.box(x, 2.8, z, r * 1.2, 0.3, r * 1.2, '#d6433a');
+  for (const turn of [0.4, 0.4 + Math.PI / 2]) b.place([x, 3.1, z], turn, () => {
+    for (let i = 0; i < 3; i++) b.tri([-r * (1.15 - i * 0.25), i * r * 0.85, 0], [r * (1.15 - i * 0.25), i * r * 0.85, 0], [0, (i + 1.5) * r * 0.95, 0], ['#2f7f56', '#3a9468', '#4aa878'][i], 0.06);
+  });
+  b.box(x, 3.1 + r * 3.2, z, 0.2, 0.2, 0.2, '#ffe08a', { glow: 1 });
+}
 function palm(b, x, z, r, rand) {
   const lean = rand.range(0, TAU);
   const h = 2.6 + r * 2.4;
@@ -236,6 +249,7 @@ export const plant = (sea) => (b, x, z, r, rand, i) => {
   else if (sea === 'glace') fir(b, x, z, r);
   else if (sea === 'bout') silverTree(b, x, z, r, rand);
   else if (sea === 'ys') bush(b, x, z, r, rand, HEATH[i % 3]);
+  else if (sea === 'meca') i % 3 ? turned(b, x, z, r) : tinTree(b, x, z, r);
   else if (sea === 'miroir') i % 3 ? cypress(b, x, z, r) : topiary(b, x, z, r);
   else if (sea === 'ciel') i % 3 ? bush(b, x, z, r * 0.8, rand, ALPINE[i % 2]) : fir(b, x, z, r);
   else palm(b, x, z, r, rand);
@@ -809,4 +823,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6], gondole: [1.75, 1.9], aviron: [4.7, 1.2], catamaran: [2.2, 1.6], opera: [6.0, 2.7] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6], gondole: [1.75, 1.9], aviron: [4.7, 1.2], catamaran: [2.2, 1.6], opera: [6.0, 2.7], ferblanc: [3.05, 1.8], grenouille: [2.35, 1.7], tortillard: [3.95, 2.45], boite: [5.8, 2.4] };
