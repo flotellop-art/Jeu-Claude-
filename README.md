@@ -111,7 +111,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
-- `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur.
+- `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur. Les sons graves gardent un grain audible sur un téléphone, et chacun vient du côté où il se passe.
 - `js/haptics.js` : vibrations du téléphone.
 - `js/offline.js` : installation et jeu hors ligne.
 - `js/main.js` : boucle de jeu et commandes.
