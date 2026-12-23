@@ -109,6 +109,8 @@ uniform vec2 uFieldSize;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos;
+uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur
+uniform float uPlankton;
 uniform vec2 uTide;            // niveau de la mer sur les toits d'Ys, de 0 à 1, et force des lumières du fond
 uniform vec4 uGlows[${MOST.glows}];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[${MOST.glows}];
@@ -179,6 +181,19 @@ void main() {
     col += vec3(1.0, 0.70, 0.32) * win * along * on * lived * quarter * breath * 0.42;
     float lamp = length((g - floor(g + 0.5)) * vec2(9.5, 8.0));
     col += vec3(0.36, 1.0, 0.76) * (0.5 * (1.0 - smoothstep(0.15, 0.4, lamp)) + 0.12 * (1.0 - smoothstep(0.2, 2.2, lamp))) * quarter * 0.6;
+  }
+
+  if (uPlankton > 0.01) {
+    // Le plancton : quelques grains qui dorment partout, et une route de lumière là où le faisceau est passé.
+    vec2 trace = inside ? texture2D(uTrail, uv).rg : vec2(0.0);
+    vec2 g = vW.xz * 0.85 + N.xz * 1.1;
+    vec2 cell = floor(g);
+    float s = fract(sin(dot(cell, vec2(63.7, 157.1))) * 21543.758);
+    vec2 off = 0.25 + 0.5 * vec2(fract(s * 19.3), fract(s * 61.7));
+    float mote = step(0.5, s) * (1.0 - smoothstep(0.06, 0.12 + 0.2 * fract(s * 37.0), length(fract(g) - off))) * (0.55 + 0.45 * sin(uTime * (1.2 + 2.0 * fract(s * 13.0)) + s * 600.0));
+    float drift = smoothstep(0.1, 1.0, sin(vW.x * 0.052 + uTime * 0.11) * sin(vW.z * 0.061 - uTime * 0.07) + 0.45);
+    vec3 bio = mix(vec3(0.04, 0.42, 0.72), vec3(0.30, 1.0, 0.84), trace.r);
+    col += (bio * (trace.r * (0.34 + 0.5 * trace.r + 0.5 * tone) + mote * (0.22 * drift + 1.3 * trace.r)) + vec3(0.75, 1.0, 0.92) * trace.g * 0.22) * uPlankton * (1.0 - uDawn);
   }
 
   // Icebergs : ils bougent, leur ombre et leur écume se calculent ici.

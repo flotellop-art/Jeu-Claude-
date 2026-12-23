@@ -12,6 +12,8 @@ Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tom
 
 La baie d'Ys s'ouvre dès qu'un des trois premiers maîtres est vaincu, le Bout du monde quand ils le sont tous les trois.
 
+La cinquième nuit de chaque partie sort de l'ordinaire. Le plancton garde la trace de la lumière, des lampions flottent autour de l'île, le plus grand paquebot du monde passe au large, des baleines sautent, les fanaux s'éteignent, un convoi arrive en file… Il y a six grandes nuits, une seule par partie, puis une toutes les cinq nuits dans la veille sans fin.
+
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
 Les vingt-deux améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a onze, et le carnet montre les paires.
@@ -56,6 +58,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
 - `js/tides.js` : la marée, les toits et les cloches de la baie d'Ys.
+- `js/specials.js`, `js/galas.js` : les règles des grandes nuits, et ce qu'on en voit.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.

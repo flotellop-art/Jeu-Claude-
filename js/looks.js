@@ -49,4 +49,15 @@ export const PALETTES = {
 };
 
 export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66] };
-export const paletteFor = (sea, weather) => PALETTES[sea][weather] ?? PALETTES[sea].calme;
+
+// Une grande nuit teinte les couleurs de la mer où elle tombe : [couleur, force].
+const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34] };
+const TINTED = ['deep', 'mid', 'ambient', 'moon', 'top', 'horizon'];
+const mixHex = (a, b, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
+
+export function paletteFor(sea, weather) {
+  const own = PALETTES[sea];
+  const tint = TINTS[weather];
+  if (tint) own[weather] ??= { ...own.calme, ...Object.fromEntries(TINTED.map((key) => [key, mixHex(own.calme[key], ...tint)])) };
+  return own[weather] ?? own.calme;
+}

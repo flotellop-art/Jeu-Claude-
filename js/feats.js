@@ -40,6 +40,10 @@ export const FEATS = [
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
   { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 90 étoiles des épreuves.' },
+  { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
+  { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
+  { id: 'vague', icon: 'baleines', name: 'Merci, grande dame', text: 'Fais pousser quatre navires par la vague d’une baleine.' },
+  { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les six grandes nuits.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];
@@ -62,6 +66,7 @@ export class Tracker {
     const won = [];
     if (e.type === 'port') {
       won.push('port');
+      if (e.kind === 'souveraine') won.push('souveraine');
       if (n.combo >= 15) won.push('serie15');
       if (n.combo >= 40) won.push('serie40');
     } else if (e.type === 'rescape') won.push('canot');
@@ -71,6 +76,8 @@ export class Tracker {
     else if (e.type === 'cadeau' && ++this.gifts >= 3) won.push('cadeaux');
     else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
     else if (e.type === 'cloche' && e.heard >= 3) won.push('volee');
+    else if (e.type === 'feu-artifice') won.push('lampions');
+    else if (e.type === 'vague' && e.pushed >= 4) won.push('vague');
     else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
     else if (e.type === 'brule') {
       if (['kraken', 'fantome', 'narval', 'pirate', 'sirene'].includes(e.kind)) won.push(e.kind);

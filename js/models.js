@@ -462,6 +462,36 @@ function paquebot() {
   return b.build();
 }
 
+// La Souveraine : quatre cheminées, quatre ponts, et des guirlandes d'un bout à l'autre.
+function souveraine() {
+  const b = new Builder();
+  b.hull(25, 7.0, -1.8, 2.1, { side: '#14202f', stripe: '#e8b04a', bottom: '#9a3b32', floor: '#c79f6e', bow: 0.72, sheer: 1.5, rail: 0.3 });
+  for (const s of [-1, 1]) for (let i = 0; i < 15; i++) b.box(-9.2 + i * 1.2, 0.75, s * 3.42, 0.42, 0.42, 0.14, WARM, { glow: 1 });
+  const deck = (y, len, w, x) => {
+    b.box(x, y, 0, len, 1.2, w, '#f6efe0', { topColor: '#d9cdb6' });
+    for (const s of [-1, 1]) for (let i = 0; i < Math.floor(len / 1.05); i++) b.box(x - len / 2 + 0.7 + i * 1.05, y + 0.4, (s * w) / 2, 0.55, 0.46, 0.1, WARM, { glow: 1 });
+  };
+  deck(2.2, 17.4, 5.4, -1.2);
+  deck(3.4, 14.8, 4.6, -1.2);
+  deck(4.6, 11.6, 3.8, -1.0);
+  b.box(5.2, 4.6, 0, 1.6, 1.5, 4.4, '#f6efe0', { top: 0.92 });
+  b.box(6.02, 5.1, 0, 0.1, 0.6, 3.8, WARM, { glow: 1 });
+  for (const x of [-5.6, -2.6, 0.4, 3.0]) {
+    b.lathe(x, 0, [{ y: 5.7, r: 0.95, color: '#e8b04a' }, { y: 8.0, r: 0.9, color: '#e8b04a' }, { y: 8.0, r: 0.94, color: '#22303c' }, { y: 9.0, r: 0.92, color: '#22303c' }], 10);
+  }
+  b.pole(8.6, 3.0, 0, 8.4, 0.13, '#6f4e33');
+  b.pole(-9.8, 3.0, 0, 7.2, 0.13, '#6f4e33');
+  // Guirlandes, du mât de poupe au mât de proue
+  const tints = ['#ffd98c', '#ff8f6a', '#8fe0ff', '#ffb0d8'];
+  for (let i = 0; i <= 22; i++) {
+    const k = i / 22;
+    b.box(-9.8 + 18.4 * k, 10.2 + 1.2 * k - Math.sin(k * Math.PI * 4) ** 2 * 0.5, 0, 0.34, 0.34, 0.34, tints[i % 4], { glow: 1 });
+  }
+  for (const s of [-1, 1]) for (const x of [-6, -2, 2]) b.box(x, 3.75, s * 2.6, 2.0, 0.55, 0.7, '#ffffff', { top: 0.7 });
+  lantern(b, 8.6, 11.0, 0, '#ffd98c', 0.7);
+  return b.build();
+}
+
 function briseglace() {
   const b = new Builder();
   b.hull(12.0, 4.8, -1.3, 1.45, { side: '#d8502f', stripe: '#e8663f', bottom: '#5b2a24', floor: '#8b979c', bow: 0.55, sheer: 0.9, rail: 0.35 });
@@ -585,7 +615,7 @@ export function gullModel() {
   return b.build();
 }
 
-export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque, thonier };
+export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque, thonier, souveraine };
 // Une bouteille couchée, avec sa lettre et son bouchon.
 export function bottle() {
   const b = new Builder();
@@ -597,4 +627,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0] };

@@ -4,6 +4,7 @@ import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
+import { SPECIAL_IDS } from './specials.js';
 import { copy, dayAfter, mark, shareText } from './share.js';
 import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
@@ -188,7 +189,7 @@ function beginNight() {
   }
   if (run.duo && run.night === 1) lesson = 9;
   else lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
-  sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, plan.sky);
+  sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, { ...plan.sky, gala: plan.special });
 }
 
 function finishNight() {
@@ -228,7 +229,12 @@ function finishNight() {
   world.dawnGoal = 1;
   const visitor = settle(run, night);
   if (visitor?.won) unlockFeat('pari');
-  run.dawn = { visitor, captain, extra: visitor?.extra ? 2 : 0, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
+  const { special } = night.plan;
+  if (special) data.nights[special] = (data.nights[special] ?? 0) + 1;
+  if (SPECIAL_IDS.every((id) => data.nights[id])) unlockFeat('grandes');
+  // Un pari gagné et la Souveraine au port donnent chacun une carte de plus.
+  const gifts = (visitor?.extra ?? 0) + (night.prize ? 1 : 0);
+  run.dawn = { visitor, captain, prize: night.prize, extra: gifts && gifts + 1, of: gifts + 1, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     const sea = data.seas[run.sea];
@@ -287,7 +293,7 @@ function showDawn() {
   save();
   if (run.visit) return showVisit();
   const { rolls = 0, not = [] } = run.dawn;
-  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, lanterns(), run.sea, run.duo, not);
+  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra ? ((run.dawn.of ?? 2) - run.dawn.extra) * 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, lanterns(), run.sea, run.duo, not);
   shown = picks.map((u) => u.id);
   ui.dawn({
     ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
@@ -311,7 +317,7 @@ function choose(id) {
   if (id === 'huile') run.flash += 1;
   sound.play(byId[id].wonder ? 'merveille' : 'choix');
   if (byId[id].wonder) saved().wonders[id] = true;
-  // La veille commence avec trois choix, et un pari gagné en donne deux.
+  // La veille commence avec trois choix ; un pari gagné ou la Souveraine en donnent un de plus.
   for (const more of ['kit', 'extra']) if (run.dawn[more] > 1) {
     run.dawn[more] -= 1;
     run.dawn.not = [];
@@ -511,6 +517,7 @@ const actions = {
     ui.log(saved(), FEATS);
   },
   merveilles: () => ui.wonders(saved()),
+  grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
   'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
@@ -750,7 +757,7 @@ function react(events) {
     sound.event(e, night);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
-    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || (e.type === 'caisse' && e.points)) {
+    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       // Une épreuve ne compte pas les points.
       if (!run.trial) ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
@@ -780,6 +787,9 @@ function react(events) {
     } else if (e.type === 'cloche' && e.heard > 1) {
       const p = world.project(e.x, e.y, 8);
       ui.float(`${e.heard} navires guidés`, p.x, p.y);
+    } else if (e.type === 'vague' && e.pushed > 1) {
+      const p = world.project(e.x, e.y, 8);
+      ui.float(`${e.pushed} navires poussés`, p.x, p.y);
     } else if (e.type === 'traineau') {
       if (!saved().seen.traineau) ui.hint('Des grelots ? Garde la lumière sur le traîneau : il lâchera ses cadeaux.', 6500);
       saved().seen.traineau = true;

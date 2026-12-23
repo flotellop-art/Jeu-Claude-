@@ -343,6 +343,7 @@ export class Sound {
     if (k % 8 === 0) this.sing = Math.random() < s.tune && !(s.soft && i < 8);
     const tune = this.sing ? song.tune[k].map(([b, d, m]) => [t + b * beat, d * beat, up(m)]) : [];
     this[`play_${this.sea}`](t, beat, i, low, chord, tune, s);
+    if (this.sky.gala) this[`gala_${this.sky.gala}`](t, beat, i, chord, song);
     // Plus la mer est dangereuse, plus un pouls sourd se fait entendre.
     if (s.soft && this.tension > 0.25) for (let b = 0; b < song.beats; b++) this.drum(t + b * beat, 0.24 * this.tension * (b ? 0.55 : 1), 66);
     return beat * song.beats;
@@ -434,6 +435,42 @@ export class Sound {
       if (s.soft) this.harp(m + 12, at, 0.085);
       else this.oboe(m, at, d * 0.92, 0.05);
     }
+  }
+
+  // Les grandes nuits ajoutent leur couleur à la musique de la mer.
+  gala_plancton(t, beat, i, chord, { beats }) {
+    const run = [chord[0], chord[2], chord[1], chord[2], chord[0] + 12, chord[1], chord[2], chord[1] + 12].map((m) => m + 24);
+    for (let j = 0; j < beats * 2; j++) if (Math.random() < 0.7) this.glass(run[(j + (i % 2) * 3) % 8], t + j * 0.5 * beat + rnd(0, 0.04), 0.022, 1.8);
+  }
+  gala_lampions(t, beat, i, chord, { beats, tune }) {
+    // Un bal sur le quai : l'accordéon garde la mélodie, on tape dans les mains.
+    for (const [b, d, m] of tune[i % 16]) this.reed(m, t + b * beat, d * beat * 0.9, 0.032);
+    for (let b = 1; b < beats; b++) {
+      this.hiss(t + b * beat, 0.002, 0.075, 0.06, 'bandpass', 1700, 1.2, 0, this.music);
+      for (const m of chord) this.wood(m, t + b * beat, 0.025);
+    }
+  }
+  gala_souveraine(t, beat, i, chord, { beats }) {
+    // L'orchestre du bord, qu'on entend par les hublots
+    for (let b = 1; b < beats; b++) for (const m of chord) this.reed(m, t + b * beat, beat * 0.3, 0.017);
+    if (i % 4 === 3) [0, 1, 2, 0].forEach((k, j) => this.oboe(chord[k] + (j === 3 ? 24 : 12), t + j * beat * (beats / 4), beat * 0.6, 0.028));
+    for (let j = 0; j < beats * 2; j++) this.shaker(t + j * 0.5 * beat, j % 2 ? 0.018 : 0.009);
+  }
+  gala_baleines(t, beat, i, chord, { beats }) {
+    if (i % 4 === 1) this.whale(t + rnd(0, 0.4), 0.05);
+    this.choir([chord[0] + 12, chord[2] + 12], t, beat * beats * 0.95, 0.055);
+  }
+  gala_encre(t, beat, i) {
+    // Un cœur qui bat, et le glas au loin
+    this.drum(t, 0.2, 52);
+    this.drum(t + 0.3, 0.11, 48);
+    if (i % 4 === 0) this.tollBell(38, t, 0.035);
+  }
+  gala_convoi(t, beat, i, chord, { beats }) {
+    // Un pas de marche, de plus en plus près
+    const v = 0.5 + 0.5 * Math.min(1, i / 12);
+    for (let j = 0; j < beats * 4; j++) if (j % 4 !== 1) this.hiss(t + j * 0.25 * beat, 0.002, (j % 4 ? 0.022 : 0.05) * v, 0.05, 'bandpass', 2600, 0.8, 0, this.music);
+    this.pluck(chord[i % 3] + 12, t + beat * (beats - 0.5), 0.05 * v);
   }
 
   fight_ys(t, beat, i, low, chord, lead) {
@@ -655,7 +692,7 @@ export class Sound {
         this.bell(83, t + 0.16, 0.08);
         this.bell(90, t + 0.26, 0.07);
         break;
-      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175 }[e.kind] ?? 160, t, 0.38, 0.035); break;
+      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, souveraine: 55 }[e.kind] ?? 160, t, 0.38, 0.035); break;
       case 'perdu':
         this.crash(t, 0.5);
         [62, 58, 53].forEach((m, i) => this.horn(hz(m - 12), t + 0.25 + i * 0.22, 0.16, 0.06));
@@ -724,6 +761,30 @@ export class Sound {
       case 'toit':
         this.hiss(t + rnd(0, 0.5), 0.05, 0.12, 0.8, 'bandpass', 800, 0.7, 0.5);
         break;
+      case 'plancton':
+        if (t - (this.lastMote ?? 0) < 0.11) break;
+        this.lastMote = t;
+        this.tone('sine', hz(86 + [0, 2, 5, 7, 9, 12][Math.floor(rnd(0, 6))]), t, 0.01, 0.022, 0.5);
+        break;
+      case 'lampion':
+        this.hiss(t, 0.02, 0.1, 0.22, 'bandpass', 900, 0.8, 2);
+        this.bell([62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 86][Math.min(10, (e.lit ?? 1) - 1)], t + 0.05, 0.085);
+        break;
+      case 'feu-artifice':
+        [74, 79, 83, 86, 91].forEach((m, i) => this.bell(m, t + i * 0.08, 0.08));
+        for (let i = 0; i < 11; i++) {
+          const at = t + 0.3 + i * 0.5 + rnd(0, 0.25);
+          this.tone('sine', 420, at, 0.02, 0.05, 0.35, this.sfx, 3);
+          this.tone('sine', 84, at + 0.38, 0.003, 0.3, 0.45, this.sfx, 0.5);
+          this.hiss(at + 0.38, 0.003, 0.13, 0.7, 'bandpass', 2100, 0.5, 0.4);
+        }
+        break;
+      case 'saut': this.whale(t, 0.13); break;
+      case 'vague':
+        this.crash(t, 0.6);
+        this.hiss(t + 0.1, 0.25, 0.16, 1.3, 'lowpass', 900, 0.5, 0.4);
+        break;
+      case 'corne': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175 }[e.kind] ?? 160, t, 0.3, 0.028); break;
       case 'cloche':
         this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t, 0.17, this.sfx);
         this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t + 0.75, 0.085, this.sfx);

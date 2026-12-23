@@ -6,6 +6,7 @@ import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
 import { DUEL_STARS, PENALTY, TOP_STARS, clock, duelOpen, starsIn, starsNow, trialsOf } from './trials.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
+import { SPECIAL_IDS } from './specials.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
@@ -204,10 +205,11 @@ export class UI {
     if (ms) this.hintTimer = setTimeout(() => p.classList.remove('vu'), ms);
   }
 
-  announce(title, html, ms = 2600) {
+  announce(title, html, ms = 2600, great = false) {
     const a = $('annonce');
     clearTimeout(this.announceTimer);
     a.innerHTML = typo(`<h2>${title}</h2>${html ? `<p>${html}</p>` : ''}`);
+    a.classList.toggle('grande', great);
     a.classList.add('vu');
     this.announceTimer = setTimeout(() => a.classList.remove('vu'), ms);
   }
@@ -352,14 +354,16 @@ export class UI {
     const w = WEATHER[night.plan.weather];
     const lines = [];
     if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
-    if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
+    // Une grande nuit porte son nom en titre
+    const great = !!night.plan.special;
+    if (night.night > 1) lines.push(great ? w.text : `<b>${w.name}.</b> ${w.text}`);
     if (wind) lines.push(`<b>${wind}`);
     if (note) lines.push(`<b>${note}</b>`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
     if (wish) lines.push(`<b>Vœu du port.</b> ${wish}.`);
     this.introAt = performance.now();
     const ms = 2400 + lines.join('').length * 26;
-    this.announce(night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`, lines.join('<br>'), ms);
+    this.announce(great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`, lines.join('<br>'), ms, great);
     return ms;
   }
 
@@ -410,7 +414,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button></div>
+      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button></div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
@@ -595,7 +599,7 @@ export class UI {
       ${d.no ? `<button class="${d.both ? 'gros vert' : 'fin'}" data-do="repondre" data-arg="1">${d.no}</button>` : ''}</div></section>`);
   }
 
-  dawn({ tokens, captain, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
+  dawn({ tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       // Réunie avec une amélioration déjà prise, celle-ci ouvrira une merveille.
@@ -607,7 +611,7 @@ export class UI {
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
       <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
-      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `Choisis deux améliorations. ${extra > 1 ? 'La première.' : 'La seconde.'}` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
+      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${of > 2 ? 'trois' : 'deux'} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
       ${tokens ? `<button class="fin pli relance" data-do="relancer">${ICONS.jeton}Changer les cartes, ${plural(tokens, 'jeton', 'jetons')}</button>` : ''}
       ${this.ownedList(owned, sea)}
@@ -634,6 +638,17 @@ export class UI {
     };
     this.show('panneau', `<section class="carte etroite"><header><h2>Merveilles</h2><p>Deux améliorations faites l’une pour l’autre en ouvrent une troisième, à l’aube. ${got} sur ${WONDERS.length}.</p></header>
       <ul class="guide merveilles">${WONDERS.map(row).join('')}</ul>
+      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+  }
+
+  // Les grandes nuits déjà tenues. Les autres gardent leur surprise.
+  greatNights(held) {
+    const got = SPECIAL_IDS.filter((id) => held[id]).length;
+    const row = (id) => (held[id]
+      ? `<li>${ICONS[id]}<p><b>${WEATHER[id].name}.</b> ${WEATHER[id].text}<small>${plural(held[id], 'nuit tenue', 'nuits tenues')}</small></p></li>`
+      : `<li class="verrou">${ICONS.mystere}<p><b>À découvrir</b></p></li>`);
+    this.show('panneau', `<section class="carte etroite"><header><h2>Grandes nuits</h2><p>La cinquième nuit de chaque partie, la mer fait quelque chose d’unique. ${got} sur ${SPECIAL_IDS.length}.</p></header>
+      <ul class="guide merveilles">${SPECIAL_IDS.map(row).join('')}</ul>
       <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
   }
 
@@ -737,6 +752,7 @@ export class UI {
       ['coin', 'Points', 'Chaque retour sans naufrage fait monter la série, qui multiplie les points. Écarter un navire juste avant le choc en rapporte aussi.'],
       ['jeton', 'Vœu du port', 'Un but facultatif, affiché en bas de l’écran. Exaucé, il donne un jeton pour changer les cartes à l’aube.'],
       ['maison', 'Aubes', 'Chaque matin, choisis une amélioration. Un visiteur passe parfois avec un marché.'],
+      ['plancton', 'Grandes nuits', 'La cinquième nuit, la mer fait quelque chose d’unique. Il y en a six, une seule par partie.'],
       ['rose', 'Merveilles', 'Certaines améliorations vont par deux. Avec la bonne paire, une troisième s’ouvre à l’aube.'],
       ['vent', 'Vents contraires', 'Une fois un maître vaincu, choisis un vent plus fort avant de partir : la mer se durcit, les points montent.'],
     ];

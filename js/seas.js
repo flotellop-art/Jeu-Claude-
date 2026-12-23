@@ -137,6 +137,13 @@ export const WEATHER = {
   filante: { name: 'Pluie d’étoiles', text: 'Elles tombent bien plus souvent. Gare dessous, puis repêche-les.', bombs: 0.55, swell: 0.8 },
   eclipse: { name: 'Éclipse', text: 'Le faisceau porte moins large, mais les navires rapportent moitié plus.', spot: 0.86, score: 1.5, swell: 0.6 },
   silence: { name: 'Grand silence', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5, swell: 0.35, mist: 0.25 },
+  // Les grandes nuits (specials.js) : la cinquième de chaque partie, puis une sur cinq.
+  plancton: { name: 'La mer de plancton', text: 'Promène la lumière sans hâte : l’eau garde sa trace, et les navires la suivent.', swell: 0.6 },
+  lampions: { name: 'La fête des lampions', text: 'Allume-les au passage. Chacun montre le port aux navires, le temps d’une bougie.', swell: 0.5 },
+  souveraine: { name: 'La Souveraine', text: 'Le plus grand paquebot du monde passe cette nuit. S’il rentre, l’aube te donne deux cartes.', swell: 0.8 },
+  baleines: { name: 'Le passage des baleines', text: 'Éclaire-les : elles sautent, et leur vague pousse les navires vers le port.', swell: 0.9 },
+  encre: { name: 'Nuit d’encre', text: 'Les fanaux sont éteints. Un navire ne se voit que le temps d’un coup de corne, mais il rapporte moitié plus.', score: 1.5, swell: 0.7 },
+  convoi: { name: 'Le grand convoi', text: 'Chaque navire suit le fanal du précédent. Mène le premier, et pense aux derniers.', swell: 0.8 },
   comete: { name: 'Nuit de comète', text: 'Des éclats montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 1.3 },
   nacre: { name: 'Mer de nacre', text: 'Les récifs luisent dans l’eau, mais les navires filent plus vite.', clear: true, pace: 1.15 },
 };

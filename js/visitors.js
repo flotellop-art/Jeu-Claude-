@@ -3,6 +3,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { available, byId, modsFrom, partnerOf } from './upgrades.js';
 import { isBossNight, weatherFor } from './nights.js';
+import { isGreat } from './specials.js';
 import { WEATHER } from './seas.js';
 import { KEEPERS } from './keepers.js';
 
@@ -155,7 +156,7 @@ export const DEALS = {
     say: 'Mon baromètre tremble. Je connais un nuage qui me doit un service.',
     make(r) {
       const w = weatherFor(r.seed, r.night + 1, r.sea);
-      return w === 'calme' ? null : { w };
+      return w === 'calme' || isGreat(r.night + 1) ? null : { w };
     },
     gain: (a) => ['tourbillon', `Mer calme la nuit prochaine, au lieu de « ${WEATHER[a.w].name.toLowerCase()} »`],
     cost: () => ['navire', 'Quatre navires de plus en profitent'],

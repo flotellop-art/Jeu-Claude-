@@ -5,6 +5,7 @@ import { DUO, SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
+import { SPECIALS } from './specials.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
@@ -99,6 +100,9 @@ export class Night {
     this.queueShips();
     this.queueFoes();
     if (trial) this.stage(trial);
+    this.special = SPECIALS[this.plan.special] ?? null; // la règle d'une grande nuit
+    this.prize = false; // deux cartes à l'aube
+    this.special?.setup?.(this);
     // Une bouteille par nuit, tant qu'il reste des lettres. Son hasard est à part : il ne change pas la nuit.
     this.bottle = null;
     this.luck = makeRng(mixSeed(seed ^ 0xb077, night));
@@ -259,7 +263,7 @@ export class Night {
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: 0, tow: false,
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
-      order: q.order ?? 0, sent: 0, ahead: q.train ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
+      order: q.order ?? 0, sent: 0, ahead: q.train && !q.head ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
       ...q.with,
     };
     if (q.train) this.tail = ship.id;
@@ -316,6 +320,7 @@ export class Night {
     stepBells(this, dt);
     this.stepBottle(dt);
     this.stepSleigh(dt);
+    this.special?.step?.(this, dt);
     stepEcho(this, dt);
     this.solid = this.rocks();
     this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
@@ -506,7 +511,8 @@ export class Night {
   stepIce(dt) {
     const { plan, rand } = this;
     if (!plan.ice && !this.ice.length) return;
-    const melt = 0.42 * (plan.sky.melt ?? 1) * this.mods.melt * Math.sqrt(this.burn) * dt;
+    // Contre la Baleine, la glace est une arme : aucune amélioration ne la fait fondre plus vite.
+    const melt = 0.42 * (plan.sky.melt ?? 1) * (plan.boss ? 1 : this.mods.melt * Math.sqrt(this.burn)) * dt;
     for (const o of this.ice) {
       o.lit = this.inLight(o, o.r);
       if (o.lit) o.r -= melt;
@@ -803,6 +809,7 @@ export class Night {
     const outside = Math.abs(s.x) > this.hw - 1 || Math.abs(s.y) > this.hh - 1;
 
     let want = null;
+    const trail = !s.lit && s.entered && !s.raft ? this.special?.lead?.(this, s) ?? null : null;
     let turn = s.turn;
     let v0 = 1;
     let lured = false;
@@ -820,6 +827,9 @@ export class Night {
     } else if (s.lit) {
       const d = Math.hypot(b.x - s.x, b.y - s.y);
       if (d > 1.8) want = Math.atan2(b.y - s.y, b.x - s.x);
+    } else if (trail !== null) {
+      want = trail;
+      s.alert = Math.max(s.alert, 0.3);
     } else if ((this.recall > 0 && !s.raft) || (s.guide > 0 && s.entered)) {
       want = this.homeward(s);
     } else if (s.entered && outside) {
@@ -969,6 +979,7 @@ export class Night {
       return;
     }
     this.saved++;
+    this.special?.docked?.(this, s);
     this.wick = Math.min(1, this.wick + 0.3);
     if (s.order) this.callNext();
     this.combo++;

@@ -1,6 +1,7 @@
 // Le contenu de chaque nuit : navires, monstres, récifs et météo.
 import { makeRng, mixSeed } from './rng.js';
 import { SEAS, WEATHER, LAST_NIGHT } from './seas.js';
+import { SPECIALS, specialFor } from './specials.js';
 
 export const SHIPS = {
   barque: { name: 'Barque', speed: 5.0, turn: 1.6, r: 1.8, points: 100, hull: 0 },
@@ -14,6 +15,8 @@ export const SHIPS = {
   jonque: { name: 'Jonque', speed: 4.3, turn: 1.1, r: 2.7, points: 250, hull: 1 },
   // La baie d'Ys
   thonier: { name: 'Thonier', speed: 5.7, turn: 1.45, r: 2.3, points: 170, hull: 0 },
+  // Une grande nuit
+  souveraine: { name: 'La Souveraine', speed: 4.7, turn: 0.75, r: 4.6, points: 1500, hull: 2 },
   canot: { name: 'Canot', speed: 5.4, turn: 2.6, r: 1.2, points: 0, hull: 99 },
   fantome: { name: 'Vaisseau fantôme', speed: 3.5, turn: 1.1, r: 2.2, points: 200, hull: 0 },
 };
@@ -23,6 +26,8 @@ export function weatherFor(seed, night, sea = 'cap') {
   const { weather, bossWeather, salt } = SEAS[sea];
   if (night <= 2) return 'calme';
   if (night === LAST_NIGHT) return bossWeather;
+  const special = specialFor(seed, night, salt);
+  if (special) return special;
   const rand = makeRng(mixSeed(seed ^ salt, 900));
   let today = 'calme';
   for (let n = 3; n <= night; n++) {
@@ -68,6 +73,8 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
     plan.boss = isBossNight(night);
     if (plan.boss) plan.ships = 99;
   }
+  const special = SPECIALS[weather] ? weather : null;
+  SPECIALS[special]?.plan?.(plan);
   plan.reefs += (sky.reefs ?? 0) + (twist?.reefs ?? 0);
   if (!plan.boss) plan.ships += twist?.ships ?? 0;
   if (duo) {
@@ -81,5 +88,5 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   if (more > 1) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * more);
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
-  return { sea, night, weather, sky, salt, stars, tide, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, ...plan };
+  return { sea, night, weather, special, sky, salt, stars, tide, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, ...plan };
 }

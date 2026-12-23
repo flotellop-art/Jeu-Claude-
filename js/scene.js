@@ -16,6 +16,8 @@ import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
 import { FLARE_TIME } from './keepers.js';
 import { LAMP_R } from './wonders.js';
 import { SONG_R } from './tides.js';
+import { visible } from './specials.js';
+import { GALAS, PLANKTON } from './galas.js';
 import { decorModel, bulbs, lightOf, sleighModel, giftModel, TREE } from './noel.js';
 
 const { shared, waveAt } = S;
@@ -73,6 +75,7 @@ export class World {
     this.foes = new Map();
     this.boss = null;
     this.geo = {};
+    this.gala = { parts: [] }; // ce que montre une grande nuit
     this.seaId = 'cap';
     this.pal = PALETTES.cap.calme;
     this.sky = {};
@@ -180,6 +183,7 @@ export class World {
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
       ...shared, uSwell: S.swell, uGlint: { value: 1 }, uCosmos: this.cosmos, uTide: { value: new Vector2(0, 0) },
+      uTrail: { value: this.fieldTex }, uPlankton: { value: 0 },
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
       uGlows: { value: Array.from({ length: S.MOST.glows }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: S.MOST.glows }, () => new Vector3()) },
@@ -317,6 +321,7 @@ export class World {
     this.fieldTex.wrapS = this.fieldTex.wrapT = ClampToEdgeWrapping;
     this.fieldTex.needsUpdate = true;
     this.seaU.uField.value = this.fieldTex;
+    if (!this.gala.tex) this.seaU.uTrail.value = this.fieldTex;
     this.seaU.uFieldSize.value.set(w, h);
     this.reefKey = reefs.map((r) => r.id).join();
   }
@@ -641,6 +646,9 @@ export class World {
     }
     if (this.boss) for (const m of this.boss.parts) this.scene.remove(m);
     this.boss = null;
+    for (const mesh of this.gala.parts) this.drop({ mesh });
+    this.gala.tex?.dispose();
+    this.gala = { parts: [] };
     if (this.bottle) this.bottle.visible = false;
     if (this.sleigh) this.sleigh.visible = false;
     if (this.tug) [this.tug.mesh.visible, this.tug.wake] = [false, []];
@@ -686,6 +694,11 @@ export class World {
       this.scene.remove(o.frost);
       o.frost.material.dispose();
     }
+  }
+
+  add(mesh) {
+    this.scene.add(mesh);
+    return mesh;
   }
 
   model(key, make) {
@@ -992,6 +1005,7 @@ export class World {
 
   syncShips(night, dt) {
     const live = new Set();
+    const ink = night.plan?.special === 'encre'; // les fanaux sont éteints
     for (const s of night.ships) {
       live.add(s.id);
       let o = this.ships.get(s.id);
@@ -1014,9 +1028,12 @@ export class World {
       if (s.ghost) u.uOpacity.value = 0.35 + 0.45 * clamp01(s.hp / 2.4);
       const pale = this.seaId === 'bout' && !s.raft ? 0.2 : 0; // les navires perdus gardent un air de fantôme
       u.uWraith.value += ((s.pass && s.state === 'sail' ? 0.75 : pale) - u.uWraith.value) * Math.min(1, dt * 8);
-      u.uHide.value += ((s.dark && !s.lit ? 0.7 : 0) - u.uHide.value) * Math.min(1, dt * 5);
+      const clear = ink ? visible(night, s) : 1;
+      mesh.visible = clear > 0.02;
+      u.uHide.value += (Math.max(s.dark && !s.lit ? 0.7 : 0, 0.92 * (1 - clear)) - u.uHide.value) * Math.min(1, dt * (ink ? 12 : 5));
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
-      this.drawWake(s, o, dt);
+      this.drawWake(s, o, dt, clear);
+      if (clear < 0.4) continue;
       if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen && !s.dark && !s.lost) this.drawCourse(s);
       if (s.guide > 0 && !s.lit && s.state === 'sail') {
         // Il rentre seul : une étoile marche devant lui.
@@ -1051,14 +1068,14 @@ export class World {
     }
   }
 
-  drawWake(s, o, dt) {
+  drawWake(s, o, dt, force = 1) {
     o.next -= dt;
     if (o.next <= 0 && s.v > 0.6 && s.state !== 'sink') {
       o.next = 0.16;
       o.wake.unshift({ x: s.x - Math.cos(s.h) * s.r * 1.6, y: s.y - Math.sin(s.h) * s.r * 1.6, h: s.h, w: s.r * 0.5, a: Math.min(1, s.v / 5) });
       if (o.wake.length > 20) o.wake.pop();
     }
-    const col = s.ghost ? GHOST : FOAM;
+    const col = s.ghost ? GHOST : this.seaU.uPlankton.value > 0.5 ? PLANKTON : FOAM;
     const P = (p, side, k, inner) => {
       const w = p.w + k * 0.17 - (inner ? 0.42 + k * 0.03 : 0);
       const x = p.x - Math.sin(p.h) * side * w;
@@ -1068,8 +1085,8 @@ export class World {
     for (let i = 0; i + 1 < o.wake.length; i++) {
       const p = o.wake[i];
       const q = o.wake[i + 1];
-      const a0 = 0.62 * p.a * (1 - i / 20);
-      const a1 = 0.62 * q.a * (1 - (i + 1) / 20);
+      const a0 = 0.62 * force * p.a * (1 - i / 20);
+      const a1 = 0.62 * force * q.a * (1 - (i + 1) / 20);
       for (const side of [-1, 1]) this.ribbons.quad(P(p, side, i, true), P(p, side, i, false), P(q, side, i + 1, false), P(q, side, i + 1, true), col, a0, a1);
     }
   }
@@ -1252,7 +1269,9 @@ export class World {
   }
 
   handle(events, night) {
+    const gala = GALAS[night?.plan.special];
     for (const e of events) {
+      gala?.handle?.(this, this.gala, e);
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
         for (let i = 0; i < 16; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
@@ -1450,6 +1469,8 @@ export class World {
     tide.x = night?.tide?.level ?? 1;
     tide.y += ((this.seaId === 'ys' ? 1 : 0) - tide.y) * Math.min(1, dt * 3);
 
+    this.seaU.uPlankton.value += ((night?.plan.special === 'plancton' ? 1 : 0) - this.seaU.uPlankton.value) * Math.min(1, dt * 2);
+
     this.updateWeather(night, dt);
     this.glowCount = 0;
     this.addSeaGlow(-6, 19.6, 8, 0.5, arr('#ff5a4a'));
@@ -1485,6 +1506,7 @@ export class World {
       this.syncGates(night);
       this.syncBells(night, dt);
       this.drawSong(night);
+      GALAS[night.plan.special]?.draw?.(this, night, this.gala, dt);
       this.syncBottle(night, dt);
       this.syncSleigh(night, dt);
       this.syncFoes(night, dt);

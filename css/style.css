@@ -102,6 +102,7 @@ svg { display: block; }
 /* Pas d'annonce ni de conseil derrière un écran ouvert. */
 #annonce:has(~ #ecran.vu), #conseil:has(~ #ecran.vu) { opacity: 0; transition: none; }
 #annonce h2 { font-size: clamp(44px, 13vw, 84px); }
+#annonce.grande h2 { font-size: clamp(34px, min(11vw, 11vh), 72px); max-width: 11em; text-wrap: balance; }
 #annonce p { margin-top: 10px; font-size: 20px; line-height: 1.35; max-width: 26em; text-wrap: balance; }
 #annonce b { color: var(--lampe); font-weight: 600; }
 

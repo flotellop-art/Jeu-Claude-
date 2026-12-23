@@ -306,6 +306,21 @@ test('la baleine surgit sous la lumière et se blesse contre un iceberg', () => 
   assert.ok(b.hp <= b.maxHp - 2);
 });
 
+test('contre la Baleine, aucune amélioration ne fait fondre la glace plus vite', () => {
+  const left = (owned, night) => {
+    const n = calm(glace({ night, mods: modsFrom(owned) }));
+    n.plan.ice = 0;
+    n.ice = [];
+    const o = n.addIce({ x: 0, y: -45 }, 4.4, 0);
+    o.vx = o.vy = 0;
+    run(n, 2, () => ({ x: o.x, y: o.y, held: true, flash: false }));
+    return o.r;
+  };
+  const strong = ['sel', 'sel', 'meche', 'meche'];
+  assert.ok(left(strong, 6) < left([], 6) - 0.5);
+  assert.equal(left(strong, LAST_NIGHT), left([], LAST_NIGHT));
+});
+
 test('un pirate ébloui fonce sur le récif', () => {
   const n = feu();
   n.addReef(0, -45, 4);

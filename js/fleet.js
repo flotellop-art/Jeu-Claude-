@@ -70,6 +70,9 @@ const NAMES = {
     'Le Vieux Loup': 'Loup de mer. Il mord surtout ses tartines.',
     'Dix-Lignes': 'Dix lignes à l’eau, deux perches, et une seule bouée.',
   },
+  souveraine: {
+    'La Souveraine': 'Deux mille passagers, quatre orchestres, et pas un verre renversé.',
+  },
   pirogue: {
     'Colibri': 'Trois coups de pagaie, et me voilà.',
     'Ti-Mouche': 'Minuscule, bruyante, impossible à attraper.',
