@@ -7,6 +7,7 @@ import { modsFrom, offer, byId } from './upgrades.js';
 import { LAST_NIGHT } from './nights.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
+import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -25,6 +26,7 @@ let wait = 0; // attente avant la nuit, le temps de lire l'annonce
 let endWait = 0;
 let lesson = 0;
 let pulse = 0;
+let tuner = null;
 let tracker = null;
 let newFeats = []; // exploits débloqués cette nuit
 
@@ -240,6 +242,12 @@ function togglePause() {
 }
 
 function setting(key, on) {
+  if (key === 'plein') {
+    // Refusé par certains lecteurs : la case revient alors à sa place.
+    const root = document.documentElement;
+    Promise.resolve(on ? root.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()).catch(() => ui.untick(key));
+    return;
+  }
   saved().settings[key] = on;
   save();
   applySettings();
@@ -405,24 +413,6 @@ const clampX = (x) => Math.max(110, Math.min(world.w - 110, x));
 // --- Boucle --------------------------------------------------------------------------
 
 let last = 0;
-let slow = 0;
-let fast = 0;
-function tuneQuality(ms) {
-  // Baisse la finesse si l'appareil peine, la remonte s'il est à l'aise.
-  if (ms > 100) return;
-  if (ms > 23) [slow, fast] = [slow + 1, 0];
-  else [slow, fast] = [Math.max(0, slow - 0.5), fast + 1];
-  const max = Math.min(2, devicePixelRatio || 1);
-  if (slow > 40 && world.quality > 0.8) {
-    world.setQuality(Math.max(0.8, world.quality * 0.82));
-    slow = 0;
-  } else if (fast > 900 && world.quality < max && !world.capped) {
-    world.setQuality(Math.min(max, world.quality * 1.15));
-    world.capped = world.quality >= max;
-    fast = 0;
-  }
-}
-
 export function advance(dt) {
   if (mode === 'nuit' && night) {
     readInput(dt);
@@ -456,7 +446,8 @@ function frame(now) {
   const ms = now - last;
   last = now;
   const dt = Math.min(0.05, Math.max(0, ms / 1000));
-  tuneQuality(ms);
+  const quality = tuner.push(ms);
+  if (quality) world.setQuality(quality);
   advance(dt);
   world.render();
 }
@@ -478,6 +469,7 @@ function start(carried) {
     document.body.insertAdjacentHTML('beforeend', '<p class="panne">Le Phare a besoin de la 3D (WebGL 2). Active l’accélération graphique ou essaie un autre navigateur.</p>');
     return;
   }
+  tuner = new Tuner({ quality: world.quality, max: Math.min(2, devicePixelRatio || 1) });
   sound = new Sound();
   ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action, setting });
   applySettings();

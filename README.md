@@ -28,6 +28,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/feats.js` : exploits du carnet de bord.
 - `js/scene.js`, `js/shaders.js`, `js/models.js` : image 3D. Tous les modèles sont construits par le code.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
+- `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js` : sons et musique, synthétisés par le navigateur.
 - `js/main.js` : boucle de jeu et commandes.
 

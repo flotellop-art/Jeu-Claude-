@@ -192,6 +192,7 @@ test('le carnet reconnaît les exploits d’une nuit', () => {
   n.combo = 15;
   assert.ok(t.see({ type: 'port' }).includes('serie15'));
   assert.deepEqual(t.see({ type: 'victoire' }), ['leviathan', 'lueur']);
+  n.perfect = true;
   assert.deepEqual(t.see({ type: 'fin', result: 'aube' }), ['parfaite', 'sobre']);
   t.see({ type: 'eclat' });
   n.flashTime = 2.3;

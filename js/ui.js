@@ -314,6 +314,11 @@ export class UI {
       </div></section>`);
   }
 
+  untick(key) {
+    const box = this.screen.querySelector(`[data-set="${key}"]`);
+    if (box) box.checked = false;
+  }
+
   card(i) {
     return this.screen.querySelectorAll('.choix button')[i];
   }
@@ -340,9 +345,10 @@ export class UI {
     this.bindToggles();
   }
 
-  toggles(s) {
+  toggles(settings) {
+    const s = { ...settings, plein: !!document.fullscreenElement };
     const row = (key, label) => `<label class="regle" for="r-${key}">${label}<input type="checkbox" id="r-${key}" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
-    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}</div>`;
+    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
   }
   bindToggles() {
     for (const i of this.screen.querySelectorAll('[data-set]')) i.addEventListener('change', () => this.on.setting(i.dataset.set, i.checked));

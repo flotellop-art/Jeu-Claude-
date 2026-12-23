@@ -2,7 +2,7 @@
 export const FEATS = [
   { id: 'port', icon: 'navire', name: 'Premier retour', text: 'Mène un navire au port.' },
   { id: 'canot', icon: 'ring', name: 'Tous à bord', text: 'Ramène des naufragés et rallume une lanterne.' },
-  { id: 'parfaite', icon: 'lens', name: 'Nuit parfaite', text: 'Termine une nuit sans naufrage.' },
+  { id: 'parfaite', icon: 'lens', name: 'Nuit parfaite', text: 'Termine une nuit sans perdre de lanterne.' },
   { id: 'serie15', icon: 'sail', name: 'Belle série', text: 'Fais rentrer 15 navires de suite.' },
   { id: 'serie40', icon: 'coin', name: 'Port complet', text: 'Fais rentrer 40 navires de suite.' },
   { id: 'kraken', icon: 'kraken', name: 'Lâche ça', text: 'Fais fuir un kraken.' },
@@ -37,7 +37,7 @@ export class Tracker {
       won.push('leviathan');
       if (n.lives === 1) won.push('lueur');
     } else if (e.type === 'fin' && e.result === 'aube') {
-      if (n.lost === 0) won.push('parfaite');
+      if (n.perfect) won.push('parfaite');
       if (n.night >= 5 && this.flashes === 0) won.push('sobre');
       if (n.night >= 11) won.push('veille');
     }

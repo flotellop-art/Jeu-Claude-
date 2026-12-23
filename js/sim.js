@@ -45,6 +45,7 @@ export class Night {
     this.lost = 0;
     this.kills = 0;
     this.rescued = 0;
+    this.haunted = false; // un fantôme a éteint une lanterne
     this.nextId = 1;
     this.events = [];
     this.over = null; // 'aube' ou 'naufrage'
@@ -557,7 +558,7 @@ export class Night {
 
   loseLife(s, cause) {
     this.lives--;
-    if (s.ghost) this.combo = 0;
+    if (s.ghost) [this.combo, this.haunted] = [0, true];
     this.emit('perdu', { id: s.id, x: s.x, y: s.y, cause, kind: s.type });
     if (this.lives <= 0) {
       this.lives = 0;
@@ -845,7 +846,7 @@ export class Night {
       if (!this.boss || this.boss.state !== 'dead' || this.boss.t > 0) return;
       // Le calme revenu, les derniers navires rentrent sans danger.
     } else if (this.remaining > 0 || this.ships.some((s) => s.raft && s.state !== 'sink')) return;
-    this.perfect = this.lost === 0;
+    this.perfect = this.lost === 0 && !this.haunted;
     if (this.perfect) this.score += 500;
     this.over = 'aube';
     this.emit('fin', { result: 'aube', perfect: this.perfect });
