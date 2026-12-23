@@ -457,6 +457,34 @@ export class World {
     v.elev = Math.max(0.1, Math.min(1.25, v.elev + dy * 0.005));
     v.idle = 0;
   }
+  // Ce qu'on cadre pendant la visite, pour une image `wide` fois plus large que haute.
+  frameVisit(wide) {
+    const { spot, tower } = this.visit;
+    const near = spot >= 0;
+    // Un coin du village, la tour chez le peintre, ou l'île entière.
+    const [across, tall, eye] = near ? [5.2, 6.5, 5] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
+    const half = Math.tan((this.titleFov * Math.PI) / 360);
+    return { half, near, eye, s: near ? viewOf(this.seaId, spot) : { x: 0, z: 0 }, dist: Math.max(across / (half * wide), tall / half) };
+  }
+  // Une photo de la visite, sans les menus, aux dimensions demandées.
+  photo(w, h) {
+    const { eye, s, dist } = this.frameVisit(w / h);
+    const { renderer, camera } = this;
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    this.setCam(camera, new Vector3(s.x, eye, s.z), dist * (this.visit.spot < 0 ? 0.92 : 1.05), this.visitCam.elev, this.visitCam.yaw);
+    camera.updateMatrixWorld(true);
+    this.render();
+    const out = document.createElement('canvas');
+    [out.width, out.height] = [w, h];
+    out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    this.resize();
+    this.updateCamera(0);
+    this.render();
+    return out;
+  }
   // Avance la promenade. Renvoie sa part dans le cadrage, de 0 à 1.
   followVisit(dt) {
     this.visiting += ((this.visit ? 1 : 0) - this.visiting) * Math.min(1, dt * 3);
@@ -466,13 +494,8 @@ export class World {
     if (v) {
       v.idle += dt;
       if (v.spot < 0 && v.idle > 2.5) v.yaw += dt * 0.09;
-      const half = Math.tan((this.titleFov * Math.PI) / 360);
       const wide = this.w / this.h;
-      const near = v.spot >= 0;
-      const s = near ? viewOf(this.seaId, v.spot) : { x: 0, z: 0 };
-      // Un coin du village, la tour chez le peintre, ou l'île entière.
-      const [across, tall, eye] = near ? [5.2, 6.5, 5] : v.tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
-      const dist = Math.max(across / (half * wide), tall / half);
+      const { half, near, s, dist, eye } = this.frameVisit(wide);
       // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
       const flat = this.h < 480 && wide > 1.2;
       const aside = flat ? dist * half * wide * 0.3 : 0;

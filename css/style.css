@@ -170,6 +170,11 @@ button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }
 .mers div + .fleche svg { transform: scaleX(-1); }
 .fleche:hover { background: #fff3d924; }
 .mers p { grid-column: 1 / -1; font-size: 16px; line-height: 1.3; padding: 2px 10px 6px; min-height: 3.1em; text-wrap: balance; }
+/* Les boutons que l'hôte du jeu veut bien prêter : cachés ailleurs. */
+.hote:not(:has(> :not([hidden]))) { display: none; }
+.hote > * { display: block; }
+.hote > [hidden] { display: none; }
+.hote .fin { width: 100%; }
 /* L'atelier du peintre */
 .mers.atelier { grid-template-columns: 1fr; }
 .teintes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; gap: 2px; padding: 0 4px 6px; }
@@ -292,6 +297,13 @@ button.gardien:hover { background: #fff; }
 .lettre p { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 .lettre i { display: block; margin: 16px 0 14px; font-style: normal; font-size: 15px; opacity: .7; }
 .lettre .fin { width: 100%; }
+.carte-postale { display: grid; gap: 10px; justify-items: stretch; width: min(400px, calc(100vw - 32px)); padding: 12px; background: #0c2a36; color: var(--creme); }
+.carte-postale img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 190px); margin: 0 auto; border-radius: 3px; box-shadow: 0 6px 24px #0008; }
+.carte-postale i { margin: 0; text-align: center; opacity: .85; }
+@media (max-height: 480px) and (min-width: 520px) {
+  .carte-postale { grid-template-columns: auto 1fr; align-content: center; align-items: center; width: min(520px, calc(100vw - 32px)); column-gap: 16px; }
+  .carte-postale img { grid-row: 1 / span 2; max-height: calc(100dvh - 56px); }
+}
 .plis { display: grid; gap: 8px; }
 .plis > * { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 16px; border: 0; border-radius: 16px; background: var(--creme); color: var(--encre); font: 500 17px/1.2 Jost, sans-serif; text-align: left; }
 .plis svg { width: 32px; height: 32px; flex: none; }

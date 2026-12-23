@@ -23,6 +23,7 @@ import { builtFor, GOALS } from './village.js';
 import { isNoel, isEve } from './noel.js';
 import { coatOf, earned, freshPaints, lampOf, swatch } from './paint.js';
 import { Tuner } from './quality.js';
+import { PHOTO, drawCard, keeperOf } from './postcard.js';
 import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
@@ -645,6 +646,11 @@ const actions = {
       save();
     }
     showIsle();
+  },
+  photo: async () => {
+    const sea = world.seaId;
+    const card = await drawCard(world.photo(...PHOTO), { sea, saved: saved().seas[sea].saved, keeper: saved().keeper, day: today() });
+    ui.postcard(card.toDataURL('image/jpeg', 0.92), await keeperOf(card).catch(() => null));
   },
   'ile-retour': () => {
     const { from, dawn } = stroll;

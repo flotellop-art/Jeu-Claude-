@@ -32,7 +32,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose douze robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer.
+Sur l'île, l'atelier du peintre propose douze robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
 
@@ -79,7 +79,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
 - `js/visitors.js` : les visiteurs de l'aube et leurs marchés.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
-- `js/paint.js` : robes du phare et couleurs de sa lumière.
+- `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/noel.js` : décor de Noël et traîneau.

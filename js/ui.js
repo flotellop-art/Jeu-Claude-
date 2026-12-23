@@ -587,7 +587,7 @@ export class UI {
         <button class="fleche" data-do="ile-voir" data-arg="${i === list.length - 1 ? -1 : i + 1}" aria-label="Construction suivante">${chevronSvg}</button>
         <p>${text}</p>
       </div>
-      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
+      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
     this.legend(html);
   }
 
@@ -629,6 +629,18 @@ export class UI {
       if (e.target === d || e.target.tagName === 'BUTTON') d.close();
     });
     d.showModal();
+    return d;
+  }
+
+  // La carte postale. `keep` la garde sur l'appareil ; sans lui, un appui long sur l'image suffit souvent.
+  postcard(src, keep) {
+    const d = this.sheet(`<img src="${src}" alt="Carte postale de ton île" width="1080" height="1350">${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);
+    d.classList.add('carte-postale');
+    const b = d.querySelector('.gros');
+    b?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      Promise.resolve().then(keep).then(() => (b.textContent = 'C’est fait'), () => {});
+    });
   }
 
   letters(data) {
@@ -869,6 +881,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>
       <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label></div>
       ${this.toggles(settings)}
+      <div class="pile hote"><claude-share hidden><button type="button" class="fin">Partager le jeu</button></claude-share><claude-comment hidden><button type="button" class="fin">Laisser un commentaire</button></claude-comment></div>
       ${installable ? '<div class="pile"><button class="fin" data-do="installer">Installer sur l’écran d’accueil</button></div>' : ''}
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
     this.bindToggles();
