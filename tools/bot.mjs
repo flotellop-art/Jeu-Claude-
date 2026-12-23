@@ -117,10 +117,17 @@ function choose(n, skill) {
     }
     if (f.type === 'kraken' && f.state === 'bubble') continue;
     const near = Math.min(...n.ships.filter((s) => s.state === 'sail' && !s.ghost).map((s) => dist(s, f)), 99);
-    const u = f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
+    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
     tasks.push({ u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
+  for (const o of n.stars) if (n.flash < n.mods.flashMax) tasks.push({ u: 6, go: () => (o.t > 0 ? o : null) });
   const m = n.boss;
+  if (m?.type === 'tour' && m.state === 'watch') {
+    // Allume le brasier le plus éloigné du faisceau noir.
+    const away = (f) => Math.abs(Math.atan2(Math.sin(Math.atan2(f.y - m.y, f.x - m.x) - m.a), Math.cos(Math.atan2(f.y - m.y, f.x - m.x) - m.a)));
+    const next = n.fires.filter((f) => !f.on).sort((a, b) => away(b) - away(a))[0];
+    if (next) tasks.push({ u: 2.4 + (1 - skill), go: () => (next.on ? null : next) });
+  }
   if (m?.type === 'baleine' && m.state === 'dive' && m.t < 3) {
     // Attend la baleine sous un iceberg, sans le faire fondre trop tôt.
     const ice = n.ice.filter((o) => o.r > 1.9 && Math.hypot(o.x, o.y) > 21).sort((a, b) => dist(a, m) - dist(b, m))[0];

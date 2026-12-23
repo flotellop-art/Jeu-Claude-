@@ -4,7 +4,7 @@ import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { modsFrom, offer, byId } from './upgrades.js';
-import { SEAS, SEA_IDS, LAST_NIGHT } from './seas.js';
+import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
@@ -42,7 +42,7 @@ const today = () => {
 
 // Le défi du jour tire sa graine de la date : même mer, mêmes nuits et mêmes choix à chaque essai.
 const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
-const daySea = (day) => SEA_IDS[(daySeed(day) >>> 8) % SEA_IDS.length];
+const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
 const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()));
 
@@ -145,7 +145,7 @@ function finishNight() {
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     top.won += 1;
-    if (SEA_IDS.every((id) => data.seas[id].won)) unlockFeat('trois');
+    if (FIRST_SEAS.every((id) => data.seas[id].won)) unlockFeat('trois');
     if (best) top.best = run.score;
     top.run = null;
     meetKeepers();

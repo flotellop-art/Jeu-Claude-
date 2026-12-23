@@ -2,6 +2,7 @@
 import { dist } from './space.js';
 import { MONSTERS } from './monsters.js';
 import { hurt } from './bosses.js';
+import { FIRST_SEAS } from './seas.js';
 
 export const RECALL_TIME = 6;
 export const SLOW_TIME = 5;
@@ -77,7 +78,7 @@ export const KEEPERS = {
     power: 'Traversée', text: 'Pendant 5 secondes, les navires passent à travers tout, comme des fantômes.',
     trait: 'Les points comptent double, mais il n’a que deux lanternes.',
     tip: 'pendant 5 secondes, les navires passent à travers tout',
-    need: { text: 'Vaincs les maîtres des trois mers.', done: (d) => Object.values(d.seas).every((s) => s.won) },
+    need: { text: 'Vaincs les maîtres des trois mers.', done: (d) => FIRST_SEAS.every((id) => d.seas[id].won) },
     lives: 2,
     mods: (m) => (m.score *= 2),
     use(n) {

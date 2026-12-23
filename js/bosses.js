@@ -1,5 +1,5 @@
 // Les maîtres des trois mers. Chacun se combat autrement ; `n` est la nuit en cours.
-import { ISLAND_R, PORT, clamp, dist, steer, toward } from './space.js';
+import { ISLAND_R, PORT, clamp, dist, steer, toward, wrap } from './space.js';
 
 const go = (m, speed, dt) => {
   m.x += Math.cos(m.h) * speed * dt;
@@ -262,4 +262,71 @@ const tortue = {
   flash() {},
 };
 
-export const BOSSES = { leviathan, baleine, tortue };
+// --- Le Phare noir : il ne donne pas de lumière, il en prend -----------------------------
+// Quatre brasiers l'entourent. Allumés tous ensemble, ils le fendent.
+
+export const DARK_HALF = 0.14; // demi-ouverture du faisceau noir
+// Sur un écran haut, ils se resserrent vers la tour : le faisceau noir ne doit pas les balayer tous d'un coup.
+export function fireSpots(hw, hh) {
+  const [high, low] = hh > hw * 1.2 ? [[0.72, -0.7], [0.78, -0.08]] : [[0.62, -0.42], [0.66, 0.5]];
+  return [high, low].flatMap(([x, y]) => [-x, x].map((k) => ({ x: k * hw, y: y * hh, burn: 0, on: false })));
+}
+
+const tour = {
+  hp: 16, r: 5,
+  spawn: (n) => ({ x: 0, y: -n.hh + 9, state: 'watch', t: 4, a: Math.PI / 2, goal: { x: 0, y: 0 }, blind: 4 }),
+  // Le point est-il dans le faisceau noir ?
+  shades: (m, o) => m.state === 'watch' && m.blind <= 0 && Math.abs(wrap(toward(m, o) - m.a)) < DARK_HALF,
+  step(n, m, dt) {
+    if (m.state === 'watch') {
+      m.blind = Math.max(0, m.blind - dt);
+      if (m.t <= 0) {
+        // Il vise un brasier allumé, sinon la lumière du phare.
+        const lit = n.fires.filter((f) => f.on);
+        const near = (f) => Math.abs(wrap(toward(m, f) - m.a));
+        m.goal = lit.length ? lit.sort((a, b) => near(a) - near(b))[0] : { x: n.beam.x, y: n.beam.y };
+        m.t = m.rage ? 2.6 : 3.6;
+      }
+      m.a = steer(m.a, toward(m, m.goal), (m.rage ? 0.7 : 0.5) * dt);
+      for (const f of n.fires) this.tend(n, m, f, dt);
+      for (const s of n.ships) if (n.prey(s) && s.entered && this.shades(m, s)) s.dark = 1;
+      if (n.fires.every((f) => f.on)) {
+        stun(n, m, 3, 5.5);
+        n.emit('fendu', { x: m.x, y: m.y });
+      }
+      return;
+    }
+    if (m.state !== 'stun') return;
+    burn(n, m, dt, 1.6);
+    if (m.state !== 'stun' || m.t > 0) return;
+    m.state = 'watch';
+    m.t = 1.5;
+    m.blind = 1.5;
+    for (const f of n.fires) [f.burn, f.on] = [0, false];
+    n.emit('rugit', { x: m.x, y: m.y, kind: m.type });
+    n.spawnFoe('pie');
+    if (m.rage) n.spawnFoe('oubli');
+  },
+  tend(n, m, f, dt) {
+    if (this.shades(m, f)) {
+      f.burn -= dt * 1.1;
+      if (f.on && f.burn <= 0) {
+        f.on = false;
+        n.emit('souffle', { x: f.x, y: f.y });
+      }
+    } else if (f.on) f.burn = Math.min(1, f.burn + dt);
+    else if (n.inLight(f)) {
+      f.burn += dt / 1.2;
+      if (f.burn >= 1) {
+        f.on = true;
+        n.emit('brasier', { x: f.x, y: f.y });
+      }
+    } else f.burn -= dt * 0.12;
+    f.burn = clamp(f.burn, 0, 1);
+  },
+  flash(n, m) {
+    m.blind = 4;
+  },
+};
+
+export const BOSSES = { leviathan, baleine, tortue, tour };

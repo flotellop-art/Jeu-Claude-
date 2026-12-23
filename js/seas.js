@@ -1,4 +1,4 @@
-// Les trois mers : leurs sept nuits, leur météo et leur maître.
+// Les mers : leurs sept nuits, leur météo et leur maître.
 export const LAST_NIGHT = 7;
 
 export const SEAS = {
@@ -54,9 +54,30 @@ export const SEAS = {
     always: 'pirate', extra: ['meduse', 'phalene', 'feu', 'fantome'],
     endless: { reefs: 7, pools: 2, bombs: 8, types: { pirogue: 3, voilier: 3, jonque: 2, paquebot: 1 } },
   },
+  bout: {
+    name: 'Le Bout du monde', level: 'Pour finir l’histoire', salt: 0xb0d7, boss: 'tour', bossWeather: 'eclipse',
+    // Elle s'ouvre quand ces mers sont gagnées. Ici, ce sont des étoiles qui tombent, pas de la lave.
+    after: ['cap', 'glace', 'feu'], stars: true,
+    text: 'La mer s’arrête au bord des étoiles. Les navires perdus y cherchent un port.', to: 'le Bout du monde',
+    victory: 'La tour noire est tombée. Au bord du monde, trois cents feux verts virent de bord. Ils rentrent.',
+    weather: ['voie', 'filante', 'eclipse', 'courant', 'silence', 'comete'],
+    nights: [
+      { ships: 9, gap: 7, cap: 3, reefs: 7, gates: 1, types: { barque: 3, voilier: 2 }, foes: {} },
+      { ships: 11, gap: 6, cap: 4, reefs: 7, gates: 1, types: { barque: 3, voilier: 2 }, foes: { pie: 4 } },
+      { ships: 12, gap: 5.5, cap: 4, reefs: 8, gates: 1, bombs: 7, types: { barque: 3, voilier: 2, cargo: 1 }, foes: { pie: 3, oubli: 3 } },
+      { ships: 14, gap: 5.2, cap: 5, reefs: 8, gates: 1, bombs: 7, types: { barque: 3, voilier: 2, cargo: 2 }, foes: { pie: 4, oubli: 3, ombre: 3 } },
+      { ships: 15, gap: 5, cap: 5, reefs: 8, gates: 2, bombs: 6.5, types: { barque: 3, voilier: 2, cargo: 2, paquebot: 1 }, foes: { pie: 4, oubli: 3, ombre: 2, kraken: 1 } },
+      { ships: 16, gap: 4.8, cap: 5, reefs: 9, gates: 2, bombs: 6, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 }, foes: { pie: 5, oubli: 3, kraken: 2, phalene: 5 } },
+      { ships: 99, gap: 6, cap: 4, reefs: 5, types: { barque: 3, voilier: 2, cargo: 1 }, foes: {}, boss: true },
+    ],
+    always: 'pie', extra: ['oubli', 'ombre', 'kraken', 'phalene'],
+    endless: { reefs: 8, gates: 1, bombs: 7.5, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 } },
+  },
 };
 
 export const SEA_IDS = Object.keys(SEAS);
+export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
+export const isOpen = (id, seas) => (SEAS[id].after ?? []).every((k) => seas[k].won);
 
 // Chaque météo change quelques règles :
 //   spot, memory : portée du faisceau, mémoire des récifs     push : courant
@@ -81,5 +102,10 @@ export const WEATHER = {
   mousson: { name: 'Mousson', text: 'Les éclairs montrent tout un instant, les rafales dévient les navires.', storm: true, swell: 1.6, rain: 0.6 },
   alizes: { name: 'Alizés', text: 'Le vent pousse tous les navires du même côté.', push: 1.4, swell: 1.3 },
   braise: { name: 'Lune de braise', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5 },
+  voie: { name: 'Voie lactée', text: 'Les étoiles éclairent les récifs, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.7 },
+  filante: { name: 'Pluie d’étoiles', text: 'Elles tombent bien plus souvent. Gare dessous, puis repêche-les.', bombs: 0.55, swell: 0.8 },
+  eclipse: { name: 'Éclipse', text: 'Le faisceau porte moins large, mais les navires rapportent moitié plus.', spot: 0.86, score: 1.5, swell: 0.6 },
+  silence: { name: 'Grand silence', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5, swell: 0.35, mist: 0.25 },
+  comete: { name: 'Nuit de comète', text: 'Des éclats montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 1.3 },
   nacre: { name: 'Mer de nacre', text: 'Les récifs luisent dans l’eau, mais les navires filent plus vite.', clear: true, pace: 1.15 },
 };

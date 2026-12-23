@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer, UPGRADES, BASE_MODS } from '../js/upgrades.js';
 import { nightPlan, weatherFor } from '../js/nights.js';
-import { SEAS, SEA_IDS, WEATHER, LAST_NIGHT } from '../js/seas.js';
+import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, WEATHER, LAST_NIGHT } from '../js/seas.js';
 import { FEATS, Tracker } from '../js/feats.js';
 import { KEEPERS, KEEPER_IDS, unlocked, FLARE_TIME, SLOW } from '../js/keepers.js';
 import { complete } from '../js/save.js';
@@ -229,7 +229,7 @@ const calm = (n) => {
 };
 const at = (o) => () => ({ x: o.x, y: o.y, held: true, flash: false });
 
-test('les nuits des trois mers respectent leurs obstacles et leur météo', () => {
+test('les nuits de chaque mer respectent leurs obstacles et leur météo', () => {
   for (const sea of SEA_IDS) for (let seed = 0; seed < 30; seed++) {
     for (let night = 1; night <= 14; night++) assert.ok(WEATHER[nightPlan(seed, night, sea).weather]);
     const n = make({ seed, night: 6, sea, bounds: boundsFor(seed % 2 ? 0.56 : 1.75) });
@@ -237,6 +237,7 @@ test('les nuits des trois mers respectent leurs obstacles et leur météo', () =
     for (const p of n.pools) assert.ok(Math.hypot(p.x - PORT.x, p.y - PORT.y) > p.r + 8);
     if (sea === 'glace') assert.ok(n.ice.length >= 3);
     if (sea === 'feu') assert.ok(n.pools.length >= 1);
+    if (sea === 'bout') assert.ok(n.gates.length >= 2);
   }
 });
 
@@ -490,4 +491,126 @@ test('une bouteille se repêche à la lumière, sans changer la nuit', () => {
   assert.equal(caught, 1);
   const play = (letter) => playNight(make({ seed: 8, night: 3, letter }), makeBot(1, 2));
   assert.equal(play(true).score, play(false).score);
+});
+
+// --- Le Bout du monde ------------------------------------------------------------------
+
+const far = (over) => {
+  const n = quiet({ sea: 'bout', ...over });
+  n.gates = [];
+  n.plan.bombs = 0;
+  return n;
+};
+
+test('le Bout du monde s’ouvre quand les trois maîtres sont vaincus', () => {
+  const d = complete({});
+  assert.deepEqual(FIRST_SEAS, ['cap', 'glace', 'feu']);
+  assert.ok(FIRST_SEAS.every((id) => isOpen(id, d.seas)));
+  d.seas.cap.won = d.seas.glace.won = 1;
+  assert.equal(isOpen('bout', d.seas), false);
+  d.seas.feu.won = 1;
+  assert.equal(isOpen('bout', d.seas), true);
+  assert.equal(unlocked('corbin', d), true);
+});
+
+test('une porte d’étoiles emmène le navire à l’autre, avec le même cap', () => {
+  const n = far();
+  n.gates = [{ x: 0, y: -40, pair: 0 }, { x: 0, y: 45, pair: 0 }];
+  const s = put(n, 'barque', -8, -40, 0);
+  const events = run(n, 4);
+  assert.equal(events.filter((e) => e.type === 'porte').length, 1, 'il ne repart pas aussitôt');
+  assert.ok(s.y > 40 && s.x > 0);
+  assert.ok(Math.abs(s.h) < 0.3);
+});
+
+test('les portes vont par deux, loin l’une de l’autre et loin des récifs', () => {
+  for (let seed = 0; seed < 40; seed++) for (const aspect of [0.56, 1, 1.75]) {
+    const n = make({ seed, night: 5, sea: 'bout', bounds: boundsFor(aspect) });
+    assert.ok(n.gates.length >= 2, `format ${aspect}, graine ${seed}`);
+    for (const g of n.gates) {
+      const to = n.gates.filter((o) => o !== g && o.pair === g.pair);
+      assert.equal(to.length, 1);
+      assert.ok(Math.hypot(g.x - to[0].x, g.y - to[0].y) > 40);
+      for (const r of n.reefs) assert.ok(Math.hypot(r.x - g.x, r.y - g.y) - r.r > 6);
+    }
+  }
+});
+
+test('une étoile tombée se repêche et recharge le pouvoir', () => {
+  const n = far();
+  n.flash = 0;
+  n.dropBomb(0, -40);
+  const events = run(n, 6, { x: 0, y: -40, held: true, flash: false });
+  assert.ok(events.some((e) => e.type === 'etoile'));
+  assert.ok(n.flash > 0.3);
+  n.dropBomb(0, 40);
+  run(n, 16, { x: 0, y: -40, held: true, flash: false });
+  assert.equal(n.stars.length, 0, 'sans lumière, elle s’éteint');
+});
+
+test('une pie vole la lanterne ; la brûler ou éclairer le navire la rend', () => {
+  const steal = () => {
+    const n = far();
+    const s = put(n, 'barque', -30, -45);
+    s.v = 0;
+    const f = Object.assign(n.spawnFoe('pie'), { x: -30, y: -50 });
+    for (let i = 0; i < 300 && !s.dark; i++) n.step(STEP, { x: 0, y: 40, held: true, flash: false });
+    assert.equal(s.dark, 1);
+    assert.equal(f.loot, s.id);
+    return { n, s, f };
+  };
+  const a = steal();
+  a.f.hp = 0;
+  a.n.step(STEP, off);
+  assert.equal(a.s.dark, 0);
+  const b = steal();
+  const events = run(b.n, 2, () => ({ x: b.s.x, y: b.s.y, held: true, flash: false }));
+  assert.equal(b.s.dark, 0);
+  assert.ok(events.some((e) => e.type === 'rendu'));
+  assert.equal(b.s.state, 'sail');
+});
+
+test('l’oubli dévie les navires, la lumière le dissipe, la boussole en protège', () => {
+  const turn = (mods, input = off) => {
+    const n = far({ mods: modsFrom(mods) });
+    const s = put(n, 'barque', -25, -45, 0);
+    Object.assign(n.spawnFoe('oubli'), { x: -20, y: -45 });
+    run(n, 2.5, input);
+    return { h: Math.abs(s.h), n };
+  };
+  assert.ok(turn([]).h > 0.3);
+  assert.ok(turn(['boussole']).h < 0.05);
+  const lit = turn([], { x: -20, y: -45, held: true, flash: false }).n;
+  run(lit, 4, () => ({ ...(lit.foes[0] ?? { x: 0, y: 40 }), held: true, flash: false }));
+  assert.equal(lit.kills, 1);
+});
+
+test('les quatre brasiers fendent le Phare noir, son faisceau les souffle', () => {
+  const n = far({ night: LAST_NIGHT });
+  const m = n.spawnFoe('tour');
+  m.blind = 99;
+  const events = [];
+  for (const f of n.fires) events.push(...run(n, 4, { x: f.x, y: f.y, held: true, flash: false }));
+  assert.equal(events.filter((e) => e.type === 'brasier').length, 4);
+  assert.ok(events.some((e) => e.type === 'fendu'));
+  assert.ok(m.hp <= m.maxHp - 3);
+  run(n, 8);
+  assert.equal(m.state, 'watch');
+  assert.ok(n.fires.every((f) => !f.on), 'tout est à refaire');
+  Object.assign(n.fires[0], { on: true, burn: 1 });
+  m.blind = 0;
+  assert.ok(run(n, 9).some((e) => e.type === 'souffle'));
+  assert.equal(n.fires[0].on, false);
+});
+
+test('les brasiers sont atteignables sur tous les écrans', () => {
+  for (const aspect of [0.56, 0.8, 1, 1.4, 1.75]) for (let seed = 0; seed < 20; seed++) {
+    const n = make({ seed, night: LAST_NIGHT, sea: 'bout', bounds: boundsFor(aspect) });
+    assert.equal(n.fires.length, 4);
+    for (const f of n.fires) {
+      assert.ok(Math.abs(f.x) < n.hw - 5 && Math.abs(f.y) < n.hh - 5);
+      assert.ok(Math.hypot(f.x, f.y) > ISLAND_R + 8);
+      for (const r of n.reefs) assert.ok(Math.hypot(r.x - f.x, r.y - f.y) - r.r > 5);
+    }
+  }
 });

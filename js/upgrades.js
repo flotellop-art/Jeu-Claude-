@@ -20,6 +20,8 @@ export const BASE_MODS = {
   warmth: 1, // résistance des navires au gel
   anchor: 1, // prise des tourbillons sur les navires
   fuse: 1, // durée des pannes dues aux méduses
+  star: 1, // recharge donnée par une étoile tombée
+  compass: 0, // les navires gardent leur cap dans l'oubli
   score: 1,
 };
 
@@ -41,6 +43,8 @@ export const UPGRADES = [
   { id: 'poele', icon: 'stove', name: 'Poêles à bois', text: 'Un navire gelé tient deux fois plus longtemps avant de couler.', max: 1, seas: ['glace'], apply: (m) => (m.warmth = 2) },
   { id: 'ancre', icon: 'anchor', name: 'Ancres flottantes', text: 'Les tourbillons entraînent les navires deux fois moins fort.', max: 1, seas: ['feu'], apply: (m) => (m.anchor = 0.5) },
   { id: 'fusible', icon: 'fuse', name: 'Paratonnerre', text: 'Une décharge de méduse n’éteint presque plus le phare.', max: 1, from: 2, seas: ['feu'], apply: (m) => (m.fuse = 0.25) },
+  { id: 'filet', icon: 'net', name: 'Filet à étoiles', text: 'Une étoile repêchée recharge ton pouvoir deux fois plus.', max: 1, seas: ['bout'], apply: (m) => (m.star = 2) },
+  { id: 'boussole', icon: 'compass', name: 'Boussoles d’Élise', text: 'Les navires gardent leur cap dans l’oubli, et leur lanterne ne se vole plus.', max: 1, from: 2, seas: ['bout'], apply: (m) => (m.compass = 1) },
   { id: 'prime', icon: 'coin', name: 'Prime d’armateur', text: 'Chaque navire rapporte 30 % de points en plus.', max: 3, apply: (m) => (m.score *= 1.3) },
   { id: 'lanterne', icon: 'lantern', name: 'Lanterne de secours', text: 'Tu retrouves une lanterne.', max: 99, heal: 1, apply: () => {} },
 ];

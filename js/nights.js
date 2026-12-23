@@ -32,7 +32,7 @@ export function weatherFor(seed, night, sea = 'cap') {
 }
 
 export function nightPlan(seed, night, sea = 'cap') {
-  const { nights, salt, always, extra, endless, boss } = SEAS[sea];
+  const { nights, salt, always, extra, endless, boss, stars = false } = SEAS[sea];
   const weather = weatherFor(seed, night, sea);
   const sky = WEATHER[weather];
   let plan;
@@ -65,5 +65,5 @@ export function nightPlan(seed, night, sea = 'cap') {
   if (sky.foes) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * sky.foes);
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
-  return { sea, night, weather, sky, salt, ice: 0, pools: 0, bombs: 0, ...plan };
+  return { sea, night, weather, sky, salt, stars, ice: 0, pools: 0, gates: 0, bombs: 0, ...plan };
 }

@@ -294,4 +294,66 @@ const meduse = {
   },
 };
 
-export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse };
+// --- Le Bout du monde ------------------------------------------------------------------
+
+// Elle vole la lanterne d'un navire, qui disparaît dans le noir, puis file vers le large.
+const pie = {
+  points: 60, reach: 2.6,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 0.7, r: 1.7, loot: 0 };
+  },
+  // Touchée, elle lâche la lanterne.
+  end(n, f) {
+    const s = f.loot && n.ships.find((k) => k.id === f.loot);
+    if (!s || !s.dark) return;
+    s.dark = 0;
+    n.emit('rendu', { x: s.x, y: s.y, id: s.id });
+  },
+  step(n, f, dt) {
+    if (f.loot) {
+      const away = Math.atan2(f.y, f.x);
+      f.h = steer(f.h, away + Math.sin(f.age * 3) * 0.4, 3 * dt);
+      go(f, f.h, f.lit ? 3.4 : 7.5, dt);
+      if (Math.abs(f.x) > n.hw + 6 || Math.abs(f.y) > n.hh + 6) f.dead = true;
+      return;
+    }
+    let prey = null;
+    for (const s of n.ships) if (n.prey(s) && s.entered && !s.dark && (!prey || dist(s, f) < dist(prey, f))) prey = s;
+    const want = prey ? toward(f, prey) : outward(f) + 1.3;
+    f.h = steer(f.h, want + Math.sin(f.age * 4) * 0.3, 3.4 * dt);
+    go(f, f.h, (7 + Math.min(n.night, 14) * 0.15) * (f.lit ? 0.35 : 1), dt);
+    if (!prey || n.mods.compass || dist(prey, f) > prey.r + 1.2) return;
+    prey.dark = 1;
+    f.loot = prey.id;
+    n.emit('vol', { x: prey.x, y: prey.y, id: prey.id });
+  },
+};
+
+// Une nappe de noir. Un navire pris dedans oublie son cap ; la lumière la dissipe.
+const OUBLI_R = 9.5;
+const oubli = {
+  points: 80, reach: 0,
+  spawn(n) {
+    const from = n.edgePoint(6);
+    return { ...from, h: outward(from), hp: 2.6, r: OUBLI_R, life: 45 };
+  },
+  step(n, f, dt) {
+    f.r = OUBLI_R * (0.45 + 0.55 * Math.max(0, f.hp / f.maxHp));
+    f.life -= dt;
+    const prey = nearestPrey(n, f, 0);
+    f.h = steer(f.h, prey && f.life > 0 ? toward(f, prey) : Math.atan2(f.y, f.x), 0.6 * dt);
+    go(f, f.h, 2.3 + Math.min(n.night, 14) * 0.06, dt);
+    if (f.life <= 0 && (Math.abs(f.x) > n.hw + 10 || Math.abs(f.y) > n.hh + 10)) f.dead = true;
+    if (n.mods.compass) return;
+    for (const s of n.ships) {
+      if (!n.prey(s) || s.lit || dist(s, f) > f.r) continue;
+      if (!s.lost) n.emit('perdu-cap', { x: s.x, y: s.y, id: s.id });
+      s.lost = 0.4;
+      s.alert = 0;
+      s.h = wrap(s.h + Math.sin(n.time * 0.8 + s.id * 2) * 1.1 * dt);
+    }
+  },
+};
+
+export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli };

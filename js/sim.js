@@ -3,7 +3,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
-import { BOSSES } from './bosses.js';
+import { BOSSES, fireSpots } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -65,10 +65,14 @@ export class Night {
     this.reefs = [];
     this.ice = []; // icebergs : ils dérivent et fondent
     this.pools = []; // tourbillons
-    this.bombs = []; // bombes de lave en l'air
+    this.bombs = []; // bombes de lave en l'air, ou étoiles qui tombent
+    this.stars = []; // étoiles tombées, à repêcher
+    this.gates = []; // portes d'étoiles, par paires
+    this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh) : [];
     this.nextBomb = 10;
     this.makePools(this.plan.pools);
     this.makeReefs(this.plan.reefs);
+    this.makeGates(this.plan.gates);
     this.makeIce(this.plan.ice);
     this.queueShips();
     this.queueFoes();
@@ -116,6 +120,7 @@ export class Night {
       if (y > 0 && Math.abs(x) < 9 + r && y < 34) continue;
       if (this.reefs.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + gap - 4)) continue;
       if (this.pools.some((o) => dist(o, { x, y }) < o.r * 0.75 + r)) continue;
+      if (this.fires.some((o) => dist(o, { x, y }) < 9 + r) || (this.fires.length && Math.hypot(x, y + this.hh - 9) < 16)) continue;
       this.addReef(x, y, r);
     }
     const marked = rand.shuffle(this.reefs).slice(0, this.mods.buoys);
@@ -215,7 +220,7 @@ export class Night {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
-      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false,
+      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0,
     };
     this.ships.push(ship);
     this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
@@ -258,6 +263,7 @@ export class Night {
     this.stepReefs(dt);
     this.stepIce(dt);
     this.stepBombs(dt);
+    this.stepStars(dt);
     this.stepBottle(dt);
     this.solid = this.rocks();
     this.hazards = this.solid.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
@@ -287,7 +293,8 @@ export class Night {
       b.r += (cruise - b.r) * Math.min(1, dt * 1.2);
     }
     const moths = this.foes.filter((f) => f.type === 'phalene' && f.cling).length;
-    b.dim += (Math.min(0.5, moths * 0.1) - b.dim) * Math.min(1, dt * 4);
+    const gloom = this.boss?.type === 'tour' && BOSSES.tour.shades(this.boss, b) ? 0.35 : 0;
+    b.dim += (Math.min(0.55, moths * 0.1 + gloom) - b.dim) * Math.min(1, dt * 4);
     b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim);
     this.placeBeam();
   }
@@ -385,7 +392,9 @@ export class Night {
 
   // Tout ce sur quoi une coque se brise.
   rocks() {
-    return this.reefs.concat(this.ice, ISLAND);
+    const list = this.reefs.concat(this.ice, ISLAND);
+    if (this.boss?.type === 'tour' && this.boss.state !== 'dead') list.push(this.boss);
+    return list;
   }
 
   breakReef(reef) {
@@ -483,13 +492,50 @@ export class Night {
       b.t -= dt;
       if (b.t > 0) continue;
       this.emit('impact', { x: b.x, y: b.y });
-      for (const s of this.ships) if (this.prey(s) && dist(s, b) < b.r + s.r * 0.4) this.strike(s, b, 'lave');
+      for (const s of this.ships) if (this.prey(s) && dist(s, b) < b.r + s.r * 0.4) this.strike(s, b, this.plan.stars ? 'etoile' : 'lave');
+      if (this.plan.stars) this.stars.push({ id: b.id, x: b.x, y: b.y, t: 10, held: 0 });
       for (const f of this.foes) if (!f.dead && f.type !== 'feu' && dist(f, b) < b.r + 1) this.kill(f, f.type, MONSTERS[f.type].points);
     }
     this.bombs = this.bombs.filter((b) => b.t > 0);
   }
 
   // Un tourbillon entraîne tout ce qui flotte ; k est la prise qu'il a sur l'objet.
+  // Une étoile tombée flotte un moment : la lumière la ramène, et elle recharge le pouvoir.
+  stepStars(dt) {
+    for (const o of this.stars) {
+      o.t -= dt;
+      o.held = this.beam.held && dist(o, this.beam) < this.beam.R ? o.held + dt : 0;
+      if (o.held < 0.45) continue;
+      o.t = 0;
+      this.flash = Math.min(this.mods.flashMax, this.flash + 0.34 * this.mods.star);
+      const points = Math.round((50 * this.scoreMul) / 10) * 10;
+      this.score += points;
+      this.emit('etoile', { x: o.x, y: o.y, points });
+    }
+    this.stars = this.stars.filter((o) => o.t > 0);
+  }
+
+  // Les portes d'étoiles vont par deux : qui entre par l'une sort par l'autre.
+  makeGates(pairs) {
+    const { rand } = this;
+    const open = (p) => Math.hypot(p.x, p.y) > ISLAND_R + 13 && dist(p, PORT) > 15 && !this.reefs.some((r) => dist(r, p) < r.r + 7);
+    for (let k = 0; k < pairs; k++) {
+      const pair = [];
+      for (let i = 0; i < 600 && pair.length < 2; i++) {
+        const p = { x: rand.range(-this.hw + 9, this.hw - 9), y: rand.range(-this.hh + 11, this.hh - 9) };
+        if (open(p) && this.gates.concat(pair).every((g) => dist(g, p) > (g.pair === undefined ? 45 : 18))) pair.push(p);
+      }
+      if (pair.length === 2) for (const p of pair) this.gates.push({ ...p, pair: k });
+    }
+  }
+  cross(s) {
+    const from = this.gates.find((g) => dist(g, s) < 3);
+    if (!from) return;
+    const to = this.gates.find((g) => g !== from && g.pair === from.pair);
+    this.emit('porte', { x: from.x, y: from.y, to });
+    [s.x, s.y, s.gate] = [to.x, to.y, 2.5];
+  }
+
   // Une bouteille dérive. La lumière, gardée dessus un instant, la repêche.
   stepBottle(dt) {
     if (this.time > this.bottleAt) {
@@ -613,6 +659,14 @@ export class Night {
     else s.alert = Math.max(0, s.alert - dt);
     if (s.frozen > 0 && this.stepFrozen(s, dt, seen && this.recall <= 0)) return;
     s.numb = Math.max(0, s.numb - dt);
+    s.lost = Math.max(0, s.lost - dt);
+    // La lumière rend sa lanterne à un navire volé.
+    if (s.dark && s.lit && (s.dark -= dt * 1.8) <= 0) {
+      s.dark = 0;
+      this.emit('rendu', { x: s.x, y: s.y, id: s.id });
+    }
+    s.gate = Math.max(0, s.gate - dt);
+    if (this.gates.length && s.entered && s.gate <= 0 && !s.held) this.cross(s);
 
     // Un navire détourné avant d'entrer finit par revenir, au lieu de se perdre au large.
     if (!s.entered && ((Math.abs(s.x) < this.hw && Math.abs(s.y) < this.hh) || s.age > 5)) s.entered = true;
