@@ -19,7 +19,7 @@ import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
 import { MEETING_IDS } from './meetings.js';
-import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
+import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, litStops, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
 import { nightPlan } from './nights.js';
 import { NightLog } from './nightlog.js';
 import { Reel } from './reel.js';
@@ -260,6 +260,7 @@ function finishStage() {
   const built = raise();
   const split = night.time;
   const end = rushStage(run, night);
+  gather();
   for (const k of ['saved', 'kills', 'rescued']) data.totals[k] += night[k];
   ui.quiet();
   ui.hud(false);
@@ -276,6 +277,7 @@ function finishStage() {
   if (won && run.time < RUSH_FAST) unlockFeat('eclair');
   world.vane = data.rush.won > 0;
   findPaints();
+  press.print(run, won, { kind: 'rush', night: run.stage, time: run.time });
   save();
   mode = 'fin';
   world.viewGoal = 0;
@@ -442,6 +444,12 @@ function curtain({ wishless, ...intro }) {
   sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, { ...plan.sky, gala: plan.special });
 }
 
+// Ce que la Gazette retiendra de cette nuit.
+function gather() {
+  (run.news ??= []).push(newsOf(night, log.ships, (id) => crews.get(id)?.hull, run.guest));
+  run.guest = '';
+}
+
 function finishNight() {
   run.score += night.score;
   run.lives = night.lives;
@@ -451,8 +459,7 @@ function finishNight() {
   run.stats.lost += night.lost;
   run.stats.kills += night.kills;
   (run.trail ??= []).push(mark(night));
-  (run.news ??= []).push(newsOf(night, log.ships, (id) => crews.get(id)?.hull, run.guest));
-  run.guest = '';
+  gather();
   ui.quiet();
   ui.hud(false);
   const data = saved();
@@ -583,6 +590,7 @@ function finishStop() {
   const visitor = settle(run, night);
   if (visitor?.won) unlockFeat('pari');
   countGreat();
+  gather();
   const end = landed(run, night, lanterns(), (visitor?.extra ?? 0) + (night.prize ? 1 : 0));
   ui.quiet();
   ui.hud(false);
@@ -599,6 +607,7 @@ function finishStop() {
   if (opened) book.blow = opened;
   if (won) unlockFeat('tournee');
   meetKeepers();
+  press.print(run, won, { kind: 'tour', night: litStops(run, won) });
   save();
   mode = 'fin';
   world.viewGoal = 0;

@@ -141,6 +141,8 @@ export const has = (run, id) => !!run.tour?.finds.includes(id);
 export const stopOf = (run) => chartOf(run).at[run.tour.path.at(-1)] ?? null;
 // Deux étapes de même force dans la même mer ne se ressemblent pas : chacune a sa graine.
 export const stopSeed = (run) => mixSeed(run.seed, 0x5e7 + boatRow(run));
+// Les phares déjà rallumés ; celui où l'on vient de perdre ne compte pas.
+export const litStops = (run, won) => run.tour.path.filter((id) => STOPS[chartOf(run).at[id].kind].night).length - (won ? 0 : 1);
 export const boatRow = (run) => run.tour.path.length;
 
 // Les étapes ouvertes depuis celle où l'on est.

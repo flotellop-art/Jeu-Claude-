@@ -33,7 +33,8 @@ function randomRun(seed) {
 }
 const print = (seed) => {
   const [run, won] = randomRun(seed);
-  return readIssue(issueOf(run, { won, at: 1000 + seed, day: '2026-12-24', no: seed }));
+  const more = [{}, {}, { kind: 'tour', night: won ? 8 : seed % 8 }, { kind: 'rush', night: won ? 5 : seed % 5, time: seed }][seed % 4];
+  return readIssue(issueOf(run, { won, at: 1000 + seed, day: '2026-12-24', no: seed, ...more }));
 };
 const words = (p) => [p.title, p.deck, p.lead, ...p.columns.flat(), ...p.figures.flat(), p.place, p.price, p.caption, ...p.ads, p.sky, ...p.stars.flat()];
 
@@ -65,6 +66,18 @@ test('une édition abîmée est refusée, ou réparée', () => {
   for (const raw of [null, 3, 'x', [], {}, { sea: 'cap' }, { sea: 'cap', keeper: 'rosalie', day: 'hier' }, { sea: '__proto__', keeper: 'rosalie', day: '2026-12-24' }]) assert.equal(readIssue(raw), null);
   const odd = readIssue({ sea: 'cap', keeper: 'nour', day: '2026-12-24', at: 'x', news: [null, { w: '<b>', x: [['<img>', 3], 4], b: 'x', v: 'constructor' }], score: -4, night: NaN });
   for (const w of words(edition(odd))) assert.doesNotMatch(w, /undefined|NaN|[<>]/, w);
+});
+
+test('la Tournée et la Grande Veille ont leur une à elles', () => {
+  const [run] = randomRun(4);
+  const page = (more) => edition(readIssue(issueOf(run, { won: false, at: 1, day: '2026-12-24', no: 1, ...more })));
+  assert.match(page({ kind: 'tour', night: 0 }).lead, /avant son premier phare/);
+  assert.match(page({ kind: 'tour', night: 1 }).lead, /après 1 phare rallumé\./);
+  assert.match(page({ kind: 'tour', night: 5 }).lead, /après 5 phares rallumés\./);
+  const veille = page({ kind: 'rush', night: 3, time: 125 });
+  assert.match(veille.lead, /3 maîtres sur cinq/);
+  assert.deepEqual(veille.figures.slice(0, 2), [['Maîtres renvoyés', '3 sur 5'], ['Temps', '2:05']]);
+  assert.equal(page({ kind: 'constructor' }).place, page({}).place);
 });
 
 test('une vraie nuit donne ses nouvelles', () => {

@@ -5,7 +5,7 @@ import { SPECIALS } from './specials.js';
 import { KEEPERS } from './keepers.js';
 import { VISITORS } from './visitors.js';
 import { SHIPS } from './nights.js';
-import { fmt } from './text.js';
+import { fmt, minutes, plural } from './text.js';
 import { makeRng, mixSeed } from './rng.js';
 
 export const ISSUES_MOST = 12;
@@ -22,7 +22,11 @@ export function newsOf(night, ships, nameOf, visitor = '') {
     x: all.filter((s) => s.end === 'perdu').slice(0, 2).map((s) => [s.name, s.cause ?? 'recif']), b: best ? [best.name, best.type] : null, v: visitor,
   };
 }
-export const issueOf = (run, { won, at, day, no }) => ({ at, no, day, sea: run.sea, keeper: run.keeper, won: !!won, night: run.night, score: run.score, saved: run.stats.saved, lost: run.stats.lost, kills: run.stats.kills, seed: run.seed, news: (run.news ?? []).slice(-NIGHTS_KEPT) });
+// `kind` : '' pour une partie, 'tour' pour la Tournée (`night` compte alors les phares rallumés), 'rush' pour la Grande Veille (les maîtres renvoyés).
+export const issueOf = (run, { won, at, day, no, kind = '', night = run.night, time = 0 }) => ({
+  at, no, day, kind, night, time, sea: run.sea, keeper: run.keeper, won: !!won, score: run.score,
+  saved: run.stats.saved, lost: run.stats.lost, kills: run.stats.kills, seed: run.seed, news: (run.news ?? []).slice(-NIGHTS_KEPT),
+});
 
 const count = (v, most = 1e7) => (Number.isFinite(v) ? Math.max(0, Math.min(most, Math.floor(v))) : 0);
 const word = (v) => (typeof v === 'string' ? v.replace(/[<>&"`\\]/g, '').slice(0, 40) : '');
@@ -35,7 +39,10 @@ export function readIssue(raw) {
     x: (Array.isArray(n.x) ? n.x : []).filter(Array.isArray).slice(0, 2).map((p) => [word(p[0]), word(p[1])]).filter(([name]) => name),
     b: Array.isArray(n.b) && word(n.b[0]) ? [word(n.b[0]), word(n.b[1])] : null, v: own(VISITORS, n.v) ? n.v : '',
   }));
-  return { at: count(raw.at, 1e15), no: count(raw.no), day: raw.day, sea: raw.sea, keeper: raw.keeper, won: !!raw.won, night: count(raw.night, 9999), score: count(raw.score, 1e9), saved: count(raw.saved), lost: count(raw.lost), kills: count(raw.kills), seed: count(raw.seed, 2 ** 32), news };
+  return {
+    at: count(raw.at, 1e15), no: count(raw.no), day: raw.day, kind: own(TRIPS, raw.kind) ? raw.kind : '', night: count(raw.night, 9999), time: count(raw.time, 1e5), sea: raw.sea, keeper: raw.keeper, won: !!raw.won, score: count(raw.score, 1e9),
+    saved: count(raw.saved), lost: count(raw.lost), kills: count(raw.kills), seed: count(raw.seed, 2 ** 32), news,
+  };
 }
 
 // --- La une --------------------------------------------------------------------------------
@@ -65,6 +72,24 @@ const FALLEN = [
 ];
 const PERFECT = ['Pas un naufrage', 'Tout le monde est rentré. Le quai a manqué de place, et de pain.'];
 const RISING = ['Le port affiche complet', 'Un record : on n’avait jamais compté si loin. Il a fallu enlever les chaussures.'];
+
+// Les deux grands voyages : leurs unes, ce que dit l'article, et les chiffres au pied.
+const TRIPS = {
+  tour: {
+    place: 'La Tournée',
+    won: [['Tournée générale', 'Tous les phares de la côte sont rallumés. Le café offre la suivante.'], ['On voit clair partout', 'La côte brille d’un bout à l’autre. Les contrebandiers cherchent un autre métier.'], ['La côte se rallume', 'Un phare après l’autre, de port en port. Les chouettes ont porté plainte.']],
+    lost: [['La Tournée s’arrête là', 'La barque est rentrée à la rame. Ursule avait gardé la soupe au chaud.'], ['Panne sur la route des phares', 'On a perdu l’allumette. On cherche aussi la boîte.'], ['La côte est à moitié allumée', 'L’autre moitié demande quand on passe. On lui a dit : bientôt.']],
+    lead: (won, n) => (won ? 'La Tournée est bouclée : la côte est éclairée, du premier port au dernier.' : n ? `La Tournée s’est arrêtée après ${plural(n, 'phare rallumé', 'phares rallumés')}.` : 'La Tournée s’est arrêtée avant son premier phare.'),
+    figures: ({ night, saved, lost, score }) => [['Phares rallumés', fmt(night)], ['Rentrés', fmt(saved)], ['Naufrages', fmt(lost)], ['Points', fmt(score)]],
+  },
+  rush: {
+    place: 'La Grande Veille',
+    won: [['Cinq maîtres, une seule nuit', 'Ils sont repartis au fond, l’un derrière l’autre. Le dernier a dit merci.'], ['La plus longue des veilles', 'Cinq géants sont venus voir la lumière. Ils l’ont vue.']],
+    lost: [['Ils étaient cinq', 'C’était beaucoup, pour un seul phare. On recommence demain.'], ['La Grande Veille s’interrompt', 'Le maître suivant attendait son tour. Il est vexé.']],
+    lead: (won, n) => (won ? 'Les cinq maîtres sont venus l’un après l’autre. Aucun n’est resté.' : n ? `${n > 1 ? `${n} maîtres sur cinq ont été renvoyés` : 'Un maître sur cinq a été renvoyé'} au fond. Le suivant a soufflé la lampe.` : 'Le premier maître a soufflé la lampe. Les quatre autres ont applaudi.'),
+    figures: ({ night, time, saved, kills }) => [['Maîtres renvoyés', `${night} sur 5`], ['Temps', minutes(time)], ['Rentrés', fmt(saved)], ['Monstres chassés', fmt(kills)]],
+  },
+};
 
 // Ce que le gardien a dit à notre envoyé.
 const SAID = {
@@ -178,6 +203,7 @@ const NTH = ['première', 'deuxième', 'troisième', 'quatrième', 'cinquième',
 
 // Une phrase sur le compte de la nuit : les chiffres exacts sont dans le tableau d'à côté.
 function tally(saved, lost, rand) {
+  if (!saved && !lost) return 'Aucun navire n’était en mer. Les capitaines avaient lu le journal.';
   if (!saved) return 'Aucun navire n’est rentré. Le port en a profité pour repeindre le quai.';
   if (!lost) return rand.pick(['Tous les navires sont rentrés. On les a recomptés, pour le plaisir.', 'Personne ne manque à l’appel, sauf ceux qui dorment encore.']);
   const share = saved / (saved + lost);
@@ -194,11 +220,12 @@ export function edition(issue) {
   const rand = makeRng(mixSeed(seed, night * 31 + saved));
   const { name: here, victory } = SEAS[sea];
   const clean = won && !lost;
-  const [title, deck] = clean ? PERFECT : won ? rand.pick(WON[sea]) : night === 7 ? [BEATEN[sea], rand.pick(FALLEN)[1]] : night > 7 ? RISING : rand.pick(FALLEN);
+  const trip = own(TRIPS, issue.kind);
+  const [title, deck] = trip ? rand.pick(won ? trip.won : trip.lost.slice(0, night ? 3 : 2)) : clean ? PERFECT : won ? rand.pick(WON[sea]) : night === 7 ? [BEATEN[sea], rand.pick(FALLEN)[1]] : night > 7 ? RISING : rand.pick(FALLEN);
 
   // Le grand article : les chiffres, puis le gardien.
   const lead = [
-    won ? victory : `La dernière lanterne s’est éteinte à la ${NTH[night - 1] ?? `${fmt(night)}e`} nuit.`,
+    trip ? trip.lead(won, night) : won ? victory : `La dernière lanterne s’est éteinte à la ${NTH[night - 1] ?? `${fmt(night)}e`} nuit.`,
     tally(saved, lost, rand),
     rand.pick(SAID[keeper]),
   ].join(' ');
@@ -234,8 +261,8 @@ export function edition(issue) {
 
   return {
     title, deck, lead, columns,
-    figures: [['Rentrés', fmt(saved)], ['Naufrages', fmt(lost)], ['Monstres chassés', fmt(kills)], ['Points', fmt(issue.score)]],
-    place: here, price: rand.pick(PRICES), caption: rand.pick(CAPTIONS[won ? 'won' : 'lost']),
+    figures: trip ? trip.figures(issue) : [['Rentrés', fmt(saved)], ['Naufrages', fmt(lost)], ['Monstres chassés', fmt(kills)], ['Points', fmt(issue.score)]],
+    place: trip?.place ?? here, price: rand.pick(PRICES), caption: rand.pick(CAPTIONS[won ? 'won' : 'lost']),
     ads: rand.shuffle(ADS.slice()).slice(0, 2), sky: rand.pick(SKIES), stars: rand.shuffle(STARS.slice()).slice(0, 2),
   };
 }

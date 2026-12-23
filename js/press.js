@@ -2,7 +2,6 @@
 import { ISSUES_MOST, edition, issueOf, readIssue } from './gazette.js';
 import { PAGE, PLATE, printGazette } from './gazetteview.js';
 import { keeperOf } from './postcard.js';
-import { SEAS } from './seas.js';
 import { dayName } from './share.js';
 import { ended, typo } from './text.js';
 import { saved } from './save.js';
@@ -12,9 +11,9 @@ export const light = (data) => JSON.parse(JSON.stringify(data, (k, v) => (k === 
 
 export function makePress(app) {
   // La partie est finie : son journal rejoint la pile. À appeler avant de sauvegarder.
-  function print(run, won) {
+  function print(run, won, more) {
     const list = saved().press;
-    list.unshift(readIssue(issueOf(run, { won, at: Date.now(), day: app.today(), no: (list[0]?.no ?? 0) + 1 })));
+    list.unshift(readIssue(issueOf(run, { won, at: Date.now(), day: app.today(), no: (list[0]?.no ?? 0) + 1, ...more })));
     list.length = Math.min(list.length, ISSUES_MOST);
   }
 
@@ -45,7 +44,10 @@ export function makePress(app) {
       app.sound.play('papier');
       app.ui.gazette(canvas, keep, typo([`La Gazette du port. ${page.title}.`, page.deck, page.lead, ...page.columns.map(([head, text]) => `${ended(head)} ${text}`)].join(' ')));
     },
-    kiosque: () => app.ui.newsstand(saved().press.map((issue, i) => ({ i, title: edition(issue).title, where: SEAS[issue.sea].name, day: dayName(issue.day), no: issue.no }))),
+    kiosque: () => app.ui.newsstand(saved().press.map((issue, i) => {
+      const { title, place } = edition(issue);
+      return { i, title, place, day: dayName(issue.day), no: issue.no };
+    })),
   };
   return { print, actions };
 }

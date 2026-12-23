@@ -757,7 +757,7 @@ export class UI {
   }
   newsstand(list) {
     this.show('panneau', `<section class="carte etroite"><header><h2>La Gazette du port</h2><p>Une édition après chaque partie. Le kiosque garde les douze dernières.</p></header>
-      <div class="plis">${list.map(({ i, no, title, where, day }) => `<button data-do="gazette" data-arg="${i}">${ICONS.gazette}<span>${title}<small>Nº ${no}, ${day}. ${where}</small></span></button>`).join('')}</div>
+      <div class="plis">${list.map(({ i, no, title, place, day }) => `<button data-do="gazette" data-arg="${i}">${ICONS.gazette}<span>${title}<small>Nº ${no}, ${day}. ${place}</small></span></button>`).join('')}</div>
       <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
@@ -903,15 +903,15 @@ export class UI {
   rushEnd({ won, first, best, run, book, built, feats }) {
     const { stage, time, lives, splits, keeper, owned } = run;
     const text = won ? `Les cinq maîtres sont repartis au fond.${first ? ' Une girouette d’or tourne maintenant sur tous tes phares.' : ''}` : `${MASTERS[SEAS[RUSH[stage]].boss]} a soufflé ta dernière lanterne. ${stage ? `${plural(stage, 'maître vaincu', 'maîtres vaincus')} sur ${RUSH.length}.` : ''}`;
-    const old = best ? 'C’est ton meilleur essai.' : book.won ? `Ton record : ${minutes(book.time)}.` : `Ton meilleur essai : ${plural(book.stage, 'maître', 'maîtres')}.`;
+    const old = best ? 'C’est ton meilleur essai.' : book.won ? `Ton record : ${minutes(book.time)}.` : book.stage ? `Ton meilleur essai : ${plural(book.stage, 'maître', 'maîtres')}.` : '';
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
       <header><h2>${won ? 'Grande Veille tenue' : 'Le phare s’éteint'}</h2><p>${text}</p></header>
       <div class="chiffres"><div><b>${minutes(time)}</b><span>en tout</span></div>${won ? `<div><b>${lives}</b><span>${many(lives, 'lanterne')}</span></div>` : ''}</div>
-      <header><p>${old}</p></header>
+      ${old ? `<header><p>${old}</p></header>` : ''}
       <ol class="manches">${RUSH.map((sea, i) => `<li class="${i < stage ? 'battu' : ''}"><b>${FOES[SEAS[sea].boss].name}</b><span>${splits[i] ? minutes(splits[i]) : ''}</span></li>`).join('')}</ol>
       ${this.voice(keeper, won ? VOICES[keeper].victoire : VOICES[keeper].fin)}
       ${this.raised(built)}${this.feats(feats)}${this.ownedList(owned)}
-      <div class="pile"><button class="gros" data-do="rush">Recommencer la Veille</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
+      <div class="pile"><button class="gros" data-do="rush">Recommencer la Veille</button><button class="fin" data-do="gazette" data-arg="0">Lire la Gazette du port</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
   }
 
   dawn({ chart, tour, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {

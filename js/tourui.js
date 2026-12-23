@@ -3,7 +3,7 @@
 import { ICONS, chevronSvg, lanternSvg } from './icons.js';
 import { SEAS, WEATHER, hazards } from './seas.js';
 import { FOES, MASTERS } from './bestiary.js';
-import { FINDS, PORT_WORK, PRICE, ROWS, STOPS, ahead, chartOf, findOf, has, stopOf } from './tour.js';
+import { FINDS, PORT_WORK, PRICE, ROWS, STOPS, ahead, chartOf, findOf, has, litStops, stopOf } from './tour.js';
 import { MEETINGS, MEETING_IDS } from './meetings.js';
 import { VIGNETTES } from './vignettes.js';
 import { drawAtlas, layout } from './atlas.js';
@@ -150,7 +150,7 @@ export const TOUR_SCREENS = {
 
   // La fin du voyage : la carte telle qu'on la laisse, et ce qu'on a fait.
   tourEnd({ won, run, best, book, built, letter, feats, opened }) {
-    const lit = run.tour.path.filter((id) => isLit(chartOf(run).at[id])).length - (won ? 0 : 1);
+    const lit = litStops(run, won);
     const stop = stopOf(run);
     const text = won ? `${MASTERS[stop.boss]} a rendu le feu. De port en port, on ouvre les volets pour regarder.` : `${stop.kind === 'maitre' ? `${MASTERS[stop.boss]} a soufflé` : `À ${lower(SEAS[stop.sea].name)}, la mer a soufflé`} ta dernière lanterne.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite"><header><h2>${won ? 'La côte se rallume' : 'Le phare s’éteint'}</h2><p>${text}</p></header>
@@ -158,10 +158,10 @@ export const TOUR_SCREENS = {
       <div class="chiffres"><div><b>${fmt(run.score)}</b><span>${many(run.score, 'point')}${best ? ', nouveau record' : ''}</span></div>
       <div><b>${lit}</b><span>${lit > 1 ? 'phares rallumés' : 'phare rallumé'}</span></div><div><b>${run.stats.saved}</b><span>${many(run.stats.saved, 'navire sauvé')}</span></div></div>
       ${this.voice('ursule', won ? URSULE.gagne : URSULE.perdu)}
-      ${best ? '' : `<header><p>Ton record : ${fmt(book.best)} points.</p></header>`}
+      ${best || !book.best ? '' : `<header><p>Ton record : ${fmt(book.best)} points.</p></header>`}
       ${opened ? `<header class="ouvert"><p>${ICONS.vent}Un vent plus fort s’est levé : ${lower(windName(opened))}. Il t’attend pour la prochaine Tournée.</p></header>` : ''}
       ${this.raised(built)}${this.found(letter)}${this.feats(feats)}${this.findList(run)}${this.ownedList(run.owned)}
-      <div class="pile"><button class="gros" data-do="tournee">Nouvelle Tournée</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
+      <div class="pile"><button class="gros" data-do="tournee">Nouvelle Tournée</button><button class="fin" data-do="gazette" data-arg="0">Lire la Gazette du port</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
     const box = this.screen.querySelector('.souvenir');
     box.innerHTML = atlas(run, box.clientWidth, box.clientHeight, true).html;
   },
