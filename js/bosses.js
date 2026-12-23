@@ -1,6 +1,7 @@
 // Les maîtres des mers. Chacun se combat autrement ; `n` est la nuit en cours.
 import { ISLAND_R, PORT, clamp, dist, steer, toward, wrap } from './space.js';
 import { crack, flip, flipped } from './mirror.js';
+import { windDown } from './gears.js';
 
 const go = (m, speed, dt) => {
   m.x += Math.cos(m.h) * speed * dt;
@@ -808,4 +809,100 @@ const narcisse = {
   },
 };
 
-export const BOSSES = { leviathan, baleine, tortue, tour, ermitage, nuee, ver, narcisse };
+// --- Minuit : une horloge géante, dont la mer est le cadran. Ses aiguilles tournent autour du phare --------------
+
+export const STRAIN = 2.3; // secondes de lumière sur la pointe d'une aiguille pour que le ressort lâche
+export const SWEPT = 1.9; // secondes qu'un navire tient, poussé par une aiguille
+export const HUB = 22; // en deçà, les aiguilles passent au-dessus des navires
+const WAVE_V = 27;
+export const tipOf = (k) => ({ x: Math.cos(k.a) * k.reach, y: Math.sin(k.a) * k.reach });
+
+const minuit = {
+  hp: 15, r: 5,
+  spawn(n) {
+    const reach = Math.min(n.hw, n.hh) * 0.95;
+    const hand = (a, part, w) => ({ a, long: reach * part, reach: 0, w, run: 0, strain: 0, lit: false });
+    return { x: 0, y: -n.hh + TOWER_Y, state: 'marche', t: 0, way: 1, open: 0, chime: 9, waves: [], hands: [hand(-Math.PI / 2 + 0.5, 1, 0.25), hand(-Math.PI / 2 + 3.4, 0.78, 0.15)] };
+  },
+  step(n, m, dt) {
+    const dead = m.state === 'dead';
+    m.open += ((m.state === 'ouvert' ? 1 : 0) - m.open) * Math.min(1, dt * 6);
+    for (const k of m.hands) k.reach += clamp((dead ? 0 : k.long) - k.reach, -40 * dt, 22 * dt);
+    this.ripple(n, m, dt);
+    if (dead) return;
+    if (m.state === 'ouvert') {
+      burn(n, m, dt, 1.3, 3);
+      if (m.state !== 'ouvert' || m.t > 0) return;
+      // Remontée, l'horloge repart dans l'autre sens.
+      Object.assign(m, { state: 'marche', way: -m.way, chime: Math.max(m.chime, 3) });
+      n.emit('repart', { x: m.x, y: m.y, kind: 'minuit' });
+      call(n, m, 'souris', 2);
+      return;
+    }
+    for (const k of m.hands) if (this.turn(n, m, k, dt)) return this.yield(n, m, k);
+    if ((m.chime -= dt) > 0) return;
+    m.chime = m.rage ? 10 : 13;
+    m.waves.push({ r: 0 });
+    n.emit('sonne', { x: m.x, y: m.y });
+  },
+  // Une aiguille avance, sauf si la lumière en tient la pointe : le ressort force, puis lâche.
+  turn(n, m, k, dt) {
+    const was = k.lit;
+    k.lit = n.inLight(tipOf(k), 2);
+    if (k.lit && !was) n.emit('retient', tipOf(k));
+    k.run += clamp((k.lit ? 0 : 1) - k.run, -5 * dt, 1.5 * dt);
+    k.strain = k.lit ? k.strain + (dt * n.burn) / STRAIN : Math.max(0, k.strain - dt * 0.12);
+    const speed = m.way * k.w * k.run * (m.rage ? 1.35 : 1);
+    k.a = wrap(k.a + speed * dt);
+    this.sweep(n, m, k, speed, dt);
+    return k.strain >= 1;
+  },
+  // Un navire touché est poussé le long du cadran. S'il n'est pas dégagé à temps, sa coque cède.
+  sweep(n, m, k, speed, dt) {
+    if (Math.abs(speed) < 0.02) return;
+    const [c, s] = [Math.cos(k.a), Math.sin(k.a)];
+    for (const o of n.ships) {
+      if (!n.prey(o) || !o.entered || o.tow || o.pass) continue;
+      const along = o.x * c + o.y * s;
+      const ahead = (o.y * c - o.x * s) * Math.sign(speed);
+      const touch = 0.9 + o.r * 0.6;
+      if (along < HUB || along > k.reach || ahead < -0.8 || ahead > touch) continue;
+      const push = Math.min(touch - ahead, Math.abs(speed) * along * dt * 1.6 + 0.02) * Math.sign(speed);
+      o.x -= s * push;
+      o.y += c * push;
+      if (!o.swept) n.emit('balaie', { x: o.x, y: o.y, id: o.id });
+      o.swept += dt * 2;
+      if (o.swept < SWEPT) continue;
+      o.swept = 0;
+      n.strike(o, { x: o.x + s * 3 * Math.sign(speed), y: o.y - c * 3 * Math.sign(speed) }, 'aiguille');
+    }
+  },
+  yield(n, m, k) {
+    n.emit('craque', { ...tipOf(k), id: m.id });
+    for (const h of m.hands) [h.strain, h.run] = [0, 0];
+    k.a = wrap(k.a - m.way * 0.7);
+    m.waves = [];
+    stun(n, m, 0, m.rage ? 4.4 : 5);
+    m.state = 'ouvert';
+  },
+  // Les coups de minuit : un cercle qui détend le ressort de tout navire laissé dans le noir.
+  ripple(n, m, dt) {
+    for (const w of m.waves) {
+      const from = w.r;
+      w.r += WAVE_V * dt;
+      for (const s of n.ships) {
+        const d = dist(s, m);
+        if (d < from || d >= w.r || !n.prey(s) || !s.entered || s.lit) continue;
+        windDown(n, s, m.rage ? 1 : 0.75);
+      }
+    }
+    m.waves = m.waves.filter((w) => w.r < n.hh * 2 + n.hw);
+    for (const s of n.ships) s.swept = Math.max(0, s.swept - dt);
+  },
+  flash(n, m) {
+    if (m.state !== 'marche') return;
+    for (const k of m.hands) k.strain += 0.55;
+  },
+};
+
+export const BOSSES = { minuit, leviathan, baleine, tortue, tour, ermitage, nuee, ver, narcisse };

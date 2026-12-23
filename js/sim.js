@@ -4,7 +4,7 @@ import { makeRng, mixSeed } from './rng.js';
 import { DUO, SHIPS, nightPlan } from './nights.js';
 import { LAST_NIGHT } from './seas.js';
 import { MONSTERS } from './monsters.js';
-import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
+import { BOSSES, SWEPT, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
 import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
@@ -13,6 +13,7 @@ import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } f
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
 import { behind, carve, follow, makeMires, mireLeft, stepMire, stepTracks } from './dunes.js';
 import { flip, flipped, gaps, makeTwins, pairUp, placeTwins, stepCracks, together } from './mirror.js';
+import { comers, fairLane, gearLeft, makeGears, makeWheels, stepSpring, stepWheels, teeth, vigour } from './gears.js';
 import { planSurprise, stepSurprise } from './surprises.js';
 import { planErrand, stepErrand } from './errands.js';
 import { makeTurn, setSky, skyLevels, stepTurn } from './turns.js';
@@ -107,6 +108,8 @@ export class Night {
     this.tracks = []; // sillons creusés dans le sable
     this.cracks = []; // fêlures dans le verre
     this.faults = []; // endroits où il se fêle toujours (mers dessinées)
+    this.wheels = this.plan.gears ? makeWheels(this) : []; // les grandes roues de la Mer mécanique
+    this.nextFlip = 9;
     this.paired = new Map(); // jumeaux déjà rentrés
     this.tide = this.plan.tide ? makeTide(this.plan, mods) : null;
     // Les fois suivantes, les brasiers gardent les braises de la dernière.
@@ -165,6 +168,7 @@ export class Night {
   // --- Mise en place -------------------------------------------------------
 
   makeReefs(count) {
+    if (this.wheels.length) return makeGears(this, count);
     const { rand } = this;
     const minGap = this.plan.boss ? 13 : 15;
     let tries = 0;
@@ -296,6 +300,7 @@ export class Night {
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: this.homing && type !== 'canot' ? HOMING : 0, tow: false,
       air: this.plan.air && type !== 'fantome' && type !== 'canot' ? spec.air ?? {} : null, alt: 1, fog: 0, heat: 0, wet: 0, over: false, // altitude, et secondes passées sur les nuages
       track: 0, leader: 0, fooled: false, stuck: false, mire: 0, // sillon suivi, celui qui l'a creusé, et sables mouvants
+      spring: this.plan.gears && type !== 'fantome' && type !== 'canot' ? 1 : null, forever: false, swept: 0, // ressort, et secondes passées contre une aiguille
       twin: pair?.id ?? 0, copy: 0, // le premier des deux jumeaux, et le double qui l'imite
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
       order: q.order ?? 0, sent: 0, ahead: q.train && !q.head ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
@@ -310,6 +315,13 @@ export class Night {
 
   // Un navire n'arrive jamais le nez sur un écueil : on a toujours quelques secondes pour le voir venir.
   fairHeading(from, h, spec) {
+    if (this.wheels.length) {
+      for (let i = 0; i < 24; i++) {
+        const a = h + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.09;
+        if (fairLane(this, from, a, spec, FAIR)) return a;
+      }
+      return h;
+    }
     const reach = FAIR * spec.speed * this.pace;
     const near = this.reefs.filter((r) => dist(r, from) - r.r - spec.r < reach);
     const clear = (a) => near.every((r) => {
@@ -366,6 +378,7 @@ export class Night {
     this.stepWeather(dt);
     if (this.tide) stepTide(this, dt);
     this.stepSpawns(dt);
+    if (this.wheels.length) stepWheels(this, dt);
     this.stepReefs(dt);
     this.stepIce(dt);
     this.stepBombs(dt);
@@ -377,6 +390,7 @@ export class Night {
     stepEcho(this, dt);
     this.solid = this.rocks();
     this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
+    if (this.wheels.length) this.ahead = this.ahead.concat(comers(this));
     if (this.plan.glass) {
       stepCracks(this, dt);
       this.ahead = this.ahead.concat(gaps(this, true));
@@ -545,8 +559,9 @@ export class Night {
 
   // Tout ce sur quoi une coque se brise.
   rocks() {
-    const list = this.reefs.filter((r) => !r.under).concat(this.ice, this.foes.filter((f) => MONSTERS[f.type].rock && !f.dead), ISLAND);
-    if (this.boss?.type === 'tour' && this.boss.state !== 'dead') list.push(this.boss);
+    const reefs = this.wheels.length ? teeth(this) : this.reefs.filter((r) => !r.under);
+    const list = reefs.concat(this.ice, this.foes.filter((f) => MONSTERS[f.type].rock && !f.dead), ISLAND);
+    if ((this.boss?.type === 'tour' || this.boss?.type === 'minuit') && this.boss.state !== 'dead') list.push(this.boss);
     return list;
   }
 
@@ -862,6 +877,7 @@ export class Night {
     if (s.frozen > 0 && this.stepFrozen(s, dt, seen && this.recall <= 0)) return;
     if (s.air && stepAir(this, s, dt, s.lit || (seen && this.recall <= 0))) return;
     if (this.mires.length && s.entered && !s.raft && stepMire(this, s, dt)) return;
+    if (s.spring !== null) stepSpring(this, s, dt);
     s.numb = Math.max(0, s.numb - dt);
     s.lost = Math.max(0, s.lost - dt);
     // La lumière rend sa lanterne à un navire volé.
@@ -939,6 +955,7 @@ export class Night {
     if (s.numb > 0) v *= 0.15;
     if (s.fog > 0) v *= 0.55;
     if (s.stuck) v *= s.lit ? 0.72 : 0.4;
+    if (s.spring !== null && !s.lit && this.recall <= 0) v *= vigour(s);
     if (s.track) v = behind(this, s, v * (this.mods.silk ? 1.3 : 1));
     if (s.tow) v = Math.max(v, TOW_SPEED);
     s.v += (v - s.v) * Math.min(1, dt * 3);
@@ -952,7 +969,7 @@ export class Night {
     if (!s.raft && !s.pass && !s.tow && !this.mods.cage && this.poolAt(s)) return this.sink(s, 'tourbillon');
 
     // Temps avant le choc sur la route actuelle : sert aux alertes à l'écran.
-    let free = this.clearance(s, s.h, 60, all, 0);
+    let free = this.clearance(s, s.h, 60, this.wheels.length ? all.filter((o) => !o.soon && o.wheel === undefined) : all, 0);
     if (high) {
       // Un pic que l'on n'aura plus la hauteur de survoler.
       const low = this.clearance(s, s.h, 60, this.ahead.filter((o) => o.low), 0);
@@ -961,6 +978,7 @@ export class Night {
     s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
     if (s.air) s.danger = Math.min(s.danger, airLeft(this, s));
     if (s.stuck) s.danger = Math.min(s.danger, mireLeft(this, s));
+    if (this.wheels.length && !s.held && this.phase <= 0) s.danger = Math.min(s.danger, gearLeft(this, s), s.swept > 0 ? SWEPT - s.swept : 99);
     // Son double vient à sa rencontre : ils se toucheront sur l'axe du port.
     const meet = s.copy ? -Math.sign(s.x) * Math.cos(s.h) * s.v : 0;
     if (meet > 0.3) s.danger = Math.min(s.danger, Math.max(0, Math.abs(s.x) - s.r * 0.8) / meet);
@@ -989,7 +1007,7 @@ export class Night {
       }
       // Le brise-glace passe à travers.
       if (o.r0 && (o.gone || SHIPS[s.type].breaker || this.mods.thaw)) this.breakIce(o);
-      else if (s.tow) this.shove(s, o, d);
+      else if (s.tow || (o.wheel !== undefined && s.bump > 0)) this.shove(s, o, d);
       else return this.crash(s, o, d);
     }
     if (over && !s.over) this.emit('survol', { x: s.x, y: s.y, id: s.id });
@@ -1115,7 +1133,7 @@ export class Night {
       this.emit('choc', { id: s.id, x: s.x, y: s.y });
       return;
     }
-    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.crack ? 'fente' : o.roof ? 'toit' : this.plan.air && o !== ISLAND ? 'pic' : 'recif');
+    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.crack ? 'fente' : o.wheel !== undefined ? 'pignon' : o.type === 'minuit' ? 'horloge' : o.roof ? 'toit' : this.plan.air && o !== ISLAND ? 'pic' : 'recif');
   }
 
   sink(s, cause) {

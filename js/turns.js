@@ -13,6 +13,7 @@ export const TURNS = {
   ciel: ['calme', 'coton', 'grandfroid', 'altitude', 'claire'],
   sable: ['calme', 'simoun', 'sirocco', 'rosee', 'sel'],
   miroir: ['calme', 'buee', 'glisse', 'lunes'],
+  meca: ['calme', 'tictac', 'rouille', 'heure', 'vapeur', 'laiton'],
 };
 const CHANCE = 0.55;
 const FIRST = 4; // jamais avant cette nuit

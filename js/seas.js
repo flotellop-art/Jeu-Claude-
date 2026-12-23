@@ -151,14 +151,33 @@ export const SEAS = {
     always: 'double', extra: ['gerris', 'marteau', 'phalene', 'fantome'],
     endless: { reefs: 8, even: 0.4, pairs: 0.4, cracks: 11, types: { gondole: 4, aviron: 3, catamaran: 2, opera: 1 } },
   },
+  meca: {
+    name: 'La Mer mécanique', level: 'Là où tout est à remonter', salt: 0x3eca9, boss: 'minuit', bossWeather: 'douze',
+    // La neuvième : quelqu'un l'a fabriquée. De grandes roues tournent sous l'eau, et les navires sont des jouets à ressort.
+    after: ['miroir'], gears: true,
+    text: 'Quelqu’un a fabriqué une neuvième mer. Tout y tourne, tout y tictaque, et il faut tout remonter.', to: 'la Mer mécanique',
+    victory: 'Minuit a sonné treize fois, puis s’est arrêté. Pour la première fois, ici, il fait jour.',
+    weather: ['tictac', 'rouille', 'heure', 'vapeur', 'laiton', 'emballe'],
+    nights: [
+      { ships: 8, gap: 6.4, cap: 3, reefs: 5, types: { ferblanc: 1 }, foes: {} },
+      { ships: 10, gap: 5.6, cap: 3, reefs: 6, types: { ferblanc: 3, grenouille: 1 }, foes: { souris: 3 } },
+      { ships: 12, gap: 5.2, cap: 4, reefs: 7, types: { ferblanc: 3, grenouille: 2, tortillard: 1 }, foes: { souris: 3, aimant: 1 } },
+      { ships: 13, gap: 4.9, cap: 4, reefs: 7, types: { ferblanc: 3, grenouille: 2, tortillard: 2 }, foes: { souris: 3, aimant: 2, coucou: 2 } },
+      { ships: 14, gap: 4.7, cap: 5, reefs: 8, types: { ferblanc: 4, grenouille: 2, tortillard: 2, boite: 1 }, foes: { souris: 4, aimant: 2, coucou: 2 } },
+      { ships: 15, gap: 4.7, cap: 5, reefs: 8, types: { ferblanc: 4, grenouille: 3, tortillard: 2, boite: 1 }, foes: { souris: 4, aimant: 2, coucou: 3, fantome: 2 } },
+      { ships: 99, gap: 5.8, cap: 4, reefs: 6, types: { ferblanc: 3, grenouille: 1, tortillard: 1 }, foes: {}, boss: true },
+    ],
+    always: 'souris', extra: ['aimant', 'coucou', 'phalene', 'fantome'],
+    endless: { reefs: 8, types: { ferblanc: 4, grenouille: 3, tortillard: 2, boite: 1 } },
+  },
 };
 
 export const SEA_IDS = Object.keys(SEAS);
 // Les dangers propres à une nuit, en dehors des monstres.
-export const hazards = (n, { stars, air, dry, glass }) => [air && 'altitude', dry && 'sillon', glass && 'reflet', n.mires && 'mire', n.cracks && 'felure', n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.vents && 'colonne', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
+export const hazards = (n, { stars, air, dry, glass, gears }) => [gears && 'rouage', air && 'altitude', dry && 'sillon', glass && 'reflet', n.mires && 'mire', n.cracks && 'felure', n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.vents && 'colonne', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
 export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
-// Les cinq mers de l'histoire. Celles des nuages, du sable et du miroir viennent après la fin.
-export const TALE_SEAS = SEA_IDS.filter((id) => !SEAS[id].air && !SEAS[id].dry && !SEAS[id].glass);
+// Les cinq mers de l'histoire. Celles des nuages, du sable, du miroir et des rouages viennent après la fin.
+export const TALE_SEAS = SEA_IDS.filter((id) => !SEAS[id].air && !SEAS[id].dry && !SEAS[id].glass && !SEAS[id].gears);
 // Combien de maîtres il faut vaincre pour ouvrir une mer, et combien l'ont été.
 export const needed = (id) => SEAS[id].needs ?? SEAS[id].after?.length ?? 0;
 export const beaten = (id, seas) => (SEAS[id].after ?? []).filter((k) => seas[k].won).length;
@@ -173,6 +192,7 @@ export const isOpen = (id, seas) => gates.open || beaten(id, seas) >= needed(id)
 //   reefs, ice : obstacles en plus                             melt, drift, bombs : glace et lave
 //   tide, low : vitesse de la marée, durée de la mer basse      cold : vitesse à laquelle les ballons refroidissent
 //   track : durée des sillons dans le sable                     haze : mirages en plus
+//   gears, crans, rebours : allure des roues, à-coups, demi-tours     rust : vitesse à laquelle un ressort se détend
 //   twin : largeur du reflet                                   cracks : temps entre deux fêlures
 // et l'image : swell (houle), mist, rain, snow, ash, aurora, dust.
 export const WEATHER = {
@@ -219,6 +239,13 @@ export const WEATHER = {
   lunes: { name: 'Deux lunes', text: 'L’une est en haut, l’autre en bas : les récifs restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.08 },
   glisse: { name: 'Vent de glisse', text: 'Il pousse tous les navires du même côté.', push: 1.3, swell: 0.16 },
   cristal: { name: 'Orage de cristal', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 0.16 },
+  tictac: { name: 'Tic-tac', text: 'Les roues avancent cran par cran : tout s’arrête, puis tout saute.', crans: true, swell: 0.3 },
+  rouille: { name: 'Nuit de rouille', text: 'Les roues peinent, mais les ressorts se détendent bien plus vite.', gears: 0.7, rust: 1.45, swell: 0.35, mist: 0.15 },
+  heure: { name: 'Changement d’heure', text: 'Toutes les onze secondes, les roues repartent dans l’autre sens.', rebours: true, swell: 0.3 },
+  vapeur: { name: 'Vapeur', text: 'La machine souffle : la lumière porte moins large et les pignons s’effacent plus vite.', spot: 0.88, memory: 0.5, swell: 0.4, mist: 0.6 },
+  emballe: { name: 'La machine s’emballe', text: 'Les roues tournent moitié plus vite, mais les navires rapportent un tiers de plus.', gears: 1.5, score: 1.35, swell: 0.4 },
+  laiton: { name: 'Lune de laiton', text: 'Les pignons restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.3 },
+  douze: { name: 'Les douze coups', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 0.45 },
   // Les grandes nuits (specials.js) : la cinquième de chaque partie, puis une sur cinq.
   plancton: { name: 'La mer de plancton', text: 'Promène la lumière sans hâte : l’eau garde sa trace, et les navires la suivent.', swell: 0.6 },
   lampions: { name: 'La fête des lampions', text: 'Allume-les au passage. Chacun montre le port aux navires, le temps d’une bougie.', swell: 0.5 },
@@ -226,6 +253,7 @@ export const WEATHER = {
   baleines: { name: 'Le passage des baleines', text: 'Éclaire-les : elles sautent, et leur vague pousse les navires vers le port.', swell: 0.9 },
   encre: { name: 'Nuit d’encre', text: 'Les fanaux sont éteints. Un navire ne se voit que le temps d’un coup de corne, mais il rapporte moitié plus.', score: 1.5, swell: 0.7 },
   floraison: { name: 'Le désert en fleurs', text: 'Il a plu ! Le sable fleurit sous ta lumière. Dans les fleurs, les sillons ne s’effacent plus.', swell: 0.4 },
+  manege: { name: 'Le grand manège', text: 'Six chevaux de bois dorment sur les roues. Éclaire-les : au galop, ils remontent les navires et les mènent au port.', swell: 0.3 },
   bal: { name: 'Le grand bal', text: 'Des danseurs se cherchent. Éclaire l’un, et l’autre de ton reflet : leur valse mène les navires au port.', swell: 0.08 },
   cerfs: { name: 'Les cerfs-volants', text: 'Éclaire-les : chacun attrape un navire et le tire jusqu’au port.', swell: 0.8 },
   convoi: { name: 'Le grand convoi', text: 'Chaque navire suit le fanal du précédent. Mène le premier, et pense aux derniers.', swell: 0.8 },

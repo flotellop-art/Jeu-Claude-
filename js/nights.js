@@ -31,6 +31,11 @@ export const SHIPS = {
   aviron: { name: 'Huit barré', speed: 7.4, turn: 1.5, r: 1.9, points: 180, hull: 0 },
   catamaran: { name: 'Catamaran', speed: 5.0, turn: 1.3, r: 2.7, points: 260, hull: 1 },
   opera: { name: 'Opéra flottant', speed: 5.0, turn: 0.85, r: 3.3, points: 420, hull: 0 },
+  // La Mer mécanique : des jouets, qu'un ressort fait avancer.
+  ferblanc: { name: 'Bateau de fer-blanc', speed: 5.4, turn: 1.7, r: 1.9, points: 120, hull: 0 },
+  grenouille: { name: 'Grenouille à ressort', speed: 7.4, turn: 2.0, r: 1.8, points: 180, hull: 0, hops: true },
+  tortillard: { name: 'Tortillard', speed: 4.6, turn: 1.2, r: 2.7, points: 260, hull: 1 },
+  boite: { name: 'Boîte à musique', speed: 5.1, turn: 0.9, r: 3.2, points: 420, hull: 0 },
   // Une grande nuit
   souveraine: { name: 'La Souveraine', speed: 4.7, turn: 0.75, r: 4.6, points: 1500, hull: 2 },
   // Le dernier soir de l'histoire
@@ -64,7 +69,7 @@ export const DUO = { ships: 1.4, gap: 0.7, cap: 2, foes: 1.5, boss: 1.2 };
 
 // `twist` : ce qu'un marché conclu à l'aube change à la nuit. La Tournée y impose aussi sa météo.
 export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
-  const { nights, salt, always, extra, endless, boss, stars = false, tide = false, air = false, dry = false, glass = false } = SEAS[sea];
+  const { nights, salt, always, extra, endless, boss, stars = false, tide = false, air = false, dry = false, glass = false, gears = false } = SEAS[sea];
   const weather = twist?.calm ? 'calme' : twist?.weather ?? weatherFor(seed, night, sea);
   const sky = WEATHER[weather];
   let plan;
@@ -82,7 +87,7 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
       reefs: Math.min(endless.reefs + Math.floor(k / 2), endless.reefs + 4),
       foes: { [always]: 3 + Math.floor(k / 2) },
     };
-    plan.types[air ? 'palace' : dry ? 'serail' : glass ? 'opera' : 'paquebot'] += k * 0.15;
+    plan.types[air ? 'palace' : dry ? 'serail' : glass ? 'opera' : gears ? 'boite' : 'paquebot'] += k * 0.15;
     if (plan.ice) plan.ice = Math.min(plan.ice + Math.floor(k / 3), 7);
     if (plan.bombs) plan.bombs = Math.max(plan.bombs - k * 0.3, 4.5);
     if (plan.cracks) plan.cracks = Math.max(plan.cracks - k * 0.4, 6.5);
@@ -108,12 +113,12 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   const more = (sky.foes ?? 1) * (twist?.foes ?? 1) * (duo ? DUO.foes : 1);
   if (more > 1) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * more);
   if (twist?.wake) {
-    const beast = air ? 'nimbe' : dry ? 'djinn' : glass ? 'marteau' : 'kraken';
+    const beast = air ? 'nimbe' : dry ? 'djinn' : glass ? 'marteau' : gears ? 'aimant' : 'kraken';
     plan.foes[beast] = (plan.foes[beast] ?? 0) + twist.wake;
   }
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
   // Un temps imposé ne tourne pas, une grande nuit et un combat non plus.
   const turn = special || plan.boss || twist?.calm || twist?.weather ? null : turnFor(seed ^ salt, night, sea, weather, weatherFor(seed, night + 1, sea));
-  return { sea, night, weather, special, sky, turn, salt, stars, tide, air, dry, glass, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, vents: 0, mires: 0, cracks: 0, pairs: 0, even: 0, ...plan };
+  return { sea, night, weather, special, sky, turn, salt, stars, tide, air, dry, glass, gears, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, vents: 0, mires: 0, cracks: 0, pairs: 0, even: 0, ...plan };
 }

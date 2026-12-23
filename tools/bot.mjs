@@ -7,6 +7,7 @@ import { KEEPERS } from '../js/keepers.js';
 import { newRush, rushOffer, rushStage } from '../js/rush.js';
 import { ahead, landed, newTour, phase, sail, settleMeeting, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourTwist, work } from '../js/tour.js';
 import { airLeft } from '../js/sky.js';
+import { tipOf } from '../js/bosses.js';
 import { flip } from '../js/mirror.js';
 import { makeRng } from '../js/rng.js';
 
@@ -139,6 +140,8 @@ function choose(n, skill, taken) {
     // Un navire qui suit de vraies traces se débrouille.
     if (s.track && !s.fooled && s.danger > 3) u += 9;
     if (s.stuck) u = 1;
+    // Un ressort presque vide : quelques secondes d'avance suffisent.
+    if (s.spring !== null && !s.lit && !s.forever && s.entered) u = Math.min(u, 1.2 + s.spring * 13);
     if (s.held) {
       const f = n.foes.find((k) => k.id === s.held);
       tasks.push({ on: f, u: 1.5, go: () => (f && !f.dead ? f : null) });
@@ -192,6 +195,15 @@ function choose(n, skill, taken) {
       if (f.state === 'cogne') tasks.push({ on: f, u: 0.9 + (1 - skill) * 1.5, go: () => (f.dead || f.state !== 'cogne' ? null : f) });
       continue;
     }
+    // L'aimant et les souris pressent quand ils tiennent quelqu'un. Le coucou ne craint la lumière que porte ouverte.
+    if (f.type === 'coucou') {
+      if (f.state !== 'ferme') tasks.push({ on: f, u: 0.9 + (1 - skill), go: () => (f.dead || f.state === 'ferme' ? null : f) });
+      continue;
+    }
+    if (f.type === 'souris' && f.on) {
+      tasks.push({ on: f, u: 0.7 + (1 - skill), go: () => (f.dead ? null : f) });
+      continue;
+    }
     if (f.type === 'murene' || f.type === 'tonnerre') {
       if (f.state === 'vise') tasks.push({ on: f, u: 0.8 + (1 - skill), go: () => (f.dead || f.state !== 'vise' ? null : f) });
       continue;
@@ -234,6 +246,13 @@ function choose(n, skill, taken) {
     const { state } = m;
     tasks.push({ on: m, u: (state === 'mire' ? 1.6 : 0.8) + (1 - skill), go: () => (m.state === state ? m : null) });
   }
+  // Minuit : tenir la pointe d'une aiguille jusqu'à ce que son ressort lâche, puis brûler le cœur.
+  if (m?.type === 'minuit' && m.state === 'marche') {
+    const hand = m.hands.slice().sort((a, b) => b.strain - a.strain || dist(tipOf(a), n.beam) - dist(tipOf(b), n.beam))[0];
+    if (hand.reach > 10) tasks.push({ on: hand, u: 2.4 + (1 - skill) - hand.strain * 1.4, go: () => (m.state === 'marche' ? tipOf(hand) : null) });
+  }
+  if (m?.type === 'minuit' && m.state === 'ouvert' && !m.burned) tasks.push({ on: m, u: 0.9, go: () => (m.state === 'ouvert' ? m : null) });
+  for (const o of n.horses ?? []) if (o.t <= 0) tasks.push({ on: o, u: 5 + dist(o, n.beam) / 40, go: () => (o.t > 0 ? null : o) });
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.
     const away = (f) => Math.abs(Math.atan2(Math.sin(Math.atan2(f.y - m.y, f.x - m.x) - m.a), Math.cos(Math.atan2(f.y - m.y, f.x - m.x) - m.a)));

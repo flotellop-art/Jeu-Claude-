@@ -207,7 +207,7 @@ const convoi = {
     const size = Math.ceil(n.queue.length / 3);
     n.queue = n.queue.map((q, i) => {
       const [file, rank] = [Math.floor(i / size), i % size];
-      return { at: 1.5 + file * (size * 1.9 + 11) + rank * 1.9, type: q.type === 'souveraine' ? (n.plan.air ? 'ballon' : n.plan.dry ? 'felouque' : n.plan.glass ? 'gondole' : 'barque') : q.type, deg: dirs[file], train: true, head: rank === 0, with: { speed: pace, turn: 1.6 } };
+      return { at: 1.5 + file * (size * 1.9 + 11) + rank * 1.9, type: q.type === 'souveraine' ? (n.plan.air ? 'ballon' : n.plan.dry ? 'felouque' : n.plan.glass ? 'gondole' : n.plan.gears ? 'ferblanc' : 'barque') : q.type, deg: dirs[file], train: true, head: rank === 0, with: { speed: pace, turn: 1.6 } };
     });
   },
 };
@@ -216,8 +216,8 @@ export const SPECIALS = { plancton, lampions, souveraine, baleines, encre, convo
 export const SPECIAL_IDS = Object.keys(SPECIALS);
 
 // Le désert, les nuages et le miroir ont la leur. Pas de plancton là où il n'y a pas d'eau, et pas de baleine sous le verre.
-export const NATIVE = { sable: 'floraison', ciel: 'cerfs', miroir: 'bal' };
-export const specialsOf = (sea) => SPECIAL_IDS.filter((id) => (id in NATIVES ? id === NATIVE[sea] : !(id === 'plancton' && (SEAS[sea].air || SEAS[sea].dry)) && !(id === 'baleines' && SEAS[sea].glass)));
+export const NATIVE = { sable: 'floraison', ciel: 'cerfs', miroir: 'bal', meca: 'manege' };
+export const specialsOf = (sea) => SPECIAL_IDS.filter((id) => (id in NATIVES ? id === NATIVE[sea] : !(id === 'plancton' && (SEAS[sea].air || SEAS[sea].dry)) && !(id === 'baleines' && (SEAS[sea].glass || SEAS[sea].gears))));
 
 // Celle d'une nuit donnée, ou null. Toutes passent avant qu'une seule revienne ; celle du pays ouvre souvent la marche.
 export function specialFor(seed, night, salt = 0, sea = 'cap') {

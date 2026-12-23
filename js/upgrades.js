@@ -31,6 +31,9 @@ export const BASE_MODS = {
   silver: 1, // largeur du reflet, dans la Mer miroir
   mend: 1, // vitesse à laquelle une fêlure se recolle
   temper: 1, // secondes avant qu'une fêlure s'ouvre
+  grease: 1, // durée d'un ressort, dans la Mer mécanique
+  ratchet: 1, // secondes d'arrêt d'une roue, une fois la lumière partie
+  perpetual: 0, // un ressort remonté à fond ne se détend plus
   kintsugi: 0, // les fêlures recollées guident les navires
   pace: 1, // allure des capitaines
   score: 1,
@@ -79,6 +82,8 @@ export const UPGRADES = [
   { id: 'palmes', icon: 'palmes', name: 'Patins de palme', text: 'Les sables mouvants mettent deux fois plus de temps à avaler un navire.', max: 1, from: 2, seas: ['sable'], apply: (m) => (m.mire = 2) },
   { id: 'tain', icon: 'tain', name: 'Tain d’argent', text: 'Ton reflet éclaire plus large, autant que ta vraie lumière.', max: 1, seas: ['miroir'], apply: (m) => (m.silver = 1.2) },
   { id: 'laque', icon: 'laque', name: 'Laque de maître', text: 'Les fêlures mettent plus longtemps à s’ouvrir et se recollent deux fois plus vite.', max: 1, from: 2, seas: ['miroir'], apply: (m) => ([m.mend, m.temper] = [2, 1.4]) },
+  { id: 'graisse', icon: 'graisse', name: 'Graisse d’horloger', text: 'Les ressorts mettent presque deux fois plus de temps à se détendre.', max: 1, seas: ['meca'], apply: (m) => (m.grease = 1.8) },
+  { id: 'cliquet', icon: 'cliquet', name: 'Cliquets d’acier', text: 'Une roue que tu arrêtes reste immobile trois fois plus longtemps.', max: 1, from: 2, seas: ['meca'], apply: (m) => (m.ratchet = 3) },
   { id: 'prime', icon: 'coin', name: 'Prime d’armateur', text: 'Chaque navire rapporte 30 % de points en plus.', max: 3, apply: (m) => (m.score *= 1.3) },
   { id: 'lanterne', icon: 'lantern', name: 'Lanterne de secours', text: 'Tu retrouves une lanterne.', max: 99, heal: 1, apply: () => {} },
 ];
@@ -99,6 +104,7 @@ export const WONDERS = [
   { id: 'braise', needs: ['bruleur', 'lest'], seas: ['ciel'], icon: 'braise', name: 'Ciel de braise', text: 'Chaque arrivée au port regonfle d’un coup tous les autres navires.', apply: (m) => (m.updraft = 1) },
   { id: 'soie', needs: ['soc', 'palmes'], seas: ['sable'], icon: 'soie', name: 'Route de la soie', text: 'Un navire qui suit un sillon file plus vite, et le ravive pour les suivants.', apply: (m) => (m.silk = 1) },
   { id: 'kintsugi', needs: ['tain', 'laque'], seas: ['miroir'], icon: 'kintsugi', name: 'Kintsugi', text: 'Une fêlure recollée devient une route d’or : le navire qui la croise file droit au port.', apply: (m) => (m.kintsugi = 1) },
+  { id: 'perpetuel', needs: ['graisse', 'cliquet'], seas: ['meca'], icon: 'perpetuel', name: 'Mouvement perpétuel', text: 'Un navire remonté à fond ne ralentit plus jamais.', apply: (m) => (m.perpetual = 1) },
 ].map((w) => ({ ...w, max: 1, wonder: true }));
 
 export const byId = Object.fromEntries([...UPGRADES, ...WONDERS].map((u) => [u.id, u]));

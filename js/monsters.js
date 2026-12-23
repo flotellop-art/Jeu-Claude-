@@ -4,6 +4,7 @@ import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.j
 import { aloft, knock } from './sky.js';
 import { along, carve, nearestPoint, wipe } from './dunes.js';
 import { crack, flip, flipped, twinOn } from './mirror.js';
+import { RIMS, turnWith, windDown } from './gears.js';
 
 const outward = (p) => Math.atan2(-p.y, -p.x);
 
@@ -746,4 +747,141 @@ const marteau = {
   },
 };
 
-export const MONSTERS = { double, gerris, marteau, ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre, scorpion, djinn, mirage };
+// --- La Mer mécanique ------------------------------------------------------------
+
+export const GNAW = 1.6; // secondes pour vider un ressort plein
+// La souris mécanique court sur le bord des roues. Elle saute sur les navires et mange leur ressort, puis la coque.
+// Sa force lui vient de la roue : arrête l'une, l'autre ralentit.
+const souris = {
+  points: 80, reach: 2.4,
+  spawn(n) {
+    const rim = n.rand.pick(RIMS.filter((r) => r > 30 && r < Math.max(n.hw, n.hh) - 6));
+    let a = 0;
+    for (let i = 0; i < 30; i++) {
+      a = n.rand.range(0, TAU);
+      const p = { x: Math.cos(a) * rim, y: Math.sin(a) * rim };
+      if (Math.abs(p.x) < n.hw - 4 && Math.abs(p.y) < n.hh - 4 && dist(p, PORT) > 22 && !n.ships.some((s) => n.prey(s) && dist(s, p) < 16)) break;
+    }
+    const way = n.rand.sign();
+    return { x: Math.cos(a) * rim, y: Math.sin(a) * rim, h: a + (way * Math.PI) / 2, hp: 1.15, r: 1.7, rim, way, on: 0, rest: 1.4, rise: 0 };
+  },
+  hidden: (f) => f.rise < 0.5,
+  scare(n, f) {
+    [f.on, f.rest] = [0, 3];
+  },
+  step(n, f, dt) {
+    f.rise = Math.min(1, f.rise + dt / 1.2);
+    f.rest = Math.max(0, f.rest - dt);
+    const wheel = n.wheels.find((q) => q.r1 === f.rim) ?? n.wheels[0];
+    f.force = 0.3 + 0.7 * wheel.run;
+    const held = f.on && n.ships.find((s) => s.id === f.on && n.prey(s) && !s.tow);
+    if (f.on && !held) [f.on, f.rest] = [0, 2.5];
+    if (held) {
+      Object.assign(f, { x: held.x - Math.cos(held.h) * held.r * 0.8, y: held.y - Math.sin(held.h) * held.r * 0.8, h: held.h });
+      if (f.lit) return;
+      windDown(n, held, (dt / GNAW) * f.force);
+      if (held.spring > 0) return;
+      held.bite += dt * 1.5;
+      if (held.bite < 2.1) return;
+      n.sink(held, 'souris');
+      return Object.assign(f, { on: 0, rest: 4 });
+    }
+    const prey = f.rest > 0 || f.lit ? null : nearestPrey(n, f, 30);
+    if (prey && prey.entered && prey.spring !== null && dist(prey, f) < 17 && !n.foes.some((o) => o !== f && o.on === prey.id)) {
+      f.h = steer(f.h, toward(f, prey), 6 * dt);
+      go(f, f.h, 9.5 * f.force, dt);
+      offIsland(f, 4);
+      if (dist(prey, f) > prey.r + 1.4) return;
+      f.on = prey.id;
+      n.emit('grignote', { x: prey.x, y: prey.y, id: prey.id });
+      return;
+    }
+    // Sur sa roue : elle court en rond, et fait demi-tour devant la lumière.
+    if (f.lit && !f.shy) f.way *= -1;
+    f.shy = f.lit;
+    const a = Math.atan2(f.y, f.x) + (f.way * 5) / f.rim;
+    f.h = steer(f.h, toward(f, { x: Math.cos(a) * f.rim, y: Math.sin(a) * f.rim }), 7 * dt);
+    go(f, f.h, 8 * f.force, dt);
+  },
+};
+
+export const PULL_R = 18;
+// Un aimant en fer à cheval. Les navires sont en fer. La lumière renverse ses pôles : il les repousse, et chauffe.
+const aimant = {
+  points: 110, reach: 2.8,
+  spawn(n) {
+    const from = n.edgePoint(3);
+    return { ...from, h: outward(from), hp: 2, r: 2.6, pull: 0, caught: 0 };
+  },
+  step(n, f, dt) {
+    const ring = Math.min(n.hw, n.hh) * 0.72;
+    const a = Math.atan2(f.y, f.x) + 0.5;
+    f.h = steer(f.h, toward(f, { x: Math.cos(a) * ring, y: Math.sin(a) * ring }), 1.2 * dt);
+    go(f, f.h, 2.8, dt);
+    offIsland(f, 10);
+    f.pull += ((f.lit ? -1 : 1) - f.pull) * Math.min(1, dt * 5);
+    let caught = 0;
+    for (const s of n.ships) {
+      const d = dist(s, f);
+      if (!n.prey(s) || !s.entered || s.tow || s.held || d > PULL_R || dist(s, PORT) < 11) continue;
+      if (f.pull > 0.3) caught = s.id;
+      const v = f.pull * (0.8 + 4 * (1 - d / PULL_R)) * (s.lit ? 0.45 : 1);
+      go(s, toward(s, f), v, dt);
+      if (d < f.r + s.r * 0.75 && f.pull > 0) {
+        n.strike(s, f, 'aimant');
+        n.shove(s, f, d, 1.5);
+      }
+    }
+    if (caught && !f.caught) n.emit('attire', { x: f.x, y: f.y, id: f.id });
+    f.caught = caught;
+  },
+};
+
+export const SPRUNG = 21; // longueur du bras du coucou
+export const CALL = 1.25; // secondes entre l'ouverture de la porte et le bond
+// Un chalet posé sur une roue. Quand la porte s'ouvre, l'oiseau jaillit au bout d'un ressort. La lumière la tient fermée ;
+// elle ne le brûle que porte ouverte.
+const coucou = {
+  points: 100, reach: 3,
+  spawn(n) {
+    for (let i = 0; i < 50; i++) {
+      const p = openWater(n, 5);
+      if (!p) return null;
+      const wheel = n.wheels.findIndex((q) => Math.hypot(p.x, p.y) < q.r1);
+      if (wheel < 0 || n.foes.some((f) => f.type === 'coucou' && dist(f, p) < 30)) continue;
+      return { ...p, h: outward(p), hp: 0.9, r: 2.6, wheel, state: 'ferme', t: 2.6, out: 0, rise: 0 };
+    }
+    return null;
+  },
+  hidden: (f) => f.state === 'ferme',
+  scare: (n, f) => ([f.state, f.t] = ['ferme', 3]),
+  step(n, f, dt) {
+    turnWith(n, f, dt);
+    f.rise = Math.min(1, f.rise + dt);
+    f.t -= dt;
+    if (f.state === 'ferme') {
+      f.out = Math.max(0, f.out - dt * 3);
+      if (n.inLight(f, 2.4)) f.t = Math.max(f.t, 0.7);
+      const prey = f.t <= 0 && nearestPrey(n, f, 0);
+      if (!prey || !prey.entered || dist(prey, f) > SPRUNG - 2) return;
+      Object.assign(f, { state: 'ouvre', t: CALL, h: toward(f, { x: prey.x + Math.cos(prey.h) * prey.v * (CALL + 0.2), y: prey.y + Math.sin(prey.h) * prey.v * (CALL + 0.2) }) });
+      n.emit('ouvre', { x: f.x, y: f.y, id: f.id });
+    } else if (f.state === 'ouvre') {
+      if (f.t > 0) return;
+      Object.assign(f, { state: 'bondit', t: 0.42, hit: false });
+      n.emit('coucou', { x: f.x, y: f.y, id: f.id });
+    } else {
+      f.out = clamp((0.42 - f.t) / 0.24, 0, 1);
+      const beak = { x: f.x + Math.cos(f.h) * f.out * SPRUNG, y: f.y + Math.sin(f.h) * f.out * SPRUNG };
+      const s = !f.hit && n.ships.find((k) => n.prey(k) && k.entered && dist(k, beak) < 2 + k.r * 0.6);
+      if (s) {
+        f.hit = true;
+        windDown(n, s, 1);
+        n.strike(s, f, 'coucou');
+      }
+      if (f.t <= 0) [f.state, f.t] = ['ferme', n.rand.range(4, 5.5)];
+    }
+  },
+};
+
+export const MONSTERS = { souris, aimant, coucou, double, gerris, marteau, ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre, scorpion, djinn, mirage };

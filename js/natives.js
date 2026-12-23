@@ -1,6 +1,8 @@
-// Trois grandes nuits qui n'arrivent que dans leur mer : le désert en fleurs, les cerfs-volants des nuages, et le grand bal du miroir.
+// Quatre grandes nuits qui n'arrivent que dans leur mer : le désert en fleurs, les cerfs-volants des nuages, le grand bal du miroir
+// et le grand manège de la Mer mécanique.
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
 import { flip } from './mirror.js';
+import { RIMS, windUp } from './gears.js';
 
 // --- Le désert en fleurs (la Mer de sable) ------------------------------------------------------
 // Il a plu : là où la lumière s'attarde, le sable fleurit pour la nuit. Les racines gardent les sillons
@@ -261,4 +263,60 @@ const bal = {
   },
 };
 
-export const NATIVES = { floraison, cerfs, bal };
+// --- Le grand manège (la Mer mécanique) ---------------------------------------------------------
+// Six chevaux de bois dorment sur le bord des roues. Une seconde de lumière, et l'un d'eux part au galop :
+// les navires qu'il croise repartent remontés, et connaissent le chemin. Tous éveillés à la fois, ils ne s'endorment plus.
+
+export const HORSES = 6;
+export const GALLOP = 17; // secondes de galop
+export const RIDE_R = 10; // portée d'un cheval au galop
+const WAKE = 0.5;
+const TROT = 7.5;
+
+const manege = {
+  plan: (p) => Object.assign(p, { ships: Math.round(p.ships * 1.2), gap: p.gap * 0.82, cap: p.cap + 1, reefs: Math.max(3, p.reefs - 1) }),
+  setup(n) {
+    const spin = n.rand.sign();
+    const from = n.rand.range(0, TAU);
+    n.horses = Array.from({ length: HORSES }, (_, i) => {
+      const [rim, way] = i % 2 ? [RIMS[2], -spin] : [RIMS[1], spin];
+      const a = from + (Math.floor(i / 2) / 3) * TAU + (i % 2 ? Math.PI / 3 : 0);
+      return { id: n.nextId++, x: Math.cos(a) * rim, y: Math.sin(a) * rim, a, rim, way, h: 0, t: 0, held: 0, wake: 0, hue: i / HORSES };
+    });
+    n.fair = false; // la fête, une seule fois
+  },
+  step(n, dt) {
+    for (const o of n.horses) {
+      const lit = n.inLight(o, 1.6);
+      o.held = lit && o.t < GALLOP - 2 ? o.held + dt : 0;
+      if (o.held > WAKE) {
+        const fresh = o.t <= 0;
+        [o.t, o.held] = [GALLOP, 0];
+        if (fresh) n.emit('hennit', { x: o.x, y: o.y, id: o.id, awake: n.horses.filter((k) => k.t > 0).length });
+      }
+      if (!n.fair) o.t = Math.max(0, o.t - dt);
+      o.wake += clamp((o.t > 0 ? 1 : 0) - o.wake, -dt, dt * 2);
+      // Endormi, il suit sa roue ; éveillé, il la remonte au galop.
+      o.a += ((o.way * (0.8 + TROT * o.wake)) / o.rim) * dt;
+      Object.assign(o, { x: Math.cos(o.a) * o.rim, y: Math.sin(o.a) * o.rim, h: o.a + (o.way * Math.PI) / 2 });
+      if (o.t <= 0) continue;
+      for (const s of n.ships) {
+        if (!n.prey(s) || !s.entered || dist(s, o) > RIDE_R + s.r) continue;
+        if (s.mount !== o.id && s.guide < 1) {
+          s.mount = o.id;
+          n.emit('enfourche', { x: s.x, y: s.y, id: s.id });
+        }
+        s.guide = Math.max(s.guide, 4);
+        windUp(n, s, dt * 2);
+      }
+      for (const f of n.foes) if (dist(f, o) < RIDE_R * 0.7) f.stun = Math.max(f.stun, 0.3);
+    }
+    if (n.fair || n.horses.some((o) => o.t <= 0)) return;
+    n.fair = true;
+    const points = Math.round((800 * n.scoreMul) / 10) * 10;
+    n.score += points;
+    n.emit('manege', { x: PORT.x, y: PORT.y, points });
+  },
+};
+
+export const NATIVES = { floraison, cerfs, bal, manege };
