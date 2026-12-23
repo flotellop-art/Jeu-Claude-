@@ -9,6 +9,7 @@ import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
+import { LETTERS } from './letters.js';
 import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
@@ -30,6 +31,7 @@ let pulse = 0;
 let tuner = null;
 let tracker = null;
 let newFeats = []; // exploits débloqués cette nuit
+let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 
 // --- Partie ------------------------------------------------------------------
 
@@ -74,16 +76,19 @@ function mods() {
   return m;
 }
 
+const moreLetters = (sea) => (saved().letters[sea] ?? 0) < LETTERS[sea].list.length;
+
 function beginNight() {
   run.dawn = null;
   record().run = structuredClone(run);
   save();
   world.dawnGoal = 0;
   world.resize();
-  night = new Night({ ...run, mods: mods(), bounds: boundsFor(world.playAspect()) });
+  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
   newFeats = [];
+  newLetter = null;
   world.viewGoal = 1;
   mode = 'nuit';
   endWait = 0;
@@ -130,13 +135,13 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu', run.sea);
-    ui.end({ won: false, sea: run.sea, keeper: run.keeper, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    ui.end({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
   }
   world.dawnGoal = 1;
-  run.dawn = { saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
+  run.dawn = { letter: newLetter, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     top.won += 1;
@@ -148,7 +153,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    ui.end({ won: true, sea: run.sea, keeper: run.keeper, next: SEA_IDS.find((id) => !data.seas[id].won), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    ui.end({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, next: SEA_IDS.find((id) => !data.seas[id].won), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   meetKeepers();
@@ -276,6 +281,11 @@ const actions = {
     newRun(1, today());
     beginNight();
   },
+  lettre: (key) => {
+    const [sea, i] = key.split('-');
+    ui.letter(sea, Number(i));
+  },
+  lettres: () => ui.letters(saved()),
   carnet: () => {
     back = mode;
     ui.log(saved(), FEATS);
@@ -472,17 +482,28 @@ function react(events) {
     for (const id of tracker.see(e)) unlockFeat(id);
     if (e.type === 'port' || e.type === 'brule') {
       const p = world.project(e.x, e.y, 6);
-      ui.float(`+${e.points}`, Math.max(40, Math.min(world.w - 40, p.x)), p.y);
+      ui.float(`+${e.points}`, p.x, p.y);
     } else if (e.type === 'perdu') {
       const p = world.project(e.x, e.y, 6);
-      ui.float(CAUSES[e.cause] ?? 'Naufrage', clampX(p.x), p.y + 44, 'rouge'); // sous le repère du canot
+      ui.float(CAUSES[e.cause] ?? 'Naufrage', p.x, p.y + 44, 'rouge'); // sous le repère du canot
       navigator.vibrate?.(120);
     } else if (e.type === 'canot' && !saved().seen.canot) {
       saved().seen.canot = true;
       ui.hint('Des naufragés ! Ramène leur canot au port avant qu’il coule : la lanterne se rallumera.', 6500);
+    } else if (e.type === 'bouteille') {
+      if (!saved().seen.bouteille) ui.hint('Une bouteille à la mer ! Garde la lumière dessus pour la repêcher.', 6000);
+      saved().seen.bouteille = true;
+    } else if (e.type === 'lettre') {
+      const i = saved().letters[night.plan.sea] ?? 0;
+      saved().letters[night.plan.sea] = i + 1;
+      newLetter = { sea: night.plan.sea, i };
+      if (!moreLetters(night.plan.sea)) unlockFeat('courrier');
+      save();
+      const p = world.project(e.x, e.y, 6);
+      ui.float('Une lettre, à lire à l’aube', p.x, p.y);
     } else if (e.type === 'rescape' || e.type === 'englouti') {
       const p = world.project(e.x, e.y, 6);
-      ui.float(e.type === 'rescape' ? 'Lanterne rallumée' : 'Canot englouti', clampX(p.x), p.y, e.type === 'rescape' ? '' : 'rouge');
+      ui.float(e.type === 'rescape' ? 'Lanterne rallumée' : 'Canot englouti', p.x, p.y, e.type === 'rescape' ? '' : 'rouge');
     } else if (e.type === 'fin') {
       endWait = e.result === 'aube' ? 1.5 : 2.4;
       if (e.result === 'aube') world.dawnGoal = 1;
@@ -499,7 +520,6 @@ function unlockFeat(id) {
   if (night && !night.over) ui.toast(feat);
   sound.play('exploit');
 }
-const clampX = (x) => Math.max(110, Math.min(world.w - 110, x));
 
 // --- Boucle --------------------------------------------------------------------------
 

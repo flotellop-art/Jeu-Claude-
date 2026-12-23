@@ -5,6 +5,7 @@ import { byId } from './upgrades.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
+import { LETTERS, letterCount } from './letters.js';
 import { MAX_LIVES } from './sim.js';
 
 const $ = (id) => document.getElementById(id);
@@ -205,16 +206,18 @@ export class UI {
   }
 
   float(text, x, y, cls = '') {
+    const n = el('div', `points ${cls}`);
+    n.append(el('span'));
+    n.firstChild.textContent = text;
+    $('reperes').append(n);
+    const half = n.firstChild.offsetWidth / 2 + 10;
+    x = Math.max(half, Math.min(innerWidth - half, x));
     // Deux gains au même endroit s'empilent au lieu de se recouvrir.
     const now = performance.now();
     this.floats = this.floats.filter((f) => f.until > now);
     while (this.floats.some((f) => Math.abs(f.x - x) < 70 && Math.abs(f.y - y) < 26)) y += 28;
     this.floats.push({ x, y, until: now + 900 });
-    const n = el('div', `points ${cls}`);
-    n.append(el('span'));
-    n.firstChild.textContent = text;
     n.style.transform = `translate(${x}px,${y}px)`;
-    $('reperes').append(n);
     setTimeout(() => n.remove(), 1400);
   }
 
@@ -318,6 +321,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
+      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button></div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
@@ -336,12 +340,43 @@ export class UI {
     this.screen.querySelector('.choisi')?.focus({ preventScroll: true });
   }
 
+  // Une lettre repêchée se lit par-dessus l'écran du matin, sans le perdre.
+  found(letter) {
+    if (!letter) return '';
+    return `<button class="fin pli" data-do="lettre" data-arg="${letter.sea}-${letter.i}">${ICONS.lettre}Lire la lettre repêchée</button>`;
+  }
+
+  letter(sea, i) {
+    const [date, text] = LETTERS[sea].list[i];
+    const d = el('dialog', 'lettre', typo(`<h3>${date}</h3><p>${text}</p><i>${LETTERS[sea].title}, ${i + 1} sur ${LETTERS[sea].list.length}</i><button class="fin" autofocus>Refermer</button>`));
+    document.body.append(d);
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', (e) => {
+      if (e.target === d || e.target.tagName === 'BUTTON') d.close();
+    });
+    d.showModal();
+  }
+
+  letters(data) {
+    const got = Object.values(data.letters).reduce((n, v) => n + v, 0);
+    const part = (sea) => {
+      const { title, list } = LETTERS[sea];
+      const n = data.letters[sea] ?? 0;
+      return `<header><p>${n ? title : SEAS[sea].name} : ${n} sur ${list.length}</p></header><div class="plis">${list.map(([date], i) => (i < n
+        ? `<button data-do="lettre" data-arg="${sea}-${i}">${ICONS.lettre}<span>${date}</span></button>`
+        : `<div class="verrou">${ICONS.lettre}<span>Encore en mer</span></div>`)).join('')}</div>`;
+    };
+    this.show('panneau', `<section class="carte etroite"><header><h2>Lettres</h2><p>${got ? `${got} ${many(got, 'lettre')} sur ${letterCount}` : 'Des bouteilles dérivent la nuit. Garde la lumière dessus pour les repêcher.'}</p></header>
+      ${Object.keys(LETTERS).map(part).join('')}
+      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+  }
+
   // Le gardien et sa phrase du matin.
   voice(id, text) {
     return `<figure class="voix">${portrait(id)}<blockquote>${text}</blockquote></figure>`;
   }
 
-  dawn({ night, saved, total, points, perfect, kit, keeper, picks, owned, count, feats }) {
+  dawn({ night, saved, total, points, perfect, kit, keeper, letter, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       const tag = have ? `<em>Niveau ${have + 1}</em>` : '';
@@ -349,7 +384,7 @@ export class UI {
     }).join('');
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${this.voice(keeper, say(keeper, { perfect, saved, total }, night))}`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.found(letter)}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
@@ -366,7 +401,7 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, sea, keeper, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
+  end({ won, sea, keeper, letter, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
@@ -374,6 +409,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
       ${this.voice(keeper, VOICES[keeper][won ? 'victoire' : 'fin'])}
+      ${this.found(letter)}
       ${this.feats(feats)}
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}

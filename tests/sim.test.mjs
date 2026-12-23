@@ -478,3 +478,16 @@ test('les gardiens se débloquent un à un', () => {
   for (const s of Object.values(d.seas)) s.won = 1;
   assert.ok(unlocked('corbin', d) && unlocked('yse', d));
 });
+
+test('une bouteille se repêche à la lumière, sans changer la nuit', () => {
+  const n = make({ seed: 3, night: 2, letter: true });
+  let caught = 0;
+  for (let i = 0; i < 40 / STEP && !caught; i++) {
+    const b = n.bottle;
+    n.step(STEP, b ? { x: b.x, y: b.y, held: true, flash: false } : off);
+    caught += n.takeEvents().filter((e) => e.type === 'lettre').length;
+  }
+  assert.equal(caught, 1);
+  const play = (letter) => playNight(make({ seed: 8, night: 3, letter }), makeBot(1, 2));
+  assert.equal(play(true).score, play(false).score);
+});

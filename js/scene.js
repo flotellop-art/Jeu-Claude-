@@ -436,6 +436,7 @@ export class World {
     }
     if (this.boss) for (const m of this.boss.parts) this.scene.remove(m);
     this.boss = null;
+    if (this.bottle) this.bottle.visible = false;
     for (const list of [this.seaU.uIce, this.seaU.uPools]) for (const v of list.value) v.z = 0;
     this.bakeField([]);
   }
@@ -744,6 +745,29 @@ export class World {
     if (b.state === 'dead' && Math.random() < 0.5) this.bubble(b.x + (Math.random() - 0.5) * 16, b.y + (Math.random() - 0.5) * 16);
   }
 
+  syncBottle(night, dt) {
+    const b = night.bottle;
+    if (!b) {
+      if (this.bottle) this.bottle.visible = false;
+      return;
+    }
+    if (!this.bottle) this.scene.add((this.bottle = new Mesh(this.model('bouteille', M.bottle), this.objMat({ base: 2 }))));
+    const t = this.time;
+    const y = this.pose(this.bottle, { x: b.x, y: b.y, h: t * 0.25 });
+    this.bottle.visible = true;
+    this.bottle.position.y = y + 0.35;
+    this.bottle.scale.setScalar(1.9 * Math.min(1, b.t));
+    // Elle luit par éclats, assez pour attirer l'œil.
+    const wink = Math.max(0, Math.sin(t * 2.6)) ** 6;
+    this.glow.put(b.x, y + 1.6, b.y, 5 + wink * 9, CREAM, 0.5 + 0.5 * wink);
+    this.glow.put(b.x, 0.8, b.y, 3 + ((t * 0.7) % 1) * 7, GHOST, 0.55 * (1 - ((t * 0.7) % 1)), 2);
+    this.addSeaGlow(b.x, b.y, 11, 0.7, GHOST);
+    if (b.held > 0) {
+      this.glow.put(b.x, 0.8, b.y, 4.4 * (1.6 - b.held), CREAM, 0.9, 2);
+      if (Math.random() < dt * 30) this.spark(b.x, 1, b.y, CREAM);
+    }
+  }
+
   // Ce que montrent les pouvoirs des gardiens tant qu'ils durent.
   drawPowers(night, dt) {
     const t = this.time;
@@ -833,6 +857,9 @@ export class World {
         const soft = e.icon !== 'flash';
         this.flash = soft ? 0.35 : 1;
         this.ring(0, 0, e.icon === 'fantome' ? GHOST : e.icon === 'hourglass' ? ICE : CREAM, 6, soft ? 60 : 95, 0.9);
+      } else if (e.type === 'lettre') {
+        this.ring(e.x, e.y, CREAM, 2, 12, 0.8);
+        for (let i = 0; i < 22; i++) this.spark(e.x, 1.5, e.y, i % 2 ? CREAM : GHOST);
       } else if (e.type === 'harpon') {
         this.bolt = { x: e.x, y: e.y, t: 0.32 };
         this.splash(e.x, e.y, 16, 9);
@@ -941,6 +968,7 @@ export class World {
       this.syncIce(night, dt);
       this.syncPools(night, dt);
       this.syncBombs(night, dt);
+      this.syncBottle(night, dt);
       this.syncFoes(night, dt);
       this.syncBoss(night, dt);
     } else {

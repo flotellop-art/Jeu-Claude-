@@ -18,6 +18,7 @@ export const FEATS = [
   { id: 'pirates', icon: 'pirate', name: 'Cimetière à pirates', text: 'Coule quatre pirates en une nuit.' },
   { id: 'tortue', icon: 'tortue', name: 'Volcan éteint', text: 'Dans l’Archipel de feu, vaincs la Tortue-volcan.' },
   { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois mers.' },
+  { id: 'courrier', icon: 'lettre', name: 'Courrier en retard', text: 'Repêche les sept lettres d’une mer.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

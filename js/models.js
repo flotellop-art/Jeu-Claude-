@@ -501,4 +501,15 @@ export function gullModel() {
 }
 
 export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque };
+// Une bouteille couchée, avec sa lettre et son bouchon.
+export function bottle() {
+  const b = new Builder();
+  b.loft([
+    { x: -1.5, h: 0.5, w: 0.5, color: '#4fae8c' }, { x: -1.4, h: 0.62, w: 0.62, color: '#5cc29d' }, { x: 0.4, h: 0.62, w: 0.62, color: '#3f9a7a' },
+    { x: 0.95, h: 0.24, w: 0.24, color: '#5cc29d' }, { x: 1.5, h: 0.22, w: 0.22, color: '#b98350' }, { x: 1.85, h: 0.24, w: 0.24, color: '#b98350' },
+  ], 7);
+  b.box(-0.5, 0.42, 0, 1.3, 0.3, 0.55, '#fff3d9', { glow: 0.35 });
+  return b.build();
+}
+
 export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2] };

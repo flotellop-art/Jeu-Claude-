@@ -16,7 +16,7 @@ export const BOMB_TIME = 2.8;
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, bounds }) {
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, bounds }) {
     this.plan = nightPlan(seed, night, sea);
     const { sky } = this.plan;
     this.night = night;
@@ -72,6 +72,10 @@ export class Night {
     this.makeIce(this.plan.ice);
     this.queueShips();
     this.queueFoes();
+    // Une bouteille par nuit, tant qu'il reste des lettres. Son hasard est à part : il ne change pas la nuit.
+    this.bottle = null;
+    this.luck = makeRng(mixSeed(seed ^ 0xb077, night));
+    this.bottleAt = letter ? this.luck.range(9, 24) : Infinity;
     this.placeBeam();
   }
 
@@ -254,6 +258,7 @@ export class Night {
     this.stepReefs(dt);
     this.stepIce(dt);
     this.stepBombs(dt);
+    this.stepBottle(dt);
     this.solid = this.rocks();
     this.hazards = this.solid.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
     for (const ship of this.ships) this.stepShip(ship, dt);
@@ -485,6 +490,29 @@ export class Night {
   }
 
   // Un tourbillon entraîne tout ce qui flotte ; k est la prise qu'il a sur l'objet.
+  // Une bouteille dérive. La lumière, gardée dessus un instant, la repêche.
+  stepBottle(dt) {
+    if (this.time > this.bottleAt) {
+      this.bottleAt = Infinity;
+      const { luck } = this;
+      for (let i = 0; i < 60 && !this.bottle; i++) {
+        const p = { x: luck.range(-this.hw + 6, this.hw - 6), y: luck.range(-this.hh + 8, this.hh - 8) };
+        if (Math.hypot(p.x, p.y) < ISLAND_R + 12 || dist(p, PORT) < 14 || this.rocks().some((o) => dist(o, p) < o.r + 4) || this.pools.some((o) => dist(o, p) < o.r)) continue;
+        const a = luck.range(0, TAU);
+        this.bottle = { ...p, vx: Math.cos(a) * 0.7, vy: Math.sin(a) * 0.7, t: 34, held: 0 };
+        this.emit('bouteille', { x: p.x, y: p.y });
+      }
+    }
+    const o = this.bottle;
+    if (!o) return;
+    o.x += (o.vx + this.current.x) * dt;
+    o.y += (o.vy + this.current.y) * dt;
+    o.t -= dt;
+    o.held = this.beam.held && dist(o, this.beam) < this.beam.R ? o.held + dt : Math.max(0, o.held - dt * 0.5);
+    if (o.held > 0.9) this.emit('lettre', { x: o.x, y: o.y });
+    if (o.held > 0.9 || o.t <= 0 || Math.abs(o.x) > this.hw + 3 || Math.abs(o.y) > this.hh + 3) this.bottle = null;
+  }
+
   swirl(o, dt, k) {
     for (const p of this.pools) {
       const d = dist(o, p);

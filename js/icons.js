@@ -46,6 +46,7 @@ export const ICONS = {
   flare: wrap(`${line('M24 44V26', '#a8672f', 5)}${fill('M24 4l4 9 10-1-7 8 6 9-10-2-3 7-3-7-10 2 6-9-7-8 10 1z', R)}${fill('M24 12l2 5 6 0-4 4 2 5-6-2-6 2 2-5-4-4 6 0z', Y)}${line('M8 6l3 3M40 6l-3 3M6 30l4-1M42 30l-4-1', Y, 3)}`),
   harpoon: wrap(`${line('M6 42L34 14', '#a8672f', 4.4)}${fill('M44 4L41 20 28 7z', '#dfe7ea')}${line('M44 4L41 20 28 7zM33 24l7 1M24 15l-1-7', K, 2.6)}${line('M10 38c6 4 2 8-4 6', Y, 2.6)}`),
   hourglass: wrap(`${fill('M13 7h22c0 9-7 12-9 17 2 5 9 8 9 17H13c0-9 7-12 9-17-2-5-9-8-9-17z', '#d6e6f7')}${fill('M17 12h14c-1 4-5 6-7 9-2-3-6-5-7-9zM14 41c1-7 6-8 10-12 4 4 9 5 10 12z', Y)}${line('M13 7h22c0 9-7 12-9 17 2 5 9 8 9 17H13c0-9 7-12 9-17-2-5-9-8-9-17zM9 6h30M9 42h30')}`),
+  lettre: wrap(`${fill('M5 12h38v26H5z', '#fff3d9')}${fill('M5 12l19 16 19-16z', '#eccb8a')}${line('M5 12h38v26H5zM5 12l19 16 19-16')}<circle cx="24" cy="29" r="5" fill="${R}" stroke="${K}" stroke-width="2.400"/>`),
   navire: wrap(`${fill('M5 27h38l-7 13H13z', '#ff8a70')}${fill('M16 17h13v10H16z', '#fff3d9')}${line('M23 17V7', '#fff3d9')}<circle cx="23" cy="7" r="3.400" fill="#ffd58a"/>`),
 };
 

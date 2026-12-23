@@ -525,6 +525,11 @@ export class Sound {
         this.tone('sawtooth', 700, t, 0.002, 0.16, 0.2, this.sfx, 0.2);
         this.tone('sine', 110, t + 0.08, 0.004, 0.5, 0.35, this.sfx, 0.5);
         break;
+      case 'bouteille': [88, 95].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.18, 0.004, 0.06, 0.8)); break;
+      case 'lettre':
+        this.tone('sine', 420, t, 0.003, 0.3, 0.09, this.sfx, 2.4); // le bouchon
+        [74, 81, 86, 90].forEach((m, i) => this.bell(m, t + 0.12 + i * 0.1, 0.08));
+        break;
       case 'refus': this.tone('triangle', 196, t, 0.005, 0.12, 0.14); break;
       case 'gel':
         this.hiss(t, 0.02, 0.16, 0.5, 'highpass', 4200, 0.8, 1.6);

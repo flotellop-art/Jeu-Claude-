@@ -1,0 +1,40 @@
+// Les lettres trouvées dans les bouteilles, dans l'ordre où elles se lisent.
+export const LETTERS = {
+  cap: {
+    title: 'Lettres de Corbin',
+    list: [
+      ['Valparaiso, 3 septembre', 'Élise, nous partons ce matin avec du cuivre, dix-sept hommes et un chat qui ne nous a rien demandé. Si le vent veut bien, je serai au Cap la veille de Noël. Laisse la lampe allumée. Je la verrai de loin.'],
+      ['Au large du Horn, 2 octobre', 'Trois semaines de grêle. Le mousse s’appelle Mathurin, il a onze ans et il compte les vagues. Hier, il en était à quatre mille. Le soir, je lui parle de ton phare. Il croit que j’exagère.'],
+      ['Équateur, 28 octobre', 'Pas un souffle. La mer est plate comme une table et les hommes se taisent. Cette nuit, une lueur est passée sous la coque, lente, plus longue que le navire. Le chat l’a suivie des yeux jusqu’au bout. Je ne l’ai pas noté dans le journal.'],
+      ['En mer, 19 novembre', 'La lueur est revenue. Elle nous suit. Quand j’éteins les fanaux, elle s’éloigne. Quand je les rallume, elle remonte. Je crois qu’elle n’est pas en colère. Je crois qu’elle a froid.'],
+      ['En mer, 11 décembre', 'J’ai fait éteindre tous les feux du bord. Nous naviguons à l’oreille. Mathurin a raison sur un point : dans le noir, on entend mieux. J’entends qu’elle est toujours là.'],
+      ['En vue du Cap, 23 décembre', 'Élise, je vois ton phare ! Un grain de riz au bout de la nuit. Dix-sept hommes le regardent sans rien dire. J’ai promis à Mathurin qu’il dormirait demain dans un lit. Nous passerons les récifs au soir.'],
+      ['24 décembre', 'La lampe s’est éteinte. Je tiens le cap de mémoire. La bête est juste dessous, elle cherche ta lumière, elle aussi. Je mets Mathurin dans le canot avec cette bouteille. Ce n’est pas ta faute. Rallume.'],
+    ],
+  },
+  glace: {
+    title: 'Lettres d’Élise',
+    list: [
+      ['Le Cap, 2 janvier', 'Dix minutes. En huit ans, la lampe ne s’est éteinte que dix minutes. Un enfant était tombé du quai et je suis descendue. Je l’ai sorti de l’eau. Quand je suis remontée, il n’y avait plus de voile au large.'],
+      ['Le Cap, 9 janvier', 'On a retrouvé le canot. Le petit Mathurin est vivant. Il ne parle pas, il compte. Il m’a donné ta lettre. Tu écris que ce n’est pas ma faute. Je l’ai relue jusqu’à ne plus voir les mots.'],
+      ['À bord du Fulmar, 14 mars', 'Un baleinier jure qu’il a vu ton navire au nord, toutes voiles dehors, sans personne à la barre. J’ai confié le phare à ma sœur. J’ai pris la vieille lentille de secours, et je suis partie.'],
+      ['Banquise, 30 mars', 'Ici, la glace chante la nuit. Les marins se bouchent les oreilles. Moi, j’écoute. J’ai allumé ma lentille sur le pont : la glace fond autour de nous, et des formes blanches s’approchent sans faire de mal. Elles se chauffent.'],
+      ['Banquise, 17 avril', 'Une baleine nous accompagne depuis six jours. Blanche, très vieille, elle porte des harpons de trois siècles. Elle ne remonte que si j’éclaire. Je comprends ce que tu as vu sous ta coque. Elles ont froid, Corbin. Elles ont toutes froid.'],
+      ['Banquise, 2 mai', 'J’ai vu ton navire. Il passait entre deux icebergs, vert comme une lampe sous l’eau. J’ai crié ton nom. Tu as tourné la tête, mais pas vers moi. Tu regardais plus loin, comme si quelqu’un t’appelait.'],
+      ['Banquise, 3 mai', 'Les navires perdus vont tous au même endroit. Le vieux pilote l’appelle le Bout du monde. Il dit que là-bas, il n’y a pas de phare, et que c’est pour cela qu’on n’en revient pas. Alors j’y vais. J’emporte la lentille.'],
+    ],
+  },
+  feu: {
+    title: 'Lettres de Mathurin',
+    list: [
+      ['Archipel de feu, 1er juin', 'Madame Élise, vous ne me reconnaîtriez pas. Je suis capitaine. J’ai trente et un ans et je compte toujours les vagues. On m’a dit que votre bateau s’était arrêté ici, il y a vingt ans, pour réparer. Alors je vous cherche.'],
+      ['Archipel de feu, 8 juin', 'Les pirates d’ici attaquent sans lanterne. J’en ai pris un, un vieux. Les siens ont éteint tous les phares de l’archipel pour piller à leur aise. Depuis, la montagne gronde et la mer tourne. Il avait l’air de le regretter.'],
+      ['Archipel de feu, 15 juin', 'J’ai trouvé votre nom gravé sur la jetée, avec une flèche vers l’ouest. Dessous, quelqu’un a ajouté : « Elle a soigné ma fille. » J’ai passé la main dessus longtemps.'],
+      ['Archipel de feu, 24 juin', 'La montagne s’est levée cette nuit. Ce n’est pas une montagne. Elle a des yeux, et des nageoires larges comme une place d’église. Elle regardait autour d’elle, comme quelqu’un qui se réveille dans une maison vide.'],
+      ['Archipel de feu, 2 juillet', 'Un pêcheur raconte qu’autrefois la bête dormait, tant que les phares brûlaient. On croit que les gardiens protègent les navires des monstres. Et si une lampe, c’était aussi pour eux ?'],
+      ['Archipel de feu, 9 juillet', 'J’ai rallumé un premier phare, avec les pirates. Le vieux a pleuré. Il a dit que c’était la fumée. La mer a cessé de tourner autour du cap nord. Il m’en reste vingt à rallumer. Cela prendra une vie. J’en ai une.'],
+      ['Le même soir', 'Je ne viendrai pas vous chercher, Madame Élise. Je crois que vous avez allumé quelque chose, là-bas, et qu’il ne faut pas vous déranger. Mais ce soir, j’ai regardé vers l’ouest, très loin. Et j’ai vu un grain de riz.'],
+    ],
+  },
+};
+export const letterCount = Object.values(LETTERS).reduce((n, s) => n + s.list.length, 0);
