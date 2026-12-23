@@ -725,18 +725,18 @@ export class Sound {
         this.hiss(t + rnd(0, 0.5), 0.05, 0.12, 0.8, 'bandpass', 800, 0.7, 0.5);
         break;
       case 'cloche':
-        this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t, 0.24, this.sfx);
-        this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t + 0.75, 0.12, this.sfx);
+        this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t, 0.17, this.sfx);
+        this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t + 0.75, 0.085, this.sfx);
         break;
       case 'carillon': [67, 65, 62, 55, 62, 65, 67, 50].forEach((m, i) => this.tollBell(m, t + i * 0.24, 0.09, this.sfx)); break;
       case 'chant':
         // Trois notes qui montent, sans mots
         [[74, 0], [77, 0.5], [81, 1], [79, 1.7]].forEach(([m, k]) => {
-          this.tone('sine', hz(m), t + k, 0.16, 0.06, 0.8, this.sfx, 1.01);
-          this.tone('triangle', hz(m) * 1.005, t + k, 0.2, 0.025, 0.7, this.sfx, 0.99);
+          this.tone('sine', hz(m), t + k, 0.16, 0.1, 0.8, this.sfx, 1.01);
+          this.tone('triangle', hz(m) * 1.005, t + k, 0.2, 0.04, 0.7, this.sfx, 0.99);
         });
         break;
-      case 'guette': for (const d of [0, 0.13, 0.26]) this.tone('square', 980 + d * 1400, t + d, 0.003, 0.05, 0.07); break;
+      case 'guette': for (const d of [0, 0.13, 0.26]) this.tone('square', 980 + d * 1400, t + d, 0.003, 0.09, 0.07); break;
       case 'bond':
         this.hiss(t, 0.004, 0.4, 0.45, 'bandpass', 1300, 0.6, 0.35);
         this.roar(t, 120, 0.35, 0.12);
