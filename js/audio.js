@@ -149,8 +149,14 @@ export class Sound {
 
   // --- Instruments ---------------------------------------------------------
 
-  env(node, t, a, peak, d, to) {
+  // Un volume muet jusqu'à son premier réglage : sinon un échantillon passe parfois à plein volume, et claque.
+  silent() {
     const g = this.ctx.createGain();
+    g.gain.value = 0;
+    return g;
+  }
+  env(node, t, a, peak, d, to) {
+    const g = this.silent();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
@@ -224,7 +230,7 @@ export class Sound {
   }
   // Chœur lointain : deux formants sur des voix un peu fausses
   choir(notes, t, dur, v) {
-    const g = this.ctx.createGain();
+    const g = this.silent();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t + Math.min(0.9, dur * 0.4));
     g.gain.setValueAtTime(v, t + dur * 0.7);
@@ -255,7 +261,7 @@ export class Sound {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.value = Math.min(3200, hz(m) * 4);
-    const g = this.ctx.createGain();
+    const g = this.silent();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t + 0.09);
     g.gain.setValueAtTime(v * 0.9, t + Math.max(0.1, dur - 0.1));
@@ -273,7 +279,7 @@ export class Sound {
     f.frequency.setValueAtTime(420, t);
     f.frequency.linearRampToValueAtTime(900, t + dur * 0.5);
     f.frequency.linearRampToValueAtTime(420, t + dur + 0.5);
-    const g = this.ctx.createGain();
+    const g = this.silent();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t + dur * 0.35);
     g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6);
@@ -508,7 +514,7 @@ export class Sound {
     const flt = this.ctx.createBiquadFilter();
     flt.type = 'lowpass';
     flt.frequency.value = f * 4.5;
-    const g = this.ctx.createGain();
+    const g = this.silent();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t + 0.12);
     g.gain.setValueAtTime(v, t + d);
@@ -635,9 +641,9 @@ export class Sound {
         this.crash(t, 0.6);
         [47, 54, 59, 66, 71].forEach((m, i) => this.bell(m, t + i * 0.03, 0.1));
         break;
-      case 'traineau': this.sleighBells(t, 7, 0.05); break;
+      case 'traineau': this.sleighBells(t, 7, 0.09); break;
       case 'largue':
-        this.sleighBells(t, 1, 0.05);
+        this.sleighBells(t, 1, 0.09);
         this.tone('sine', 1250, t, 0.01, 0.09, 0.8, this.sfx, 0.35);
         break;
       case 'cadeau':
