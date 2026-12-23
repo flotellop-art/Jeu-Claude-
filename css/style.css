@@ -410,6 +410,9 @@ p.ferme { text-align: center; opacity: .75; }
 @media (max-height: 340px) {
   .titre h1 { font-size: 44px; }
   .titre header p, .titre nav > p { display: none; }
+  button.conte { gap: 8px; font-size: 0; }
+  button.conte svg { width: 24px; height: 24px; }
+  button.conte b { font-size: 16px; }
 }
 @keyframes exploit { 0% { transform: translate(-50%, -90px); } 10%, 88% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -20px); opacity: 0; } }
 @keyframes entre { from { opacity: 0; transform: translateY(22px); } }

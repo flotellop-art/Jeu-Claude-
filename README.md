@@ -36,6 +36,8 @@ Trente épreuves durent environ une minute chacune, avec une règle à part et t
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
 
+Quand les cinq maîtres sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
@@ -67,6 +69,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/winds.js` : les vents contraires.
 - `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
 - `js/rush.js` : la Grande Veille.
+- `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
