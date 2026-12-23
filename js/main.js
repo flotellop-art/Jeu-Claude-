@@ -1043,6 +1043,7 @@ function unlockFeat(id) {
 // --- Boucle --------------------------------------------------------------------------
 
 let last = 0;
+let stale = true; // l'image affichée n'est plus la bonne
 export function advance(dt) {
   if (mode === 'nuit' && night) {
     readInput(dt);
@@ -1086,7 +1087,9 @@ function frame(now) {
     save();
   }
   advance(dt);
-  world.render();
+  // En pause, rien ne bouge : l'image reste, la batterie aussi.
+  if (mode !== 'pause' || stale) world.render();
+  stale = mode !== 'pause';
 }
 
 function layout() {
@@ -1094,6 +1097,7 @@ function layout() {
   const safe = (k) => parseFloat(style.getPropertyValue(k)) || 0;
   world.insets = { top: 58 + safe('--haut'), bottom: 14 };
   world.resize();
+  stale = true;
   if ((mode === 'nuit' && misfit()) || (mode === 'pause' && ui.paused())) showPause();
 }
 
@@ -1122,7 +1126,11 @@ function start(carried) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
     sound.hidden(document.hidden);
+    stale = true;
   });
+  // Un téléphone à court de mémoire peut reprendre l'image, puis la rendre : la nuit attend.
+  canvas.addEventListener('webglcontextlost', () => mode === 'nuit' && showPause());
+  canvas.addEventListener('webglcontextrestored', () => (stale = true));
   world.setSea(saved().sea, true);
   world.setVillage(villages());
   world.setNoel(isNoel());
