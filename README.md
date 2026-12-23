@@ -29,6 +29,8 @@ Les navires sauvés font grandir l'île de leur mer : six constructions par île
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
 
+Vingt-quatre épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
@@ -56,6 +58,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
 - `js/winds.js` : les vents contraires.
+- `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
@@ -77,6 +80,7 @@ npm run bots    # difficulté, mesurée par des joueurs automatiques
 node tools/bots.mjs 16 0.56 0,1 glace    # parties, format d'écran, niveaux, mer
 node tools/upgrades.mjs    # effet de chaque amélioration et de chaque merveille
 node tools/keepers.mjs     # comparaison des gardiens
+node tools/trials.mjs 6 0.5    # étoiles obtenues à chaque épreuve : essais, format d'écran
 ```
 
 ## Licences des éléments inclus

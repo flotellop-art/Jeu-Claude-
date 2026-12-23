@@ -74,10 +74,13 @@ export function waveAt(x, y, t) {
     + 0.26 * Math.sin((x + y) * 0.33 + t * 1.25) + 0.16 * Math.sin((x * 0.8 - y) * 0.61 - t * 1.6));
 }
 
+// Ce que la mer sait dessiner à la fois. Le dernier numéro de récif veut dire « aucun ».
+export const MOST = { reefs: 32, ice: 12, pools: 4, glows: 24 };
+
 export const SEA_VERT = /* glsl */ `
 varying vec3 vW;
 uniform float uTime, uCosmos;
-uniform vec4 uPools[3];
+uniform vec4 uPools[${MOST.pools}];
 ${WAVE}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
@@ -87,7 +90,7 @@ void main() {
   w.xz += j;
   w.y += wave(w.xz, uTime) * (1.0 - far);
   // L'eau se creuse au cœur des tourbillons.
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < ${MOST.pools}; i++) {
     float k = max(0.0, 1.0 - length(w.xz - uPools[i].xy) / max(uPools[i].z, 0.01));
     w.y -= k * k * 4.2;
   }
@@ -102,13 +105,13 @@ precision highp float;
 varying vec3 vW;
 uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher
 uniform vec2 uFieldSize;
-uniform float uSeen[20];
+uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos;
-uniform vec4 uGlows[18];       // x, z, rayon, intensité des fanaux
-uniform vec3 uGlowCols[18];
-uniform vec4 uIce[8];          // x, z, rayon, éclairé
-uniform vec4 uPools[3];        // x, z, rayon, sens
+uniform vec4 uGlows[${MOST.glows}];       // x, z, rayon, intensité des fanaux
+uniform vec3 uGlowCols[${MOST.glows}];
+uniform vec4 uIce[${MOST.ice}];          // x, z, rayon, éclairé
+uniform vec4 uPools[${MOST.pools}];        // x, z, rayon, sens
 uniform vec3 uMany;            // combien de fanaux, d'icebergs et de tourbillons cette image
 ${LIGHT}
 void main() {
@@ -124,7 +127,7 @@ void main() {
     rock = f.r * 20.0 - 4.0;
     shade = f.g;
     int id = int(texelFetch(uField, ivec2(uv * vec2(textureSize(uField, 0))), 0).b * 255.0 + 0.5);
-    if (id < 20) seen = uSeen[id];
+    if (id < ${MOST.reefs}) seen = uSeen[id];
   }
   float facet = dot(N, normalize(vec3(-0.55, 0.9, 0.35)));
   float tone = smoothstep(0.72, 1.0, facet);

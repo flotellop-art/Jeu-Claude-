@@ -9,6 +9,7 @@ import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
 import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
+import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
@@ -48,6 +49,7 @@ let crews = new Map(); // navires de la nuit : id, vers { name, read }
 let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
+let retry = false; // la même épreuve vient d'être jouée : on passe la consigne
 let stroll = null; // promenade : { from, spot, day }
 
 // --- Partie ------------------------------------------------------------------
@@ -101,18 +103,14 @@ function mods() {
 
 const moreLetters = (sea) => (saved().letters[sea] ?? 0) < LETTERS[sea].list.length;
 
-function beginNight() {
-  run.dawn = null;
-  record().run = structuredClone(run);
-  save();
+// Ce qui ouvre toute nuit, d'une partie comme d'une épreuve.
+function openSea(more) {
   world.dawnGoal = 0;
   world.resize();
-  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns(), bounds: boundsFor(world.playAspect()) });
+  night = new Night({ ...run, mods: mods(), bounds: boundsFor(world.playAspect()), ...more });
   world.beginNight(night);
-  tracker = new Tracker(night);
-  wish = wishFor(run.seed, night, run.wish);
-  run.wish = wish?.id;
-  ui.wish(wish);
+  tracker = null;
+  wish = null;
   newFeats = [];
   crews = new Map();
   captain = null;
@@ -128,7 +126,57 @@ function beginNight() {
   Object.assign(seats[1], { id: null, byKeys: false });
   input.mate.held = false;
   ui.hud(true);
+  ui.wish(null);
   ui.updateHud(night, run.score);
+}
+
+// Une épreuve : sa mer, son gardien et sa règle, sans rien garder de la partie en cours.
+function beginTrial(id) {
+  const trial = trialOf(id);
+  const again = run?.trial === id && retry;
+  retry = true;
+  run = { trial: id, seed: trial.seed, sea: trial.sea, keeper: trial.keeper, night: trial.duel ? LAST_NIGHT : 4, lives: trial.lives, combo: 0, flash: 1, score: 0, owned: trial.owned, stats: { saved: 0, lost: 0, kills: 0 } };
+  world.setSea(run.sea);
+  openSea({ trial, maxLives: trial.lives });
+  // Une lampe à huile ne brûle pas toute seule sous la souris.
+  if (trial.oil) input.held = false;
+  lesson = 0;
+  wait = again ? 0.7 : Math.min(6, ui.trialIntro(trial, pointer.touch) / 1000 - 0.8);
+  sound.scene(night.plan.boss ? 'boss' : 'nuit', run.sea, night.plan.sky);
+}
+
+function finishTrial() {
+  const { trial } = night;
+  const { trials } = saved();
+  const stars = night.over === 'aube' ? starsNow(night) : 0;
+  const value = Math.round(clock(night) * 10) / 10;
+  const before = starsIn(trials);
+  const record = stars > 0 && logTrial(trials, trial, stars, value);
+  const total = starsIn(trials);
+  if (total >= 24) unlockFeat('epreuves');
+  if (total >= TRIALS.length * 3) unlockFeat('etoiles');
+  save();
+  const list = TRIALS.filter((t) => isOpen(t.sea, saved().seas) && (!t.duel || duelOpen(trials, saved().seas, t.sea)));
+  const next = list[(list.indexOf(trial) + 1) % list.length];
+  mode = 'fin';
+  world.viewGoal = 0;
+  ui.quiet();
+  ui.hud(false);
+  sound.scene(stars ? 'gagne' : 'perdu', run.sea);
+  ui.trialEnd({ trial, stars, value, lost: night.lost, record: record && total > before, faster: record && total === before, best: trials[trial.id], next, feats: newFeats, late: night.lives > 0 });
+  night = null;
+  world.clear();
+}
+
+function beginNight() {
+  run.dawn = null;
+  record().run = structuredClone(run);
+  save();
+  openSea({ letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns() });
+  tracker = new Tracker(night);
+  wish = wishFor(run.seed, night, run.wish);
+  run.wish = wish?.id;
+  ui.wish(wish);
   const { plan } = night;
   const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan.stars));
   const fresh = threats.filter((f) => !saved().seen[f]);
@@ -313,6 +361,7 @@ function reply(i) {
 }
 
 function toTitle() {
+  retry = false;
   mode = 'titre';
   night = null;
   world.visit = null;
@@ -423,6 +472,14 @@ const actions = {
     ui.letter(sea, Number(i));
   },
   lettres: () => ui.letters(saved()),
+  epreuves: () => {
+    if (mode !== 'titre') toTitle();
+    ui.trials(saved(), run?.trial ? trialOf(run.trial).sea : saved().sea);
+  },
+  epreuve: (id) => {
+    if (run?.trial !== id) retry = false;
+    beginTrial(id);
+  },
   // Visite de l'île, depuis l'accueil, l'aube ou la fin d'une partie.
   ile: (i = -1) => {
     stroll = { from: mode, dawn: world.dawnGoal, spot: Number(i) };
@@ -455,7 +512,7 @@ const actions = {
   },
   merveilles: () => ui.wonders(saved()),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => actions.reprendre(run.duo),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -493,7 +550,7 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit() });
+  ui.pause({ settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: trialOf(run.trial) });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -617,7 +674,7 @@ canvas.addEventListener('pointermove', (e) => {
     [pointer.lastX, pointer.lastY] = [e.clientX, e.clientY];
     return;
   }
-  if (e.pointerType !== 'touch') input.held = true;
+  if (e.pointerType !== 'touch') input.held = !night?.trial?.oil || !!(e.buttons & 1);
   seat.byKeys = false;
   aim(e, seat);
 });
@@ -626,7 +683,7 @@ const release = (e) => {
   const i = touch ? seats.findIndex((s) => s.id === e.pointerId) : 0;
   if (i < 0) return;
   seats[i].id = null;
-  if (touch) lights[i].held = false;
+  if (touch || night?.trial?.oil) lights[i].held = false;
 };
 canvas.addEventListener('pointerup', (e) => {
   // Sur l'accueil, glisser le doigt change de mer.
@@ -691,19 +748,25 @@ function react(events) {
   world.handle(events, night);
   for (const e of events) {
     sound.event(e, night);
-    for (const id of tracker.see(e)) unlockFeat(id);
+    if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
-      ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
+      // Une épreuve ne compte pas les points.
+      if (!run.trial) ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
+      else if (e.type === 'justesse') ui.float('De justesse !', p.x, p.y);
       if (e.type === 'port') logShip(e.id, true);
+    } else if (e.type === 'renvoi') {
+      const p = world.project(e.x, e.y, 6);
+      ui.float('Pas encore ton tour', p.x, p.y);
     } else if (e.type === 'navire') {
+      if (run.trial) continue;
       const name = christen(e.kind, saved().fleet, new Set([...crews.values()].map((c) => c.name)));
       if (name) crews.set(e.id, { name, read: false });
     } else if (e.type === 'perdu') {
       const p = world.project(e.x, e.y, 6);
       logShip(e.id, false);
-      ui.float(CAUSES[e.cause] ?? 'Naufrage', p.x, p.y + 44, 'rouge'); // sous le repère du canot
+      ui.float(`${CAUSES[e.cause] ?? 'Naufrage'}${night.trial?.by === 'temps' ? ` + ${PENALTY} s` : ''}`, p.x, p.y + 44, 'rouge'); // sous le repère du canot
       navigator.vibrate?.(120);
     } else if (e.type === 'canot' && !saved().seen.canot) {
       saved().seen.canot = true;
@@ -802,7 +865,7 @@ export function advance(dt) {
     ui.updateMarks(night, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) finishNight();
+      if (endWait <= 0) (run.trial ? finishTrial : finishNight)();
     }
   }
   if (mode !== 'pause') world.update(night, dt);

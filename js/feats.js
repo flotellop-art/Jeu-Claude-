@@ -35,6 +35,8 @@ export const FEATS = [
   { id: 'habitues', icon: 'navire', name: 'Tu connais tout le monde', text: 'Fais de dix navires des habitués du port.' },
   { id: 'duo', icon: 'mirror', name: 'À quatre mains', text: 'À deux, tenez trois nuits.' },
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
+  { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
+  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 72 étoiles des épreuves.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

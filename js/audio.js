@@ -688,6 +688,7 @@ export class Sound {
         this.tone('sine', 420, t, 0.003, 0.3, 0.09, this.sfx, 2.4); // le bouchon
         [74, 81, 86, 90].forEach((m, i) => this.bell(m, t + 0.12 + i * 0.1, 0.08));
         break;
+      case 'renvoi': for (const at of [0, 0.28]) this.horn(147, t + at, 0.2, 0.09); break;
       case 'refus': this.tone('triangle', 196, t, 0.005, 0.12, 0.14); break;
       case 'gel':
         this.hiss(t, 0.02, 0.16, 0.5, 'highpass', 4200, 0.8, 1.6);

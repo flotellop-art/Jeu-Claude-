@@ -4,6 +4,7 @@ import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
+import { DUEL_STARS, PENALTY, TOP_STARS, clock, duelOpen, starsIn, starsNow, trialsOf } from './trials.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
@@ -24,6 +25,10 @@ const many = (n, words) => (n < 2 ? words : words.replace(/(?= |$)/g, 's'));
 // Espaces insécables avant la ponctuation double et les pourcentages.
 const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const starSvg = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
+const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 étoiles">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'eue' : ''}">${starSvg}</i>`).join('')}</span>`;
+const minutes = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const seconds = (t) => `${(Math.floor(t * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1 })} s`;
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
 // `seas` : les mers où il se montre.
@@ -98,6 +103,7 @@ export class UI {
 
   hud(show) {
     $('hud').hidden = !show;
+    $('jauge').hidden = true;
     $('btn-eclat').hidden = !show;
     if (!show) {
       for (const f of $('reperes').querySelectorAll('.points')) f.remove();
@@ -107,12 +113,30 @@ export class UI {
     }
   }
 
+  // L'en-tête d'une épreuve : son but, sa montre, et les étoiles encore à portée.
+  trialHud(n) {
+    const { trial } = n;
+    const { goal, oil, candle, by } = trial;
+    if (goal) this.set('nuit-reste', `${Math.min(n.tally, goal.count)} ${goal.label} sur ${goal.count}`);
+    this.set('score-val', by === 'temps' ? minutes(clock(n)) : '');
+    const now = starsNow(n);
+    if (this.last.stars !== now) $('serie').innerHTML = stars((this.last.stars = now));
+    const fuel = oil ? n.oil / oil : candle ? n.wick : 0;
+    if (this.last.gauge !== !!(oil || candle)) $('jauge').hidden = !(this.last.gauge = !!(oil || candle));
+    if (!this.last.gauge) return;
+    $('jauge').firstChild.style.width = `${(fuel * 100).toFixed(1)}%`;
+    $('jauge').classList.toggle('bas', fuel < 0.25);
+  }
+
   updateHud(n, score) {
-    this.set('nuit-nom', n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
+    this.set('nuit-nom', n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
     const left = n.remaining;
-    this.set('nuit-reste', n.plan.boss ? (n.plan.boss === 'tour' ? 'Abats la tour' : 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
-    this.set('score-val', fmt(score + n.score));
-    this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
+    if (n.trial) this.trialHud(n);
+    if (!n.trial?.goal) this.set('nuit-reste', n.plan.boss ? (n.plan.boss === 'tour' ? 'Abats la tour' : 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial) {
+      this.set('score-val', fmt(score + n.score));
+      this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
+    }
     if (this.last.lives !== n.lives) {
       const kids = $('lanternes').children;
       for (let i = 0; i < kids.length; i++) {
@@ -204,7 +228,11 @@ export class UI {
         this.mark(`a${s.id}`, 'arrive', arrowSvg, x, y);
       } else if (s.danger < 2.6 && !s.lit) {
         const q = world.project(s.x, s.y, 7);
-        this.mark(`d${s.id}`, 'alerte', '<i>!</i>', q.x, q.y - 18);
+        this.mark(`d${s.id}`, 'alerte', '<i>!</i>', q.x, q.y - (s.order ? 48 : 18));
+      }
+      if (s.order && !(out && !s.entered)) {
+        const q = world.project(s.x, s.y, 7);
+        this.mark(`n${s.id}`, 'numero', s.order, q.x, q.y - 16).classList.toggle('tour', s.order === night.due);
       }
     }
     for (const [key, m] of this.marks) if (!m.used) {
@@ -268,6 +296,7 @@ export class UI {
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
+          ${known ? '<button class="fin" data-do="epreuves">Épreuves</button>' : ''}
           ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
           ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
@@ -308,6 +337,14 @@ export class UI {
     const ms = 2400 + lines.join('').length * 26;
     this.announce(night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`, lines.join('<br>'), ms);
     return ms;
+  }
+
+  trialIntro(trial, touch) {
+    const best = trial.by === 'temps' ? `Trois étoiles en ${plural(trial.best[0], 'seconde', 'secondes')}.` : 'Une étoile par lanterne encore allumée.';
+    const text = (!touch && trial.mouse) || trial.text;
+    this.introAt = performance.now();
+    this.announce(trial.name, `${text}<br><b>${best}</b>`, 2600 + (text.length + best.length) * 28);
+    return 2600 + (text.length + best.length) * 28;
   }
 
   introAge() {
@@ -352,6 +389,39 @@ export class UI {
       <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button></div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
+  }
+
+  // Les épreuves, mer par mer. `sea` : celle qu'on montre d'abord.
+  trials({ trials, seas }, sea) {
+    const card = (t) => {
+      if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
+      return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
+    };
+    const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
+    this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
+      ${SEA_IDS.map(part).join('')}
+      <div class="pile"><button class="gros" data-do="titre">Retour à l’accueil</button></div></section>`);
+    if (sea !== SEA_IDS[0]) $(`mer-${sea}`).scrollIntoView({ block: 'start' });
+  }
+
+  trialEnd({ trial, stars: n, value, lost, record, faster, best, next, late, feats }) {
+    const timed = trial.by === 'temps';
+    const [three, two] = trial.best ?? [];
+    const failed = late ? (timed ? 'Le jour s’est levé avant toi.' : 'Aucun navire n’est rentré.') : 'La dernière lanterne s’est éteinte.';
+    const lights = ['Pas une lanterne perdue.', 'Une lanterne perdue.', 'Deux lanternes perdues.'][lost];
+    const goal = !timed ? '' : n === 3 ? '' : ` ${n === 2 ? 'Trois' : 'Deux'} étoiles en ${n === 2 ? three : two} secondes.<br>`;
+    const old = timed && best ? (record || faster ? 'C’est ton record.' : `Ton record : ${seconds(best.best)}.`) : '';
+    this.show(n ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve">
+      <header><h2>${n ? trial.name : 'Raté'}</h2></header>
+      <div class="gagnees n${n}">${stars(n)}</div>
+      ${timed && n ? `<div class="chiffres"><div><b>${seconds(value)}</b><span>${lost ? `dont ${lost * PENALTY} s pour ${plural(lost, 'naufrage', 'naufrages')}` : 'sans naufrage'}</span></div></div>` : ''}
+      <header><p>${n ? (timed ? `${goal}${old}` : lights) : failed}</p></header>
+      ${this.feats(feats)}
+      <div class="pile">
+        ${n === 3 ? `<button class="gros" data-do="epreuve" data-arg="${next.id}">Suivante : ${next.name}</button><button class="fin" data-do="epreuve" data-arg="${trial.id}">Rejouer</button>`
+    : `<button class="gros" data-do="epreuve" data-arg="${trial.id}">Réessayer</button>${n ? `<button class="fin" data-do="epreuve" data-arg="${next.id}">Suivante : ${next.name}</button>` : ''}`}
+        <button class="fin" data-do="epreuves">Toutes les épreuves</button>
+      </div></section>`);
   }
 
   // Deux joueurs, deux lumières, un seul écran.
@@ -597,16 +667,17 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned }) {
+  pause({ settings, owned, sea, turned, trial }) {
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
-      ${turned ? '<header><p>L’écran a tourné. Recommence cette nuit pour retrouver une mer à sa taille.</p></header>' : ''}
-      <div class="pile">${turned ? '<button class="gros" data-do="refaire-nuit">Recommencer la nuit</button>' : ''}
-      <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button></div>
+      ${turned ? `<header><p>L’écran a tourné. Recommence cette ${trial ? 'épreuve' : 'nuit'} pour retrouver une mer à sa taille.</p></header>` : ''}
+      <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${trial ? 'l’épreuve' : 'la nuit'}</button>` : ''}
+      <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
+      ${trial && !turned ? '<button class="fin" data-do="refaire-nuit">Recommencer l’épreuve</button>' : ''}</div>
       ${this.toggles(settings)}
       ${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      <button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${trial ? '<button class="fin" data-do="epreuves">Toutes les épreuves</button>' : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 

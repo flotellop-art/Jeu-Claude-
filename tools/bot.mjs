@@ -8,8 +8,10 @@ import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-// Étape suivante sur la route du port, en contournant l'île.
-function waypoint(s) {
+// Étape suivante sur la route du port, en contournant l'île. Une épreuve peut imposer un détour.
+function waypoint(s, n) {
+  const detour = DETOURS[n.trial?.id]?.(s, n);
+  if (detour) return detour;
   const toPort = Math.atan2(PORT.y - s.y, PORT.x - s.x);
   const d = dist(s, PORT);
   const f = -s.x * Math.cos(toPort) - s.y * Math.sin(toPort);
@@ -17,6 +19,22 @@ function waypoint(s) {
   if (f > 0 && f < d && lat < 15) return { x: (s.x >= 0 ? 1 : -1) * 21, y: s.y < -6 ? -2 : 14 };
   return PORT;
 }
+
+// Ce qu'un joueur comprend en lisant la consigne d'une épreuve.
+const DETOURS = {
+  passe(s) {
+    const r = Math.hypot(s.x, s.y);
+    if (r < 24) return null;
+    const a = Math.atan2(s.y, s.x);
+    const off = Math.atan2(Math.sin(-Math.PI / 2 - a), Math.cos(-Math.PI / 2 - a));
+    if (Math.abs(off) < 0.18) return { x: 0, y: -20 };
+    const next = a + Math.sign(off) * Math.min(0.5, Math.abs(off));
+    return { x: Math.cos(next) * 35, y: Math.sin(next) * 35 };
+  },
+  porte: (s, n) => (Math.hypot(s.x, s.y) > 24 ? n.gates[0] : null),
+  brise: (s, n) => n.ice.filter((o) => o.r > 1.6 && Math.abs(o.x) < n.hw && Math.abs(o.y) < n.hh).sort((a, b) => dist(a, s) - dist(b, s))[0] ?? { x: 0, y: -30 },
+  ordre: (s, n) => (s.order > n.due && dist(s, PORT) < 22 ? { x: s.x * 2, y: s.y * 2 } : null),
+};
 
 // Un joueur voit les tourbillons et passe à côté.
 function around(n, s, t) {
@@ -54,6 +72,7 @@ export function makeBot(skill, seed = 1, mates = [], me = 0) {
   const noise = 3.4 - 2.4 * skill;
   let next = 0;
   let job = null;
+  let calm = 0;
   let err = { x: 0, y: 0 };
   return (n) => {
     if (n.time >= next) {
@@ -62,12 +81,16 @@ export function makeBot(skill, seed = 1, mates = [], me = 0) {
       const task = choose(n, skill, mates[1 - me]);
       mates[me] = task?.on;
       job = task?.go;
+      calm = task?.u ?? 99;
     }
     const flash = !me && n.flash >= 1 && skill > 0.2 && wantsPower(n);
     if (!job) return { x: 0, y: 0, held: false, flash };
+    // L'huile est comptée : rien ne presse, on éteint.
+    if (n.trial?.oil && calm > 4.5) return { x: 0, y: 0, held: false, flash };
     const p = job(n);
     if (!p) return { x: 0, y: 30, held: true, flash };
-    return { x: p.x + err.x, y: p.y + err.y, held: true, flash };
+    const side = n.trial?.mirrored ? -1 : 1;
+    return { x: side * (p.x + err.x), y: side * (p.y + err.y), held: true, flash };
   };
 }
 
@@ -82,11 +105,12 @@ function choose(n, skill, taken) {
   const tasks = [];
   for (const s of n.ships) {
     if (s.state !== 'sail') continue;
+    if (s.ahead && n.ships.some((o) => o.id === s.ahead && o.state === 'sail')) continue;
     if (s.ghost) {
       tasks.push({ on: s, u: 6 + dist(s, PORT) * 0.12, go: () => (s.state === 'sail' ? s : null) });
       continue;
     }
-    const w = waypoint(s);
+    const w = waypoint(s, n);
     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(w.y - s.y, w.x - s.x) - s.h), Math.cos(Math.atan2(w.y - s.y, w.x - s.x) - s.h)));
     let u = Math.min(s.danger, 12) + (off < 0.12 && s.danger > 6 ? 14 : 0);
     if (s.raft) u = 5;
@@ -114,7 +138,7 @@ function choose(n, skill, taken) {
       u,
       go: () => {
         if (s.state !== 'sail') return null;
-        const t = around(n, s, waypoint(s));
+        const t = around(n, s, waypoint(s, n));
         const a = Math.atan2(t.y - s.y, t.x - s.x);
         const lead = Math.min(n.beam.R * 0.72, dist(s, t));
         return { x: s.x + Math.cos(a) * lead, y: s.y + Math.sin(a) * lead };
@@ -133,7 +157,7 @@ function choose(n, skill, taken) {
     const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
     tasks.push({ on: f, u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
-  for (const o of n.stars) if (n.flash < n.mods.flashMax) tasks.push({ on: o, u: 6, go: () => (o.t > 0 ? o : null) });
+  for (const o of n.stars) if (n.flash < n.mods.flashMax || n.trial?.goal) tasks.push({ on: o, u: 6, go: () => (o.t > 0 ? o : null) });
   const m = n.boss;
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.
@@ -178,6 +202,11 @@ export function playNight(night, bot, limit = 420) {
     night.takeEvents();
   }
   return night;
+}
+
+// Une épreuve, avec ce que le jeu lui donne.
+export function trialNight(t, aspect = 0.5) {
+  return new Night({ seed: t.seed, night: t.duel ? 7 : 4, sea: t.sea, keeper: t.keeper, trial: t, mods: modsFrom(t.owned, KEEPERS[t.keeper]), lives: t.lives, maxLives: t.lives, bounds: boundsFor(aspect) });
 }
 
 export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null, duo = false, force = 0 }) {

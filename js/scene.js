@@ -177,10 +177,10 @@ export class World {
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
       ...shared, uSwell: S.swell, uGlint: { value: 1 }, uCosmos: this.cosmos,
-      uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(20).fill(0) },
+      uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
-      uGlows: { value: Array.from({ length: 18 }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: 18 }, () => new Vector3()) },
-      uIce: { value: Array.from({ length: 8 }, () => new Vector4()) }, uPools: { value: Array.from({ length: 3 }, () => new Vector4(0, 0, 0, 1)) },
+      uGlows: { value: Array.from({ length: S.MOST.glows }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: S.MOST.glows }, () => new Vector3()) },
+      uIce: { value: Array.from({ length: S.MOST.ice }, () => new Vector4()) }, uPools: { value: Array.from({ length: S.MOST.pools }, () => new Vector4(0, 0, 0, 1)) },
       uMany: { value: new Vector3() },
     };
     this.sea = new Mesh(g, new ShaderMaterial({ uniforms: this.seaU, vertexShader: S.SEA_VERT, fragmentShader: S.SEA_FRAG }));
@@ -286,7 +286,7 @@ export class World {
         let best = Math.max(dist - ISLAND_R - 0.6, -4);
         // Les jetées du port
         if (y > 8 && y < 21.5) best = Math.min(best, Math.max(Math.abs(Math.abs(x) - 6.2) - 1.1, y - 20.8));
-        let id = 19;
+        let id = S.MOST.reefs - 1;
         let shadow = 0;
         for (const r of rocks) {
           const d = Math.hypot(x - r.x, y - r.y) - r.r * 0.86;
@@ -701,12 +701,12 @@ export class World {
       }
     }
     night.reefs.forEach((r, i) => {
-      if (i < 19) this.seaU.uSeen.value[i] = r.seen;
+      if (i < S.MOST.reefs - 1) this.seaU.uSeen.value[i] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
       u.uHide.value = r.buoy ? 0.3 : 0.74 * (1 - r.seen);
     });
-    this.seaU.uSeen.value[19] = 0;
+    this.seaU.uSeen.value[S.MOST.reefs - 1] = 0;
     if (night.mods.lamps) for (const r of night.reefs) if (r.buoy) this.drawLamp(r);
   }
 
@@ -757,14 +757,14 @@ export class World {
       const u = o.mesh.material.uniforms;
       u.uSeen1.value = r.seen * 0.5;
       u.uHide.value = 0.3 * (1 - r.seen);
-      if (i < 8) this.seaU.uIce.value[i].set(r.x, r.y, o.size, r.seen);
+      if (i < S.MOST.ice) this.seaU.uIce.value[i].set(r.x, r.y, o.size, r.seen);
       if (r.lit && Math.random() < dt * 26) {
         const a = Math.random() * 6.28;
         this.soft.add({ x: r.x + Math.cos(a) * r.r * 0.8, y: 0.8 + Math.random() * r.r, z: r.y + Math.sin(a) * r.r * 0.8, vy: 1.6, size: 0.7, grow: 1.6, life: 1, color: [0.92, 0.98, 1], alpha: 0.4 });
         this.glow.add({ x: r.x + Math.cos(a) * r.r, y: 0.6 + Math.random() * r.r, z: r.y + Math.sin(a) * r.r, vy: -2, size: 0.45, life: 0.5, color: ICE, alpha: 0.9 });
       }
     });
-    for (let i = night.ice.length; i < 8; i++) this.seaU.uIce.value[i].z = 0;
+    for (let i = night.ice.length; i < S.MOST.ice; i++) this.seaU.uIce.value[i].z = 0;
     for (const [id, o] of this.ice) if (!live.has(id)) {
       this.drop(o);
       this.ice.delete(id);
@@ -1151,7 +1151,7 @@ export class World {
   }
 
   addSeaGlow(x, z, r, a, col) {
-    if (this.glowCount >= 18) return;
+    if (this.glowCount >= S.MOST.glows) return;
     this.seaU.uGlows.value[this.glowCount].set(x, z, r, a);
     this.seaU.uGlowCols.value[this.glowCount++].set(...col);
   }

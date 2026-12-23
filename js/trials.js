@@ -1,0 +1,203 @@
+// Les épreuves : vingt-quatre missions courtes, chacune avec sa règle et trois étoiles à gagner.
+// Une épreuve se rejoue à l'identique : même mer, mêmes arrivées, même hasard.
+import { SEAS, WEATHER } from './seas.js';
+import { nightPlan } from './nights.js';
+
+export const PENALTY = 15; // secondes ajoutées par naufrage dans les épreuves au temps
+export const DUEL_STARS = 8; // étoiles à gagner dans une mer pour y défier son maître
+const RAD = Math.PI / 180;
+
+// Un point à `r` de l'île, dans la direction `deg` : 0 à droite, 90 en bas, vers le port.
+const polar = (deg, r) => ({ x: Math.cos(deg * RAD) * r, y: Math.sin(deg * RAD) * r });
+
+// Le même, mais juste au-delà du bord de la mer, quelle que soit la forme de l'écran.
+export function edgeAt(n, deg, margin = 6) {
+  const [c, s] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+  const r = Math.min((n.hw + margin) / Math.max(1e-6, Math.abs(c)), (n.hh + margin) / Math.max(1e-6, Math.abs(s)));
+  return { x: c * r, y: s * r };
+}
+
+// Un anneau de récifs, ouvert entre les angles de `gap` s'il est donné.
+function ring(n, r, count, size, gap = [0, 0]) {
+  for (let i = 0; i < count; i++) {
+    const deg = (360 / count) * i;
+    if (deg > gap[0] && deg < gap[1]) continue;
+    const p = polar(deg, r + (i % 2 ? 0.5 : -0.5));
+    n.addReef(p.x, p.y, size + (i % 3) * 0.12);
+  }
+}
+
+// Des navires l'un après l'autre : { at, type, deg }, plus ce qu'ils ont de particulier.
+const fleet = (type, times, degs, more = {}) => degs.map((deg, i) => ({ at: times[i], type: Array.isArray(type) ? type[i % type.length] : type, deg, ...more }));
+const every = (step, count, from = 1) => Array.from({ length: count }, (_, i) => from + i * step);
+const waves = (type, times, more) => times.map((at) => ({ at, type, ...more }));
+
+// `by` : 'lanternes' (une étoile par lanterne restante) ou 'temps' (moins de `best[0]` secondes, puis `best[1]`).
+// `goal` : l'événement à compter et combien, sinon rentrer tous les navires. `limit` : la durée la plus longue permise.
+const LIST = {
+  cap: [
+    {
+      id: 'trois', name: 'Trois d’un coup', text: 'Les navires arrivent par trois, de tous les côtés à la fois.', by: 'lanternes',
+      reefs: 7, fleet: () => fleet('voilier', [1, 1, 1, 12, 12, 12, 23, 23, 23, 34, 34, 34], [-90, 0, 180, -140, -40, 160, -90, 20, 200, -60, -120, 5]),
+    },
+    {
+      id: 'passe', name: 'La passe', text: 'Un anneau de récifs entoure le port. Une seule ouverture, au nord.', by: 'temps', best: [43, 56], limit: 150,
+      sky: { clear: true }, place: (n) => ring(n, 27, 22, 2.5, [248, 292]), fleet: () => fleet('barque', [1, 2.5, 4], [180, 0, -90]),
+    },
+    {
+      id: 'ordre', name: 'Chacun son tour', text: 'Le port n’ouvre qu’au bon numéro. Fais patienter les autres.', by: 'temps', best: [58, 76], limit: 180,
+      reefs: 4, sky: { clear: true }, fleet: () => fleet('barque', [1, 1.5, 2, 2.5, 3], [150, -90, 30, -150, -30]).map((q, i) => ({ ...q, order: [3, 5, 2, 1, 4][i] })),
+    },
+    {
+      id: 'faux', name: 'Vrais et faux', text: 'La moitié sont des fantômes, à fanal vert. Aucun ne doit atteindre le port.', by: 'lanternes',
+      reefs: 6, fleet: () => fleet(['barque', 'fantome', 'fantome', 'voilier'], every(3.6, 16), [-90, 170, 20, -60, 200, -20, -120, 0, 150, -90, 30, 180, -45, -135, 160, 0]),
+    },
+    {
+      id: 'miroir', name: 'La lampe à l’envers', text: 'La lentille est montée à rebours : la lumière tombe à l’opposé de ton doigt.', mouse: 'La lentille est montée à rebours : la lumière tombe à l’opposé de ta souris.', by: 'lanternes',
+      reefs: 6, mirrored: true, fleet: () => fleet(['barque', 'voilier'], every(9, 7), [-90, 180, 0, -45, 160, -135, 20]),
+    },
+  ],
+  glace: [
+    {
+      id: 'gel', name: 'Pris dans la glace', text: 'Six navires gelés, et le froid les coule en dix secondes. Dégèle-les tous.', by: 'lanternes',
+      reefs: 4, place: (n) => {
+        const wide = n.hw > n.hh;
+        n.frosted = [[-52, -20], [50, -24], [-28, 26], [31, 28], [-24, -31], [27, -30]].map(([a, b]) => (wide ? { x: a, y: b } : { x: b, y: a }));
+      },
+      fleet: (n) => n.frosted.map((p, i) => ({ at: 0.1, type: i % 3 ? 'barque' : 'voilier', ...p, h: Math.atan2(p.y, p.x) + 1.7, with: { frozen: 1, cold: -3 + i * 0.6 } })),
+    },
+    {
+      id: 'brise', name: 'Le brise-glace', text: 'Mène-le sur dix icebergs. Ta lumière les fait fondre : fondus, ils ne comptent plus.', by: 'temps', best: [42, 55], limit: 150,
+      goal: { event: 'glace', count: 10, label: 'icebergs' }, ice: 9, reefs: 3, sky: { clear: true, melt: 0.7 },
+      cap: 1, fleet: () => fleet('briseglace', [0.2, 0.3, 0.4], [-90, 180, 0], { with: { ram: true, speed: 8.4, turn: 2.1 } }),
+    },
+    {
+      id: 'huile', name: 'Fond de réservoir', text: 'Quarante secondes d’huile, pas une de plus. Lève le doigt pour l’économiser.', mouse: 'Quarante secondes d’huile, pas une de plus. La lampe ne brûle que si tu cliques.', by: 'lanternes',
+      oil: 40, reefs: 5, sky: { clear: true }, fleet: () => fleet(['barque', 'voilier', 'barque'], every(6, 9), [-90, 0, 180, -45, -135, 25, 155, -90, 0]),
+    },
+    {
+      id: 'paquebot', name: 'Les paquebots', text: 'Quatre géants qui tournent mal, et des icebergs partout.', by: 'temps', best: [40, 54], limit: 150, least: 2,
+      ice: 12, reefs: 4, sky: { clear: true }, fleet: () => fleet('paquebot', [1, 6, 11, 16], [-90, 175, 10, -45]),
+    },
+    {
+      id: 'narvals', name: 'La charge', text: 'Les narvals traversent sans arrêt. Un couloir rouge annonce chaque ruée.', by: 'lanternes',
+      reefs: 4, waves: () => waves('narval', every(3.4, 15, 4)), fleet: () => fleet(['barque', 'voilier'], every(6, 9), [-90, 180, 0, -60, -120, 20, 160, -90, 0]),
+    },
+  ],
+  feu: [
+    {
+      id: 'pirates', name: 'Aux récifs !', text: 'Pas un navire à sauver ce soir. Coule huit pirates.', by: 'temps', best: [42, 56], limit: 150,
+      goal: { event: 'epave', count: 8, label: 'pirates' }, reefs: 8, sky: { clear: true }, waves: () => waves('pirate', every(4, 12, 1)),
+    },
+    {
+      id: 'manege', name: 'Le manège', text: 'Quatre tourbillons tournent autour de l’île. Profite de leur élan.', by: 'lanternes',
+      place: (n) => {
+        for (const deg of [-140, -40, 40, 140]) n.pools.push({ id: n.nextId++, ...polar(deg, 39), r: 13, spin: deg % 80 ? 1 : -1 });
+        n.makeReefs(3);
+      },
+      fleet: () => fleet(['pirogue', 'voilier'], every(4.6, 12), [-90, 180, 0, -90, 170, 10, -90, 180, 0, -60, -120, 5]),
+    },
+    {
+      id: 'lave', name: 'Pluie de lave', text: 'Le volcan ne s’arrête plus. Avec Ysé, tu peux suspendre la nuit.', by: 'lanternes', keeper: 'yse',
+      bombs: 1.5, reefs: 4, fleet: () => fleet(['pirogue', 'voilier'], every(6.5, 9), [-90, 180, 0, -45, -135, 20, 160, -90, 0]),
+    },
+    {
+      id: 'meduses', name: 'À pas de loup', text: 'La mer est pleine de méduses. Une seule éclairée, et le phare s’éteint.', by: 'lanternes',
+      reefs: 3, sky: { clear: true }, waves: (n) => {
+        const wide = n.hw > n.hh;
+        return [[-52, -16], [-38, 14], [-30, -30], [34, -28], [50, 8], [30, 24], [-56, 24], [58, -30], [-44, -2], [-22, 32], [42, -10], [24, -22]].map(([a, b]) => ({ at: 0.1, type: 'meduse', with: { ...(wide ? { x: a, y: b } : { x: b, y: a }), life: 999 } }));
+      },
+      fleet: () => fleet(['pirogue', 'voilier'], every(5.4, 10), [-90, 180, 0, -70, 200, -20, -110, 0, 170, -90]),
+    },
+    {
+      id: 'chandelle', name: 'La chandelle', text: 'La flamme baisse sans cesse. Chaque navire rentré la ranime.', by: 'lanternes',
+      candle: true, reefs: 5, fleet: () => fleet(['pirogue', 'voilier', 'jonque'], every(5, 12), [-90, 0, 180, -45, -135, 20, 160, -90, 0, 180, -60, -120]),
+    },
+  ],
+  bout: [
+    {
+      id: 'convoi', name: 'Le convoi', text: 'Chaque navire suit le fanal du précédent. Mène le premier, et pense aux derniers.', by: 'lanternes',
+      reefs: 9, sky: { clear: true }, fleet: () => fleet('barque', every(1.75, 10), every(0, 10, -90), { train: true }),
+    },
+    {
+      id: 'porte', name: 'Par la porte', text: 'L’anneau de récifs est fermé. On n’entre au port que par les étoiles.', by: 'temps', best: [54, 70], limit: 150,
+      sky: { clear: true }, place: (n) => {
+        ring(n, 27, 22, 2.5);
+        n.gates.push({ ...(n.hw > n.hh ? { x: -50, y: 0 } : { x: 0, y: -50 }), pair: 0 }, { x: -18.4, y: 0, pair: 0 });
+      },
+      fleet: () => fleet('barque', [1, 3, 5, 7], [-90, 180, 0, -45]),
+    },
+    {
+      id: 'moisson', name: 'La moisson', text: 'Les étoiles tombent. Repêches-en vingt.', by: 'temps', best: [34, 44], limit: 120,
+      goal: { event: 'etoile', count: 20, label: 'étoiles' }, bombs: 1.15, first: 0.4, reefs: 3,
+    },
+    {
+      id: 'voleuses', name: 'Les voleuses', text: 'Des cargos servent d’appât. Brûle dix pies de nuit.', by: 'temps', best: [37, 50], limit: 150,
+      goal: { event: 'brule', kind: 'pie', count: 10, label: 'pies' }, reefs: 4, waves: () => waves('pie', every(3.4, 18, 2)),
+      fleet: () => fleet('cargo', every(5, 24), every(77, 24, -90)), cap: 4,
+    },
+    {
+      id: 'oublis', name: 'Trou de mémoire', text: 'Les nappes noires sont partout. Nour a emporté ses fusées.', by: 'lanternes', keeper: 'nour',
+      reefs: 6, waves: () => waves('oubli', every(5, 10, 0.5)), fleet: () => fleet(['barque', 'voilier'], every(6, 10), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180]),
+    },
+  ],
+};
+
+const DUELS = {
+  cap: { best: [52, 68], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'roulement'] },
+  glace: { best: [80, 105], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'roulement'] },
+  feu: { best: [66, 88], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'ancre'] },
+  bout: { best: [85, 110], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'filet'] },
+};
+const MASTERS = { cap: 'Léviathan', glace: 'Baleine blanche', feu: 'Tortue-volcan', bout: 'Phare noir' };
+
+export const TRIALS = Object.keys(LIST).flatMap((sea, k) => [
+  ...LIST[sea],
+  { id: `duel-${sea}`, name: `Duel : ${MASTERS[sea]}`, text: 'Un phare bien équipé, un maître, et une montre.', by: 'temps', limit: 300, duel: true, ...DUELS[sea] },
+].map((t, i) => ({ keeper: 'rosalie', owned: [], lives: 3, ...t, sea, seed: 7001 + k * 100 + i })));
+export const trialOf = (id) => TRIALS.find((t) => t.id === id);
+export const trialsOf = (sea) => TRIALS.filter((t) => t.sea === sea);
+export const TOP_STARS = TRIALS.length * 3;
+
+// Le programme de la mer, au format d'une nuit ordinaire.
+export function trialPlan(t) {
+  if (t.duel) return nightPlan(t.seed, 7, t.sea);
+  const { salt, stars = false } = SEAS[t.sea];
+  const sky = { ...WEATHER.calme, ...t.sky };
+  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {} };
+}
+
+// Le temps retenu : celui de la montre, plus la peine de chaque naufrage.
+export const clock = (n) => n.time + n.lost * PENALTY;
+
+// Les étoiles que l'on aurait en s'arrêtant là. Zéro : l'épreuve est ratée.
+export function starsNow(n) {
+  const { trial } = n;
+  if (n.lives <= 0) return 0;
+  if (trial.by === 'lanternes') return n.lives;
+  const t = clock(n);
+  return t <= trial.best[0] ? 3 : t <= trial.best[1] ? 2 : 1;
+}
+
+// Où en est l'épreuve : 'gagne', 'rate', ou null si elle continue.
+export function verdict(n) {
+  const { trial } = n;
+  if (trial.limit && n.time > trial.limit) return 'rate';
+  if (trial.duel) return n.boss?.state === 'dead' && n.boss.t <= 0 ? 'gagne' : null;
+  if (trial.goal) return n.tally >= trial.goal.count ? 'gagne' : null;
+  if (n.remaining > 0 || n.ships.some((s) => s.ghost && s.state === 'sail')) return null;
+  return n.saved >= (trial.least ?? 1) ? 'gagne' : 'rate';
+}
+
+// Les étoiles gagnées dans une mer, ou partout.
+export const starsIn = (book, sea) => (sea ? trialsOf(sea) : TRIALS).reduce((sum, t) => sum + (book[t.id]?.stars ?? 0), 0);
+export const duelOpen = (book, seas, sea) => (seas[sea].won ?? 0) > 0 || (seas[sea].night ?? 0) >= 7 || starsIn(book, sea) >= DUEL_STARS;
+
+// Note le résultat ; renvoie vrai s'il améliore l'ancien.
+export function logTrial(book, trial, stars, value) {
+  const old = book[trial.id];
+  const better = !old || stars > old.stars || (stars === old.stars && trial.by === 'temps' && value < old.best);
+  if (better) book[trial.id] = { stars, best: value };
+  return better;
+}
+

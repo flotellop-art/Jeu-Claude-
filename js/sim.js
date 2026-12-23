@@ -5,6 +5,7 @@ import { DUO, SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
+import { edgeAt, trialPlan, verdict } from './trials.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -19,8 +20,13 @@ const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, trial = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+    this.trial = trial; // l'épreuve en cours, avec sa règle à part
+    this.tally = 0; // ce que l'épreuve demande de compter
+    this.oil = trial?.oil ?? Infinity; // secondes de lumière
+    this.wick = 1; // flamme de la chandelle
+    this.due = 1; // numéro que le port attend
     const { sky } = this.plan;
     this.night = night;
     this.mods = mods;
@@ -53,6 +59,7 @@ export class Night {
     this.haunted = false; // un fantôme a éteint une lanterne
     this.nextId = 1;
     this.events = [];
+    this.heard = 0; // événements déjà comptés par l'épreuve
     this.over = null; // 'aube' ou 'naufrage'
     this.ships = [];
     this.foes = [];
@@ -79,13 +86,14 @@ export class Night {
     this.stars = []; // étoiles tombées, à repêcher
     this.gates = []; // portes d'étoiles, par paires
     this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh) : [];
-    this.nextBomb = 10;
+    this.nextBomb = trial?.first ?? (trial ? 4 : 10);
     this.makePools(this.plan.pools);
     this.makeReefs(this.plan.reefs);
     this.makeGates(this.plan.gates);
     this.makeIce(this.plan.ice);
     this.queueShips();
     this.queueFoes();
+    if (trial) this.stage(trial);
     // Une bouteille par nuit, tant qu'il reste des lettres. Son hasard est à part : il ne change pas la nuit.
     this.bottle = null;
     this.luck = makeRng(mixSeed(seed ^ 0xb077, night));
@@ -105,6 +113,7 @@ export class Night {
   takeEvents() {
     const out = this.events;
     this.events = [];
+    this.heard = 0;
     return out;
   }
 
@@ -204,6 +213,13 @@ export class Night {
     this.foeQueue.sort((a, b) => a.at - b.at);
   }
 
+  // La mise en scène d'une épreuve : ses récifs, ses arrivées et ses monstres sont écrits d'avance.
+  stage(trial) {
+    trial.place?.(this);
+    if (trial.fleet) this.queue = trial.fleet(this);
+    if (trial.waves) this.foeQueue = trial.waves(this);
+  }
+
   edgePoint(margin = 6) {
     const { rand, hw, hh } = this;
     const per = 2 * (hw + hh);
@@ -217,33 +233,37 @@ export class Night {
     return { x: p - hh * 2 - hw, y: hh + margin };
   }
 
-  spawnShip(type) {
+  // `q` : l'arrivée écrite pour une épreuve, avec sa direction ou sa place.
+  spawnShip(type, q = {}) {
     const { rand } = this;
     const spec = SHIPS[type];
-    let from;
-    for (let i = 0; i < 12; i++) {
-      from = this.edgePoint();
-      if (!this.ships.some((s) => s.state === 'sail' && dist(s, from) < 22)) break;
+    let from = q.deg !== undefined ? edgeAt(this, q.deg) : q.x !== undefined ? q : null;
+    for (let i = 0; i < 12 && !from; i++) {
+      const p = this.edgePoint();
+      if (i === 11 || !this.ships.some((s) => s.state === 'sail' && dist(s, p) < 22)) from = p;
     }
     // La plupart des navires arrivent droit sur un danger : récif ou île.
     let aim = { x: rand.range(-14, 14), y: rand.range(-14, 14) };
     const inland = Math.atan2(-from.y, -from.x);
     const ahead = this.reefs.filter((r) => Math.abs(wrap(Math.atan2(r.y - from.y, r.x - from.x) - inland)) < 0.75 && dist(r, from) > 24);
     if (ahead.length && rand() < 0.6) aim = rand.pick(ahead);
-    const h = Math.atan2(aim.y - from.y, aim.x - from.x);
+    const h = q.h ?? Math.atan2(aim.y - from.y, aim.x - from.x);
     const ship = {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: 0, tow: false,
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
+      order: q.order ?? 0, sent: 0, ahead: q.train ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
+      ...q.with,
     };
+    if (q.train) this.tail = ship.id;
     this.ships.push(ship);
     this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
     return ship;
   }
 
-  spawnFoe(type) {
+  spawnFoe(type, more) {
     if (type === 'fantome') return this.spawnShip('fantome');
     const id = this.nextId++;
     const master = BOSSES[type];
@@ -257,9 +277,9 @@ export class Night {
       this.emit('boss', { x: spot.x, y: spot.y, kind: type });
       return this.boss;
     }
-    const spot = MONSTERS[type].spawn(this);
+    const spot = MONSTERS[type].spawn(this) ?? (more && { h: 0, hp: 1, r: 2.6, charge: 0, rest: 0 });
     if (!spot) return null;
-    const foe = { ...spot, maxHp: spot.hp, id, type, age: 0, lit: false, stun: 0, dead: false };
+    const foe = { ...spot, ...more, maxHp: spot.hp, id, type, age: 0, lit: false, stun: 0, dead: false };
     this.foes.push(foe);
     this.emit('monstre', { kind: type, x: foe.x, y: foe.y, id });
     return foe;
@@ -270,7 +290,9 @@ export class Night {
   // input : { x, y, held, flash } en coordonnées de mer. À deux, `mate` : { x, y, held, flash } du second gardien.
   step(dt, input) {
     if (this.over) return;
+    this.running = true;
     this.moveBeam(dt, input);
+    this.running = false;
     const mate = this.beams[1];
     if (input.flash || (mate && input.mate?.flash)) {
       this.caller = mate && (input.mate?.flash || (mate.held && !this.beam.held)) ? mate : this.beam;
@@ -298,7 +320,8 @@ export class Night {
     if (this.boss) this.stepBoss(this.boss, dt);
     this.ships = this.ships.filter((s) => s.state !== 'gone');
     this.foes = this.foes.filter((f) => !f.dead);
-    this.checkEnd();
+    if (this.trial) this.stepTrial(dt);
+    else this.checkEnd();
   }
 
   moveBeam(dt, input) {
@@ -309,9 +332,11 @@ export class Night {
 
   aimBeam(b, dt, input) {
     b.off = Math.max(0, b.off - dt);
-    b.held = !!input.held && b.off <= 0;
+    b.held = !!input.held && b.off <= 0 && this.oil > 0;
     if (b.held) {
-      const a = Math.atan2(input.y, input.x);
+      if (this.running) this.oil = Math.max(0, this.oil - dt);
+      const side = this.trial?.mirrored ? -1 : 1;
+      const a = Math.atan2(side * input.y, side * input.x);
       const r = clamp(Math.hypot(input.x, input.y), 5, Math.hypot(this.hw, this.hh));
       const maxA = 3.0 * this.mods.swing * dt;
       b.a = wrap(b.a + clamp(wrap(a - b.a) * Math.min(1, dt * 14), -maxA, maxA));
@@ -325,7 +350,7 @@ export class Night {
     const moths = this.foes.filter((f) => f.cling === b).length;
     const gloom = this.boss?.type === 'tour' && BOSSES.tour.shades(this.boss, b) ? 0.35 : 0;
     b.dim += (Math.min(0.55, moths * 0.1 + gloom) - b.dim) * Math.min(1, dt * 4);
-    b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim);
+    b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim) * (0.42 + 0.58 * this.wick);
   }
 
   placeBeam() {
@@ -416,11 +441,16 @@ export class Night {
         for (const q of this.queue) q.at -= skip;
       }
       if (this.queue[0].at <= this.time) {
-        if (active < this.plan.cap) this.spawnShip(this.queue.shift().type);
-        else for (const q of this.queue) q.at += dt;
+        if (active < this.plan.cap) {
+          const q = this.queue.shift();
+          this.spawnShip(q.type, q);
+        } else for (const q of this.queue) q.at += dt;
       }
     }
-    while (this.foeQueue.length && this.foeQueue[0].at <= this.time) this.spawnFoe(this.foeQueue.shift().type);
+    while (this.foeQueue.length && this.foeQueue[0].at <= this.time) {
+      const f = this.foeQueue.shift();
+      this.spawnFoe(f.type, f.with);
+    }
   }
 
   stepReefs(dt) {
@@ -769,8 +799,15 @@ export class Night {
     let lured = false;
     s.guide = s.lit ? Math.max(s.guide, this.mods.guide) : Math.max(0, s.guide - dt);
     if (s.guide > 0) s.alert = Math.max(s.alert, 0.5);
+    const ahead = s.ahead && this.ships.find((o) => o.id === s.ahead && o.state === 'sail');
+    s.sent = Math.max(0, s.sent - dt);
     if (s.tow) {
       want = this.homeward(s);
+    } else if (s.sent > 0) {
+      want = toward(PORT, s);
+    } else if (ahead) {
+      // Dans un convoi, on suit le fanal de devant, pas la lumière.
+      want = toward(s, ahead);
     } else if (s.lit) {
       const d = Math.hypot(b.x - s.x, b.y - s.y);
       if (d > 1.8) want = Math.atan2(b.y - s.y, b.x - s.x);
@@ -791,7 +828,8 @@ export class Night {
 
     // Éclairé ou tout juste éclairé, l'équipage voit les rochers. Une bouée suffit toujours.
     const all = this.solid;
-    const known = this.phase > 0 ? [ISLAND] : s.alert > 0 ? this.hazards : all.filter((o) => o.buoy);
+    const near = s.ram ? this.hazards.filter((o) => !o.r0) : this.hazards;
+    const known = this.phase > 0 ? [ISLAND] : s.alert > 0 ? near : all.filter((o) => o.buoy);
     if (known.length && !lured) {
       const base = want ?? s.h;
       const look = 7 + s.r + s.speed * (1.1 / s.turn);
@@ -823,8 +861,8 @@ export class Night {
     else if (s.fear < CLOSE_CALL && s.danger > 3 && !s.close && !s.raft) this.closeCall(s);
 
     if (dist(s, PORT) < 7.5 * this.mods.dock && this.clearance(s, Math.atan2(PORT.y - s.y, PORT.x - s.x), Math.max(0, dist(s, PORT) - 1), all, -0.4) >= Math.max(0, dist(s, PORT) - 1)) {
-      this.dock(s);
-      return;
+      if (s.order > this.due) this.sendBack(s);
+      else if (!s.ram) return this.dock(s);
     }
     let through = false;
     for (const o of all) {
@@ -895,6 +933,18 @@ export class Night {
     if (s.dockT > 6) s.state = 'gone';
   }
 
+  // Le port n'attend pas ce numéro : demi-tour.
+  sendBack(s) {
+    if (s.sent <= 0) this.emit('renvoi', { id: s.id, x: s.x, y: s.y });
+    s.sent = 2.2;
+  }
+
+  // Le suivant, sans attendre ceux qui ont coulé.
+  callNext() {
+    const waiting = [...this.queue, ...this.ships.filter((s) => s.state === 'sail')].filter((s) => s.order).map((s) => s.order);
+    this.due = Math.min(...waiting);
+  }
+
   dock(s) {
     s.state = 'dock';
     s.dockT = 0;
@@ -910,6 +960,8 @@ export class Night {
       return;
     }
     this.saved++;
+    this.wick = Math.min(1, this.wick + 0.3);
+    if (s.order) this.callNext();
     this.combo++;
     const mult = Math.min(3, 1 + (this.combo - 1) * 0.1);
     const points = Math.round((SHIPS[s.type].points * mult * this.scoreMul) / 10) * 10;
@@ -949,8 +1001,9 @@ export class Night {
     this.lost++;
     this.causes[cause] = (this.causes[cause] ?? 0) + 1;
     this.combo = 0;
+    if (s.order) this.callNext();
     this.loseLife(s, cause);
-    if (!this.over) this.launchRaft(s);
+    if (!this.over && !this.trial) this.launchRaft(s);
   }
 
   // Un naufrage laisse un canot : le ramener au port rallume la lanterne perdue.
@@ -1054,6 +1107,18 @@ export class Night {
     m.t -= dt;
     m.lit = this.inLight(m, m.r + 1);
     BOSSES[m.type].step(this, m, dt);
+  }
+
+  stepTrial(dt) {
+    if (this.over) return;
+    const { goal, candle } = this.trial;
+    if (candle) this.wick = Math.max(0, this.wick - dt / 17);
+    if (goal) this.tally += this.events.slice(this.heard).filter((e) => e.type === goal.event && (!goal.kind || e.kind === goal.kind)).length;
+    this.heard = this.events.length;
+    const end = verdict(this);
+    if (!end) return;
+    this.over = end === 'gagne' ? 'aube' : 'naufrage';
+    this.emit('fin', { result: this.over });
   }
 
   checkEnd() {
