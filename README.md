@@ -104,6 +104,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/surprises.js`, `js/oddities.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
+- `js/strolls.js` : ce qui se regarde sans jouer, de la promenade sur l'île au mode photo.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
 - `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.
 - `js/save.js`, `js/transfer.js` : la partie enregistrée, et le code qui l'emporte ailleurs.

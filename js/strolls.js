@@ -1,0 +1,223 @@
+// Regarder sans jouer : la promenade sur l'île et l'atelier du peintre, le cabinet de curiosités, le mode photo.
+// `app` est le jeu (main.js) : son état, ses écrans, et de quoi revenir d'où l'on vient.
+import { SEAS, SEA_IDS, gates } from './seas.js';
+import { FEATS } from './feats.js';
+import { FULL, Stage, collected, pieceOf } from './cabinet.js';
+import { coatOf, earned, lampOf } from './paint.js';
+import { TINTS, develop as print, matrixOf, sizeFor, subjects } from './photo.js';
+import { PHOTO, drawCard, keeperOf } from './postcard.js';
+import { save, saved } from './save.js';
+
+export function makeStrolls(app) {
+  const { pointer, canvas } = app;
+  let stroll = null; // promenade : { from, spot, day }
+  let showcase = null; // cabinet : { from, dawn, day, todo, stage }
+  let lens = null; // mode photo : { list, i, tint }
+  const thumbs = new Map(); // vignettes du cabinet déjà tirées
+
+  function putOnStage(piece) {
+    const stage = new Stage(piece);
+    showcase.stage = stage;
+    app.world.beginNight(stage.night);
+    app.world.setSea(piece.sea, true);
+    app.world.startShow(() => stage.frame, stage);
+    return stage;
+  }
+  // Les vignettes du cabinet : une par image, tant que la liste est ouverte. De jour, tout se voit mieux.
+  function develop() {
+    const piece = showcase.todo.shift();
+    if (!piece) return;
+    const stage = putOnStage(piece);
+    app.world.dawnGoal = app.world.dawn = 1;
+    const steps = (stage.pose.shot ?? 1.5) * 30;
+    for (let i = 0; i < steps; i++) {
+      stage.step(1 / 30);
+      app.world.update(stage.night, 1 / 30);
+    }
+    thumbs.set(piece.id, app.world.thumb(220));
+    app.ui.thumb(piece.id, thumbs.get(piece.id));
+    stage.night.takeEvents();
+    showcase.stage = null;
+  }
+
+  function showLens() {
+    const { list, i, tint } = lens;
+    app.ui.viewfinder({ name: list[i].name, tint: tint.name, touch: pointer.touch });
+    document.getElementById('teinture').setAttribute('values', matrixOf(tint));
+    canvas.style.filter = tint.m ? 'url(#teinte)' : '';
+  }
+
+  function showPiece() {
+    const { stage } = showcase;
+    const list = collected(saved(), gates.open);
+    const at = list.indexOf(stage.piece);
+    app.ui.piece({ piece: stage.piece, pose: stage.pose, i: at, list, book: saved().fleet, day: app.world.dawnGoal > 0 });
+  }
+  // Range la pièce et rend la mer à l'écran d'accueil.
+  function leaveStage() {
+    app.mode = showcase.from;
+    app.world.visit = null;
+    app.world.visiting = 0;
+    app.world.clear();
+    app.world.setSea(saved().sea, true);
+    app.world.dawnGoal = showcase.dawn;
+    showcase = null;
+  }
+
+  function showIsle() {
+    if (stroll.tab) return app.ui.painter(saved(), stroll, app.world.seaId, app.world.dawnGoal > 0);
+    app.ui.isle(app.world.seaId, saved().seas[app.world.seaId].saved, stroll.spot, app.world.dawnGoal > 0);
+  }
+
+  const actions = {
+    // Visite de l'île, depuis l'accueil, l'aube ou la fin d'une partie.
+    ile: (i = -1) => {
+      stroll = { from: app.mode, dawn: app.world.dawnGoal, spot: Number(i) };
+      app.mode = 'ile';
+      pointer.id = null;
+      app.world.startVisit(stroll.spot);
+      showIsle();
+    },
+    'ile-voir': (i) => {
+      stroll.spot = Number(i);
+      stroll.tab = '';
+      app.world.setPaint(saved().paint);
+      app.world.lookAtSpot(stroll.spot);
+      showIsle();
+    },
+    'ile-heure': () => {
+      app.world.dawnGoal = app.world.dawnGoal ? 0 : 1;
+      showIsle();
+    },
+    // L'atelier du peintre : la 'robe' de la tour ou sa 'lumiere'.
+    peindre: (tab = 'robe') => {
+      const { coat, light } = saved().paint;
+      Object.assign(stroll, { tab, spot: -1, coat, light });
+      app.world.setPaint(stroll);
+      app.world.lookAtSpot(-1, true);
+      if (tab === 'lumiere') app.world.dawnGoal = 0;
+      showIsle();
+    },
+    teinte: (id) => {
+      const tower = stroll.tab === 'robe';
+      stroll[tower ? 'coat' : 'light'] = id;
+      app.world.setPaint(stroll);
+      if (earned(tower ? coatOf(id) : lampOf(id), saved())) {
+        saved().paint[tower ? 'coat' : 'light'] = id;
+        save();
+      }
+      showIsle();
+    },
+    photo: async () => {
+      const sea = app.world.seaId;
+      const card = await drawCard(app.world.photo(...PHOTO), { sea, saved: saved().seas[sea].saved, keeper: saved().keeper, day: app.today() });
+      app.ui.postcard(card.toDataURL('image/jpeg', 0.92), await keeperOf(card).catch(() => null));
+    },
+    'ile-retour': () => {
+      const { from, dawn } = stroll;
+      app.world.visit = null;
+      app.world.setPaint(saved().paint);
+      app.world.dawnGoal = dawn;
+      app.mode = from;
+      app.resume(from);
+    },
+    // Le cabinet : la liste, puis chaque pièce en grand, sur sa mer.
+    cabinet: () => {
+      if (app.mode !== 'cabinet') showcase = { from: app.mode, dawn: app.world.dawnGoal, day: 0 };
+      app.mode = 'cabinet';
+      const seen = showcase.stage?.piece.id;
+      showcase.stage = null;
+      const list = collected(saved(), gates.open);
+      app.ui.cabinet(list, thumbs, seen);
+      if (collected(saved()).length >= FULL && !saved().feats.cabinet) {
+        app.unlockFeat('cabinet');
+        app.ui.toast(FEATS.find((f) => f.id === 'cabinet'));
+      }
+      // Une mer à la fois : changer de décor coûte plus que prendre la photo.
+      showcase.todo = list.filter((p) => !thumbs.has(p.id)).sort((a, b) => SEA_IDS.indexOf(a.sea) - SEA_IDS.indexOf(b.sea));
+    },
+    piece: (id) => {
+      pointer.id = null;
+      putOnStage(pieceOf(id));
+      app.world.dawnGoal = showcase.day;
+      showPiece();
+    },
+    pose: () => {
+      const { stage } = showcase;
+      stage.strike((stage.i + 1) % stage.piece.poses.length);
+      showPiece();
+    },
+    'piece-heure': () => {
+      app.world.dawnGoal = showcase.day = showcase.day ? 0 : 1;
+      showPiece();
+    },
+    // Le mode photo, depuis la pause : la nuit reste arrêtée, seule la caméra bouge.
+    viseur: () => {
+      app.mode = 'photo';
+      pointer.id = null;
+      lens = { list: subjects(app.night, app.nameShip), i: 0, tint: TINTS[0] };
+      document.body.classList.add('photo');
+      app.world.candid = true;
+      app.world.update(app.night, 0);
+      app.world.startShow(() => lens.list[lens.i], { yaw: 0.45, elev: 0.36 }, true);
+      showLens();
+    },
+    cadrer: (step) => {
+      lens.i = (lens.i + Number(step) + lens.list.length) % lens.list.length;
+      app.world.visit.pan.set(0, 0, 0);
+      app.world.visit.zoom = 1;
+      showLens();
+    },
+    teinter: () => {
+      lens.tint = TINTS[(TINTS.indexOf(lens.tint) + 1) % TINTS.length];
+      showLens();
+    },
+    declic: async () => {
+      const [w, h] = sizeFor(app.world.w, app.world.h);
+      const place = app.run.tale ? '24 décembre' : app.night.trial ? app.night.trial.name : `nuit ${app.night.night}`;
+      const shot = await print(app.world.photo(w, h), lens.tint, `${SEAS[app.run.sea].name}, ${place}`);
+      app.ui.postcard(shot.toDataURL('image/jpeg', 0.92), await keeperOf(shot).catch(() => null), { alt: 'Ta photo', w, h });
+      app.unlockFeat('photo');
+    },
+    'viseur-fin': () => {
+      document.body.classList.remove('photo');
+      canvas.style.filter = '';
+      lens = null;
+      app.world.visit = null;
+      app.world.visiting = 0;
+      app.world.candid = false;
+      app.world.update(app.night, 0);
+      app.showPause();
+    },
+  };
+
+  return {
+    actions,
+    leaveStage,
+    // La mer d'une vitrine, quand il y en a une à l'écran.
+    get night() {
+      return showcase?.stage?.night ?? null;
+    },
+    // Devant la liste du cabinet, la mer ne bouge pas : seules les vignettes se tirent.
+    get still() {
+      return app.mode === 'cabinet' && !showcase.stage;
+    },
+    // Ce que fait « retour ». Renvoie faux quand on ne se promène pas.
+    back() {
+      if (app.mode === 'ile') actions[stroll.tab ? 'ile-voir' : 'ile-retour'](-1);
+      else if (app.mode === 'cabinet') actions.cabinet();
+      else if (app.mode === 'photo') actions['viseur-fin']();
+      else return false;
+      return true;
+    },
+    step(dt) {
+      if (app.mode !== 'cabinet') return;
+      if (!showcase.stage) return develop();
+      const { stage } = showcase;
+      stage.step(dt);
+      const events = stage.night.takeEvents();
+      app.world.handle(events, stage.night);
+      for (const e of events) app.sound.event(e, stage.night);
+    },
+  };
+}

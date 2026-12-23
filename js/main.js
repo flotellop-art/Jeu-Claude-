@@ -18,21 +18,19 @@ import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newT
 import { nightPlan } from './nights.js';
 import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
-import { SEAS, SEA_IDS, FIRST_SEAS, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
+import { SEA_IDS, FIRST_SEAS, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { adopt, complete, load, save, saved } from './save.js';
 import { canCarry, pack, unpack } from './transfer.js';
+import { makeStrolls } from './strolls.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
 import { isNoel, isEve } from './noel.js';
-import { coatOf, earned, freshPaints, lampOf, swatch } from './paint.js';
+import { freshPaints, swatch } from './paint.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
-import { PHOTO, drawCard, keeperOf } from './postcard.js';
-import { FULL, Stage, collected, pieceOf } from './cabinet.js';
-import { TINTS, develop as print, matrixOf, sizeFor, subjects } from './photo.js';
 import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
@@ -68,9 +66,6 @@ let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
 let retry = false; // la même épreuve vient d'être jouée : on passe la consigne
-let lens = null; // mode photo : { list, i, tint }
-let showcase = null; // pièce du cabinet à l'écran : { from, dawn, stage }
-let stroll = null; // promenade : { from, spot, day }
 
 // --- Partie ------------------------------------------------------------------
 
@@ -665,7 +660,27 @@ function findPaints() {
   for (const p of freshPaints(saved())) newFeats.push({ paint: p.id, name: p.name, svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>` });
 }
 
+// La promenade, le cabinet et le mode photo n'ont besoin que de cela.
+const strolls = makeStrolls({
+  pointer, canvas, today,
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  get run() { return run; },
+  get night() { return night; },
+  nameShip: (s) => crews.get(s.id) && nameOf(crews.get(s.id).name),
+  unlockFeat: (id) => unlockFeat(id),
+  showPause: () => {
+    stale = true;
+    showPause();
+  },
+  resume: (from) => (from === 'aube' ? showDawn() : from === 'fin' ? ui.end(ending) : toTitle()),
+});
+
 const actions = {
+  ...strolls.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -785,61 +800,8 @@ const actions = {
     if (run?.trial !== id) retry = false;
     beginTrial(id);
   },
-  // Visite de l'île, depuis l'accueil, l'aube ou la fin d'une partie.
-  ile: (i = -1) => {
-    stroll = { from: mode, dawn: world.dawnGoal, spot: Number(i) };
-    mode = 'ile';
-    pointer.id = null;
-    world.startVisit(stroll.spot);
-    showIsle();
-  },
-  'ile-voir': (i) => {
-    stroll.spot = Number(i);
-    stroll.tab = '';
-    world.setPaint(saved().paint);
-    world.lookAtSpot(stroll.spot);
-    showIsle();
-  },
-  'ile-heure': () => {
-    world.dawnGoal = world.dawnGoal ? 0 : 1;
-    showIsle();
-  },
-  // L'atelier du peintre : la 'robe' de la tour ou sa 'lumiere'.
-  peindre: (tab = 'robe') => {
-    const { coat, light } = saved().paint;
-    Object.assign(stroll, { tab, spot: -1, coat, light });
-    world.setPaint(stroll);
-    world.lookAtSpot(-1, true);
-    if (tab === 'lumiere') world.dawnGoal = 0;
-    showIsle();
-  },
-  teinte: (id) => {
-    const tower = stroll.tab === 'robe';
-    stroll[tower ? 'coat' : 'light'] = id;
-    world.setPaint(stroll);
-    if (earned(tower ? coatOf(id) : lampOf(id), saved())) {
-      saved().paint[tower ? 'coat' : 'light'] = id;
-      save();
-    }
-    showIsle();
-  },
-  photo: async () => {
-    const sea = world.seaId;
-    const card = await drawCard(world.photo(...PHOTO), { sea, saved: saved().seas[sea].saved, keeper: saved().keeper, day: today() });
-    ui.postcard(card.toDataURL('image/jpeg', 0.92), await keeperOf(card).catch(() => null));
-  },
-  'ile-retour': () => {
-    const { from, dawn } = stroll;
-    world.visit = null;
-    world.setPaint(saved().paint);
-    world.dawnGoal = dawn;
-    mode = from;
-    if (from === 'aube') return showDawn();
-    if (from === 'fin') return ui.end(ending);
-    toTitle();
-  },
   carnet: () => {
-    if (mode === 'cabinet') leaveStage();
+    if (mode === 'cabinet') strolls.leaveStage();
     back = mode;
     ui.log(saved(), FEATS);
   },
@@ -863,75 +825,6 @@ const actions = {
   reglages: () => {
     back = mode;
     openSettings();
-  },
-  // Le cabinet : la liste, puis chaque pièce en grand, sur sa mer.
-  cabinet: () => {
-    if (mode !== 'cabinet') showcase = { from: mode, dawn: world.dawnGoal, day: 0 };
-    mode = 'cabinet';
-    const seen = showcase.stage?.piece.id;
-    showcase.stage = null;
-    const list = collected(saved(), gates.open);
-    ui.cabinet(list, thumbs, seen);
-    if (collected(saved()).length >= FULL && !saved().feats.cabinet) {
-      unlockFeat('cabinet');
-      ui.toast(FEATS.find((f) => f.id === 'cabinet'));
-    }
-    // Une mer à la fois : changer de décor coûte plus que prendre la photo.
-    showcase.todo = list.filter((p) => !thumbs.has(p.id)).sort((a, b) => SEA_IDS.indexOf(a.sea) - SEA_IDS.indexOf(b.sea));
-  },
-  piece: (id) => {
-    pointer.id = null;
-    putOnStage(pieceOf(id));
-    world.dawnGoal = showcase.day;
-    showPiece();
-  },
-  pose: () => {
-    const { stage } = showcase;
-    stage.strike((stage.i + 1) % stage.piece.poses.length);
-    showPiece();
-  },
-  'piece-heure': () => {
-    world.dawnGoal = showcase.day = showcase.day ? 0 : 1;
-    showPiece();
-  },
-  // Le mode photo, depuis la pause : la nuit reste arrêtée, seule la caméra bouge.
-  viseur: () => {
-    mode = 'photo';
-    pointer.id = null;
-    lens = { list: subjects(night, (s) => crews.get(s.id) && nameOf(crews.get(s.id).name)), i: 0, tint: TINTS[0] };
-    document.body.classList.add('photo');
-    world.candid = true;
-    world.update(night, 0);
-    world.startShow(() => lens.list[lens.i], { yaw: 0.45, elev: 0.36 }, true);
-    showLens();
-  },
-  cadrer: (step) => {
-    lens.i = (lens.i + Number(step) + lens.list.length) % lens.list.length;
-    world.visit.pan.set(0, 0, 0);
-    world.visit.zoom = 1;
-    showLens();
-  },
-  teinter: () => {
-    lens.tint = TINTS[(TINTS.indexOf(lens.tint) + 1) % TINTS.length];
-    showLens();
-  },
-  declic: async () => {
-    const [w, h] = sizeFor(world.w, world.h);
-    const place = run.tale ? '24 décembre' : night.trial ? night.trial.name : `nuit ${night.night}`;
-    const shot = await print(world.photo(w, h), lens.tint, `${SEAS[run.sea].name}, ${place}`);
-    ui.postcard(shot.toDataURL('image/jpeg', 0.92), await keeperOf(shot).catch(() => null), { alt: 'Ta photo', w, h });
-    unlockFeat('photo');
-  },
-  'viseur-fin': () => {
-    document.body.classList.remove('photo');
-    canvas.style.filter = '';
-    lens = null;
-    world.visit = null;
-    world.visiting = 0;
-    world.candid = false;
-    world.update(night, 0);
-    stale = true;
-    showPause();
   },
   transfert: () => ui.transfer(),
   emporter: async () => {
@@ -964,61 +857,6 @@ const actions = {
 
 const openSettings = () => ui.settings(saved().settings, { install: canInstall(), carry: mode === 'titre' && canCarry() });
 
-function putOnStage(piece) {
-  const stage = new Stage(piece);
-  showcase.stage = stage;
-  world.beginNight(stage.night);
-  world.setSea(piece.sea, true);
-  world.startShow(() => stage.frame, stage);
-  return stage;
-}
-// Les vignettes du cabinet : une par image, tant que la liste est ouverte. De jour, tout se voit mieux.
-const thumbs = new Map();
-function develop() {
-  const piece = showcase.todo.shift();
-  if (!piece) return;
-  const stage = putOnStage(piece);
-  world.dawnGoal = world.dawn = 1;
-  const steps = (stage.pose.shot ?? 1.5) * 30;
-  for (let i = 0; i < steps; i++) {
-    stage.step(1 / 30);
-    world.update(stage.night, 1 / 30);
-  }
-  thumbs.set(piece.id, world.thumb(220));
-  ui.thumb(piece.id, thumbs.get(piece.id));
-  stage.night.takeEvents();
-  showcase.stage = null;
-}
-
-function showLens() {
-  const { list, i, tint } = lens;
-  ui.viewfinder({ name: list[i].name, tint: tint.name, touch: pointer.touch });
-  document.getElementById('teinture').setAttribute('values', matrixOf(tint));
-  canvas.style.filter = tint.m ? 'url(#teinte)' : '';
-}
-
-function showPiece() {
-  const { stage } = showcase;
-  const list = collected(saved(), gates.open);
-  const at = list.indexOf(stage.piece);
-  ui.piece({ piece: stage.piece, pose: stage.pose, i: at, list, book: saved().fleet, day: world.dawnGoal > 0 });
-}
-// Range la pièce et rend la mer à l'écran d'accueil.
-function leaveStage() {
-  mode = showcase.from;
-  world.visit = null;
-  world.visiting = 0;
-  world.clear();
-  world.setSea(saved().sea, true);
-  world.dawnGoal = showcase.dawn;
-  showcase = null;
-}
-
-function showIsle() {
-  if (stroll.tab) return ui.painter(saved(), stroll, world.seaId, world.dawnGoal > 0);
-  ui.isle(world.seaId, saved().seas[world.seaId].saved, stroll.spot, world.dawnGoal > 0);
-}
-
 function action(name, arg) {
   if (!['choisir', 'repondre', 'coller', 'pose'].includes(name)) sound.play('clic');
   actions[name]?.(arg);
@@ -1041,9 +879,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (mode === 'ile') actions[stroll.tab ? 'ile-voir' : 'ile-retour'](-1);
-  else if (mode === 'cabinet') actions.cabinet();
-  else if (mode === 'photo') actions['viseur-fin']();
+  else if (strolls.back()) return;
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1452,16 +1288,10 @@ export function advance(dt) {
     }
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) ui.taleEnd({ data: saved(), feats: newFeats });
-  if (mode === 'cabinet' && !showcase.stage) return develop();
-  if (mode === 'cabinet') {
-    const { stage } = showcase;
-    stage.step(dt);
-    const events = stage.night.takeEvents();
-    world.handle(events, stage.night);
-    for (const e of events) sound.event(e, stage.night);
-  }
+  strolls.step(dt);
+  if (strolls.still) return;
   if (mode === 'photo') world.updateCamera(dt);
-  else if (mode !== 'pause') world.update(showcase?.stage?.night ?? night, dt);
+  else if (mode !== 'pause') world.update(strolls.night ?? night, dt);
   sound.update(dt, night, input);
 }
 
@@ -1478,7 +1308,7 @@ function frame(now) {
   }
   advance(dt);
   // En pause ou devant la liste du cabinet, rien ne bouge : l'image reste, la batterie aussi.
-  const still = mode === 'pause' || (mode === 'cabinet' && !showcase.stage);
+  const still = mode === 'pause' || strolls.still;
   if (!still || stale) world.render();
   stale = !still;
 }
