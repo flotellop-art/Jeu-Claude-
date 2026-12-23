@@ -5,6 +5,7 @@ import { answer, settle, twistOf, visitFor } from '../js/visitors.js';
 import { windLives, windMods, windTwist } from '../js/winds.js';
 import { KEEPERS } from '../js/keepers.js';
 import { newRush, rushOffer, rushStage } from '../js/rush.js';
+import { ahead, landed, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourTwist, work } from '../js/tour.js';
 import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -281,6 +282,51 @@ export function playRush({ seed, skill, keeper = 'rosalie', aspect = 0.5 }) {
     const end = rushStage(run, n);
     if (end !== 'suite') return { ...run, won: end === 'gagne' };
     pick();
+  }
+}
+
+// Une Tournée entière. `choose(stops, run)` choisit la route ; au hasard sinon.
+export function playTour({ seed, skill, keeper = 'rosalie', aspect = 0.5, seas = ['cap', 'glace', 'feu'], force = 0, choose = null, finds = [] }) {
+  const base = KEEPERS[keeper].lives ?? MAX_LIVES;
+  const rand = makeRng(seed ^ 55);
+  const run = newTour(seed, keeper, windLives(base, force), seas, force);
+  if (finds.length) Object.assign(run.tour, { finds: finds.slice(), pick: null });
+  const max = () => tourLives(windLives(base, force), run);
+  const log = [];
+  for (;;) {
+    const now = phase(run);
+    if (now === 'nuit') {
+      const pact = twistOf(run);
+      const mods = tourMods(modsFrom(run.owned, KEEPERS[keeper]), run);
+      pact?.mods?.(mods);
+      windMods(mods, force);
+      if (run.tour.finds.includes('casquette')) run.flash = mods.flashMax;
+      const n = new Night({ ...run, seed: stopSeed(run), mods, twist: windTwist(tourTwist(pact, run), force), maxLives: max(), bounds: boundsFor(aspect) });
+      playNight(n, makeBot(skill, seed + run.tour.path.length));
+      const { kind, sea, row, weather } = stopOf(run);
+      log.push({ row, kind, sea, weather, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over });
+      const back = settle(run, n);
+      const end = landed(run, n, max(), (back?.extra ?? 0) + (n.prize ? 1 : 0));
+      if (end !== 'suite') return { ...run, won: end === 'gagne', log, row };
+    } else if (now === 'trouvaille') take(run, rand.pick(run.tour.pick));
+    else if (now === 'aube') {
+      const picks = tourOffer(run, max());
+      const card = (run.lives <= 3 && picks.find((p) => p.heal)) || rand.pick(picks);
+      if (card.heal) run.lives = Math.min(max(), run.lives + 1);
+      else run.owned.push(card.id);
+      if (card.id === 'huile') run.flash += 1;
+      if (run.dawn.extra > 1) run.dawn.extra -= 1;
+      else run.dawn = null;
+    } else if (now === 'visite') {
+      const { visit } = run;
+      run.visit = null;
+      answer(run, visit, rand() < 0.5 ? 0 : 1, { maxLives: max() });
+    } else if (now === 'escale') {
+      if (!(run.lives <= max() - 2 && work(run, 'reparer', max())) && !work(run, 'acheter', max()) && !work(run, 'forger', max())) work(run, 'reparer', max()) || (run.tour.port = null);
+    } else {
+      const stops = ahead(run);
+      sail(run, (choose?.(stops, run) ?? rand.pick(stops)).id, (r) => visitFor(r, { maxLives: max() }, true));
+    }
   }
 }
 

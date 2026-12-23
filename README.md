@@ -32,13 +32,17 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose douze robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose treize robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
 
 Trente épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
+
+La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
+
+![La carte de la Tournée](docs/tournee.jpg)
 
 Quand les cinq maîtres sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
 
@@ -73,6 +77,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/winds.js` : les vents contraires.
 - `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
 - `js/rush.js` : la Grande Veille.
+- `js/tour.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
@@ -83,7 +88,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/noel.js` : décor de Noël et traîneau.
-- `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
+- `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur.
 - `js/haptics.js` : vibrations du téléphone.
@@ -105,6 +110,7 @@ node tools/bots.mjs 16 0.56 0,1 glace    # parties, format d'écran, niveaux, me
 node tools/upgrades.mjs    # effet de chaque amélioration et de chaque merveille
 node tools/keepers.mjs     # comparaison des gardiens
 node tools/rush.mjs 10 0.56    # la Grande Veille : victoires, temps par maître
+node tools/tour.mjs 14 0.56 0,1    # la Tournée : victoires, naufrages par rang et par étape
 node tools/trials.mjs 6 0.5    # étoiles obtenues à chaque épreuve : essais, format d'écran
 ```
 

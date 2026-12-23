@@ -54,6 +54,7 @@ export class Night {
     this.echo = 0; // secondes avant que le pouvoir se répète
     this.tug = mods.tug ? moored() : null;
     this.burn = mods.burn;
+    this.mercy = mods.mercy; // naufrages encore pardonnés
     this.score = 0;
     this.saved = 0;
     this.lost = 0;
@@ -1063,9 +1064,11 @@ export class Night {
   }
 
   loseLife(s, cause) {
-    this.lives--;
+    const spared = this.mercy > 0;
+    if (spared) this.mercy--;
+    else this.lives--;
     if (s.ghost) [this.combo, this.haunted] = [0, true];
-    this.emit('perdu', { id: s.id, x: s.x, y: s.y, cause, kind: s.type });
+    this.emit('perdu', { id: s.id, x: s.x, y: s.y, cause, kind: s.type, spared });
     if (this.lives <= 0) {
       this.lives = 0;
       this.over = 'naufrage';

@@ -26,6 +26,7 @@ export const BASE_MODS = {
   clapper: 1, // vitesse à laquelle une cloche peut resonner
   pace: 1, // allure des capitaines
   score: 1,
+  mercy: 0, // naufrages pardonnés chaque nuit
   // Merveilles
   cross: 0, // deux faisceaux de plus, en croix
   burst: 0, // un monstre chassé éclate
@@ -100,14 +101,14 @@ export function available(owned, night, sea = 'cap', duo = false) {
   return UPGRADES.filter((u) => !u.heal && count(u.id) < u.max && night >= (u.from ?? 0) && (u.seas?.includes(sea) ?? true) && !(duo && u.id === 'miroir'));
 }
 
-// Trois propositions différentes, tirées au hasard parmi celles encore disponibles. `not` : cartes refusées contre un jeton.
-export function offer(seed, night, owned, lives, maxLives, sea = 'cap', duo = false, not = []) {
+// Trois propositions différentes (ou `count`), tirées au hasard parmi celles encore disponibles. `not` : cartes refusées contre un jeton.
+export function offer(seed, night, owned, lives, maxLives, sea = 'cap', duo = false, not = [], count = 3) {
   const rand = makeRng(mixSeed(seed, 500 + night));
   const pool = available(owned, night, sea, duo).concat(lives < maxLives ? byId.lanterne : []);
   const fresh = pool.filter((u) => !not.includes(u.id));
-  const picks = rand.shuffle(fresh.length < 3 ? pool : fresh).slice(0, 3);
+  const picks = rand.shuffle(fresh.length < count ? pool : fresh).slice(0, count);
   // Quand il ne reste qu'une ou deux lanternes, le secours est toujours proposé.
-  if (lives <= 2 && !picks.some((u) => u.heal)) picks[2] = byId.lanterne;
+  if (lives <= 2 && !picks.some((u) => u.heal)) picks[count - 1] = byId.lanterne;
   // Une merveille prête prend la place de la première carte qui n'est pas un secours.
   const [ready] = rand.shuffle(wonderReady(owned, sea));
   if (ready) picks[picks.findIndex((u) => !u.heal)] = ready;

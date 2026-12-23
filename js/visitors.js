@@ -156,6 +156,7 @@ export const DEALS = {
     say: 'Mon baromètre tremble. Je connais un nuage qui me doit un service.',
     make(r) {
       const w = weatherFor(r.seed, r.night + 1, r.sea);
+      if (r.tour) return null; // la météo de la Tournée est écrite sur la carte
       return w === 'calme' || isGreat(r.night + 1) ? null : { w };
     },
     gain: (a) => ['tourbillon', `Mer calme la nuit prochaine, au lieu de « ${WEATHER[a.w].name.toLowerCase()} »`],
@@ -194,7 +195,8 @@ export const DEALS = {
 };
 
 // Qui frappe à la porte ce matin ? Le hasard vient de la partie : le même défi reçoit les mêmes visites.
-export function visitFor(r, ctx) {
+// `sure` : quelqu'un vient à coup sûr, comme quand la Tournée croise une voile.
+export function visitFor(r, ctx, sure = false) {
   if (r.night < 2) return null;
   const rand = makeRng(mixSeed(r.seed ^ 0x7e57, 700 + r.night));
   const luck = rand();
@@ -213,7 +215,7 @@ export function visitFor(r, ctx) {
   const ids = Object.keys(DEALS);
   const guest = rand() < 0.5 && draw(ids.filter((id) => DEALS[id].rare?.(ctx) && !met.includes(id)));
   if (guest) return guest;
-  return luck < 0.55 ? draw(ids.filter((id) => !DEALS[id].rare)) : null;
+  return sure || luck < 0.55 ? draw(ids.filter((id) => !DEALS[id].rare)) : null;
 }
 
 // Répond au visiteur : i vaut 0 pour oui, 1 pour non (ou pour le second paquet).

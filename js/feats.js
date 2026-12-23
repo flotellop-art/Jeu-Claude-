@@ -46,6 +46,8 @@ export const FEATS = [
   { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les six grandes nuits.' },
   { id: 'rush', icon: 'girouette', name: 'La girouette d’or', text: 'Vaincs les cinq maîtres de la Grande Veille.' },
   { id: 'eclair', icon: 'girouette', name: 'Avant le premier café', text: 'Termine la Grande Veille en moins de six minutes.' },
+  { id: 'tournee', icon: 'allume', name: 'Du fil doré', text: 'Mène une Tournée jusqu’au bout.' },
+  { id: 'coffres', icon: 'epave', name: 'Fond de cale', text: 'Trouve les douze trouvailles de la Tournée.' },
   { id: 'retour', icon: 'bougie', name: 'Laisse la lampe allumée', text: 'Vis la nuit du retour.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },

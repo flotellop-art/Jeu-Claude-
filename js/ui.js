@@ -17,6 +17,10 @@ import { VILLAGE, GOALS, builtFor } from './village.js';
 import { ISLES } from './models.js';
 import { COATS, LIGHTS, coatOf, earned, lampOf, progress, swatch } from './paint.js';
 import { MAX_LIVES } from './sim.js';
+import { FOES, MASTERS } from './bestiary.js';
+import { tourOpen } from './tour.js';
+import { TOUR_SCREENS } from './tourui.js';
+import { fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => {
@@ -25,50 +29,8 @@ const el = (tag, cls, html) => {
   if (html !== undefined) n.innerHTML = html;
   return n;
 };
-const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
-const many = (n, words) => (n < 2 ? words : words.replace(/(?= |$)/g, 's'));
-// Espaces insécables avant la ponctuation double et les pourcentages.
-// Espaces insécables, et mots composés qui ne se coupent pas en fin de ligne (« oriente-le »).
-const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\p{L})-(?=\p{L})(?![^<>]*>)/gu, '$1-\u2060');
-const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const starSvg = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
 const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 étoiles">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'eue' : ''}">${starSvg}</i>`).join('')}</span>`;
-const minutes = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const seconds = (t) => `${(Math.floor(t * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1 })} s`;
-const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-
-// Les maîtres, avec leur article.
-const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir' };
-
-// `seas` : les mers où il se montre.
-export const FOES = {
-  ombre: { name: 'Ombres', text: 'Elles pourchassent les navires et les font couler. Garde la lumière dessus.' },
-  feu: { name: 'Feux follets', text: 'Leur lueur attire les navires sur les récifs. Éclaire-les pour les éteindre.' },
-  kraken: { name: 'Kraken', text: 'Il surgit là où l’eau bouillonne et retient un navire. Éclaire-le pour qu’il lâche prise.' },
-  phalene: { name: 'Phalènes', text: 'Elles volent vers la lumière et l’étouffent. Bouge vite, ou brûle-les.' },
-  fantome: { name: 'Vaisseaux fantômes', text: 'Ils vont seuls au port, avec un fanal vert. Dissipe-les avant leur arrivée.' },
-  iceberg: { name: 'Icebergs', text: 'Ils dérivent sans cesse. Garde la lumière dessus pour les faire fondre.' },
-  givre: { name: 'Givres', text: 'Ils prennent un navire dans la glace. Éclaire-le pour le dégeler avant qu’il coule.' },
-  narval: { name: 'Narvals', text: 'Un couloir rouge annonce leur charge. Éclaire-les avant qu’ils partent, ou vide le passage.' },
-  tourbillon: { name: 'Tourbillons', text: 'Ils aspirent les navires. Éclairé, un équipage résiste mieux.' },
-  lave: { name: 'Bombes de lave', text: 'Un cercle rouge montre où elles tombent. Fais virer les navires à temps.' },
-  pirate: { name: 'Pirates', text: 'La lumière les aveugle : ils foncent dessus. Mène-les droit sur un récif.' },
-  meduse: { name: 'Méduses', text: 'Ne les éclaire pas : elles se chargent, puis éteignent le phare un instant.' },
-  porte: { name: 'Portes d’étoiles', text: 'Un navire qui entre dans l’une ressort par l’autre, sans changer de cap.' },
-  etoile: { name: 'Étoiles filantes', text: 'Écarte les navires du cercle rouge. Puis éclaire l’étoile tombée : elle recharge ton pouvoir.' },
-  pie: { name: 'Pies de nuit', text: 'Elles volent les lanternes. Brûle la voleuse, ou éclaire le navire resté dans le noir.' },
-  oubli: { name: 'Oublis', text: 'Dans leurs nappes noires, un navire perd son cap. Garde la lumière dessus pour les dissiper.' },
-  toit: { name: 'Toits d’Ys', text: 'À marée haute, on passe au-dessus. À marée basse, ce sont des récifs.' },
-  cloche: { name: 'Cloches', text: 'Garde la lumière dessus pour les faire sonner : les navires proches rentrent, les monstres se figent.' },
-  ermite: { name: 'Ermites', text: 'Un récif qui marche. Éclaire-le : il rentre dans sa maison et ne bouge plus.' },
-  sirene: { name: 'Sirènes', text: 'Leur chant attire ta lumière. Vise de l’autre côté, ou brûle-les.' },
-  murene: { name: 'Murènes', text: 'Elles guettent sous un rocher et bondissent. Éclaire l’œil jaune avant l’attaque.' },
-  leviathan: { name: 'Léviathan', text: 'Il fonce sur ta lumière. Attire-le contre les récifs, puis brûle-le quand il est sonné.' },
-  baleine: { name: 'Baleine blanche', text: 'Elle suit ta lumière sous l’eau. Fais-la surgir sous un iceberg, puis brûle-la.' },
-  tortue: { name: 'Tortue-volcan', text: 'Brûle son cratère quand il s’ouvre, ou envoie des pirates contre sa carapace.' },
-  ermitage: { name: 'Ermite d’Ys', text: 'Il dort au fond à marée haute. Brûle-le quand il lève la pince, avant qu’elle retombe.' },
-  tour: { name: 'Phare noir', text: 'Allume ensemble les quatre brasiers pour le fendre, puis brûle-le. Son faisceau noir les souffle.' },
-};
 
 // Les dangers d'une mer, dans l'ordre où on les rencontre.
 function foesOf(sea) {
@@ -164,7 +126,7 @@ export class UI {
 
   // `rush` : la Grande Veille en cours, qui compte le temps et pas les points.
   updateHud(n, score, rush) {
-    this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
+    this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
     if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
@@ -346,7 +308,7 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
-  title({ sea, seas, daily, totals, tale }, day, daySea, dayKeeper, motto) {
+  title({ sea, seas, daily, totals, tale, tour }, day, daySea, dayKeeper, motto) {
     const known = totals.runs > 0;
     const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
@@ -369,6 +331,7 @@ export class UI {
         ${taleOpen(seas) && !tale ? `<button class="fin conte" data-do="conte">${ICONS.bougie}<span><b>${TALE.name}</b>Un dernier soir au Cap</span></button>` : ''}
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
+          ${tourOpen(seas) ? `<button class="fin" data-do="${tour.run ? 'reprendre-tournee' : 'tournee'}">${tour.run ? 'Reprendre la Tournée' : 'La Tournée'}</button>` : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
           ${known ? '<button class="fin" data-do="epreuves">Épreuves</button>' : ''}
           ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
@@ -398,20 +361,20 @@ export class UI {
     p.innerHTML = typo(`${ICONS.jeton}<span>${w.text}${w.goal > 1 && w.state === 'cours' ? ` <b>${w.count}/${w.goal}</b>` : ''}</span>`);
   }
 
-  nightIntro(night, fresh, { note, wish, wind }) {
+  nightIntro(night, fresh, { note, wish, wind, place }) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
     if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
     // Une grande nuit porte son nom en titre
     const great = !!night.plan.special;
-    if (night.night > 1) lines.push(great ? w.text : `<b>${w.name}.</b> ${w.text}`);
+    if (night.night > 1) lines.push(great && !place ? w.text : `<b>${w.name}.</b> ${w.text}`);
     if (wind) lines.push(`<b>${wind}`);
     if (note) lines.push(`<b>${note}</b>`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
     if (wish) lines.push(`<b>Vœu du port.</b> ${wish}.`);
     this.introAt = performance.now();
     const ms = 2400 + lines.join('').length * 26;
-    this.announce(great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`, lines.join('<br>'), ms, great);
+    this.announce(place ?? (great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`), lines.join('<br>'), ms, great || !!place);
     return ms;
   }
 
@@ -472,7 +435,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button><button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
+      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
   }
@@ -738,12 +701,12 @@ export class UI {
       <div class="pile"><button class="gros" data-do="rush">Recommencer la Veille</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
   }
 
-  dawn({ tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
+  dawn({ tour, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
     this.show('panneau jour', `<section class="carte">
-      ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
+      ${forge ? '<header><h2>L’atelier du port</h2></header>' : kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${mended ? '<header><p>Pas un naufrage : le pot de calfat a rallumé une lanterne.</p></header>' : ''}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
-      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${of > 2 ? 'trois' : 'deux'} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
+      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${['deux', 'trois', 'quatre'][of - 2]} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : tour ? 'Choisis une amélioration pour la suite.' : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       ${this.cards(picks, owned)}
       ${tokens ? `<button class="fin pli relance" data-do="relancer">${ICONS.jeton}Changer les cartes, ${plural(tokens, 'jeton', 'jetons')}</button>` : ''}
       ${this.ownedList(owned, sea)}
@@ -850,7 +813,7 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned, trial, tale, rush }) {
+  pause({ settings, owned, sea, turned, trial, tale, rush, tour }) {
     const again = tale ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
@@ -859,7 +822,7 @@ export class UI {
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
       ${trial && !turned ? '<button class="fin" data-do="refaire-nuit">Recommencer l’épreuve</button>' : ''}</div>
       ${this.toggles(settings)}
-      ${this.ownedList(owned, sea)}
+      ${tour ? this.findList({ tour }) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
       ${trial ? '<button class="fin" data-do="epreuves">Toutes les épreuves</button>' : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
@@ -913,3 +876,5 @@ export class UI {
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
   }
 }
+
+Object.assign(UI.prototype, TOUR_SCREENS);

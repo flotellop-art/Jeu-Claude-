@@ -46,10 +46,10 @@ export const isBossNight = (night) => night === LAST_NIGHT || (night > LAST_NIGH
 // À deux, la mer se remplit : navires, cadence, navires en même temps, monstres, vie du maître.
 export const DUO = { ships: 1.4, gap: 0.7, cap: 2, foes: 1.5, boss: 1.2 };
 
-// `twist` : ce qu'un marché conclu à l'aube change à la nuit.
+// `twist` : ce qu'un marché conclu à l'aube change à la nuit. La Tournée y impose aussi sa météo.
 export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   const { nights, salt, always, extra, endless, boss, stars = false, tide = false } = SEAS[sea];
-  const weather = twist?.calm ? 'calme' : weatherFor(seed, night, sea);
+  const weather = twist?.calm ? 'calme' : twist?.weather ?? weatherFor(seed, night, sea);
   const sky = WEATHER[weather];
   let plan;
   if (night <= LAST_NIGHT) {
@@ -78,7 +78,7 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   const special = SPECIALS[weather] ? weather : null;
   SPECIALS[special]?.plan?.(plan);
   plan.reefs += (sky.reefs ?? 0) + (twist?.reefs ?? 0);
-  if (!plan.boss) plan.ships += twist?.ships ?? 0;
+  if (!plan.boss) plan.ships = Math.max(4, plan.ships + (twist?.ships ?? 0));
   if (duo) {
     if (!plan.boss) plan.ships = Math.round(plan.ships * DUO.ships);
     plan.gap *= DUO.gap;

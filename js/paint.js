@@ -26,6 +26,7 @@ export const COATS = [
   { id: 'noir', name: 'Phare noir', text: 'Il appartient à quelqu’un qui dort, maintenant. Rallume-le pour de bon.', need: 'tour', how: 'Au Bout du monde, abats le Phare noir.', draw: 'braises', colors: ['#2a2440', '#1d1930', '#a07bff'], cap: ['#17132a', '#3a2f63', '#241d42'] },
   { id: 'pavois', name: 'Grand pavois', text: 'Une bande par mer, et la dernière pour toi.', need: ['maîtres', 5], how: 'Vaincs les cinq maîtres.', draw: 'bandes', colors: ['#d6433a', '#f2a23c', '#f3dc7a', '#3f9a7e', '#2f6fa8', '#5d4a9c'], cap: ['#3b2f6b', '#5d4a9c', CREAM] },
   { id: 'or', name: 'Vieil or', text: 'Astiqué chaque matin par Mathurin, qui ne laisse le chiffon à personne.', need: 'rush', how: 'Vaincs les cinq maîtres de la Grande Veille.', draw: 'anneaux', rows: 7, shine: 0.3, colors: ['#f0c45c', '#cc9436'], cap: ['#7d531c', '#f2cd72', '#d9a441'] },
+  { id: 'cardinale', name: 'Cardinale', text: 'Noir et jaune, comme les bouées d’Ursule. La brume le respecte.', need: 'tournee', how: 'Mène une Tournée jusqu’au bout.', draw: 'anneaux', rows: 5, colors: ['#ffc93c', '#262a33'], cap: ['#1b1f27', '#262a33', '#ffc93c'] },
   { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
 ];
 

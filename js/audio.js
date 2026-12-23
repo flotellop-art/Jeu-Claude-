@@ -684,6 +684,11 @@ export class Sound {
       [50, 57, 62, 66].forEach((m) => this.tone('triangle', hz(m), t, 0.02, 0.09, 2.2));
       [74, 78, 81, 86, 90, 93, 98].forEach((m, i) => this.bell(m, t + 0.08 + i * 0.075, 0.07));
     } else if (name === 'exploit') [81, 86, 90, 93].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.08, 0.06));
+    else if (name === 'cap') {
+      // Deux coups de corne, puis le moteur de la Bernique.
+      for (const [k, d] of [[0, 0.13], [0.24, 0.42]]) for (const m of [50, 57.1]) this.tone('triangle', hz(m), t + k, 0.03, 0.1, d, this.sfx);
+      for (let i = 0; i < 9; i++) this.tone('sine', 78, t + 0.2 + i * 0.105, 0.004, 0.2 - i * 0.014, 0.07, this.sfx, 0.7);
+    }
     // Une pièce qui tinte et retombe.
     else if (name === 'jeton') [90, 97, 95, 102].forEach((m, i) => this.bell(m, t + i * 0.09, 0.07));
     else if (name === 'clic') this.tone('triangle', 520, t, 0.003, 0.1, 0.09);
