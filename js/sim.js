@@ -1,4 +1,4 @@
-// Les règles d'une nuit. Aucun affichage ici : le moteur avance par pas fixes et
+// Les règles d’une nuit. Aucun affichage ici : le moteur avance par petits pas et
 // range dans `events` ce que l'image et le son doivent montrer.
 import { makeRng, mixSeed } from './rng.js';
 import { SHIPS, nightPlan } from './nights.js';
