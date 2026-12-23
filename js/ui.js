@@ -14,6 +14,8 @@ import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
 import { LETTERS, letterCount } from './letters.js';
 import { VILLAGE, GOALS, builtFor } from './village.js';
+import { ISLES } from './models.js';
+import { COATS, LIGHTS, coatOf, earned, lampOf, progress, swatch } from './paint.js';
 import { MAX_LIVES } from './sim.js';
 
 const $ = (id) => document.getElementById(id);
@@ -457,10 +459,11 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    const won = list.filter((f) => !f.keeper);
+    const won = list.filter((f) => !f.keeper && !f.paint);
+    const paints = list.filter((f) => f.paint);
     const met = list.filter((f) => f.keeper);
     const row = (title, items) => (items.length ? `<div class="possede gagnes"><p>${title}</p>${items.map((f) => `<span>${f.svg ?? ICONS[f.icon]}${f.name}</span>`).join('')}</div>` : '');
-    return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met);
+    return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met) + row(paints.length > 1 ? 'De nouvelles teintes, à essayer sur l’île' : 'Une nouvelle teinte, à essayer sur l’île', paints);
   }
 
   log(data, feats) {
@@ -584,9 +587,32 @@ export class UI {
         <button class="fleche" data-do="ile-voir" data-arg="${i === list.length - 1 ? -1 : i + 1}" aria-label="Construction suivante">${chevronSvg}</button>
         <p>${text}</p>
       </div>
-      <div class="deux"><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
-    if (this.screen.classList.contains('ile')) this.screen.firstElementChild.innerHTML = typo(html);
-    else this.show('ile', `<nav>${html}</nav>`);
+      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
+    this.legend(html);
+  }
+
+  // La légende sous l'île, réécrite sans perdre le bouton qu'on tenait au clavier.
+  legend(html) {
+    if (!this.screen.classList.contains('ile')) return this.show('ile', `<nav>${html}</nav>`);
+    const at = [...this.screen.querySelectorAll('button')].indexOf(document.activeElement);
+    this.screen.firstElementChild.innerHTML = typo(html);
+    if (at >= 0) this.screen.querySelectorAll('button')[at]?.focus({ preventScroll: true });
+  }
+
+  // L'atelier du peintre : on essaie tout, on garde ce qu'on a gagné.
+  painter(data, { tab, coat, light }, sea, day) {
+    const tower = tab === 'robe';
+    const now = tower ? coatOf(coat) : lampOf(light);
+    const open = earned(now, data);
+    const count = progress(now, data);
+    const state = open ? (tower ? 'La robe du phare' : 'La lumière du phare') : `À gagner${count ? ` : ${count[0]} sur ${count[1]}` : ''}`;
+    this.legend(`
+      <div class="mers atelier">
+        <div aria-live="polite"><b>${now.name}</b><span>${state}</span></div>
+        <p>${open ? now.text : now.how}</p>
+        <div class="teintes">${(tower ? COATS : LIGHTS).map((p) => `<button class="${earned(p, data) ? '' : 'verrou'}" data-do="teinte" data-arg="${p.id}" aria-pressed="${p === now}" aria-label="${p.name}${earned(p, data) ? '' : ', à gagner'}" style="--teinte: ${swatch(p, ISLES[sea].bands)}"></button>`).join('')}</div>
+      </div>
+      <div class="deux"><button class="fin" data-do="peindre" data-arg="${tower ? 'lumiere' : 'robe'}">${tower ? `${ICONS.lens}La lumière` : `${ICONS.pinceau}La tour`}</button><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-voir" data-arg="-1">Retour à l’île</button></div>`);
   }
 
   letter(sea, i) {

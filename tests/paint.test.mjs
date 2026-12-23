@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COATS, LIGHTS, coatOf, earned, freshPaints, lampOf, lightNow, progress, swatch } from '../js/paint.js';
+import { FEATS } from '../js/feats.js';
+import { WONDERS } from '../js/upgrades.js';
+import { TRIALS } from '../js/trials.js';
+import { SEA_IDS } from '../js/seas.js';
+import { ISLES, island } from '../js/models.js';
+import { complete } from '../js/save.js';
+
+const ALL = [...COATS, ...LIGHTS];
+const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: SEA_IDS.length };
+
+test('chaque teinte peut se gagner, et dit comment', () => {
+  assert.equal(new Set(ALL.map((p) => p.id)).size, ALL.length);
+  for (const p of ALL) {
+    assert.ok(p.name && p.text, p.id);
+    if (!p.need) continue;
+    assert.ok(p.how, p.id);
+    if (Array.isArray(p.need)) assert.ok(p.need[1] <= TOPS[p.need[0]], p.id);
+    else assert.ok(FEATS.some((f) => f.id === p.need), p.id);
+  }
+});
+
+test('au départ, seules les couleurs de base sont là', () => {
+  const data = complete({});
+  assert.deepEqual(ALL.filter((p) => earned(p, data)).map((p) => p.id), ['mer', 'creme']);
+  assert.deepEqual(data.paint, { coat: 'mer', light: 'creme', known: {} });
+  assert.deepEqual(freshPaints(data), []);
+});
+
+test('une teinte gagnée s’annonce une seule fois', () => {
+  const data = complete({ feats: { port: 1, canot: 1, parfaite: 1 } });
+  assert.deepEqual(freshPaints(data).map((p) => p.id), ['ecume', 'lune']);
+  assert.deepEqual(freshPaints(data), []);
+  assert.deepEqual(progress(coatOf('berlingot'), data), [3, 9]);
+  assert.equal(progress(coatOf('or'), data), null);
+});
+
+test('étoiles, navires, merveilles et maîtres se comptent', () => {
+  const data = complete({
+    trials: Object.fromEntries(TRIALS.slice(0, 20).map((t) => [t.id, { stars: 3 }])),
+    totals: { saved: 150 },
+    wonders: Object.fromEntries(WONDERS.slice(0, 5).map((w) => [w.id, 1])),
+    seas: Object.fromEntries(SEA_IDS.map((id) => [id, { won: 1 }])),
+  });
+  assert.deepEqual(ALL.filter((p) => p.need && earned(p, data)).map((p) => p.id), ['mariniere', 'damier', 'pavois', 'lilas', 'aurore']);
+});
+
+test('une sauvegarde abîmée retombe sur les couleurs de base', () => {
+  assert.equal(coatOf('inconnue').id, 'mer');
+  assert.equal(lampOf(undefined).id, 'creme');
+});
+
+test('la lumière reste assez claire pour montrer les récifs', () => {
+  for (const light of LIGHTS) {
+    for (let t = 0; t < 60; t += 0.7) {
+      const [r, g, b] = lightNow(light, t);
+      assert.ok(0.3 * r + 0.59 * g + 0.11 * b > 0.78, `${light.id} à ${t} s`);
+      assert.ok(Math.max(r, g, b) <= 1.1 && Math.min(r, g, b) >= 0.6, light.id);
+    }
+  }
+});
+
+test('chaque robe habille la tour de chaque mer', () => {
+  for (const sea of SEA_IDS) {
+    const plain = island(sea).attributes.color.array;
+    for (const coat of COATS) {
+      const { position, color } = island(sea, coat).attributes;
+      assert.ok(position.array.every(Number.isFinite), `${sea} ${coat.id}`);
+      assert.ok(color.array.every((v) => v >= 0 && v <= 1), `${sea} ${coat.id}`);
+      if (coat.need) assert.notDeepEqual(color.array, plain);
+      else assert.deepEqual(color.array, plain);
+      assert.ok(!swatch(coat, ISLES[sea].bands).includes('undefined'), coat.id);
+    }
+  }
+});

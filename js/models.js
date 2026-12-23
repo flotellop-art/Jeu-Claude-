@@ -151,7 +151,7 @@ const RED = '#d6433a';
 const WARM = '#ffd58a';
 
 // Matières de l'île et du phare dans chaque mer.
-const ISLES = {
+export const ISLES = {
   cap: { base: ['#4d4a50', '#6d6867', '#857d76'], top: ['#6f8a58', '#7d9a60'], stones: ['#55525a', '#736d6e', '#8d857f'], bands: [CREAM, RED], roof: '#4b5a72', cap: ['#8d2f2c', RED, '#c23a33'], pier: ['#8b8580', '#979089', '#a9a29a'], dock: ['#9a7048', '#b98a5b'] },
   glace: { base: ['#3c5570', '#6f8fa8', '#a9c4d4'], top: ['#e2eef4', '#f4fafc'], stones: ['#4f6d88', '#8fb0c6', '#e6f2f7'], bands: ['#f4f8fb', '#2f6fa8'], roof: '#eef6fa', cap: ['#1d3f66', '#2f6fa8', '#28598c'], pier: ['#7f96a6', '#8ea5b4', '#e9f3f7'], dock: ['#7b6656', '#dfeaf0'] },
   feu: { base: ['#221d2b', '#332a38', '#453642'], top: ['#4c6a3a', '#5f8243'], stones: ['#241f2d', '#3a303f', '#524049'], bands: ['#ffe2ae', '#2a2433'], roof: '#c79a52', cap: ['#8a3a1c', '#e8743b', '#c9572a'], pier: ['#4a3f4c', '#574a56', '#6d5c64'], dock: ['#a87842', '#cf9c5a'] },
@@ -223,8 +223,59 @@ export const plant = (sea) => (b, x, z, r, rand, i) => {
   else palm(b, x, z, r, rand);
 };
 
-export function island(sea = 'cap') {
-  const look = ISLES[sea];
+// La robe de la tour. `R` donne son rayon, de 0 (le pied) à 1 (la galerie).
+function tower(b, y0, h, R, bands, coat) {
+  const { draw = 'bandes', colors = bands } = coat ?? {};
+  const n = colors.length;
+  // Une peau de `rows` rangs et `cols` pans ; `paint(rang, pan, sens)` choisit la couleur de chaque triangle.
+  const skin = (rows, cols, paint, { twist = 0, stagger = 0, glow = () => 0 } = {}) => {
+    const at = (k, i) => {
+      const t = k / rows;
+      const a = ((i + (k % 2) * stagger) / cols + t * twist) * TAU;
+      return [Math.cos(a) * R(t), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * R(t)];
+    };
+    for (let k = 0; k < rows; k++) {
+      for (let i = 0; i < cols; i++) {
+        if (stagger && k % 2) {
+          b.tri(at(k, i), at(k, i + 1), at(k + 1, i + 1), paint(k, i, 0));
+          b.tri(at(k, i), at(k + 1, i + 1), at(k + 1, i), paint(k, i, 1));
+        } else if (stagger) {
+          b.tri(at(k, i), at(k, i + 1), at(k + 1, i), paint(k, i, 0));
+          b.tri(at(k, i + 1), at(k + 1, i + 1), at(k + 1, i), paint(k, i, 1));
+        } else b.quad(at(k, i), at(k, i + 1), at(k + 1, i + 1), at(k + 1, i), paint(k, i, 0), glow(k));
+      }
+    }
+  };
+  if (draw === 'bandes') {
+    // Les bandes de chaque mer partent de la seconde couleur.
+    return skin(coat ? n : 6, 14, (k) => (coat ? colors[k] : colors[(k + 1) % 2]));
+  }
+  if (draw === 'anneaux') return skin(coat.rows ?? 15, 16, (k) => colors[k % 2], { glow: () => coat.shine ?? 0 });
+  if (draw === 'uni') return skin(12, 16, (k) => colors[k < 2 ? 1 : 0]);
+  if (draw === 'spirale') return skin(24, 16, (k, i) => colors[Math.floor(i / 4) % 2], { twist: 1.1 });
+  if (draw === 'damier') return skin(8, 16, (k, i) => colors[(k + Math.floor(i / 2)) % 2]);
+  if (draw === 'rayures') return skin(6, 16, (k, i) => colors[Math.floor(i / 2) % 2]);
+  // Chaque losange tient sur deux rangs, autour de l'arête du milieu.
+  if (draw === 'losanges') return skin(12, 12, (k, i, up) => colors[(k + up) % 2 ? 0 : 1 + ((i + (k + up) / 2) % 4)], { stagger: 0.5 });
+  if (draw === 'braises') {
+    return skin(23, 16, (k) => (k % 6 === 5 ? colors[2] : colors[k % 2]), { glow: (k) => (k % 6 === 5 ? 0.8 : 0) });
+  }
+  skin(12, 16, (k, i) => shade(colors[draw === 'etoiles' && k > 6 ? 1 : 0], 0.92 + ((k * 7 + i * 3) % 5) * 0.045));
+  const stuck = (t, a, size, color) => b.place([Math.cos(a) * (R(t) + 0.02), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * (R(t) + 0.02)], a, () => {
+    b.quad([0.08, 0, -size], [0.08, size, 0], [0.08, 0, size], [0.08, -size, 0], color, 1);
+  });
+  if (draw === 'etoiles') {
+    const rand = makeRng(12);
+    for (let i = 0; i < 64; i++) stuck(rand.range(0.05, 0.97), rand.range(0, TAU), rand.range(0.05, 0.2), i % 4 ? '#fff3c4' : '#9fd4ff');
+  } else {
+    // Une guirlande qui monte en tournant, et de la neige sur les branches.
+    for (let i = 0; i < 46; i++) stuck(0.04 + (i / 46) * 0.92, i * 0.62, 0.17, ['#ffd45e', '#ff6a5a', '#8fe0ff', '#fff6e0'][i % 4]);
+  }
+}
+
+// `coat` : une robe de paint.js. Sans elle, la tour porte les couleurs de sa mer.
+export function island(sea = 'cap', coat = null, lens = '#fff0c4') {
+  const look = coat?.colors ? { ...ISLES[sea], cap: coat.cap } : ISLES[sea];
   const b = new Builder();
   const rand = makeRng(7);
   // Socle rocheux
@@ -266,12 +317,9 @@ export function island(sea = 'cap') {
   // Tour
   const y0 = 2.9;
   const h = 14.5;
-  const bands = 6;
   const R = (t) => 2.55 - 1.0 * Math.pow(t, 0.8);
   b.lathe(0, 0, [{ y: y0 - 0.6, r: 3.3, color: STONE }, { y: y0 + 0.5, r: 3.05, color: '#a8a199' }], 14);
-  const rings = [];
-  for (let i = 0; i <= bands; i++) rings.push({ y: y0 + 0.5 + ((h - 0.5) * i) / bands, r: R(i / bands), color: look.bands[(i + 1) % 2] });
-  b.lathe(0, 0, rings, 14);
+  tower(b, y0, h, R, look.bands, coat?.colors ? coat : null);
   for (const [t, a] of [[0.2, 1.25], [0.45, 1.9], [0.7, 1.35]]) {
     const r = R(t) + 0.02;
     b.place([Math.cos(a) * r, y0 + h * t, Math.sin(a) * r], a, () => b.box(0, 0, 0, 0.12, 0.95, 0.5, WARM, { glow: 1 }));
@@ -288,7 +336,7 @@ export function island(sea = 'cap') {
     b.pole(Math.cos(a) * 2.4, yg + 0.18, Math.sin(a) * 2.4, 0.85, 0.05, '#2f3a43');
   }
   b.lathe(0, 0, [{ y: yg + 0.95, r: 2.46, color: '#2f3a43' }, { y: yg + 1.05, r: 2.46, color: '#2f3a43' }], 14, { cap: false });
-  b.lathe(0, 0, [{ y: yg + 0.18, r: 1.35, color: '#36424c' }, { y: yg + 0.7, r: 1.35, color: '#fff0c4', glow: 1 }, { y: yg + 2.5, r: 1.35, color: '#36424c' }], 10);
+  b.lathe(0, 0, [{ y: yg + 0.18, r: 1.35, color: '#36424c' }, { y: yg + 0.7, r: 1.35, color: lens, glow: 1 }, { y: yg + 2.5, r: 1.35, color: '#36424c' }], 10);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU + 0.3;
     b.pole(Math.cos(a) * 1.4, yg + 0.6, Math.sin(a) * 1.4, 2.0, 0.07, '#2f3a43');

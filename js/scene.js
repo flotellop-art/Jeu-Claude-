@@ -12,6 +12,7 @@ import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { syncFriends } from './sleepers.js';
 import { napping } from './epilogue.js';
+import { coatOf, lampOf, lightNow } from './paint.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA, GOLD, SKY, PINK } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
@@ -38,7 +39,6 @@ const GATES = [SKY, PINK];
 const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25 };
 
 // La lumière du phare, plus dorée à deux pour se distinguer de la bleue.
-const CREAM_BEAM = [1, 0.93, 0.77];
 const GOLD_BEAM = [1, 0.8, 0.46];
 
 export class World {
@@ -90,7 +90,9 @@ export class World {
     this.buildSky();
     this.buildSea();
     this.buildLight();
-    this.island = new Mesh(this.model('ile-cap', M.island), this.objMat());
+    this.island = new Mesh(new BufferGeometry(), this.objMat());
+    this.lamp = []; // couleur de la lumière à cet instant
+    this.setPaint({});
     this.scene.add(this.island);
     this.village = new Mesh(new BufferGeometry(), this.objMat());
     this.scene.add(this.village);
@@ -439,11 +441,12 @@ export class World {
     if (i >= 0) this.lookAtSpot(i);
     if (this.visiting < 0.01) Object.assign(this.visitCam, { yaw: this.visit.yaw, elev: this.visit.elev });
   }
-  lookAtSpot(i) {
+  lookAtSpot(i, tower = false) {
     const v = this.visit;
     v.spot = i;
+    v.tower = tower;
     v.idle = 0;
-    v.elev = i < 0 ? 0.3 : 0.42;
+    v.elev = tower ? 0.12 : i < 0 ? 0.3 : 0.42;
     // Le plus court chemin autour du phare.
     const yaw = i < 0 ? 0.42 : viewOf(this.seaId, i).yaw + 0.25;
     v.yaw += Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
@@ -467,11 +470,13 @@ export class World {
       const wide = this.w / this.h;
       const near = v.spot >= 0;
       const s = near ? viewOf(this.seaId, v.spot) : { x: 0, z: 0 };
-      const dist = near ? Math.max(5.2 / (half * wide), 6.5 / half) : Math.max(13.5 / (half * wide), 17 / half);
+      // Un coin du village, la tour chez le peintre, ou l'île entière.
+      const [across, tall, eye] = near ? [5.2, 6.5, 5] : v.tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
+      const dist = Math.max(across / (half * wide), tall / half);
       // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
       const flat = this.h < 480 && wide > 1.2;
       const aside = flat ? dist * half * wide * 0.3 : 0;
-      const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, (near ? 5 : 8.5) - (flat ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2)), s.z + Math.sin(c.yaw) * aside);
+      const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, eye - (flat ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2)), s.z + Math.sin(c.yaw) * aside);
       const e = Math.min(1, dt * 3.2);
       c.target.lerp(goal, e);
       c.dist += (dist - c.dist) * e;
@@ -620,11 +625,23 @@ export class World {
     }
   }
 
+  // La robe et la lumière du phare, choisies dans l'atelier du peintre.
+  setPaint({ coat, light }) {
+    this.coat = coatOf(coat);
+    this.light = lampOf(light);
+    this.dressTower();
+  }
+  dressTower() {
+    const { coat, light } = this;
+    const lens = light.need && !light.tour ? `#${light.color.map((v) => Math.round(clamp01(v * 0.5 + 0.5) * 255).toString(16).padStart(2, '0')).join('')}` : undefined;
+    this.island.geometry = this.model(`ile-${this.seaId}-${coat.id}-${lens ? light.id : 'creme'}`, () => M.island(this.seaId, coat, lens));
+  }
+
   // Change de mer : île, horizon et couleurs.
   setSea(sea, sudden = false) {
     if (this.seaId !== sea) {
       this.seaId = sea;
-      this.island.geometry = this.model(`ile-${sea}`, () => M.island(sea));
+      this.dressTower();
       this.setVillage(this.built);
       const far = FAR[sea];
       this.far.visible = !!far;
@@ -1512,7 +1529,9 @@ export class World {
 
     this.blackout = Math.max(0, this.blackout - dt);
     const lampOn = (1 - this.dawn) * (1 - out) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);
-    shared.uBeamCol.value.setRGB(...(night?.beams[1] ? GOLD_BEAM : CREAM_BEAM));
+    // À deux, le premier gardien garde une lumière dorée, face à la bleue.
+    const [r, g, b] = night?.beams[1] ? GOLD_BEAM : lightNow(this.light, t, this.lamp);
+    shared.uBeamCol.value.setRGB(r, g, b);
     if (night) {
       const b = night.beam;
       shared.uSpot.value.set(b.x, b.y, b.R, lampOn * (b.held ? 1 : 0.72));
@@ -1564,8 +1583,8 @@ export class World {
     // Halos de la lanterne et des feux du port
     const L = shared.uLamp.value;
     const near = 1 - smooth(clamp01(this.view));
-    this.glow.put(L.x, L.y, L.z, 7 + near * 3 + Math.sin(t * 5) * 0.2, CREAM, 0.95 * lampOn);
-    this.glow.put(L.x, L.y, L.z, 15 + near * 8, WARM, 0.35 * lampOn);
+    this.glow.put(L.x, L.y, L.z, 7 + near * 3 + Math.sin(t * 5) * 0.2, [CREAM[0] * r, CREAM[1] * g / 0.93, CREAM[2] * b / 0.77], 0.95 * lampOn);
+    this.glow.put(L.x, L.y, L.z, 15 + near * 8, [WARM[0] * r, WARM[1] * g / 0.93, WARM[2] * b / 0.77], 0.35 * lampOn);
     this.glow.put(-6, 4.2, 19.2, 3, arr('#ff5a4a'), (0.6 + 0.3 * Math.sin(t * 2.4)) * (1 - this.dawn));
     this.glow.put(6, 4.2, 19.2, 3, arr('#57e08a'), (0.6 + 0.3 * Math.sin(t * 2.4)) * (1 - this.dawn));
     this.ribbons.end();

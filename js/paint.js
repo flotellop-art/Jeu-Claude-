@@ -1,0 +1,91 @@
+// L'atelier du peintre : les robes du phare et les couleurs de sa lumière.
+// Elles se gagnent en jouant et ne changent rien aux règles.
+import { SEA_IDS } from './seas.js';
+
+const CREAM = '#f3ead6';
+const got = (data, id) => !!data.feats[id];
+const COUNTS = {
+  exploits: (d) => Object.keys(d.feats).length,
+  étoiles: (d) => Object.values(d.trials).reduce((n, t) => n + (t.stars ?? 0), 0),
+  navires: (d) => d.totals.saved,
+  merveilles: (d) => Object.keys(d.wonders).length,
+  maîtres: (d) => SEA_IDS.filter((id) => d.seas[id].won > 0).length,
+};
+
+// `need` : [compteur, nombre] ou l'identifiant d'un exploit. `how` dit comment y arriver.
+// `draw` choisit la façon de peindre la tour (voir `tower` dans models.js), `cap` son toit.
+export const COATS = [
+  { id: 'mer', name: 'Couleurs du pays', text: 'Chaque mer a les siennes. Elles lui vont bien.' },
+  { id: 'ecume', name: 'Blanc d’écume', text: 'Blanc jusqu’au premier goéland.', need: ['exploits', 3], how: 'Débloque trois exploits.', draw: 'uni', colors: ['#fbf7ec', '#c8493f'], cap: ['#8d2f2c', '#d6433a', '#c23a33'] },
+  { id: 'berlingot', name: 'Berlingot', text: 'Les enfants du port jurent qu’il est à la fraise.', need: ['exploits', 9], how: 'Débloque neuf exploits.', draw: 'spirale', colors: ['#fff6ea', '#e0525c'], cap: ['#8f2f3e', '#e0525c', '#c9414f'] },
+  { id: 'mariniere', name: 'Marinière', text: 'Tricotée d’une seule pièce. L’aiguille était un mât.', need: ['navires', 150], how: 'Ramène cent cinquante navires, toutes mers confondues.', draw: 'anneaux', colors: ['#f7f3e8', '#24406e'], cap: ['#152a4c', '#24406e', '#c8493f'] },
+  { id: 'damier', name: 'Damier', text: 'Au large, on y joue aux dames à la longue-vue.', need: ['étoiles', 20], how: 'Gagne vingt étoiles dans les épreuves.', draw: 'damier', colors: ['#f6f1e4', '#2b2f3a'], cap: ['#1d2029', '#343947', '#d6433a'] },
+  { id: 'cabine', name: 'Cabine de bain', text: 'Il ne manque que la serviette.', need: 'village', how: 'Fais bâtir les six constructions d’une île.', draw: 'rayures', colors: ['#fdf8ea', '#2f9a98'], cap: ['#1c6664', '#f0b445', '#dd9c2c'] },
+  { id: 'arlequin', name: 'Arlequin', text: 'Cousu avec les pavillons des navires rentrés.', need: ['exploits', 20], how: 'Débloque vingt exploits.', draw: 'losanges', colors: ['#f6e9cf', '#d6433a', '#f0b445', '#2f7f8c', '#6a4f8f'], cap: ['#4a3768', '#6a4f8f', '#f0b445'] },
+  { id: 'sapin', name: 'Sapin', text: 'Celui-là ne perd pas ses aiguilles.', need: 'cadeaux', how: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.', draw: 'guirlande', colors: ['#1f5a44', '#2b6e52'], cap: ['#8d2f2c', '#d6433a', '#f7f3e8'] },
+  { id: 'noir', name: 'Phare noir', text: 'Il appartient à quelqu’un qui dort, maintenant. Rallume-le pour de bon.', need: 'tour', how: 'Au Bout du monde, abats le Phare noir.', draw: 'braises', colors: ['#2a2440', '#1d1930', '#a07bff'], cap: ['#17132a', '#3a2f63', '#241d42'] },
+  { id: 'pavois', name: 'Grand pavois', text: 'Une bande par mer, et la dernière pour toi.', need: ['maîtres', 5], how: 'Vaincs les cinq maîtres.', draw: 'bandes', colors: ['#d6433a', '#f2a23c', '#f3dc7a', '#3f9a7e', '#2f6fa8', '#5d4a9c'], cap: ['#3b2f6b', '#5d4a9c', CREAM] },
+  { id: 'or', name: 'Vieil or', text: 'Astiqué chaque matin par Mathurin, qui ne laisse le chiffon à personne.', need: 'rush', how: 'Vaincs les cinq maîtres de la Grande Veille.', draw: 'anneaux', rows: 7, shine: 0.3, colors: ['#f0c45c', '#cc9436'], cap: ['#7d531c', '#f2cd72', '#d9a441'] },
+  { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
+];
+
+export const CREAM_LIGHT = [1, 0.93, 0.77];
+export const LIGHTS = [
+  { id: 'creme', name: 'Huile douce', text: 'La couleur d’une fenêtre où l’on t’attend.', color: CREAM_LIGHT },
+  { id: 'lune', name: 'Clair de lune', text: 'La lune ne prête sa lumière qu’aux gens soigneux.', need: 'parfaite', how: 'Termine une nuit sans perdre de lanterne.', color: [0.78, 0.9, 1.06] },
+  { id: 'menthe', name: 'Verre de mer', text: 'Un tesson poli par cent ans de vagues, posé devant la lampe.', need: 'ermitage', how: 'Dans la baie d’Ys, vaincs l’Ermite.', color: [0.68, 1.04, 0.82] },
+  { id: 'corail', name: 'Corail', text: 'Un cadeau de la Tortue-volcan. Elle n’en fait pas souvent.', need: 'tortue', how: 'Dans l’Archipel de feu, vaincs la Tortue-volcan.', color: [1.08, 0.74, 0.64] },
+  { id: 'lilas', name: 'Lilas', text: 'Personne n’a jamais vu un kraken résister au lilas. Personne n’a vérifié.', need: ['merveilles', 5], how: 'Découvre cinq merveilles.', color: [0.9, 0.76, 1.08] },
+  { id: 'aurore', name: 'Aurore', text: 'Elle change de couleur sans prévenir, comme les vraies.', need: ['étoiles', 60], how: 'Gagne soixante étoiles dans les épreuves.', color: [0.8, 1, 0.92], tour: [[0.68, 1.04, 0.86], [0.8, 0.86, 1.08], [0.98, 0.76, 1.02], [1.08, 0.8, 0.7], [1, 0.96, 0.72]] },
+];
+
+const find = (list, id) => list.find((p) => p.id === id) ?? list[0];
+export const coatOf = (id) => find(COATS, id);
+export const lampOf = (id) => find(LIGHTS, id);
+
+export function earned(paint, data) {
+  if (!paint.need) return true;
+  return Array.isArray(paint.need) ? COUNTS[paint.need[0]](data) >= paint.need[1] : got(data, paint.need);
+}
+// Où l'on en est, quand la teinte se gagne en comptant : [fait, total].
+export const progress = (paint, data) => (Array.isArray(paint.need) ? [Math.min(paint.need[1], COUNTS[paint.need[0]](data)), paint.need[1]] : null);
+
+// Les teintes gagnées que le joueur n'a pas encore vues passer. Elles sont notées au passage.
+export function freshPaints(data) {
+  const { known } = data.paint;
+  const list = [...COATS, ...LIGHTS].filter((p) => p.need && !known[p.id] && earned(p, data));
+  for (const p of list) known[p.id] = 1;
+  return list;
+}
+
+// La couleur de la lumière à cet instant, écrite dans `out`.
+export function lightNow(light, t, out = []) {
+  if (!light.tour) return Object.assign(out, light.color);
+  const at = (t / 9) % light.tour.length;
+  const i = Math.floor(at);
+  const next = light.tour[(i + 1) % light.tour.length];
+  const k = at - i;
+  const e = k * k * (3 - 2 * k);
+  for (let c = 0; c < 3; c++) out[c] = light.tour[i][c] + (next[c] - light.tour[i][c]) * e;
+  return out;
+}
+
+// La pastille d'une teinte, en CSS.
+const css = ([r, g, b]) => `rgb(${[r, g, b].map((v) => Math.round(Math.min(1, v) * 255)).join(' ')})`;
+export function swatch(p, sea) {
+  const [a, b] = p.colors ?? sea ?? [];
+  if (p.tour) return `conic-gradient(${[...p.tour, p.tour[0]].map(css).join(', ')})`;
+  if (p.color) return `radial-gradient(circle at 50% 45%, #fff 8%, ${css(p.color)} 62%)`;
+  switch (p.draw) {
+    case 'uni': return `linear-gradient(${a} 70%, ${b} 70%)`;
+    case 'spirale': return `repeating-linear-gradient(135deg, ${a} 0 7px, ${b} 7px 14px)`;
+    case 'damier': return `conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 50% 50% / 20px 20px`;
+    case 'rayures': return `repeating-linear-gradient(90deg, ${a} 0 6px, ${b} 6px 12px)`;
+    case 'losanges': return `conic-gradient(from 45deg, ${p.colors[1]} 25%, ${p.colors[2]} 0 50%, ${p.colors[3]} 0 75%, ${p.colors[4]} 0)`;
+    case 'guirlande': return `radial-gradient(circle at 30% 34%, #ffd45e 0 4px, #0000 5px), radial-gradient(circle at 68% 48%, #ff6a5a 0 4px, #0000 5px), radial-gradient(circle at 38% 72%, #8fe0ff 0 4px, #0000 5px), ${a}`;
+    case 'etoiles': return `radial-gradient(circle at 30% 32%, #fff3c4 0 2px, #0000 3px), radial-gradient(circle at 66% 28%, #fff3c4 0 3px, #0000 4px), radial-gradient(circle at 52% 66%, #fff3c4 0 2px, #0000 3px), linear-gradient(${a}, ${b})`;
+    case 'braises': return `repeating-linear-gradient(${a} 0 9px, ${p.colors[2]} 9px 11px)`;
+    case 'bandes': return `linear-gradient(${p.colors.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
+    default: return `repeating-linear-gradient(${a} 0 7px, ${b} 7px 14px)`;
+  }
+}

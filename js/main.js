@@ -21,6 +21,7 @@ import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
 import { isNoel, isEve } from './noel.js';
+import { coatOf, earned, freshPaints, lampOf, swatch } from './paint.js';
 import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
@@ -160,6 +161,7 @@ function finishTrial() {
   const total = starsIn(trials);
   if (total >= 24) unlockFeat('epreuves');
   if (total >= TRIALS.length * 3) unlockFeat('etoiles');
+  findPaints();
   save();
   const list = TRIALS.filter((t) => isOpen(t.sea, saved().seas) && (!t.duel || duelOpen(trials, saved().seas, t.sea)));
   const next = list[(list.indexOf(trial) + 1) % list.length];
@@ -207,6 +209,7 @@ function finishStage() {
   if (won) unlockFeat('rush');
   if (won && run.time < RUSH_FAST) unlockFeat('eclair');
   world.vane = data.rush.won > 0;
+  findPaints();
   save();
   mode = 'fin';
   world.viewGoal = 0;
@@ -234,6 +237,7 @@ function finishTale() {
   const data = saved();
   data.tale += 1;
   unlockFeat('retour');
+  findPaints();
   save();
   mode = 'fin';
   ui.quiet();
@@ -530,6 +534,11 @@ function meetKeepers() {
     data.keepers[id] = true;
     newFeats.push({ keeper: id, name: KEEPERS[id].name, svg: portrait(id) });
   }
+  findPaints();
+}
+// De même pour les teintes gagnées.
+function findPaints() {
+  for (const p of freshPaints(saved())) newFeats.push({ paint: p.id, name: p.name, svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>` });
 }
 
 const actions = {
@@ -608,6 +617,8 @@ const actions = {
   },
   'ile-voir': (i) => {
     stroll.spot = Number(i);
+    stroll.tab = '';
+    world.setPaint(saved().paint);
     world.lookAtSpot(stroll.spot);
     showIsle();
   },
@@ -615,9 +626,29 @@ const actions = {
     world.dawnGoal = world.dawnGoal ? 0 : 1;
     showIsle();
   },
+  // L'atelier du peintre : la 'robe' de la tour ou sa 'lumiere'.
+  peindre: (tab = 'robe') => {
+    const { coat, light } = saved().paint;
+    Object.assign(stroll, { tab, spot: -1, coat, light });
+    world.setPaint(stroll);
+    world.lookAtSpot(-1, true);
+    if (tab === 'lumiere') world.dawnGoal = 0;
+    showIsle();
+  },
+  teinte: (id) => {
+    const tower = stroll.tab === 'robe';
+    stroll[tower ? 'coat' : 'light'] = id;
+    world.setPaint(stroll);
+    if (earned(tower ? coatOf(id) : lampOf(id), saved())) {
+      saved().paint[tower ? 'coat' : 'light'] = id;
+      save();
+    }
+    showIsle();
+  },
   'ile-retour': () => {
     const { from, dawn } = stroll;
     world.visit = null;
+    world.setPaint(saved().paint);
     world.dawnGoal = dawn;
     mode = from;
     if (from === 'aube') return showDawn();
@@ -658,6 +689,7 @@ const actions = {
 };
 
 function showIsle() {
+  if (stroll.tab) return ui.painter(saved(), stroll, world.seaId, world.dawnGoal > 0);
   ui.isle(world.seaId, saved().seas[world.seaId].saved, stroll.spot, world.dawnGoal > 0);
 }
 
@@ -683,7 +715,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (mode === 'ile') actions['ile-retour']();
+  else if (mode === 'ile') actions[stroll.tab ? 'ile-voir' : 'ile-retour'](-1);
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1071,6 +1103,7 @@ function start(carried) {
   world.quality = Math.min(max, Math.max(0.6, saved().sharp || max));
   tuner = new Tuner({ quality: world.quality, max });
   sound = new Sound();
+  world.setPaint(saved().paint);
   ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action, setting });
   applySettings();
   layout();
