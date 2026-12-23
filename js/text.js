@@ -7,3 +7,5 @@ export const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 export const minutes = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const seconds = (t) => `${(Math.floor(t * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1 })} s`;
 export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+// Un point au bout, sauf si la phrase s'est déjà chargée de finir.
+export const ended = (s) => (/[!?…]$/.test(s) ? s : `${s}.`);

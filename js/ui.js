@@ -9,7 +9,7 @@ import { DUEL_STARS, PENALTY, TOP_STARS, clock, duelOpen, starsIn, starsNow, tri
 import { TALE, taleOpen } from './epilogue.js';
 import { RUSH, RUSH_KIT, rushOpen } from './rush.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
-import { SPECIAL_IDS } from './specials.js';
+import { NATIVE, SPECIAL_IDS } from './specials.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
@@ -24,7 +24,7 @@ import { FOES, MASTERS } from './bestiary.js';
 import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
-import { fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
+import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => {
@@ -351,6 +351,11 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
+  // Le milieu du vide entre le titre et le menu, quand l'un est au-dessus de l'autre : la lampe s'y montre.
+  clearing() {
+    const [a, b] = ['header', 'nav'].map((tag) => this.screen.querySelector(tag)?.getBoundingClientRect());
+    return a && b && b.top > a.bottom && b.width > innerWidth / 2 ? (a.bottom + b.top) / 2 : null;
+  }
   title({ sea, seas, daily, totals, tale, tour }, day, daySea, dayKeeper, motto) {
     const known = totals.runs > 0 || gates.open;
     const { run, best, night, won, wind } = seas[sea];
@@ -358,9 +363,10 @@ export class UI {
     // Une mer fermée montre ce qui la garde, et mène au prochain maître.
     const guards = isOpen(sea, seas) ? [] : after.filter((id) => !seas[id].won);
     const record = best ? `Record : ${fmt(best)} points, nuit ${night}` : '';
+    const line = motto || (known ? '' : 'Guide les navires jusqu’au port, sept nuits de suite.');
     const arrow = (step, label) => `<button class="fleche" data-do="mer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
     this.show('titre', `
-      <header><h1>Le Phare</h1><p>${motto || 'Guide les navires jusqu’au port, sept nuits de suite.'}</p></header>
+      <header><h1>Le Phare</h1>${line ? `<p>${line}</p>` : ''}</header>
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}
@@ -484,7 +490,7 @@ export class UI {
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
       <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
       <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
-      <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
+      <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
   }
 
@@ -909,9 +915,10 @@ export class UI {
   // Les grandes nuits déjà tenues. Les autres gardent leur surprise.
   greatNights(held) {
     const got = SPECIAL_IDS.filter((id) => held[id]).length;
+    const home = (id) => SEAS[Object.keys(NATIVE).find((sea) => NATIVE[sea] === id)]?.to;
     const row = (id) => (held[id]
       ? `<li>${ICONS[id]}<p><b>${WEATHER[id].name}.</b> ${WEATHER[id].text}<small>${plural(held[id], 'nuit tenue', 'nuits tenues')}</small></p></li>`
-      : `<li class="verrou">${ICONS.mystere}<p><b>À découvrir</b></p></li>`);
+      : `<li class="verrou">${ICONS.mystere}<p><b>À découvrir</b>${home(id) ? `<small>Seulement dans ${home(id)}</small>` : ''}</p></li>`);
     this.show('panneau', `<section class="carte etroite"><header><h2>Grandes nuits</h2><p>La cinquième nuit de chaque partie, la mer fait quelque chose d’unique. ${got} sur ${SPECIAL_IDS.length}.</p></header>
       <ul class="guide merveilles">${SPECIAL_IDS.map(row).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);

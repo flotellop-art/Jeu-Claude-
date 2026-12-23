@@ -65,6 +65,7 @@ export class World {
     this.quality = Math.min(2, globalThis.devicePixelRatio || 1);
     this.insets = { top: 60, bottom: 20 };
     this.view = 0; // 0 : écran titre, 1 : jeu
+    this.lampAt = null; // à l'accueil, la hauteur d'écran où montrer la lampe, en pixels
     this.viewGoal = 0;
     this.dawn = 0;
     this.dawnGoal = 0;
@@ -416,6 +417,7 @@ export class World {
     this.titleCam = tall
       ? { target: new Vector3(0, 17.5, 0), dist: 74, elev: 0.045, yaw: 0.42 }
       : { target: new Vector3(-13 * Math.min(1.5, this.w / this.h / 1.5), 11.5, 0), dist: 58, elev: 0.05, yaw: 0.42 };
+    this.titleCam.rest = this.titleCam.target.y;
     this.titleFov = tall ? 42 : 36;
   }
 
@@ -425,6 +427,10 @@ export class World {
     const k = smooth(clamp01(this.view));
     const a = this.titleCam;
     const b = this.playCam;
+    // Un accueil bien rempli couvre la tour : on descend la caméra jusqu'à ce que sa lampe passe au-dessus du menu.
+    const tall = 2 * a.dist * Math.tan((this.titleFov * Math.PI) / 360);
+    const low = this.lampAt === null ? a.rest : Math.min(a.rest, shared.uLamp.value.y - (0.5 - this.lampAt / this.h) * tall);
+    a.target.y += (low - a.target.y) * (this.view > 0.98 ? 1 : Math.min(1, dt * 3));
     this.seaU.uGlint.value = 1 - k;
     const sway = (1 - k) * Math.sin(this.time * 0.12) * 0.09;
     const target = a.target.clone().lerp(b.target, k);

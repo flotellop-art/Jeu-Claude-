@@ -93,7 +93,10 @@ const today = () => {
 const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
-const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''));
+const showTitle = () => {
+  ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''));
+  world.lampAt = ui.clearing();
+};
 
 function newRun({ night = 1, day = '', duo: two = false, force = 0 } = {}) {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
@@ -1489,6 +1492,7 @@ function layout() {
   const safe = (k) => parseFloat(style.getPropertyValue(k)) || 0;
   world.insets = { top: 58 + safe('--haut'), bottom: 14 };
   world.resize();
+  if (mode === 'titre' && ui.onTitle()) world.lampAt = ui.clearing();
   stale = true;
   if ((mode === 'nuit' && misfit()) || (mode === 'pause' && ui.paused())) showPause();
 }

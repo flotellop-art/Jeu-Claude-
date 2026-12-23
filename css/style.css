@@ -174,11 +174,15 @@ body:has(#annonce.vu .dangers) :is(#voeu, #btn-eclat) { opacity: 0; }
 /* Écrans */
 #ecran { position: absolute; inset: 0; display: none; }
 #ecran.vu { display: grid; }
-#ecran.titre { align-content: space-between; justify-items: start; padding: calc(7vh + var(--haut)) calc(7vw + var(--droite)) calc(5vh + var(--bas)) calc(7vw + var(--gauche)); pointer-events: none; }
+#ecran.titre { align-content: space-between; justify-items: start; row-gap: 18px; padding: calc(7vh + var(--haut)) calc(7vw + var(--droite)) calc(5vh + var(--bas)) calc(7vw + var(--gauche)); pointer-events: none; }
 #ecran.titre > * { pointer-events: auto; }
 #ecran.ile { align-content: end; justify-items: center; padding: calc(16px + var(--haut)) calc(16px + var(--droite)) calc(16px + var(--bas)) calc(16px + var(--gauche)); pointer-events: none; }
 #ecran.ile nav { display: grid; gap: 10px; width: min(420px, 100%); pointer-events: auto; animation: entre .45s cubic-bezier(.2,.8,.3,1); }
 .titre h1 { font-size: clamp(66px, min(20vw, 16vh), 148px); text-shadow: 0 4px 40px #04141c99; }
+/* Sur un téléphone, le menu bien rempli prend toute la place : le titre tient sur une ligne, et la lampe passe entre les deux. */
+@media (max-width: 620px) and (orientation: portrait) {
+  .titre:has(.deux > *) h1 { font-size: min(17.6vw, 84px); white-space: nowrap; }
+}
 .titre header p { margin-top: 12px; font-size: 20px; line-height: 1.3; max-width: 17em; text-shadow: 0 1px 12px #04141c; }
 .titre nav { display: grid; gap: 12px; width: min(330px, 100%); }
 .mers { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; background: #0c2a36c9; border-radius: 26px; padding: 6px; }
@@ -218,9 +222,13 @@ i.teinte.teinte { width: 24px; height: 24px; margin: 3px; flex: none; opacity: 1
 .deux .fin:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .deux .fin { padding: 8px 12px; }
 /* Sept boutons sur un petit écran : trois par ligne, le dernier sur toute la largeur. */
-@media (max-height: 760px) {
+@media (max-height: 800px) {
   .titre .deux:has(> :nth-child(7)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .titre .deux:has(> :nth-child(7)) .fin { padding: 6px; font-size: 16px; }
+  .titre nav:has(.conte):has(.deux > :nth-child(7)) > p { display: none; }
+}
+@media (max-height: 800px) and (min-width: 621px) {
+  .titre:has(.deux > :nth-child(6)) h1 { font-size: min(13vh, 100px); }
 }
 .titre footer { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 16px; margin-top: 4px; }
 
@@ -567,6 +575,11 @@ label.regle.ferme { opacity: .6; }
   .titre nav .gros { align-self: end; }
   .titre nav .deux { grid-column: 2; align-self: start; }
   .titre nav footer { grid-column: 1; align-self: start; font-size: 15px; gap: 4px 16px; }
+  .titre nav:has(.conte) .gros { grid-row: 3; }
+  .titre nav:has(.conte) .conte { grid-area: 1 / 2; align-self: start; }
+  .titre nav:has(.conte) .deux { grid-row: 2 / span 3; }
+  .titre nav:has(.conte) footer { grid-row: 4; align-self: end; }
+  .titre nav:has(.conte) > p { display: none; }
   .titre nav > p { grid-column: 2; font-size: 14px; line-height: 1.22; }
   .titre .gros { min-height: 48px; }
   .titre nav > p, .titre nav footer { text-shadow: 0 1px 2px #04141c, 0 0 10px #04141c; }
