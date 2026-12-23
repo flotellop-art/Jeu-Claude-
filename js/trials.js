@@ -1,6 +1,6 @@
 // Les épreuves : trente missions courtes, chacune avec sa règle et trois étoiles à gagner.
 // Une épreuve se rejoue à l'identique : même mer, mêmes arrivées, même hasard.
-import { SEAS, WEATHER } from './seas.js';
+import { SEAS, WEATHER, gates } from './seas.js';
 import { nightPlan } from './nights.js';
 import { addBell, addRoof } from './tides.js';
 
@@ -221,7 +221,7 @@ export function verdict(n) {
 
 // Les étoiles gagnées dans une mer, ou partout.
 export const starsIn = (book, sea) => (sea ? trialsOf(sea) : TRIALS).reduce((sum, t) => sum + (book[t.id]?.stars ?? 0), 0);
-export const duelOpen = (book, seas, sea) => (seas[sea].won ?? 0) > 0 || (seas[sea].night ?? 0) >= 7 || starsIn(book, sea) >= DUEL_STARS;
+export const duelOpen = (book, seas, sea) => gates.open || (seas[sea].won ?? 0) > 0 || (seas[sea].night ?? 0) >= 7 || starsIn(book, sea) >= DUEL_STARS;
 
 // Note le résultat ; renvoie vrai s'il améliore l'ancien.
 export function logTrial(book, trial, stars, value) {

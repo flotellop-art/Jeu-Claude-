@@ -102,7 +102,9 @@ export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
 // Combien de maîtres il faut vaincre pour ouvrir une mer, et combien l'ont été.
 export const needed = (id) => SEAS[id].needs ?? SEAS[id].after?.length ?? 0;
 export const beaten = (id, seas) => (SEAS[id].after ?? []).filter((k) => seas[k].won).length;
-export const isOpen = (id, seas) => beaten(id, seas) >= needed(id);
+// « Tout ouvrir », dans les réglages : mers, gardiens et modes, sans attendre. Rien n'est gagné pour autant.
+export const gates = { open: false };
+export const isOpen = (id, seas) => gates.open || beaten(id, seas) >= needed(id);
 
 // Chaque météo change quelques règles :
 //   spot, memory : portée du faisceau, mémoire des récifs     push : courant

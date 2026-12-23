@@ -1,12 +1,12 @@
 // La Grande Veille : les cinq maîtres à la suite, chacun chez lui, avec les mêmes lanternes du début à la fin.
-import { FIRST_SEAS } from './seas.js';
+import { FIRST_SEAS, gates } from './seas.js';
 import { offer } from './upgrades.js';
 
 export const RUSH = ['cap', 'glace', 'feu', 'ys', 'bout'];
 export const RUSH_FAST = 360; // secondes, pour l'exploit
 export const RUSH_KIT = 3; // améliorations choisies avant de partir
 
-export const rushOpen = (seas) => FIRST_SEAS.every((id) => seas[id].won > 0);
+export const rushOpen = (seas) => gates.open || FIRST_SEAS.every((id) => seas[id].won > 0);
 
 export const newRush = (seed, keeper, lives) => ({
   rush: true, stage: 0, time: 0, splits: [], seed, sea: RUSH[0], keeper, night: 7, lives, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, dawn: { kit: RUSH_KIT },

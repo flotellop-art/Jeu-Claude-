@@ -1,7 +1,7 @@
 // La Tournée : tous les phares de la côte se sont éteints la même nuit. À bord du baliseur, on choisit sa route
 // sur la carte, d'une mer à l'autre, et on les rallume un par un, jusqu'à un maître.
 import { makeRng, mixSeed } from './rng.js';
-import { SEAS, SEA_IDS, LAST_NIGHT, isOpen } from './seas.js';
+import { SEAS, SEA_IDS, LAST_NIGHT, gates, isOpen } from './seas.js';
 import { SPECIAL_IDS } from './specials.js';
 import { COATS } from './paint.js';
 import { offer } from './upgrades.js';
@@ -46,7 +46,7 @@ export const FINDS = [
 export const findOf = Object.fromEntries(FINDS.map((f) => [f.id, f]));
 
 export const tourSeas = (seas) => SEA_IDS.filter((id) => isOpen(id, seas));
-export const tourOpen = (seas) => SEA_IDS.some((id) => seas[id].won > 0);
+export const tourOpen = (seas) => gates.open || SEA_IDS.some((id) => seas[id].won > 0);
 
 // Les étapes qui remplissent la carte, une fois le premier et le dernier rang posés. Les premières y sont toujours.
 const BAG = ['epave', 'grande', 'gros', 'lueur', 'voile', 'nuit', 'gros', 'lueur', 'nuit', 'escale', 'nuit', 'grande', 'nuit', 'gros', 'nuit', 'lueur', 'nuit', 'voile', 'nuit', 'epave'];

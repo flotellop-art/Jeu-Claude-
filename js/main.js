@@ -10,17 +10,17 @@ import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
 import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
-import { taleOpen } from './epilogue.js';
+import { taleEarned, taleOpen } from './epilogue.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
 import { MEETING_IDS } from './meetings.js';
 import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
 import { nightPlan } from './nights.js';
 import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
-import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
+import { SEAS, SEA_IDS, FIRST_SEAS, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
-import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
+import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
@@ -353,7 +353,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    showEnd({ won: true, tale: taleOpen(data.seas) && !data.tale, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: true, tale: taleEarned(data.seas) && !data.tale, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   if (run.duo && run.night >= 3) unlockFeat('duo');
@@ -643,7 +643,7 @@ function pick(kind) {
 function meetKeepers() {
   const data = saved();
   for (const id of KEEPER_IDS) {
-    if (!KEEPERS[id].need || data.keepers[id] || !unlocked(id, data)) continue;
+    if (!KEEPERS[id].need || data.keepers[id] || !hired(id, data)) continue;
     data.keepers[id] = true;
     newFeats.push({ keeper: id, name: KEEPERS[id].name, svg: portrait(id) });
   }
@@ -927,6 +927,7 @@ function applySettings() {
   const s = saved().settings;
   sound.levels(s);
   world.reduced = !s.secousses || calm.matches;
+  gates.open = s.ouvert;
   haptics.on = s.vibrations;
   if (!s.vibrations) haptics.stop();
   document.body.classList.toggle('main-gauche', s.gauche);

@@ -1,6 +1,6 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
 import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
-import { SEAS, SEA_IDS, WEATHER, beaten, hazards, isOpen, needed } from './seas.js';
+import { SEAS, SEA_IDS, WEATHER, beaten, gates, hazards, isOpen, needed } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
@@ -309,7 +309,7 @@ export class UI {
   }
 
   title({ sea, seas, daily, totals, tale, tour }, day, daySea, dayKeeper, motto) {
-    const known = totals.runs > 0;
+    const known = totals.runs > 0 || gates.open;
     const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
     // Une mer fermée montre ce qui la garde, et mène au prochain maître.
@@ -335,7 +335,7 @@ export class UI {
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
           ${known ? '<button class="fin" data-do="epreuves">Épreuves</button>' : ''}
           ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
-          ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
+          ${won || gates.open ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
         <footer>
           <button class="lien" data-do="guide">${known ? 'Aide' : 'Comment jouer'}</button>
@@ -842,7 +842,8 @@ export class UI {
   }
   settings(settings, installable) {
     this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>
-      <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label></div>
+      <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label>
+        <label class="regle" for="r-ouvert"><span>Tout ouvrir<small>Mers, gardiens et modes, tout de suite.</small></span><input type="checkbox" id="r-ouvert" data-set="ouvert" ${settings.ouvert ? 'checked' : ''}></label></div>
       ${this.toggles(settings)}
       <div class="pile hote"><claude-share hidden><button type="button" class="fin">Partager le jeu</button></claude-share><claude-comment hidden><button type="button" class="fin">Laisser un commentaire</button></claude-comment></div>
       ${installable ? '<div class="pile"><button class="fin" data-do="installer">Installer sur l’écran d’accueil</button></div>' : ''}

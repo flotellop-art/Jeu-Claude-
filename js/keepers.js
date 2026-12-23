@@ -2,7 +2,7 @@
 import { dist } from './space.js';
 import { MONSTERS } from './monsters.js';
 import { hurt } from './bosses.js';
-import { FIRST_SEAS } from './seas.js';
+import { FIRST_SEAS, gates } from './seas.js';
 
 export const RECALL_TIME = 6;
 export const SLOW_TIME = 5;
@@ -88,4 +88,5 @@ export const KEEPERS = {
   },
 };
 export const KEEPER_IDS = Object.keys(KEEPERS);
-export const unlocked = (id, data) => !KEEPERS[id].need || !!data.keepers[id] || KEEPERS[id].need.done(data);
+export const hired = (id, data) => !KEEPERS[id].need || !!data.keepers[id] || KEEPERS[id].need.done(data);
+export const unlocked = (id, data) => gates.open || hired(id, data);

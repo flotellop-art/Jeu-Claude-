@@ -40,13 +40,15 @@ Trente épreuves durent environ une minute chacune, avec une règle à part et t
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
 
-La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
+La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Certaines lueurs ne sont pas des phares : huit rencontres, chacune avec ses choix et leurs suites. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
 
 ![La carte de la Tournée](docs/tournee.jpg)
 
 Quand les cinq maîtres sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
+
+Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes.
 
 ## Jouer en local
 
