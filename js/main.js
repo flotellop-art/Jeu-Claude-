@@ -5,6 +5,7 @@ import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
 import { copy, dayAfter, mark, shareText } from './share.js';
+import { christen, enter, hullName, isRegular } from './fleet.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
@@ -40,6 +41,8 @@ let pulse = 0;
 let tuner = null;
 let tracker = null;
 let newFeats = []; // exploits débloqués cette nuit
+let crews = new Map(); // navires de la nuit : id, vers { name, read }
+let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
 let stroll = null; // promenade : { from, spot, day }
@@ -103,6 +106,8 @@ function beginNight() {
   world.beginNight(night);
   tracker = new Tracker(night);
   newFeats = [];
+  crews = new Map();
+  captain = null;
   newLetter = null;
   world.viewGoal = 1;
   mode = 'nuit';
@@ -163,7 +168,7 @@ function finishNight() {
   world.dawnGoal = 1;
   const visitor = settle(run, night);
   if (visitor?.won) unlockFeat('pari');
-  run.dawn = { visitor, extra: visitor?.extra ? 2 : 0, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
+  run.dawn = { visitor, captain, extra: visitor?.extra ? 2 : 0, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     data.seas[run.sea].won += 1;
@@ -405,6 +410,7 @@ const actions = {
     ui.log(saved(), FEATS);
   },
   merveilles: () => ui.wonders(saved()),
+  registre: () => ui.fleet(saved().fleet),
   'refaire-nuit': () => actions.reprendre(run.duo),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
@@ -644,8 +650,13 @@ function react(events) {
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       ui.float(`+${e.points}`, p.x, p.y);
+      if (e.type === 'port') logShip(e.id, true);
+    } else if (e.type === 'navire') {
+      const name = christen(e.kind, saved().fleet, new Set([...crews.values()].map((c) => c.name)));
+      if (name) crews.set(e.id, { name, read: false });
     } else if (e.type === 'perdu') {
       const p = world.project(e.x, e.y, 6);
+      logShip(e.id, false);
       ui.float(CAUSES[e.cause] ?? 'Naufrage', p.x, p.y + 44, 'rouge'); // sous le repère du canot
       navigator.vibrate?.(120);
     } else if (e.type === 'canot' && !saved().seen.canot) {
@@ -674,6 +685,27 @@ function react(events) {
     }
   }
 }
+
+const nameOf = (name) => hullName(name, saved().fleet[name]?.lost);
+
+// Le nom se lit sur la coque quand la lumière la touche pour la première fois.
+function readHulls() {
+  for (const s of night.ships) {
+    const crew = s.lit && s.entered && crews.get(s.id);
+    if (!crew || crew.read) continue;
+    crew.read = true;
+    const p = world.project(s.x, s.y, 0);
+    ui.float(nameOf(crew.name), p.x, p.y + 34, isRegular(saved().fleet, crew.name) ? 'nom fidele' : 'nom');
+  }
+}
+
+function logShip(id, home) {
+  const crew = crews.get(id);
+  if (!crew) return;
+  if (enter(saved().fleet, crew.name, home)) captain = crew.name;
+  if (Object.keys(saved().fleet).filter((name) => isRegular(saved().fleet, name)).length >= 10) unlockFeat('habitues');
+}
+
 const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
@@ -705,6 +737,7 @@ export function advance(dt) {
       }
     }
     react(night.takeEvents());
+    readHulls();
     teach();
     ui.updateHud(night, run.score);
     ui.updateMarks(night, world);

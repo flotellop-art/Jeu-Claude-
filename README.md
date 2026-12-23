@@ -19,6 +19,8 @@ Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'
 
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les vingt-huit lettres du carnet, qui racontent l'histoire de l'ancienne gardienne.
 
+Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses retours et ses naufrages ; au troisième retour, son capitaine laisse un mot.
+
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
@@ -49,6 +51,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
+- `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
 - `js/visitors.js` : les visiteurs de l'aube et leurs marchés.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.

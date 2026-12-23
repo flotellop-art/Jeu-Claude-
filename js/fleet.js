@@ -1,0 +1,115 @@
+// Les navires ont un nom. Le registre du port se souvient de chacun : ses retours, ses naufrages.
+// Le mot du capitaine se lit quand son navire devient un habitué.
+const NAMES = {
+  barque: {
+    'La Mouette': 'On reconnaît ta lumière de loin.',
+    'Petit Louis': 'Louis, c’est mon fils. Il mesure un mètre quatre-vingt-dix.',
+    'Saperlipopette': 'C’est le premier mot qu’elle a entendu en touchant l’eau.',
+    'Tante Odile': 'Elle prend l’eau, elle grince, et on l’aime. Comme tante Odile.',
+    'Les Deux Frères': 'Mon frère dit que c’est lui qui barre. Ne l’écoute pas.',
+    'Grain de sel': 'Toujours là où personne ne m’attend.',
+    'La Bernique': 'Une fois à quai, pour me décoller, bonne chance.',
+    'Sans-Souci': 'J’ai eu des soucis. Merci pour la lumière.',
+    'La Puce': 'Petite, mais elle saute les vagues.',
+    'Pas Pressé': 'Je serais arrivé hier, mais il y avait du poisson.',
+    'Marie-Galette': 'Il reste deux crêpes. Elles sont pour toi.',
+    'Le Bigorneau': 'J’ai dormi à la barre. Ne le dis à personne.',
+    'Le Croûton': 'La peinture date de mon grand-père. Le bois aussi.',
+    'L’Espadrille': 'Il m’en manque une. Si tu la vois flotter…',
+  },
+  voilier: {
+    'Belle-Hélène': 'Elle est partie avec un poète. J’ai gardé le bateau.',
+    'L’Hirondelle': 'Je passe deux fois par an : au printemps, et en retard.',
+    'Vent Contraire': 'Le nom était un pari. Je l’ai perdu.',
+    'Mélusine': 'Ne regarde pas sous la coque un samedi.',
+    'Zéphyrine': 'Une brise, deux voiles, et personne pour me dire l’heure.',
+    'Blanche-Écume': 'Repeinte ce matin. J’aimerais la rapporter blanche.',
+    'Le Songe creux': 'J’ai vu ta lampe avant de voir la côte. J’ai cru rêver.',
+    'Cœur-Volant': 'Je rentre pour un rendez-vous. Grâce à toi, je serai à l’heure.',
+    'L’Audacieuse': 'C’est elle qui l’est. Moi, j’avais les yeux fermés.',
+    'Folle-Avoine': 'Elle penche à gauche. C’est son caractère.',
+    'Le Sirocco': 'J’ai encore du sable dans le thermos.',
+    'Passe-Rose': 'Je livre des fleurs. Elles supportent mal les récifs.',
+  },
+  cargo: {
+    'Le Costaud': 'Six cents tonnes de sucre. N’en parle pas aux mouettes.',
+    'Général Ficelle': 'Tout tient avec des nœuds. Même moi.',
+    'La Grosse Caisse': 'Quand je touche le quai, tout le port l’entend.',
+    'Le Vulcain': 'La chaudière ronfle. Le chef aussi.',
+    'Le Roquefort': 'Deux cents meules de fromage. Tu me sentiras venir.',
+    'Le Pachyderme': 'Il n’oublie jamais un phare.',
+    'Vieux Clou': 'Rouillé, tordu, et c’est lui qui tient tout le reste.',
+    'Le Samson': 'On lui a raccourci la cheminée. Il avance quand même.',
+    'Dame de Fer': 'Du minerai à ras bord. Freiner, c’est pour les autres.',
+  },
+  paquebot: {
+    'L’Impératrice': 'Trois cents passagers t’envoient des bravos. Ils dansaient encore.',
+    'Le Grand Large': 'L’orchestre n’a pas raté une note. Toi non plus.',
+    'Ville-Lumière': 'Pour une fois, c’est toi qui nous éclairais.',
+    'Reine Mathilde': 'La dame de la cabine douze demande ton prénom.',
+    'Le Magnifique': 'Il l’est moins, vu de la salle des machines.',
+    'Étoile du Sud': 'On a cru voir une étoile. Le commandant a noté ta position.',
+    'Nuit Blanche': 'Personne ne dort à bord. Au moins, tout le monde a vu ta lumière.',
+  },
+  briseglace: {
+    'Tête de Fer': 'Contourner ? Je ne connais pas ce mot.',
+    'L’Ours Blanc': 'Il grogne en partant, il ronronne en rentrant.',
+    'Kapitan Olga': 'Je casse la glace, tu fais la conversation.',
+    'Le Glaçon': 'C’est petit, comme nom. Attends de voir ce qu’il en fait.',
+    'Fend-la-Bise': 'Moins trente sur le pont. Garde-moi une soupe.',
+    'Le Nanouk': 'Il connaît la banquise. Moi, je connais le chemin de ta lampe.',
+  },
+  pirogue: {
+    'Colibri': 'Trois coups de pagaie, et me voilà.',
+    'Ti-Mouche': 'Minuscule, bruyante, impossible à attraper.',
+    'Vague à l’âme': 'Elle est triste au départ. Jamais au retour.',
+    'Noix de coco': 'Ça flotte, ça roule, et c’est bon à l’intérieur.',
+    'Le Piment': 'On l’a peinte en rouge pour qu’elle aille plus vite.',
+    'Le Lézard': 'Il n’avance qu’au soleil. Ta lampe a suffi.',
+    'La Mangue': 'Chargée à ras bord. J’en ai laissé une sur le quai.',
+    'Le Tambour': 'On rame en rythme. Le volcan aussi.',
+    'Grand-Mère': 'Elle a taillé la coque elle-même. Elle critique ma façon de ramer.',
+    'Cendrillon': 'Rentrée avant minuit, grâce à toi.',
+  },
+  jonque: {
+    'Dragon de jade': 'Celui-là ne crache pas de feu. Ça nous change.',
+    'Lune d’août': 'Elle se lève tard et rentre tôt.',
+    'Thé fumé': 'La cale sent bon. Ne laisse pas entrer la lave.',
+    'Mille Lanternes': 'On en avait mille. Il en reste neuf cent douze.',
+    'Carpe d’or': 'Elle remonte tous les courants, même les mauvais.',
+    'Vieux Sage': 'Il grince des proverbes.',
+  },
+};
+
+export const FLEET = Object.entries(NAMES).flatMap(([type, names]) => Object.entries(names).map(([name, word]) => ({ name, type, word })));
+export const REGULAR = 3; // retours au port avant d'être un habitué
+
+const WORDS = Object.fromEntries(FLEET.map((s) => [s.name, s.word]));
+export const wordOf = (name) => WORDS[name];
+export const isRegular = (book, name) => (book[name]?.saved ?? 0) >= REGULAR;
+
+// Un navire coulé est reconstruit, avec un numéro de plus.
+const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+export function hullName(name, lost = 0) {
+  let k = lost + 1;
+  if (k < 2) return name;
+  let out = '';
+  for (const [value, sign] of ROMAN) for (; k >= value; k -= value) out += sign;
+  return `${name} ${out}`;
+}
+
+// Baptise un navire qui arrive. Ceux qui sont déjà venus reviennent plus souvent. `atSea` : noms déjà pris cette nuit.
+export function christen(type, book, atSea, rand = Math.random) {
+  const free = Object.keys(NAMES[type] ?? {}).filter((name) => !atSea.has(name));
+  if (!free.length) return null;
+  const weight = (name) => 1 + Math.min(book[name]?.saved ?? 0, REGULAR - 1) * 2;
+  let k = rand() * free.reduce((sum, name) => sum + weight(name), 0);
+  return free.find((name) => (k -= weight(name)) < 0) ?? free.at(-1);
+}
+
+// Note un retour ou un naufrage. Renvoie vrai si le navire devient un habitué.
+export function enter(book, name, home) {
+  const page = (book[name] ??= { saved: 0, lost: 0 });
+  page[home ? 'saved' : 'lost']++;
+  return home && page.saved === REGULAR;
+}

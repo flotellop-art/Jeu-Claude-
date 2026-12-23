@@ -3,6 +3,7 @@ import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './ico
 import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
+import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
@@ -224,10 +225,10 @@ export class UI {
     // Deux gains au même endroit s'empilent au lieu de se recouvrir.
     const now = performance.now();
     this.floats = this.floats.filter((f) => f.until > now);
-    while (this.floats.some((f) => Math.abs(f.x - x) < 70 && Math.abs(f.y - y) < 26)) y += 28;
-    this.floats.push({ x, y, until: now + 900 });
+    while (this.floats.some((f) => Math.abs(f.x - x) < f.half + half - 16 && Math.abs(f.y - y) < 26)) y += 28;
+    this.floats.push({ x, y, half, until: now + 900 });
     n.style.transform = `translate(${x}px,${y}px)`;
-    setTimeout(() => n.remove(), 1400);
+    setTimeout(() => n.remove(), 1900);
   }
 
   // --- Écrans -----------------------------------------------------------------
@@ -335,12 +336,11 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button></div>
+      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button></div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
 
-  // Qui garde le phare ? `day` : le gardien imposé par le défi du jour.
   // Deux joueurs, deux lumières, un seul écran.
   duo({ duo: { run, best, night }, sea }, touch) {
     const how = touch
@@ -357,6 +357,7 @@ export class UI {
       ${best ? `<header><p>Record à deux : ${fmt(best)} points, nuit ${night}</p></header>` : ''}</section>`);
   }
 
+  // Qui garde le phare ?
   keepers(data) {
     const cards = KEEPER_IDS.map((id) => {
       const k = KEEPERS[id];
@@ -439,6 +440,25 @@ export class UI {
     return `<figure class="voix">${portrait(id)}<blockquote>${text}</blockquote></figure>`;
   }
 
+  // Le mot d'un capitaine, le matin où son navire devient un habitué.
+  captain(name) {
+    return `<figure class="voix"><i class="portrait">${ICONS.navire}</i><blockquote><b>${name}, un habitué du port</b>« ${wordOf(name)} »</blockquote></figure>`;
+  }
+
+  // Le registre : les habitués d'abord, avec leur mot, puis les autres navires déjà vus.
+  fleet(book) {
+    const seen = FLEET.filter((s) => book[s.name]).sort((a, b) => book[b.name].saved - book[a.name].saved);
+    const regulars = seen.filter((s) => isRegular(book, s.name)).length;
+    const row = ({ name, word }) => {
+      const { saved, lost } = book[name];
+      const known = isRegular(book, name);
+      return `<li class="${known ? 'habitue' : ''}">${ICONS.navire}<p><b>${hullName(name, lost)}.</b> ${plural(saved, 'retour', 'retours')}${lost ? `, ${plural(lost, 'naufrage', 'naufrages')}` : ''}${known ? `<br>« ${word} »` : ''}</p></li>`;
+    };
+    this.show('panneau', `<section class="carte etroite"><header><h2>Registre du port</h2><p>${seen.length ? `${seen.length} navires inscrits sur ${FLEET.length}, dont ${plural(regulars, 'habitué', 'habitués')}. ` : ''}Au troisième retour, un capitaine laisse un mot. Un navire coulé est reconstruit, avec un numéro de plus.</p></header>
+      <ul class="guide registre">${seen.map(row).join('')}</ul>
+      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+  }
+
   // Un visiteur et son marché : ce qu'on gagne, ce que ça coûte, et deux réponses.
   visit(v, owned) {
     const d = DEALS[v.deal];
@@ -458,7 +478,7 @@ export class UI {
       ${d.no ? `<button class="${d.both ? 'gros vert' : 'fin'}" data-do="repondre" data-arg="1">${d.no}</button>` : ''}</div></section>`);
   }
 
-  dawn({ night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
+  dawn({ captain, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       // Réunie avec une amélioration déjà prise, celle-ci ouvrira une merveille.
@@ -468,7 +488,7 @@ export class UI {
     }).join('');
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `Choisis deux améliorations. ${extra > 1 ? 'La première.' : 'La seconde.'}` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
