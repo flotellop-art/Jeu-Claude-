@@ -597,6 +597,11 @@ export class UI {
     return d;
   }
 
+  // La feuille ouverte, s'il y en a une.
+  paper() {
+    return document.querySelector('dialog[open]');
+  }
+
   // La carte postale. `keep` la garde sur l'appareil ; sans lui, un appui long sur l'image suffit souvent.
   postcard(src, keep, { alt = 'Carte postale de ton île', w = 1080, h = 1350 } = {}) {
     const d = this.sheet(`<img src="${src}" alt="${alt}" width="${w}" height="${h}">${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);

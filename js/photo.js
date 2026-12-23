@@ -5,8 +5,8 @@ import { pieceOf } from './cabinet.js';
 // quatre nombres (rouge, vert, bleu, décalage).
 export const TINTS = [
   { id: 'nature', name: 'Naturelle', m: null },
-  { id: 'vieille', name: 'Vieille photo', m: [0.46, 0.68, 0.2, 0.02, 0.36, 0.58, 0.16, 0.02, 0.26, 0.42, 0.14, 0.03] },
-  { id: 'encre', name: 'Encre', m: [0.36, 0.7, 0.2, -0.06, 0.4, 0.78, 0.22, -0.02, 0.44, 0.84, 0.26, 0.06] },
+  { id: 'vieille', name: 'Vieille photo', m: [0.38, 0.57, 0.17, 0.03, 0.3, 0.49, 0.14, 0.02, 0.21, 0.35, 0.12, 0.03] },
+  { id: 'encre', name: 'Encre', m: [0.28, 0.62, 0.16, -0.06, 0.32, 0.68, 0.18, -0.02, 0.35, 0.7, 0.2, 0.07] },
   { id: 'affiche', name: 'Affiche', m: [1.62, -0.34, -0.08, -0.05, -0.2, 1.5, -0.1, -0.05, -0.18, -0.32, 1.7, -0.05] },
   { id: 'braise', name: 'Braise', m: [1.3, 0.24, 0, 0.03, 0.1, 0.92, 0, -0.01, 0, 0.1, 0.66, -0.01] },
 ];
