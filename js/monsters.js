@@ -3,6 +3,7 @@
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
 import { aloft, knock } from './sky.js';
 import { along, carve, nearestPoint, wipe } from './dunes.js';
+import { crack, flip, flipped, twinOn } from './mirror.js';
 
 const outward = (p) => Math.atan2(-p.y, -p.x);
 
@@ -623,4 +624,126 @@ const mirage = {
   },
 };
 
-export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre, scorpion, djinn, mirage };
+// --- La Mer miroir ---------------------------------------------------------------
+
+// Le double imite un navire, de l'autre côté du miroir. S'ils se rejoignent sur l'axe du port, tous deux volent en éclats.
+// Qui éclaire l'un éclaire l'autre : il suffit d'escorter son navire un moment.
+const double = {
+  points: 90, reach: 2.4,
+  spawn(n) {
+    const list = n.ships.filter((s) => n.prey(s) && s.entered && !s.tow && !s.copy && Math.abs(s.x) > 17 && Math.abs(s.x) < n.hw - 5 && Math.abs(s.y) < n.hh - 6 && dist(s, PORT) > 28);
+    if (!list.length) {
+      // Personne à imiter pour l'instant : il revient un peu plus tard.
+      if (n.queue.length) n.foeQueue.push({ type: 'double', at: n.time + 1.5 });
+      n.foeQueue.sort((a, b) => a.at - b.at);
+      return null;
+    }
+    const s = n.rand.pick(list);
+    return { ...flip(s), h: flipped(s.h), hp: 1.7, r: s.r, of: s.id, look: s.type, rise: 0 };
+  },
+  hidden: (f) => f.rise < 0.6,
+  end(n, f) {
+    const s = n.ships.find((o) => o.id === f.of);
+    if (s) s.copy = 0;
+  },
+  step(n, f, dt) {
+    const s = n.ships.find((o) => o.id === f.of);
+    if (!s || !n.prey(s) || s.tow) {
+      f.dead = true;
+      if (s) s.copy = 0;
+      n.emit('evapore', { x: f.x, y: f.y, id: f.id });
+      return;
+    }
+    s.copy = f.id;
+    f.rise = Math.min(1, f.rise + dt / 1.4);
+    Object.assign(f, flip(s), { h: flipped(s.h) });
+    if (f.rise < 1 || dist(f, s) > (f.r + s.r) * 0.85) return;
+    f.dead = true;
+    s.copy = 0;
+    n.emit('eclats', { x: 0, y: f.y, id: f.id });
+    n.strike(s, f, 'double');
+  },
+};
+
+// Le gerris, une araignée d'eau grande comme une barque : il glisse par bonds. La vraie lumière le fait fuir, seul le reflet le brûle.
+const gerris = {
+  points: 90, reach: 2.6, burns: false, flash: 0.9,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 1.1, r: 2, state: 'pose', t: 1.2, shy: 0, burning: false };
+  },
+  step(n, f, dt) {
+    f.t -= dt;
+    f.shy = Math.max(0, f.shy - dt);
+    f.burning = twinOn(n, f, 1.6);
+    if (f.burning) f.hp -= dt * n.burn;
+    const prey = nearestPrey(n, f, 14);
+    const lamp = n.beams.find((b) => b.held && dist(f, b) < b.R + 1);
+    if (lamp && !f.burning && f.shy <= 0) {
+      // Pris dans la vraie lumière : il saute hors du rond.
+      Object.assign(f, { state: 'glisse', t: 0.45, shy: 1.6, h: toward(lamp, f) + n.rand.range(-0.5, 0.5) });
+      n.emit('bondit', { x: f.x, y: f.y, id: f.id });
+    }
+    if (f.state === 'glisse') {
+      go(f, f.h, 25 * (f.burning ? 0.4 : 1) * clamp(f.t / 0.25, 0.25, 1), dt);
+      offIsland(f, 4);
+      if (f.t <= 0) [f.state, f.t] = ['pose', n.rand.range(0.7, 1.15) * (f.burning ? 1.7 : 1)];
+      if (prey && dist(prey, f) < prey.r + 1.6) {
+        [f.state, f.t] = ['pose', 1.3];
+        prey.bite += 1;
+        prey.h = wrap(prey.h + n.rand.sign() * n.rand.range(0.5, 1));
+        prey.bump = Math.max(prey.bump, 0.4);
+        n.emit('morsure', { x: prey.x, y: prey.y, id: prey.id, kind: 'gerris' });
+        if (prey.bite > 2.1) n.sink(prey, 'gerris');
+      }
+      return;
+    }
+    const want = prey ? toward(f, prey) : outward(f) + 1.3;
+    f.h = steer(f.h, want, 4 * dt);
+    if (f.t > 0) return;
+    Object.assign(f, { state: 'glisse', t: Math.min(0.55, prey ? dist(f, prey) / 24 + 0.12 : 0.5), h: want + n.rand.range(-0.35, 0.35) });
+    n.emit('patine', { x: f.x, y: f.y, id: f.id });
+  },
+};
+
+export const KNOCK = 0.95; // secondes entre deux coups
+// Le requin-marteau cogne sous le verre, devant un navire. Au troisième coup, une fêlure s'ouvre.
+// La lumière ne l'atteint que lorsqu'il remonte pour cogner.
+const marteau = {
+  points: 110,
+  hidden: (f) => f.state === 'nage',
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 1.5, r: 2.4, state: 'nage', t: 3, hits: 0, goal: null };
+  },
+  step(n, f, dt) {
+    f.t -= dt * (f.lit ? 0.3 : 1);
+    if (f.state === 'cogne') {
+      if (f.t > 0) return;
+      f.hits++;
+      n.emit('toc', { x: f.x, y: f.y, id: f.id, hits: f.hits });
+      f.t = KNOCK;
+      if (f.hits < 3) return;
+      const across = f.across + Math.PI / 2;
+      const from = { x: f.x - Math.cos(across) * 9, y: f.y - Math.sin(across) * 9 };
+      crack(n, from, across, 20, { quick: true });
+      Object.assign(f, { state: 'nage', t: n.rand.range(4, 6), hits: 0, goal: null });
+      return;
+    }
+    const prey = nearestPrey(n, f, 8);
+    // Il vise un point de la route du navire, assez loin devant pour avoir le temps de cogner.
+    if (prey && f.t <= 0) f.goal = { x: prey.x + Math.cos(prey.h) * prey.v * 5, y: prey.y + Math.sin(prey.h) * prey.v * 5, h: prey.h };
+    const ring = Math.min(n.hw, n.hh) * 0.75;
+    const a = Math.atan2(f.y, f.x) + 0.6;
+    const to = f.goal ?? { x: Math.cos(a) * ring, y: Math.sin(a) * ring };
+    f.h = steer(f.h, toward(f, to), 2.6 * dt);
+    go(f, f.h, 8.5, dt);
+    offIsland(f, 6);
+    if (f.goal && f.t <= 0 && dist(f, f.goal) < 3.5) {
+      if (Math.hypot(f.x, f.y) < ISLAND_R + 9 || dist(f, PORT) < 15) Object.assign(f, { t: 2.5, goal: null });
+      else Object.assign(f, { state: 'cogne', t: 0, hits: 0, across: f.goal.h }); // le premier coup prévient
+    }
+  },
+};
+
+export const MONSTERS = { double, gerris, marteau, ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre, scorpion, djinn, mirage };

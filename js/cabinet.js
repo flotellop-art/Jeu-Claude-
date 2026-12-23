@@ -9,8 +9,9 @@ import { boundsFor } from './space.js';
 import { addBell, addRoof } from './tides.js';
 import { addVent } from './sky.js';
 import { addMire } from './dunes.js';
+import { WARN } from './mirror.js';
 import { tailOf } from './bosses.js';
-import { MIRAGES } from './monsters.js';
+import { KNOCK, MIRAGES } from './monsters.js';
 
 // La ronde que font les nageurs, à l'est de l'île. Les autres se tiennent en son point de départ :
 // de là, on a le phare derrière la pièce et le soleil dans le dos.
@@ -66,6 +67,10 @@ const NAVIRES = [
   ship('char', 'sable', [12, 13, 4.6], 'Trois roues, une voile, et personne pour freiner. Le plus rapide des dunes, surtout dans les descentes.'),
   ship('roulotte', 'sable', [12, 11, 3.8], 'On y vend des casseroles, on y lit l’avenir, et on y dort à neuf. Elle ne s’arrête que pour le thé.'),
   ship('serail', 'sable', [18, 15, 5.4], 'Une auberge qui en avait assez d’attendre les clients. Alors elle a fait monter des roues, et elle va les chercher.'),
+  ship('gondole', 'miroir', [13, 8, 2.4], 'Laquée de noir et de rouge. Le gondolier salue toujours deux fois : une pour toi, une pour l’autre toi.'),
+  ship('aviron', 'miroir', [14, 5, 1.2], 'Huit rameurs qui respirent ensemble, et un barreur qui crie pour neuf. Ils s’entraînent pour une course annulée.'),
+  ship('catamaran', 'miroir', [14, 15, 5.6], 'Deux coques, pour ne pas s’ennuyer. Quand l’une a peur, l’autre la rassure.'),
+  ship('opera', 'miroir', [19, 16, 5.4], 'Trois cents fauteuils, un lustre et une diva. On y joue le même air depuis toujours, à l’endroit puis à l’envers.'),
 ];
 
 // --- Les bêtes ---------------------------------------------------------------------
@@ -166,6 +171,20 @@ const BETES = [
     { name: 'Il change d’avis', v: 4, set: (f, t) => (f.look = MIRAGES[Math.floor(t / 1.8) % MIRAGES.length]) },
     lit('Dans la lumière', fades, 2),
   ], { look: 'felouque', goal: 0, v: 5 }),
+  beast('double', 'miroir', 'Double', [13, 2.6], 'Il fait tout comme toi, en plus sombre. Il n’est pas méchant : il voudrait seulement qu’on se touche.', [
+    { name: 'Il imite', v: 4 }, lit('Dans la lumière', fades, 2),
+  ], { rise: 1, of: 0, look: 'gondole' }),
+  beast('gerris', 'miroir', 'Gerris', [10, 1.8], 'Il patine depuis toujours et n’a jamais eu de note. Ta lampe l’agace. Son reflet, en revanche, le brûle.', [
+    { name: 'Il s’arrête', set: (f) => Object.assign(f, { state: 'pose', burning: false }) },
+    { name: 'Il glisse', v: 15, cue: () => ({ type: 'patine' }), set: (f, t) => Object.assign(f, { state: t % 1.4 < 0.9 ? 'glisse' : 'pose', burning: false }) },
+    { name: 'Dans le reflet', set: (f, t) => Object.assign(f, { state: 'pose', burning: true, hp: 1 - 0.7 * swell(t, 5) }) },
+  ], { state: 'pose', t: 1, burning: false }),
+  beast('marteau', 'miroir', 'Requin-marteau', [13, 2.2], 'Il frappe toujours trois coups. C’est poli, et c’est bien le seul de sa famille.', [
+    { name: 'Il cherche', v: 6, set: (f) => (f.state = 'nage') },
+    { name: 'Il cogne', every: [KNOCK, (f) => ({ type: 'toc', x: f.x, y: f.y, hits: 1 + (f.hits % 3) })], set: (f, t) => {
+      Object.assign(f, { state: 'cogne', across: f.h, hits: Math.floor(t / KNOCK) % 4, t: KNOCK * (1 - cycle(t, KNOCK)) });
+    } },
+  ], { state: 'nage', hits: 0, t: 1, across: 0 }),
 ];
 
 // --- Les maîtres -------------------------------------------------------------------
@@ -180,6 +199,12 @@ const coil = (gap = 1, count = 50) => Array.from({ length: count }, (_, i) => {
   const a = START - ((i + 1) * gap) / RING.r;
   return { x: RING.x + Math.cos(a) * RING.r, y: RING.y + Math.sin(a) * RING.r };
 });
+
+// L'image de Narcisse : à côté de lui, ou en face (`front`), les yeux dans les yeux.
+const beside = (b, far, front = false) => {
+  const a = b.h + (front ? 0 : -Math.PI / 2);
+  return { x: b.x + Math.cos(a) * far, y: b.y + Math.sin(a) * far, h: b.h + (front ? Math.PI : 0), lit: false };
+};
 
 const MAITRES = [
   master('leviathan', 'cap', 'Le Léviathan', [28, 2.4], 'Il était là avant le phare. La première nuit où quelqu’un a allumé une lampe, il a ouvert un œil.', [
@@ -225,7 +250,16 @@ const MAITRES = [
     { name: 'Son dernier anneau luit', v: 3, set: (b, t) => Object.assign(b, { state: 'rampe', under: 0, tail: tailOf(b), tailLit: true, burnt: 1.6 * swell(t, 4) }) },
     { name: 'Il s’enfonce', v: 9, cue: () => ({ type: 'fouit' }), set: (b, t) => Object.assign(b, { state: 'fouit', under: swell(t, 6), tail: tailOf(b), tailLit: false }) },
   ], { trail: coil(0.5, 110), gap: 0.5, shy: 0, dazzle: 0, burnt: 0, under: 0 }),
+  master('narcisse', 'miroir', 'Narcisse', [27, 4.6], 'Il s’est penché une fois pour boire. C’était il y a mille ans, et il n’a toujours pas bu.', [
+    { name: 'Il glisse', v: 6, set: (b) => Object.assign(b, { state: 'glisse', wing: 0, up: 0, image: beside(b, 9) }) },
+    { name: 'Il se regarde', cue: () => ({ type: 'mire' }), set: (b, t) => Object.assign(b, { state: 'mire', wing: 0, up: 0, image: beside(b, 11, true), burnt: 0.7 * swell(t, 6) }) },
+    { name: 'Il lève les ailes', cue: () => ({ type: 'ailes' }), set: (b, t) => Object.assign(b, { state: 'battement', up: 0, t: 1.5 * (1 - cycle(t, 2)), wing: Math.max(0.2, cycle(t, 2)), image: beside(b, 9) }) },
+    { name: 'Il s’envole', v: 17, cue: () => ({ type: 'essor' }), set: (b, t) => Object.assign(b, { state: 'essor', wing: 1, up: 0.35 + 0.65 * swell(t, 5), image: beside(b, 11) }) },
+  ], { wing: 0, up: 0, burnt: 0, dazzle: 0, both: false, image: { ...HOME, h: 0, lit: false } }),
 ];
+
+// Une ligne brisée, d'un bord à l'autre de la vitrine.
+const FAULT = [0.6, -0.5, 1.1, 0, -1.2, -0.3, 0.9, 0.2, -0.8].map((k, i) => ({ x: HOME.x + (i - 4) * 2.2, y: HOME.y + k }));
 
 // --- Les choses --------------------------------------------------------------------
 
@@ -257,6 +291,7 @@ const CHOSES = [
   thing('beluga', 'glace', 'Béluga', [7.6, 1.5], 'Il sourit tout le temps. Les pêcheurs trouvent ça suspect, les enfants non.', passing('dauphins', SWIMMER), swims('Il')),
   thing('oie', 'ciel', 'Oie sauvage', [13, 8.6], 'Elle vole depuis le Nord sans carte, sans phare et sans poser de questions. Elle juge un peu les autres.', passing('dauphins', SWIMMER), swims('Elle')),
   thing('fennec', 'sable', 'Fennec', [8, 1.6], 'Il entend un navire à dix lieues et une boîte de sardines à vingt. Il raccompagne surtout les secondes.', passing('dauphins', SWIMMER), swims('Il')),
+  thing('patineur', 'miroir', 'Patineur', [8.5, 2.6], 'Il a appris à patiner ici, où l’on ne tombe jamais seul. Il te fera un signe, et l’autre aussi.', passing('dauphins', SWIMMER), swims('Il')),
   thing('regate', 'cap', 'Voile de régate', [9, 3.4, 10], 'Deux équipiers, trois mètres de coque et un grand spi. Ils ne savent pas où est l’arrivée, mais ils y vont vite.', passing('regate', { id: 0, spi: 0, v: 5, r: 1.5, held: 0, gust: 0, seen: false }), [
     { name: 'Au large', v: 5, set: (o) => (o.gust = 0) }, { name: 'Dans le vent', v: 9, set: (o) => (o.gust = 1) }, { name: 'Les cinq spis', v: 4, set: (o, t) => Object.assign(o, { gust: 0.3, spi: Math.floor(t / 1.6) % 5 }) },
   ]),
@@ -295,11 +330,16 @@ const CHOSES = [
   ]),
   thing('colonne', 'ciel', 'Air chaud', [14, 4], 'Une montagne qui ronfle. Son souffle porte les navires, même quand ta lumière est ailleurs.', (n) => (addVent(n, HOME), n.vents[0])),
   thing('mire', 'sable', 'Sables mouvants', [19, 0], 'Ça a l’air solide. C’est tout le bien qu’on peut en dire. Marche à côté, et ne demande pas à qui est le chapeau.', (n) => (addMire(n, HOME), n.mires[0])),
+  thing('felure', 'miroir', 'Fêlure', [22, 0], 'Un miroir fêlé, c’est sept ans de malheur. Une mer fêlée, personne n’a encore osé compter.', (n) => (n.cracks.push({ id: 5, ...HOME, pts: FAULT, age: 0, born: 0, heal: 0, open: false, gold: 0 }), n.cracks[0]), [
+    { name: 'Le verre se fêle', cue: () => ({ type: 'fele' }), set: (c, t, n) => Object.assign(c, { age: WARN - 3 + cycle(t, 3) * 3, born: n.time - t, open: false, gold: 0, heal: 0 }) },
+    { name: 'Il s’ouvre', cue: () => ({ type: 'fend' }), set: (c, t) => Object.assign(c, { age: WARN + cycle(t, 7.9) * 7.9, open: true, gold: 0, heal: 0 }) },
+    { name: 'Recollé à l’or', cue: () => ({ type: 'recolle' }), set: (c, t) => Object.assign(c, { open: false, gold: 9, heal: 0 }) },
+  ]),
 ];
 
 export const ROOMS = { navires: 'Navires', betes: 'Bêtes', maitres: 'Maîtres', choses: 'Choses de la mer' };
 // Ce qui est à plat se regarde de plus haut.
-const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5, mire: 0.7 };
+const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5, mire: 0.7, felure: 0.7 };
 export const PIECES = [...NAVIRES, ...BETES, ...MAITRES, ...CHOSES];
 export const pieceOf = (id) => PIECES.find((p) => p.id === id);
 
@@ -309,7 +349,7 @@ const ELSEWHERE = {
   souveraine: (d) => !!d.fleet['La Souveraine'],
   remorqueur: (d) => !!d.wonders.vaillant,
   traineau: (d) => !!d.seen.traineau,
-  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
+  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'patineur', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
   bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
 };
 export function met(piece, data, all = false) {
@@ -334,7 +374,7 @@ export class Stage {
   constructor(piece) {
     this.piece = piece;
     const night = new Night({ seed: 4, night: 1, sea: piece.sea, mods: modsFrom([], 'rosalie'), lives: 3, bounds: boundsFor(1.7) });
-    for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'mires', 'tracks', 'queue', 'foeQueue']) night[k].length = 0;
+    for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'mires', 'cracks', 'tracks', 'queue', 'foeQueue']) night[k].length = 0;
     Object.assign(night, { boss: null, bottle: null, sleigh: null, odd: null, tug: null });
     if (night.tide) Object.assign(night.tide, { level: piece.room === 'maitres' ? 0 : 1, phase: 'haute' });
     if (piece.id === 'feu') night.addReef(HOME.x, HOME.y, 3.6).seen = 1;

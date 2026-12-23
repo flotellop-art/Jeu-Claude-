@@ -71,10 +71,22 @@ PALETTES.sable = {
   khamsin: { deep: '#26162d', mid: '#65413c', lit: '#ffc27c', foam: '#ffe4c4', ambient: '#5c404c', moon: '#c49a98', top: '#180d24', horizon: '#8c4a40' },
 };
 
-export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93], sable: [0.80, 0.62, 0.48] };
+// La Mer miroir : laque noire, argent et violette. Presque pas de couleur, sauf celle qu'on y apporte.
+PALETTES.miroir = {
+  calme: { deep: '#0b0a1e', mid: '#2c2a52', lit: '#dcd2f0', foam: '#f4f6ff', ambient: '#4a4878', moon: '#b4b8e6', top: '#0a0920', horizon: '#54508c' },
+  buee: { deep: '#272a40', mid: '#4c5270', lit: '#c4c6dc', foam: '#f4f6ff', ambient: '#565a78', moon: '#a8b0cc', top: '#2a2c44', horizon: '#80849f' },
+  argent: { deep: '#141a30', mid: '#46557e', lit: '#e8f0ff', foam: '#ffffff', ambient: '#5c6c96', moon: '#d4e2fc', top: '#10162e', horizon: '#7488b4' },
+  mince: { deep: '#062028', mid: '#1c5560', lit: '#c8f0ea', foam: '#f2fffc', ambient: '#38606c', moon: '#9adad8', top: '#04141e', horizon: '#3a808a' },
+  lunes: { deep: '#10123a', mid: '#3a4490', lit: '#dfe2ff', foam: '#ffffff', ambient: '#545ca4', moon: '#ccd4ff', top: '#0c1038', horizon: '#6c70c4' },
+  rousse: { deep: '#220a18', mid: '#5c2438', lit: '#f0b8a0', foam: '#ffeae0', ambient: '#5c3448', moon: '#ec8c80', top: '#180814', horizon: '#8e3c4c' },
+  glisse: { deep: '#0a1430', mid: '#28467c', lit: '#cce0f6', foam: '#f4faff', ambient: '#40588a', moon: '#a4c0ec', top: '#080f28', horizon: '#4c6cac' },
+  cristal: { deep: '#0c0a1c', mid: '#302850', lit: '#d8ccee', foam: '#f4f0ff', ambient: '#443c68', moon: '#9c94cc', top: '#08060f', horizon: '#4a4070' },
+};
+
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93], sable: [0.80, 0.62, 0.48], miroir: [0.74, 0.76, 0.90] };
 
 // Une grande nuit teinte les couleurs de la mer où elle tombe : [couleur, force].
-const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34], floraison: ['#352a80', 0.34], cerfs: ['#5a4aa0', 0.3] };
+const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34], floraison: ['#352a80', 0.34], cerfs: ['#5a4aa0', 0.3], bal: ['#4a1f5c', 0.4] };
 const TINTED = ['deep', 'mid', 'ambient', 'moon', 'top', 'horizon'];
 const mixHex = (a, b, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 

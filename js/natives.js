@@ -1,5 +1,6 @@
-// Deux grandes nuits qui n'arrivent que dans leur mer : le désert en fleurs, et les cerfs-volants des nuages.
-import { ISLAND_R, PORT, TAU, dist, steer, toward } from './space.js';
+// Trois grandes nuits qui n'arrivent que dans leur mer : le désert en fleurs, les cerfs-volants des nuages, et le grand bal du miroir.
+import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
+import { flip } from './mirror.js';
 
 // --- Le désert en fleurs (la Mer de sable) ------------------------------------------------------
 // Il a plu : là où la lumière s'attarde, le sable fleurit pour la nuit. Les racines gardent les sillons
@@ -161,4 +162,103 @@ const cerfs = {
   },
 };
 
-export const NATIVES = { floraison, cerfs };
+// --- Le grand bal (la Mer miroir) ---------------------------------------------------------------
+// Des danseurs se cherchent, chacun de son côté du miroir. La lumière sur l'un et son reflet sur l'autre les réunissent.
+// Un couple valse alors autour de l'île : le verre se recolle sous ses pas, et les navires qu'il croise trouvent le port.
+
+export const COUPLES = 5;
+export const WALTZ_R = 10; // portée d'une valse
+const MEET = 0.4; // secondes de lumière sur les deux à la fois
+const GLIDE = 24; // vitesse de celui qui traverse
+const WALTZ = 5; // vitesse d'un couple qui valse
+const HALL = ISLAND_R + 9; // la piste s'arrête au pied de l'île
+
+const bal = {
+  plan: (p) => Object.assign(p, { ships: Math.round(p.ships * 1.15), gap: p.gap * 0.86, cap: p.cap + 1, pairs: Math.max(p.pairs ?? 0, 0.6) }),
+  setup(n) {
+    n.couples = [];
+    n.ballOpen = false; // le bal ne s'ouvre qu'une fois
+    const { rand } = n;
+    const free = (p, pad) => Math.abs(p.x) < n.hw - 5 && Math.abs(p.y) < n.hh - 6 && Math.hypot(p.x, p.y) > HALL + 2 && dist(p, PORT) > 16
+      && n.reefs.every((o) => dist(o, p) > o.r + 3) && n.couples.every((c) => dist(c.a, p) > pad && dist(c.b, p) > pad);
+    for (let i = 1, pad = 20; i < 2500 && n.couples.length < COUPLES; i++) {
+      if (i % 250 === 0) pad -= 2;
+      const a = { x: rand.range(9, n.hw - 5) * rand.sign(), y: rand.range(-n.hh + 6, n.hh - 6) };
+      // Pas tout à fait face à face : il faut viser entre l'un et l'image de l'autre.
+      const [turn, off] = [rand.range(0, TAU), rand.range(8, 11)];
+      const b = flip({ x: a.x + Math.cos(turn) * off, y: a.y + Math.sin(turn) * off });
+      if (a.x * b.x > 0 || Math.abs(b.x) < 8 || !free(a, pad) || !free(b, pad)) continue;
+      n.couples.push({ id: n.nextId++, a, b, x: a.x, y: a.y, state: 'seuls', held: 0, lit: [false, false], turn: 0, way: rand.sign(), t: 0 });
+    }
+  },
+  step(n, dt) {
+    for (const c of n.couples) {
+      c.t += dt;
+      if (c.state === 'seuls') {
+        c.lit = [n.inLight(c.a, 1.4), n.inLight(c.b, 1.4)];
+        c.held = c.lit[0] && c.lit[1] ? c.held + dt : Math.max(0, c.held - dt * 2);
+        if (c.held > MEET) this.join(n, c);
+      } else if (c.state === 'rejoint') this.cross(n, c, dt);
+      else this.waltz(n, c, dt);
+    }
+    if (n.ballOpen || !n.couples.length || n.couples.some((c) => c.state !== 'valse')) return;
+    n.ballOpen = true;
+    const points = Math.round((800 * n.scoreMul) / 10) * 10;
+    n.score += points;
+    for (const s of n.ships) if (n.prey(s) && s.entered) s.guide = Math.max(s.guide, 8);
+    n.emit('bal', { x: PORT.x, y: PORT.y, points });
+  },
+  join(n, c) {
+    [c.state, c.t] = ['rejoint', 0];
+    const points = Math.round((100 * n.scoreMul) / 10) * 10;
+    n.score += points;
+    n.emit('couple', { x: c.a.x, y: c.a.y, id: c.id, points, count: n.couples.filter((o) => o.state !== 'seuls').length });
+  },
+  // Il rejoint sa cavalière en faisant le tour de l'île, par le large.
+  cross(n, c, dt) {
+    const { a, b } = c;
+    const y = b.y + ((a.y - b.y) * b.x) / (b.x - a.x); // où il passerait l'axe du port
+    const round = a.x * b.x < 0 && Math.abs(b.x) > 1.5 && Math.abs(y) < HALL + 3;
+    const to = round ? { x: 0, y: -HALL - 5 } : a;
+    b.h = toward(b, to);
+    const go = Math.min(dist(b, to), GLIDE * dt);
+    [b.x, b.y] = [b.x + Math.cos(b.h) * go, b.y + Math.sin(b.h) * go];
+    if (dist(a, b) > 2.6) return;
+    Object.assign(c, { state: 'valse', t: 0, x: a.x, y: a.y, turn: toward(b, a) });
+    n.emit('valse', { x: c.x, y: c.y, id: c.id });
+  },
+  waltz(n, c, dt) {
+    c.turn += dt * 2.5;
+    // Une ronde à l'allure de la mer : plus large que haute si l'écran l'est.
+    const at = Math.atan2(c.y / n.hh, c.x / n.hw) + 0.3 * c.way;
+    const far = clamp(Math.hypot(c.x / n.hw, c.y / n.hh), 0.55, 0.78);
+    const h = toward(c, { x: Math.cos(at) * far * n.hw, y: Math.sin(at) * far * n.hh });
+    let [vx, vy] = [Math.cos(h), Math.sin(h)];
+    const rocks = n.reefs.filter((o) => dist(o, c) < o.r + 7);
+    for (const o of rocks) {
+      // Il le contourne du côté où il allait.
+      const out = toward(o, c);
+      const side = out + 1.2 * (Math.sign(wrap(h - out)) || 1);
+      const k = 2.5 * (1 - (dist(o, c) - o.r) / 7);
+      [vx, vy] = [vx + Math.cos(side) * k, vy + Math.sin(side) * k];
+    }
+    const v = Math.hypot(vx, vy) || 1;
+    [c.x, c.y] = [c.x + (vx / v) * WALTZ * dt, c.y + (vy / v) * WALTZ * dt];
+    for (const o of [...rocks, { x: 0, y: 0, r: HALL - 1.5 }]) {
+      const d = dist(o, c);
+      const min = o.r + 1.5;
+      if (d > 0 && d < min) [c.x, c.y] = [o.x + ((c.x - o.x) / d) * min, o.y + ((c.y - o.y) / d) * min];
+    }
+    for (const k of n.cracks) if (!k.gold && k.pts.some((p) => dist(p, c) < WALTZ_R)) k.heal += dt * 1.3;
+    for (const s of n.ships) {
+      if (!n.prey(s) || !s.entered || dist(s, c) > WALTZ_R + s.r) continue;
+      if (s.partner !== c.id && s.guide < 1) {
+        s.partner = c.id;
+        n.emit('entraine', { x: s.x, y: s.y, id: s.id });
+      }
+      s.guide = Math.max(s.guide, 3.5);
+    }
+  },
+};
+
+export const NATIVES = { floraison, cerfs, bal };

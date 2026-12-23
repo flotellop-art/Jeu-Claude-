@@ -1,8 +1,9 @@
-// L'image des imprévus (surprises.js) : canard, dauphins, oies, fennecs, voiles de régate, contrebandier, fanion de l'invité.
+// L'image des imprévus (surprises.js) : canard, dauphins, oies, fennecs, patineurs, voiles de régate, contrebandier, fanion de l'invité.
 // Les commissions sont dans errandview.js ; le dormeur, le sous-marin et l'orchestre dans drifters.js. `w` est le monde (scene.js).
 import { Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
+import { skated, skater, sledged } from './crystal.js';
 import { fennec, trailer } from './desert.js';
 import { CREAM, DANGER, FOAM, GOLD, WARM } from './fx.js';
 import { GUEST_TIME, SPIS } from './surprises.js';
@@ -188,15 +189,24 @@ const DRAW = {
     const t = w.time;
     const air = w.cloud.value > 0;
     const dry = w.sand.value > 0;
+    const glass = w.glass.value > 0;
     const white = w.seaId === 'glace';
     for (const d of o.list) {
-      const k = dry ? part(w, `d${d.id}`, 'fennec', fennec, { base: 1.8 }) : air ? part(w, `d${d.id}`, 'oie', gooseModel, { defines: { WING: 1 }, flap: 7 + d.id * 0.3, base: 1.9 }) : part(w, `d${d.id}`, white ? 'beluga' : 'dauphin', () => dolphinModel(white), { base: 1.7 });
+      const k = glass ? part(w, `d${d.id}`, `patineur-${d.id}`, () => skater(d.id), { base: 1.75, defines: { SHADE: 1 } }) : dry ? part(w, `d${d.id}`, 'fennec', fennec, { base: 1.8 }) : air ? part(w, `d${d.id}`, 'oie', gooseModel, { defines: { WING: 1 }, flap: 7 + d.id * 0.3, base: 1.9 }) : part(w, `d${d.id}`, white ? 'beluga' : 'dauphin', () => dolphinModel(white), { base: 1.7 });
       const m = k.mesh;
       m.rotation.order = 'YXZ';
       if (air) {
         m.position.set(d.x, 8.5 + Math.sin(t * 1.3 + d.id) * 0.6, d.y);
         m.rotation.set(0, -d.h, 0);
         m.scale.setScalar(1.15);
+      } else if (glass) {
+        // D'un pied sur l'autre : il penche, il file, et ses lames laissent deux traits.
+        const push = t * 2.6 + d.id * 1.3;
+        const lean = Math.sin(push);
+        m.position.set(d.x - Math.sin(d.h) * lean * 0.7, 0.05, d.y + Math.cos(d.h) * lean * 0.7);
+        m.rotation.set(lean * 0.24, -d.h - Math.cos(push) * 0.2, -0.04 + Math.abs(lean) * 0.08);
+        m.scale.setScalar(1.3);
+        if (Math.random() < dt * 5) w.spark(m.position.x - Math.cos(d.h) * 1.2, 0.3, m.position.z - Math.sin(d.h) * 1.2, FOAM);
       } else if (dry) {
         // Au galop : un petit bond à chaque foulée, et la poussière derrière.
         const stride = (t * 1.9 + d.id * 0.31) * Math.PI;
@@ -229,7 +239,7 @@ const DRAW = {
     const t = w.time;
     for (const b of o.list) {
       const race = () => racerModel(SPIS[b.spi][1]);
-      const k = w.sand.value ? part(w, `r${b.spi}`, `course-${b.spi}`, () => trailer(race(), 1.5, 1.35, 0.6), { base: 1.7 }) : part(w, `r${b.spi}`, `regate-${b.spi}`, race, { base: 1.7 });
+      const k = w.sand.value ? part(w, `r${b.spi}`, `course-${b.spi}`, () => trailer(race(), 1.5, 1.35, 0.6), { base: 1.7 }) : w.glass.value ? part(w, `r${b.spi}`, `lames-${b.spi}`, () => skated(race(), 1.9, 1.9, 0.75), { base: 1.7 }) : part(w, `r${b.spi}`, `regate-${b.spi}`, race, { base: 1.7 });
       const y = w.pose(k.mesh, { ...b, held: 0 });
       k.mesh.rotation.x += 0.16 + b.gust * 0.2 + Math.sin(t * 1.6 + b.id) * 0.05; // elles gîtent
       k.mesh.scale.setScalar(1.12);
@@ -242,7 +252,7 @@ const DRAW = {
 
   contrebandier(w, n, o, dt) {
     const t = w.time;
-    const k = w.sand.value ? part(w, 'contrebandier', 'contrebandier-roues', () => trailer(smugglerModel(), 2.1, 1.5, 0.8), { base: 1.35 }) : part(w, 'contrebandier', 'contrebandier', smugglerModel, { base: 1.35 });
+    const k = w.sand.value ? part(w, 'contrebandier', 'contrebandier-roues', () => trailer(smugglerModel(), 2.1, 1.5, 0.8), { base: 1.35 }) : w.glass.value ? part(w, 'contrebandier', 'contrebandier-patins', () => sledged(smugglerModel(), 2.8, 1.2, 0.9), { base: 1.35 }) : part(w, 'contrebandier', 'contrebandier', smugglerModel, { base: 1.35 });
     const y = w.pose(k.mesh, { ...o, held: 0 });
     w.drawWake({ ...o, state: 'sail' }, k, dt);
     if (o.caught) {
@@ -274,7 +284,7 @@ const DRAW = {
   },
 };
 // Hauteur de la couronne au-dessus de chaque navire.
-const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, briseglace: 8, pirogue: 6, jonque: 9.6, thonier: 10.4, souveraine: 14, ballon: 9, avion: 5, dirigeable: 7.5, palace: 9.5, felouque: 11.5, char: 11, roulotte: 9.5, serail: 12.5 }, { get: (o, k) => o[k] ?? 9 });
+const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, briseglace: 8, pirogue: 6, jonque: 9.6, thonier: 10.4, souveraine: 14, ballon: 9, avion: 5, dirigeable: 7.5, palace: 9.5, felouque: 11.5, char: 11, roulotte: 9.5, serail: 12.5, gondole: 7.5, aviron: 5.5, catamaran: 13, opera: 15 }, { get: (o, k) => o[k] ?? 9 });
 
 export function drawOdd(w, night, dt) {
   for (const o of w.odd.values()) o.used = false;

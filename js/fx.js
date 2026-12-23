@@ -28,7 +28,7 @@ export class Particles {
     g.setAttribute('kind', this.kind);
     g.setIndex(new BufferAttribute(index, 1));
     this.mesh = new Mesh(g, new ShaderMaterial({
-      vertexShader: S.PART_VERT, fragmentShader: S.PART_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
+      uniforms: { uFlip: S.shared.uFlip }, vertexShader: S.PART_VERT, fragmentShader: S.PART_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
       blending: additive ? AdditiveBlending : NormalBlending,
     }));
     this.mesh.frustumCulled = false;

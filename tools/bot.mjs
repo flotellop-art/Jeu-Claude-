@@ -7,6 +7,7 @@ import { KEEPERS } from '../js/keepers.js';
 import { newRush, rushOffer, rushStage } from '../js/rush.js';
 import { ahead, landed, newTour, phase, sail, settleMeeting, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourTwist, work } from '../js/tour.js';
 import { airLeft } from '../js/sky.js';
+import { flip } from '../js/mirror.js';
 import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -175,6 +176,22 @@ function choose(n, skill, taken) {
       continue;
     }
     if (f.type === 'kraken' && f.state === 'bubble') continue;
+    // Le double se dissipe quand on escorte celui qu'il imite. Il presse quand les deux se rapprochent.
+    if (f.type === 'double') {
+      const s = n.ships.find((o) => o.id === f.of);
+      if (s && f.rise > 0.5) tasks.push({ on: f, u: Math.min(5, Math.abs(s.x) / 7) + (1 - skill) * 1.5, go: () => (f.dead ? null : s) });
+      continue;
+    }
+    // Le gerris : seul le reflet le brûle, il faut donc éclairer en face de lui.
+    if (f.type === 'gerris') {
+      const near = Math.min(...n.ships.filter((s) => n.prey(s)).map((s) => dist(s, f)), 99);
+      tasks.push({ on: f, u: near / 6 + 0.6 + (1 - skill) * 1.5, go: () => (f.dead ? null : flip(f)) });
+      continue;
+    }
+    if (f.type === 'marteau') {
+      if (f.state === 'cogne') tasks.push({ on: f, u: 0.9 + (1 - skill) * 1.5, go: () => (f.dead || f.state !== 'cogne' ? null : f) });
+      continue;
+    }
     if (f.type === 'murene' || f.type === 'tonnerre') {
       if (f.state === 'vise') tasks.push({ on: f, u: 0.8 + (1 - skill), go: () => (f.dead || f.state !== 'vise' ? null : f) });
       continue;
@@ -189,6 +206,15 @@ function choose(n, skill, taken) {
     const heard = n.ships.filter((s) => n.prey(s) && s.entered && !s.lit && s.guide <= 0 && dist(s, o) < 24).length;
     if (o.rest <= 0 && heard > 1) tasks.push({ on: o, u: 5 - heard + (1 - skill) * 2, go: () => (o.rest <= 0 ? o : null) });
   }
+  // Une fêlure se recolle à la lumière ; celle qui barre une route passe d'abord.
+  for (const c of n.cracks) {
+    if (c.gold > 0) continue;
+    const spot = c.pts.reduce((best, p) => {
+      const d = Math.min(...n.ships.filter((s) => n.prey(s)).map((s) => dist(p, { x: s.x + Math.cos(s.h) * 8, y: s.y + Math.sin(s.h) * 8 })), 40);
+      return d < best.d ? { p, d } : best;
+    }, { p: c.pts[c.pts.length >> 1], d: 40 });
+    tasks.push({ on: c, u: 3 + spot.d / 8 + (1 - skill) * 1.5 - (c.lit ? 1.5 : 0), go: () => (c.gold > 0 || !n.cracks.includes(c) ? null : spot.p) });
+  }
   // La scaphandrière attend qu'on ait un moment.
   const dive = n.errand?.type === 'plongee' && n.errand.x !== undefined && !n.errand.done ? n.errand : null;
   if (dive) tasks.push({ on: dive, u: 5.5 - (dive.lit ? 1 : 0) + (1 - skill), go: () => (dive.done ? null : dive) });
@@ -202,6 +228,11 @@ function choose(n, skill, taken) {
     if (m.state === 'gueule') tasks.push({ on: m, u: 0.5 + (1 - skill) * 0.8, go: () => (m.state === 'gueule' ? m : null) });
     const seen = Math.abs(m.tail.x) < n.hw && Math.abs(m.tail.y) < n.hh;
     if (seen) tasks.push({ on: m, u: (m.state === 'noue' ? 1 : 2.6) + (1 - skill), go: () => (['dead', 'gueule', 'fouit'].includes(m.state) ? null : m.tail) });
+  }
+  // Narcisse : quand il s'arrête pour se regarder, la lumière et son reflet les touchent ensemble. Dans les yeux, ses ailes retombent.
+  if (m?.type === 'narcisse' && (m.state === 'mire' || m.state === 'battement')) {
+    const { state } = m;
+    tasks.push({ on: m, u: (state === 'mire' ? 1.6 : 0.8) + (1 - skill), go: () => (m.state === state ? m : null) });
   }
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.

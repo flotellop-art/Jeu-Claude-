@@ -10,6 +10,7 @@ export const HELLO = {
   bout: 'Salutations du Bout du monde',
   ciel: 'Bien le bonjour d’en haut',
   sable: 'Un grain de bonjour des dunes',
+  miroir: 'Bons baisers, et leurs reflets',
 };
 export const CARD = { w: 1080, h: 1350, edge: 44, foot: 210 };
 export const PHOTO = [CARD.w - CARD.edge * 2, CARD.h - CARD.edge - CARD.foot];

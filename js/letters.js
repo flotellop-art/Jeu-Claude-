@@ -84,5 +84,17 @@ export const LETTERS = {
       ['À qui gardera la lampe', 'Je suis trop vieux pour défaire mille nœuds. Toi, prends ton temps. Quand elle ouvrira le dernier, la source sortira du sable et il poussera quelque chose autour. Ce ne sera pas la mer. Ce sera un début. Dans le registre, tu pourras écrire : « Marée montante. »'],
     ],
   },
+  miroir: {
+    title: 'Lettres d’Odilon',
+    list: [
+      ['À l’atelier, 2 mars', 'Je m’appelle Odilon et je fabrique des lentilles de phare. J’en ai fait sept, une par mer. Depuis toujours, je cherche une plaque de verre parfaitement plate. Hier, un marin m’a parlé d’une huitième mer. J’ai ri. Puis j’ai fait ma valise.'],
+      ['Arrivé, je crois', 'L’eau ne bouge pas. J’ai posé un pied dessus : elle a tenu. J’ai posé ma valise : il y en a eu deux. Au milieu, il y a un phare, et juste dessous, un autre, la tête en bas. J’ai salué le gardien du dessous. Il m’a salué aussi. C’était moi.'],
+      ['Au phare, première nuit', 'J’ai allumé. Une lumière est partie d’un côté, et une seconde de l’autre, exactement en face. Les navires sont venus par deux. J’ai d’abord cru que mes yeux fatiguaient. Puis l’un des jumeaux m’a demandé si j’avais du café, et l’autre a dit : moi aussi.'],
+      ['Au phare, fin de l’hiver', 'Un cygne noir vit ici. Il reste penché des journées entières. Les capitaines disent qu’il s’admire et l’appellent Narcisse. Je l’ai regardé longtemps. On ne se regarde pas avec ces yeux-là. Pas soi.'],
+      ['Au phare, une nuit claire', 'J’ai sorti la longue-vue. Dans l’eau, son reflet est blanc. Ils étaient deux, autrefois. Une nuit de tempête, elle n’est pas rentrée. Au matin, il s’est penché, et il l’a vue. Depuis, il ne supporte plus la moindre vague. Une vague l’effacerait.'],
+      ['Au phare, plus tard', 'Alors il a retenu la mer, si fort et si longtemps qu’elle a fini par prendre. Toute ma vie, j’ai cherché un verre sans défaut. Je marche dessus, et je n’en veux plus. Quelqu’un y retient sa respiration depuis cent ans.'],
+      ['À qui gardera la lampe', 'Éclaire-les tous les deux ensemble, lui et elle. C’est la seule chose qu’il écoute. Il y laissera quelques plumes et il se fâchera. Mais un reflet, il faut bien que cela vienne de quelque part. Le jour où le verre se fendra pour de bon, ne regarde pas en bas. Lève la tête.'],
+    ],
+  },
 };
 export const letterCount = Object.values(LETTERS).reduce((n, s) => n + s.list.length, 0);

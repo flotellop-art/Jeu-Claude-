@@ -4,6 +4,7 @@ import * as B from './beasts.js';
 import * as Y from './drowned.js';
 import { NUEE, SKY_FOES } from './aloft.js';
 import { SAND_FOES, VER } from './sandview.js';
+import { GLASS_FOES, NARCISSE } from './glassview.js';
 import { waveAt, shared, BEAM_VERT, BEAM_FRAG } from './shaders.js';
 import { BREACH_R, DARK_HALF, SLAM_R } from './bosses.js';
 import { WARM, DANGER, WISP, VIOLET, ICE, LAVA, PINK, GOLD, CREAM, FOAM, arr } from './fx.js';
@@ -19,6 +20,7 @@ const INKY2 = [0.09, 0.05, 0.2];
 export const FOE_VIEWS = {
   ...SKY_FOES,
   ...SAND_FOES,
+  ...GLASS_FOES,
   ombre: {
     make: (w) => new Mesh(w.model('ombre', B.shadeModel), w.objMat({ defines: { SHADE: 1 }, base: 0.9 })),
     draw(w, o, f, dt) {
@@ -295,6 +297,7 @@ FOE_VIEWS.murene = {
 export const BOSS_VIEWS = {
   nuee: NUEE,
   ver: VER,
+  narcisse: NARCISSE,
   // Le crabe, sa grande pince et la cathédrale, en trois morceaux.
   ermitage: {
     make: (w) => [
@@ -477,7 +480,7 @@ export const BOSS_VIEWS = {
       for (let i = 0; i < 4; i++) parts.push(new Mesh(w.model('brasier', B.brazier), w.objMat({ base: 1.3 })));
       // Le même faisceau que le nôtre, en noir.
       const cone = new Mesh(w.beam1.geometry, new ShaderMaterial({
-        uniforms: { uLamp: { value: new Vector3() }, uAim: { value: new Vector4() }, uBeamCol: { value: new Color(0.05, 0.02, 0.13) }, uTime: shared.uTime, uStrength: { value: 2 } },
+        uniforms: { uLamp: { value: new Vector3() }, uAim: { value: new Vector4() }, uBeamCol: { value: new Color(0.05, 0.02, 0.13) }, uTime: shared.uTime, uFlip: shared.uFlip, uStrength: { value: 2 } },
         vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
       }));
       cone.frustumCulled = false;

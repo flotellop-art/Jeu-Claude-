@@ -2,6 +2,7 @@
 // Rien ici ne touche aux règles, tout est pour l'œil.
 import { Builder, TAU, shade } from './models.js';
 import * as O from './oasis.js';
+import * as P from './pavilions.js';
 import { makeRng } from './rng.js';
 
 const CREAM = '#f3ead6';
@@ -80,6 +81,14 @@ export const VILLAGE = {
     { name: 'Le grand sablier', text: 'On le retourne à chaque naissance. Il n’a jamais eu le temps de finir.', at: WEST, draw: O.hourglass },
     { name: 'L’atelier de tapis', text: 'Ils ne volent que si on a l’air de ne pas y croire.', at: NORTH, draw: O.loom, moving: O.carpets },
   ],
+  miroir: [
+    { name: 'La gloriette', text: 'On y donne des concerts à l’envers. Le public applaudit d’abord.', at: FRONT, draw: P.gloriette },
+    { name: 'Le souffleur de verre', text: 'Il fait des boules, des flacons, et des bulles qui ont oublié d’éclater.', at: PORT, draw: P.glassblower, smoke: [-2.9, 4.3, -2.2] },
+    { name: 'La maison à l’envers', text: 'On entre par la cheminée. Pour le reste, c’est une maison comme une autre.', at: BACK, draw: P.upsideDown },
+    { name: 'Le grand miroir', text: 'On s’y voit tel qu’on sera demain matin. Décoiffé, en général.', at: SIDE, draw: P.mirrorStand, moving: P.mirrorGlass },
+    { name: 'Le bassin aux cygnes', text: 'Ils nagent toujours par deux. On a essayé avec trois : ils ont attendu le quatrième.', at: WEST, draw: P.pond, moving: P.swans },
+    { name: 'La boîte à musique', text: 'Une danseuse, une manivelle. Elle tourne tant que quelqu’un regarde.', at: NORTH, draw: P.musicBox, moving: P.dancer },
+  ],
 };
 
 const height = (r) => (r < 4.5 ? 3.3 : r < 7.6 ? 3.3 - (r - 4.5) * 0.12 : 2.9 - (r - 7.6) * 0.6);
@@ -105,7 +114,7 @@ export function village(sea, n, plant) {
   return b.build();
 }
 
-// Pièces animées : [{ make, at, spin: [axe, vitesse], swing: [axe, angle, vitesse], glide: [trajet, vitesse], bob, light }], placées dans le repère de l'île.
+// Pièces animées : [{ make, at, spin: [axe, vitesse], swing: [axe, angle, vitesse], glide: [trajet, vitesse], orbit: [rayon, vitesse, départ], bob, light }], placées dans le repère de l'île.
 export function movingParts(sea, n) {
   return VILLAGE[sea].slice(0, n).flatMap((v, i) => {
     if (!v.moving) return [];

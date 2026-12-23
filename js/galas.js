@@ -5,6 +5,7 @@ import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
 import { arr, CREAM, FOAM, GOLD, ICE, PINK, SKY, WARM } from './fx.js';
 import { CANDLE, GLOW_R, LEAP, TRAIL_TIME } from './specials.js';
+import { bal } from './ball.js';
 import { cerfs, floraison } from './nativeview.js';
 import { retour } from './sleepers.js';
 
@@ -225,4 +226,4 @@ const convoi = {
   },
 };
 
-export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, retour };
+export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, retour };

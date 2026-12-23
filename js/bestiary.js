@@ -1,6 +1,6 @@
 // Les monstres et les dangers : leur nom, et ce qu'il faut en savoir.
 // Les maîtres, avec leur article.
-export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage', ver: 'Mille-Anneaux' };
+export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage', ver: 'Mille-Anneaux', narcisse: 'Narcisse' };
 
 // `seas` : les mers où il se montre.
 export const FOES = {
@@ -41,4 +41,10 @@ export const FOES = {
   djinn: { name: 'Djinns', text: 'Ils effacent les sillons et font tourner les navires comme des toupies. Dissipe-les vite.' },
   mirage: { name: 'Mirages', text: 'Un faux navire, dont le sillon bleuté mène aux rochers. Éclaire-le : il s’évapore, et sa trace avec lui.' },
   ver: { name: 'Mille-Anneaux', text: 'La lumière dans les yeux, il se détourne. Pour le vaincre, brûle son dernier anneau, celui qui rougeoie.' },
+  reflet: { name: 'Le reflet', text: 'Ta lumière a une jumelle, de l’autre côté du port. Les navires suivent les deux : une main mène deux flottes.' },
+  felure: { name: 'Fêlures', text: 'Le verre se fend, puis s’ouvre. Passe la lumière dessus avant pour le recoller. Ton reflet recolle aussi.' },
+  double: { name: 'Doubles', text: 'Ils imitent un navire, de l’autre côté du miroir. S’ils se touchent, tout se brise. Escorte le vrai, et le faux brûle.' },
+  gerris: { name: 'Gerris', text: 'Des araignées d’eau grandes comme des barques. Ta lumière les fait bondir. Seul son reflet les brûle.' },
+  marteau: { name: 'Requins-marteaux', text: 'Ils cognent sous le verre, juste devant un navire. Trois coups, et il se fend. Éclaire-les dès le premier : entre-temps, ils nagent trop bas.' },
+  narcisse: { name: 'Narcisse', text: 'Il ne craint rien tant qu’il est seul. Quand il se penche sur son image, éclaire-les tous les deux à la fois.' },
 };

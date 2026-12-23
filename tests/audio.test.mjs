@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Sound } from '../js/audio.js';
 import { SEA_IDS } from '../js/seas.js';
 import { MONSTERS } from '../js/monsters.js';
-import { SCENES } from '../js/themes.js';
+import { SCENES, THEMES, backwards } from '../js/themes.js';
 
 // Un faux contexte audio, aussi sévère qu'un vrai : tout nombre doit être fini, toute rampe exponentielle viser plus que zéro.
 function studio() {
@@ -41,7 +41,7 @@ test('chaque événement sonne sans rien casser, dans l’eau comme dans l’air
   const ctx = studio();
   const sound = new Sound(ctx);
   for (const type of names(/case '([^']+)'/g)) {
-    for (const plan of [{}, { air: true, stars: true }]) {
+    for (const plan of [{}, { air: true, stars: true }, { glass: true }]) {
       const before = ctx.notes;
       for (const more of [...kinds.map((kind) => ({ kind, who: kind })), ...icons.map((icon) => ({ icon }))]) {
         ctx.currentTime += 1;
@@ -119,4 +119,12 @@ test('un son vient du côté où il se passe', () => {
   assert.equal(sound.sfx, middle);
   assert.throws(() => sound.from(10, () => { throw new Error('couac'); }));
   assert.equal(sound.sfx, middle);
+});
+
+test('l’air de la Mer miroir se lit dans les deux sens', () => {
+  const { tune, chords, beats } = THEMES.miroir;
+  assert.equal(tune.length, 16);
+  assert.deepEqual(backwards(tune, beats), tune);
+  assert.deepEqual(chords.toReversed(), chords);
+  for (const bar of tune) assert.equal(bar.reduce((sum, [, long]) => sum + long, 0), beats);
 });

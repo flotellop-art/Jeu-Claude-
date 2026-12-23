@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js';
-import { CANDLE, HORN, NATIVE, SPECIAL_IDS, TRAIL_TIME, WAVE_R, isGreat, specialFor, visible } from '../js/specials.js';
-import { GARDEN, KITES, bedAt } from '../js/natives.js';
+import { CANDLE, HORN, NATIVE, SPECIAL_IDS, TRAIL_TIME, WAVE_R, isGreat, specialFor, specialsOf, visible } from '../js/specials.js';
+import { COUPLES, GARDEN, KITES, bedAt } from '../js/natives.js';
 import { modsFrom } from '../js/upgrades.js';
 import { nightPlan } from '../js/nights.js';
 import { SEAS, SEA_IDS, WEATHER } from '../js/seas.js';
@@ -170,7 +170,7 @@ test('baleines : éclairée, elle saute, et sa vague pousse les navires vers le 
 });
 
 test('baleines : elles tournent autour de l’île sans la toucher, et n’abîment aucun navire', () => {
-  for (const sea of SEA_IDS) for (const aspect of [0.56, 1.75]) {
+  for (const sea of SEA_IDS.filter((id) => specialsOf(id).includes('baleines'))) for (const aspect of [0.56, 1.75]) {
     const n = make('baleines', { sea, bounds: boundsFor(aspect), lives: 9, maxLives: 9 });
     run(n, 60, (k) => {
       for (const w of k.whales) assert.ok(Math.hypot(w.x, w.y) > ISLAND_R + w.r, `${sea} ${aspect}`);
@@ -302,4 +302,48 @@ test('le carnet garde les grandes nuits tenues, sans perdre une vieille sauvegar
   assert.deepEqual(complete({ seas: {} }).nights, {});
   assert.deepEqual(complete({ seas: {}, nights: { encre: 2 } }).nights, { encre: 2 });
   for (const id of ['lampions', 'souveraine', 'vague', 'grandes']) assert.ok(FEATS.some((f) => f.id === id && ICONS[f.icon]));
+});
+
+test('le grand bal : la lumière sur l’un, son reflet sur l’autre, et ils valsent', () => {
+  const n = quiet('bal');
+  assert.equal(n.couples.length, COUPLES);
+  const c = n.couples[0];
+  assert.ok(c.a.x * c.b.x < 0, 'chacun son côté du miroir');
+  assert.equal(count(run(n, 2, on(c.a)), 'couple'), 0, 'un seul éclairé ne suffit pas');
+  const between = (o) => ({ x: (o.a.x - o.b.x) / 2, y: (o.a.y + o.b.y) / 2 });
+  assert.equal(count(run(n, 0.7, on(between(c))), 'couple'), 1);
+  assert.equal(count(run(n, 9), 'valse'), 1);
+  assert.equal(c.state, 'valse');
+  // Le navire qu'ils croisent trouve le port, dans le noir.
+  n.cracks = [{ id: 77, pts: [{ x: c.x + 3, y: c.y }, { x: c.x + 5, y: c.y }], age: 1, born: n.time, heal: 0, lit: false, open: false, gold: 0 }];
+  const s = ship(n, { x: c.x, y: c.y, h: 0 });
+  const events = run(n, 1.2);
+  assert.equal(count(events, 'entraine'), 1);
+  assert.equal(count(events, 'recolle'), 1, 'le verre se recolle sous leurs pas');
+  assert.ok(s.guide > 0);
+  n.ships = [];
+  const all = [];
+  for (const o of n.couples) if (o.state === 'seuls') all.push(...run(n, 2.5, on(between(o))));
+  all.push(...run(n, 12));
+  assert.equal(count(all, 'bal'), 1, 'tous réunis, le bal s’ouvre');
+});
+
+test('le grand bal : les couples tiennent dans la mer, loin de l’île et des cristaux', () => {
+  for (const aspect of [0.56, 1, 1.75]) {
+    for (let seed = 1, seen = 0; seen < 6; seed++) {
+      if (specialFor(seed, 5, SEAS.miroir.salt, 'miroir') !== 'bal') continue;
+      seen++;
+      const n = make('bal', { seed, bounds: boundsFor(aspect) });
+      assert.ok(n.couples.length >= 4, `${aspect} ${seed} : ${n.couples.length}`);
+      for (const c of n.couples) for (const p of [c.a, c.b]) assert.ok(Math.hypot(p.x, p.y) > ISLAND_R + 8 && Math.abs(p.x) < n.hw && Math.abs(p.y) < n.hh);
+      for (const c of n.couples) Object.assign(c, { state: 'valse', x: c.a.x, y: c.a.y });
+      n.ships = [];
+      let far = true;
+      for (let i = 0; i < 60 / STEP; i++) {
+        n.special.step(n, STEP);
+        far &&= n.couples.every((c) => Math.hypot(c.x, c.y) > ISLAND_R + 6 && Math.abs(c.x) < n.hw && Math.abs(c.y) < n.hh && n.reefs.every((o) => Math.hypot(o.x - c.x, o.y - c.y) > o.r));
+      }
+      assert.ok(far, `${aspect} ${seed}`);
+    }
+  }
 });

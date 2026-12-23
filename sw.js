@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-e7b7077e1fe9';
+const CACHE = 'le-phare-f5c42b51e670';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const FILES = [
   'js/atelier.js',
   'js/atlas.js',
   'js/audio.js',
+  'js/ball.js',
   'js/beasts.js',
   'js/bestiary.js',
   'js/bosses.js',
@@ -21,6 +22,7 @@ const FILES = [
   'js/cabinet.js',
   'js/captions.js',
   'js/creatures.js',
+  'js/crystal.js',
   'js/decor.js',
   'js/desert.js',
   'js/drifters.js',
@@ -38,6 +40,7 @@ const FILES = [
   'js/fx.js',
   'js/galas.js',
   'js/gamepad.js',
+  'js/glassview.js',
   'js/haptics.js',
   'js/heights.js',
   'js/icons.js',
@@ -46,6 +49,7 @@ const FILES = [
   'js/looks.js',
   'js/main.js',
   'js/meetings.js',
+  'js/mirror.js',
   'js/models.js',
   'js/monsters.js',
   'js/natives.js',
@@ -58,6 +62,7 @@ const FILES = [
   'js/oddities.js',
   'js/offline.js',
   'js/paint.js',
+  'js/pavilions.js',
   'js/photo.js',
   'js/planchart.js',
   'js/plans.js',

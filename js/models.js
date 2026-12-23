@@ -160,6 +160,7 @@ export const ISLES = {
   bout: { base: ['#4a4562', '#6f6a8a', '#9b96b6'], top: ['#b3b0cc', '#cfccdf'], stones: ['#524d6c', '#7f7a9a', '#b8b4cf'], bands: [CREAM, '#4d3f92'], roof: '#39346a', cap: ['#8f6d30', '#e6b64e', '#c99a3c'], pier: ['#57443c', '#6a5446', '#8d715a'], dock: ['#5f4a3e', '#8d715a'] },
   ciel: { base: ['#4a5470', '#747f9a', '#9ea8bc'], top: ['#6f9560', '#8ab06e'], stones: ['#56607c', '#8893ac', '#eef2f8'], bands: [CREAM, '#e08a2e'], roof: '#8a4a34', cap: ['#8a3f1c', '#e08a2e', '#c97426'], pier: ['#7c859c', '#8b94aa', '#c3cad8'], dock: ['#9a7048', '#c79a62'] },
   sable: { base: ['#6e4038', '#a8603f', '#cf8a58'], top: ['#d49a5c', '#e6b878'], stones: ['#7a4638', '#b86c48', '#e0a066'], bands: [CREAM, '#2a8a90'], roof: '#c8603a', cap: ['#1d5a62', '#2f8f94', '#27787e'], pier: ['#9a7050', '#b08660', '#d0a878'], dock: ['#8f6a48', '#b98a5b'] },
+  miroir: { base: ['#2c2848', '#4a4676', '#7c7cae'], top: ['#3f7a74', '#5c9c8e'], stones: ['#322e52', '#5a5688', '#a4a8d2'], bands: ['#f4eee2', '#2f2850'], roof: '#c89a48', cap: ['#8f6d30', '#e8bd62', '#c99a3c'], pier: ['#46416a', '#5c5784', '#8a88b4'], dock: ['#5a4034', '#8a6446'] },
 };
 
 function bush(b, x, z, r, rand, [low, mid, top] = ['#4f7350', '#5f8757', '#76a063']) {
@@ -189,6 +190,16 @@ function fir(b, x, z, r) {
     const y = 3.3 + i * r * 1.05;
     b.lathe(x, z, [{ y, r: k, color: '#2f5a58' }, { y: y + r * 0.5, r: k * 0.62, color: '#e9f3f7' }, { y: y + r * 1.5, r: 0.04, color: '#f6fbfd' }], 7, { turn: i });
   }
+}
+// Un jardin de palais : des cyprès, et des boules taillées, toujours impeccables.
+function cypress(b, x, z, r) {
+  b.pole(x, 2.5, z, 0.9, 0.1, '#6a5a6c');
+  b.lathe(x, z, [{ y: 3.1, r: r * 0.42, color: '#2f6a68' }, { y: 3.5 + r, r: r * 0.66, color: '#3f8078' }, { y: 4.2 + r * 2.6, r: r * 0.42, color: '#5c9c8e' }, { y: 4.7 + r * 4.2, r: 0.03, color: '#8fc4b0' }], 8);
+}
+function topiary(b, x, z, r) {
+  b.box(x, 2.9, z, r * 1.1, 0.55, r * 1.1, '#c8c4e2', { top: 1.15 });
+  b.pole(x, 3.4, z, r * 2.6, 0.07, '#6a5a6c');
+  for (const [y, k] of [[3.9, 0.72], [3.9 + r * 1.7, 0.5]]) b.lathe(x, z, [{ y: y - r * k * 0.9, r: r * k * 0.4, color: '#2f6a68' }, { y: y - r * k * 0.3, r: r * k, color: '#3f8078' }, { y: y + r * k * 0.4, r: r * k * 0.92, color: '#5c9c8e' }, { y: y + r * k, r: r * k * 0.25, color: '#8fc4b0' }], 9);
 }
 function palm(b, x, z, r, rand) {
   const lean = rand.range(0, TAU);
@@ -225,6 +236,7 @@ export const plant = (sea) => (b, x, z, r, rand, i) => {
   else if (sea === 'glace') fir(b, x, z, r);
   else if (sea === 'bout') silverTree(b, x, z, r, rand);
   else if (sea === 'ys') bush(b, x, z, r, rand, HEATH[i % 3]);
+  else if (sea === 'miroir') i % 3 ? cypress(b, x, z, r) : topiary(b, x, z, r);
   else if (sea === 'ciel') i % 3 ? bush(b, x, z, r * 0.8, rand, ALPINE[i % 2]) : fir(b, x, z, r);
   else palm(b, x, z, r, rand);
 };
@@ -294,6 +306,26 @@ function tower(b, y0, h, R, bands, coat) {
         b.quad([0.07, -q, -q], [0.07, q, -q], [0.07, q, q], [0.07, -q, q], shade(color, 1.12), 0.15);
       });
     }
+    return undefined;
+  }
+  if (draw === 'kintsugi') {
+    // De la porcelaine, un liseré bleu nuit en haut et en bas, et des fêlures remplies d'or qui montent et se séparent.
+    skin(24, 20, (k, i) => (k === 1 || k === 22 ? colors[2] : shade(colors[0], 0.95 + ((k * 7 + i * 5) % 6) * 0.012)));
+    const rand = makeRng(21);
+    const on = (t, a) => [Math.cos(a) * (R(t) + 0.035), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * (R(t) + 0.035)];
+    const vein = (t, a, lean, wide, left) => {
+      for (let i = 0; i < left; i++) {
+        lean = Math.max(-1.3, Math.min(1.3, lean + rand.range(-0.8, 0.8)));
+        const [t2, a2] = [t + (Math.cos(lean) * 0.72) / h, a + (Math.sin(lean) * 0.72) / R(t)];
+        if (t2 > 0.9) return;
+        const thin = wide * 0.93;
+        const [p, q] = [[wide / R(t), 0], [thin / R(t2), 0]];
+        b.quad(on(t, a + p[0]), on(t, a - p[0]), on(t2, a2 - q[0]), on(t2, a2 + q[0]), colors[1], 0.55);
+        [t, a, wide] = [t2, a2, thin];
+        if (rand() < 0.3 && left - i > 4) vein(t, a, lean + rand.sign() * 0.9, wide * 0.75, Math.floor((left - i) * 0.6));
+      }
+    };
+    for (let i = 0; i < 5; i++) vein(0.1 + (i % 2) * 0.08, (i / 5) * TAU + 0.4, rand.range(-0.5, 0.5), 0.1, 22);
     return undefined;
   }
   if (draw === 'braises') {
@@ -777,4 +809,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6], gondole: [1.75, 1.9], aviron: [4.7, 1.2], catamaran: [2.2, 1.6], opera: [6.0, 2.7] };

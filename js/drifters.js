@@ -1,6 +1,7 @@
 // L'image de ceux qui dérivent : le dormeur dans son lit, le sous-marin de poche, la barge de l'orchestre.
 // Leurs règles sont dans surprises.js. `w` est le monde (scene.js), `part` range les modèles d'un imprévu.
 import { Builder, TAU, shade } from './models.js';
+import { sledged } from './crystal.js';
 import { trailer } from './desert.js';
 import { CREAM, FOAM, GOLD, ICE, WARM } from './fx.js';
 
@@ -240,7 +241,7 @@ export const makeDrifters = (part) => ({
 
   orchestre(w, n, o, dt) {
     const t = w.time;
-    const k = w.sand.value ? part(w, 'orchestre', 'orchestre-roues', () => trailer(bandModel(), 2.4, 2.1, 0.8), { base: 1.6 }) : part(w, 'orchestre', 'orchestre', bandModel, { base: 1.6 });
+    const k = w.sand.value ? part(w, 'orchestre', 'orchestre-roues', () => trailer(bandModel(), 2.4, 2.1, 0.8), { base: 1.6 }) : w.glass.value ? part(w, 'orchestre', 'orchestre-patins', () => sledged(bandModel(), 3.4, 1.9, 0.7), { base: 1.6 }) : part(w, 'orchestre', 'orchestre', bandModel, { base: 1.6 });
     const m = k.mesh;
     const plays = o.lit || o.done;
     k.joy = (k.joy ?? 0) + ((plays ? 1 : 0) - (k.joy ?? 0)) * Math.min(1, dt * 4);

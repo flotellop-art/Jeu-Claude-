@@ -10,6 +10,9 @@ export const shared = {
   uSpot4: { value: new Vector4(0, 0, 0, 0) },
   uMate: { value: new Vector4(0, 0, 0, 0) }, // la lumière bleue du second gardien
   uMateCol: { value: new Color(0.62, 0.9, 1.0) },
+  uTwin: { value: 0 }, // dans la Mer miroir, la largeur du reflet de la lumière, comparée à elle
+  uTwinCol: { value: new Color(0.80, 0.80, 1.0) },
+  uFlip: { value: 1 }, // -1 pendant qu'on dessine le monde renversé, celui que la mer reflète
   uFlare: { value: new Vector4(0, 0, 1, 0) }, // fusée éclairante : un rond sans traînée
   uBeamCol: { value: new Color(1.0, 0.93, 0.77) },
   uHaze: { value: 1.35 },
@@ -25,6 +28,8 @@ export const shared = {
 
 export const LIGHT = /* glsl */ `
 uniform float uTime, uFlash, uDawn;
+uniform float uTwin;
+uniform vec3 uTwinCol;
 uniform vec3 uLamp, uBeamCol, uMateCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
 uniform vec4 uSpot, uSpot2, uSpot3, uSpot4, uMate, uFlare;
 uniform vec2 uFogRange;
@@ -45,16 +50,25 @@ float spotAt(vec2 p, vec4 s) {
   float streak = (1.0 - smoothstep(w * 0.35, w, side)) * step(0.0, along) * (1.0 - smoothstep(len, len + s.z * 0.5, along));
   return s.w * max(core, streak * 0.24 * (0.35 + 0.65 * t));
 }
+// Le reflet : la même lumière, de l'autre côté de l'axe du port.
+float twinAt(vec2 p) {
+  if (uTwin <= 0.0) return 0.0;
+  p.x = -p.x;
+  return 0.92 * max(spotAt(p, vec4(uSpot.xy, uSpot.z * uTwin, uSpot.w)), spotAt(p, vec4(uMate.xy, uMate.z * uTwin, uMate.w)));
+}
 float beamAt(vec2 p) {
   float flare = uFlare.w * (1.0 - smoothstep(0.55, 1.05, length(p - uFlare.xy) / uFlare.z));
   float side = max(spotAt(p, uSpot2), max(spotAt(p, uSpot3), spotAt(p, uSpot4)));
-  return max(max(spotAt(p, uSpot), spotAt(p, uMate)), max(side * 0.55, flare));
+  return max(max(spotAt(p, uSpot), spotAt(p, uMate)), max(max(side * 0.55, flare), twinAt(p)));
 }
 // À deux, chaque lumière garde sa couleur ; où elles se croisent, elles se mêlent.
 vec3 beamCol(vec2 p) {
-  if (uMate.w <= 0.0) return uBeamCol;
+  float twin = twinAt(p);
+  if (uMate.w <= 0.0 && twin <= 0.0) return uBeamCol;
   float mate = spotAt(p, uMate);
-  return mix(uBeamCol, uMateCol, mate / max(mate + spotAt(p, uSpot), 0.001));
+  float mine = spotAt(p, uSpot);
+  vec3 c = mix(uBeamCol, uMateCol, mate / max(mate + mine, 0.001));
+  return mix(c, uTwinCol, twin / max(twin + mate + mine, 0.001));
 }
 vec3 fogged(vec3 c, float d) {
   return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d));
@@ -121,6 +135,7 @@ float dune(vec2 q) {
 
 export const SEA_VERT = /* glsl */ `
 varying vec3 vW, vSoft;
+varying vec4 vClip;
 uniform float uTime, uCosmos, uCloud, uSand;
 uniform vec4 uPools[${MOST.pools}];
 uniform vec3 uMany;
@@ -160,12 +175,15 @@ void main() {
   // Au bout du monde, la mer passe le bord et tombe.
   w.y -= uCosmos * pow(max(0.0, length(w.xz) - 176.0 - 9.0 * sin(atan(w.z, w.x) * 9.0)), 1.25) * 0.9;
   vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vClip = gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
 export const SEA_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vSoft;
+varying vec4 vClip;
+uniform sampler2D uMirror;     // le monde renversé, vu à travers la mer de verre
+uniform float uGlass;          // 1 sur la Mer miroir, 0.5 quand le reflet n'est pas dessiné
 uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher, a : ombre des toits d'Ys
 uniform vec2 uFieldSize;
 uniform float uSeen[${MOST.reefs}];
@@ -186,6 +204,7 @@ void main() {
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
   if (N.y < 0.0) N = -N;
   N = normalize(mix(N, normalize(vSoft), 0.72 * uCloud));
+  if (uGlass > 0.0) N = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.55)); // des facettes à peine marquées
   vec3 V = normalize(cameraPosition - vW);
   float dCam = length(cameraPosition - vW);
   if (uSand > 0.5) {
@@ -221,6 +240,20 @@ void main() {
     vec3 cloud = mix(uDeep, uMid, clamp(puff * 0.85 + 0.12 * wisp, 0.0, 1.0)) + uMoonCol * (0.04 + 0.34 * puff * puff) * pow(max(dot(soft, uMoonDir), 0.0), 2.0);
     col = mix(col, cloud, uCloud * (1.0 - uDawn));
   }
+  // La mer de verre : une laque sombre, et tout ce qui est au-dessus d'elle, la tête en bas.
+  vec3 image = uFog;
+  if (uGlass > 0.0) {
+    col = mix(uDeep, uMid, 0.08 + 0.34 * tone);
+    float slant = pow(1.0 - max(dot(vec3(0.0, 1.0, 0.0), V), 0.0), 2.0);
+    // Le verre n'est pas tout à fait plat : l'image ondule à peine, et les facettes la décalent d'un cheveu.
+    vec2 bow = vec2(sin(vW.z * 0.31 + 1.7 * sin(vW.x * 0.13) + uTime * 0.35), sin(vW.x * 0.27 + 1.3 * sin(vW.z * 0.17) - uTime * 0.28)) * 0.0016 + N.xz * 0.018;
+    if (uGlass > 0.75) image = texture2D(uMirror, clamp(vClip.xy / vClip.w * 0.5 + 0.5 + bow, 0.0, 1.0)).rgb;
+    else image = mix(uMid, uFog, slant) * (0.6 + 0.7 * tone);
+    col = mix(col, image, 0.66 + 0.3 * slant);
+    // Des reflets longs, comme sur un parquet ciré
+    float sheen = sin(vW.x * 0.045 + vW.z * 0.075 + 1.4 * sin(vW.x * 0.021 - 0.4));
+    col += uMoonCol * 0.055 * smoothstep(0.55, 1.0, sheen) * (1.0 - uDawn);
+  }
   // Le sable : des rides que le vent a peignées, des faces à l'ombre, et quelques grains qui brillent.
   float ripple = 0.0, slope = 0.0;
   if (uSand > 0.5) {
@@ -239,7 +272,7 @@ void main() {
     tone = lit0;
   }
   // La route de la lune : une bande de facettes qui s'allument et s'éteignent avec la houle.
-  float road = uRoad.x * (1.0 - uGlint) * (1.0 - uDawn);
+  float road = uRoad.x * (1.0 - uGlint) * (1.0 - uDawn) * (1.0 - step(0.01, uGlass));
   if (road > 0.01) {
     float off = (vW.x * 0.93 + vW.z * 0.37 + uRoad.y + 5.0 * sin(vW.z * 0.05)) / 14.0;
     float wink = pow(max(dot(N, normalize(vec3(-0.30, 0.85, -0.42) + V)), 0.0), 90.0);
@@ -329,6 +362,8 @@ void main() {
     float rake = max(dot(normalize(N + vec3(0.72, 0.0, 0.69) * ripple * 0.16), toLamp), 0.0);
     lit = mix(uLit * 0.62, mix(uLit, vec3(1.0, 0.95, 0.82), 0.35), 0.3 + 0.7 * rake) * beam * (0.78 + 0.45 * rake + 0.10 * ripple);
   }
+  // Sur le verre, la lumière laisse voir le reflet qu'elle traverse.
+  if (uGlass > 0.0) lit = lit * 0.66 + image * (0.42 + 0.3 * tone) + beam * 0.05;
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
   // Le désert en fleurs : une mousse verte, et un semis de corolles trop petites pour leur modèle.
@@ -351,7 +386,7 @@ void main() {
 
   // Des moutons : un trait d'écume sur les plus hautes crêtes, plus souvent quand ça souffle.
   float high = vW.y / max(uSwell, 0.4) - 0.62 + 0.3 * clamp(uSwell - 0.8, 0.0, 1.0);
-  if (high > 0.02 && uCloud < 0.5 && uSand < 0.5 && dCam < 260.0) {
+  if (high > 0.02 && uCloud < 0.5 && uSand < 0.5 && uGlass <= 0.0 && dCam < 260.0) {
     high = min(high * 2.3, 1.0);
     float ridge = (mod((vW.x + vW.z) * 0.33 + uTime * 1.25 + 1.5708, 6.2832) - 3.1416) * 2.14; // mètres jusqu'à la crête
     ridge = abs(ridge + 0.7 * sin(vW.x * 0.52 - vW.z * 0.6) + 0.22 * sin(vW.x * 1.9 - vW.z * 1.6));
@@ -415,7 +450,7 @@ void main() {
     float edge = 1.0 - smoothstep(0.15, 0.9, rock + wob * 0.6 + 0.25 * sin(uTime * 1.3 + vW.x));
     float dry = 1.0 - smoothstep(0.12, 0.62, wet);
     // Les nuages, eux, se pressent sans bruit contre la roche.
-    rings *= 1.0 - max(uCloud, uSand);
+    rings *= 1.0 - max(max(uCloud, uSand), step(0.01, uGlass));
     edge = mix(edge, 0.75 * (1.0 - smoothstep(-0.6, 2.8, rock + wob)), uCloud);
     edge = mix(edge, 0.55 * (1.0 - smoothstep(-0.8, 2.2, rock + wob)), uSand); // une langue de sable contre la roche
     float f = max(edge, rings * exp(-max(rock, 0.0) * 0.55) * 0.9) * dry;
@@ -435,6 +470,7 @@ void main() {
     vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
     sunny = mix(sunny, mix(vec3(0.62, 0.56, 0.72), vec3(1.0, 0.86, 0.78), clamp(tone, 0.0, 1.0)), uCloud);
     sunny = mix(sunny, mix(vec3(0.62, 0.36, 0.34), vec3(1.0, 0.80, 0.56), clamp(slope * 0.9 + 0.14 * ripple + 0.1, 0.0, 1.0)), uSand);
+    if (uGlass > 0.0) sunny = mix(sunny, image * 1.04, 0.62);
     sunny = mix(mix(sunny, sunny * vec3(0.56, 0.86, 0.50), moss * 0.8), seed, dot0);
     sunny = mix(sunny * pit, vec3(1.0, 0.96, 0.90), froth);
     col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));
@@ -450,7 +486,7 @@ attribute vec2 bend;           // x : hauteur relative, y : phase (tentacules, v
 varying vec3 vW, vCol;
 varying float vGlow;
 uniform float uTime;
-uniform float uBend, uFlap;
+uniform float uBend, uFlap, uFlip;
 #ifdef FLOWER
 uniform sampler2D uTrail;
 uniform vec2 uFieldSize;
@@ -493,7 +529,7 @@ void main() {
     p.z += sin(uTime * 5.0 - p.x * 1.1) * 0.45 * bend.x;
   #endif
   vec4 w = modelMatrix * vec4(p, 1.0);
-  vW = w.xyz;
+  vW = vec3(w.x, w.y * uFlip, w.z);
   vCol = color;
   vGlow = glow;
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -503,12 +539,13 @@ export const OBJ_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vCol;
 varying float vGlow;
-uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith;
+uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith, uFlip;
 uniform vec3 uTint, uVeil;
 ${LIGHT}
 void main() {
+  if (uFlip < 0.0 && vW.y < 0.0) discard; // ce qui trempe ne se reflète pas
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
-  vec3 V = normalize(cameraPosition - vW);
+  vec3 V = normalize(vec3(cameraPosition.x, cameraPosition.y * uFlip, cameraPosition.z) - vW);
   if (dot(N, V) < 0.0) N = -N;
   vec3 toLamp = normalize(vec3(uLamp.x, max(uLamp.y, vW.y + 3.0), uLamp.z) - vW);
   float L = max(beamAt(vW.xz), uFlash * 0.9);
@@ -537,6 +574,7 @@ void main() {
 // Le faisceau : un cône additif de la lanterne jusqu'au rond de lumière.
 export const BEAM_VERT = /* glsl */ `
 attribute vec2 cone;           // angle autour de l'axe, avancée 0..1
+uniform float uFlip;
 uniform vec3 uLamp;
 uniform vec4 uAim;
 varying float vT, vEdge, vA;
@@ -556,7 +594,7 @@ void main() {
   vT = t;
   vA = a;
   vW = p;
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p.x, p.y * uFlip, p.z, 1.0);
 }`;
 export const BEAM_FRAG = /* glsl */ `
 precision highp float;
@@ -579,6 +617,7 @@ attribute vec2 corner;
 attribute vec4 center;         // position, taille
 attribute vec4 tint;
 attribute float kind;          // 0 halo, 1 goutte, 2 anneau posé sur l'eau, 3 disque posé sur l'eau
+uniform float uFlip;
 varying vec2 vC;
 varying vec4 vTint;
 varying float vKind;
@@ -587,13 +626,13 @@ void main() {
   vTint = tint;
   vKind = kind;
   vec4 p;
-  if (kind > 1.5) p = viewMatrix * vec4(center.xyz + vec3(corner.x, 0.0, corner.y) * center.w, 1.0);
+  if (kind > 1.5) p = viewMatrix * vec4(center.xyz + vec3(corner.x, 0.0, corner.y) * (uFlip < 0.0 ? 0.0 : center.w), 1.0);
   else {
-    p = viewMatrix * vec4(center.xyz, 1.0);
+    p = viewMatrix * vec4(center.x, center.y * uFlip, center.z, 1.0);
     p.xy += corner * center.w;
   }
   gl_Position = projectionMatrix * p;
-  if (kind < 0.5 && center.y < 6.0) {
+  if (kind < 0.5 && center.y < 6.0 && uFlip > 0.0) {
     // Au ras de l'eau, le bas d'un halo reste à la hauteur de son centre : sinon il trempe, et la vague le coupe net.
     float dip = max(0.0, -corner.y * center.w * viewMatrix[1][1]) / max(0.35, viewMatrix[1][2]);
     vec4 q = projectionMatrix * vec4(p.xy, p.z + dip, 1.0);
@@ -717,16 +756,17 @@ void main() {
 
 export const SKY_VERT = /* glsl */ `
 varying vec3 vD;
+uniform float uFlip;
 void main() {
   vD = position;
-  vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0);
+  vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position.x, position.y * uFlip, position.z, 1.0);
   gl_Position = p.xyww;
 }`;
 export const SKY_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vD;
 uniform vec3 uTop, uHorizon, uMoonDir, uMoonDisc, uSunCol;
-uniform float uTime, uDawn, uAurora, uCosmos;
+uniform float uTime, uDawn, uAurora, uCosmos, uFlip;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float cloud(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -744,7 +784,8 @@ void main() {
   vec2 cell = floor(sp);
   float s = hash(vec3(cell, 1.0));
   vec2 off = 0.25 + 0.5 * vec2(hash(vec3(cell, 2.0)), hash(vec3(cell, 3.0)));
-  vec2 sd = (fract(sp) - off) * vec2(sqrt(max(0.05, 1.0 - d.y * d.y)) * 1.35, 1.0);
+  float slim = sqrt(max(0.05, 1.0 - d.y * d.y)); // ronde aussi tout en haut du ciel
+  vec2 sd = (fract(sp) - off) * vec2(slim * 1.35, 1.0 / slim);
   float star = step(0.80 - 0.22 * uCosmos, s) * (1.0 - smoothstep(0.02, 0.05 + 0.09 * fract(s * 31.0), length(sd))) * (0.55 + 0.45 * sin(uTime * 1.6 + s * 900.0));
   col += vec3(0.9, 0.95, 1.0) * star * smoothstep(0.05, mix(0.35, 0.1, uCosmos), h) * (1.0 - uDawn);
   // Voie lactée
@@ -760,8 +801,14 @@ void main() {
   vec3 m = normalize(uMoonDisc);
   float md = length(d - m);
   col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn);
-  float disc = 1.0 - smoothstep(0.058, 0.061, md);
-  float crater = 0.90 + 0.10 * sin(d.x * 160.0) * sin(d.y * 130.0 + 1.0);
+  float big = length(uMoonDisc); // la longueur de sa direction donne sa taille
+  float disc = 1.0 - smoothstep(0.058, 0.061, md / big);
+  vec3 crater = vec3(0.90 + 0.10 * sin(d.x * 160.0 / big) * sin(d.y * 130.0 / big + 1.0));
+  if (uFlip < 0.0) {
+    // Dans le verre, on la voit de près : ses mers grises, son bord plus sombre, et rien qui éblouisse.
+    float seas = smoothstep(0.38, 0.66, cloud(d * 26.0 / big + 3.0) * 0.7 + cloud(d * 61.0 / big) * 0.3);
+    crater = vec3(0.80, 0.81, 0.96) * (1.0 - 0.34 * seas) * (1.0 - 0.45 * pow(md / (0.06 * big), 4.0));
+  }
   col = mix(col, vec3(0.98, 0.95, 0.84) * crater * (1.0 - 0.96 * uCosmos), disc * (1.0 - uDawn));
   // Là-bas, la lune est noire et couronnée.
   float ray = 0.75 + 0.25 * sin(atan(d.y - m.y, d.x - m.x) * 11.0 + sin(uTime * 0.2) * 2.0);

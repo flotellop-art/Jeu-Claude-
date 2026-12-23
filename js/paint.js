@@ -31,6 +31,7 @@ export const COATS = [
   { id: 'canard', name: 'Canard de bain', text: 'Il flotte très bien. Personne n’a demandé pourquoi un phare devait flotter.', need: 'canard', how: 'Mène le canard géant jusqu’au port.', draw: 'uni', colors: ['#ffc62e', '#f2702c'], cap: ['#c24f18', '#f2702c', '#ffd95c'] },
   { id: 'beautemps', name: 'Beau temps', text: 'Un bout de ciel bleu qu’on garde pour les jours de brume.', need: 'nuee', how: 'Dans la Mer de nuages, fais pleuvoir Barbe-d’Orage.', draw: 'nuages', colors: ['#bfe3f2', '#4f9fd0', '#ffffff'], cap: ['#2f6fa0', '#fff6e2', '#f2b53c'] },
   { id: 'zellige', name: 'Zellige', text: 'Quatre mille carreaux posés un par un. À la fin, il en restait un dans la poche.', need: 'ver', how: 'Dans la Mer de sable, vaincs Mille-Anneaux.', draw: 'zellige', colors: ['#f6ead0', '#1f7f86', '#e0a33a', '#c8443a'], cap: ['#155a60', '#1f7f86', '#f2c14e'] },
+  { id: 'kintsugi', name: 'Porcelaine', text: 'Cassée, puis recollée à l’or. Elle n’a jamais été aussi solide.', need: 'narcisse', how: 'Dans la Mer miroir, vaincs Narcisse.', draw: 'kintsugi', colors: ['#f3f1ee', '#e9b944', '#39406b'], cap: ['#2b3056', '#4a5487', '#e9b944'] },
 ];
 
 export const CREAM_LIGHT = [1, 0.93, 0.77];
@@ -90,6 +91,7 @@ export function swatch(p, sea) {
     case 'etoiles': return `radial-gradient(circle at 30% 32%, #fff3c4 0 2px, #0000 3px), radial-gradient(circle at 66% 28%, #fff3c4 0 3px, #0000 4px), radial-gradient(circle at 52% 66%, #fff3c4 0 2px, #0000 3px), linear-gradient(${a}, ${b})`;
     case 'nuages': return `radial-gradient(ellipse at 36% 40%, #fff 0 20%, #0000 22%), radial-gradient(ellipse at 56% 44%, #fff 0 15%, #0000 17%), radial-gradient(ellipse at 70% 74%, #fff 0 13%, #0000 15%), linear-gradient(${b}, ${a})`;
     case 'zellige': return `conic-gradient(from 45deg at 50% 50%, ${b} 25%, ${p.colors[2]} 0 50%, ${b} 0 75%, ${p.colors[3]} 0) 0 0 / 16px 16px, ${a}`;
+    case 'kintsugi': return `linear-gradient(62deg, #0000 47%, ${b} 48% 52%, #0000 53%), linear-gradient(118deg, #0000 66%, ${b} 67% 70%, #0000 71%), linear-gradient(8deg, #0000 28%, ${b} 29% 31%, #0000 32%), ${a}`;
     case 'braises': return `repeating-linear-gradient(${a} 0 9px, ${p.colors[2]} 9px 11px)`;
     case 'bandes': return `linear-gradient(${p.colors.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
     default: return `repeating-linear-gradient(${a} 0 7px, ${b} 7px 14px)`;

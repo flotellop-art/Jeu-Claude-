@@ -1,4 +1,4 @@
-// La musique des sept mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
+// La musique des huit mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
 // `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
@@ -175,7 +175,23 @@ const sable = {
   ],
 };
 
-export const THEMES = { cap, glace, feu, ys, bout, ciel, sable, route };
+// La Mer miroir : une valse de harpe et de violoncelle, en si mineur, qui se lit dans les deux sens.
+// Les huit dernières mesures sont les huit premières jouées à l'envers, note pour note.
+const there = [
+  [[0, 1.5, 78], [1.5, 0.5, 76], [2, 1, 74]], [[0, 2, 79], [2, 1, 74]], [[0, 1.5, 76], [1.5, 0.5, 78], [2, 1, 79]], [[0, 2, 78], [2, 1, 73]],
+  [[0, 1, 74], [1, 1, 78], [2, 1, 83]], [[0, 1.5, 81], [1.5, 0.5, 79], [2, 1, 78]], [[0, 1, 79], [1, 1, 76], [2, 1, 71]], [[0, 1, 70], [1, 2, 73]],
+];
+export const backwards = (tune, beats) => tune.map((bar) => bar.map(([at, long, note]) => [beats - at - long, long, note]).reverse()).reverse();
+const path = [Bm, G, Em, Fs7, Bm, D, Em, Fs7];
+const miroir = {
+  beats: 3, bright: minor([2, 7, 9]),
+  bpm: { titre: 88, nuit: 78, boss: 168, aube: 92, gagne: 104, perdu: 58 },
+  chords: [...path, ...path.toReversed()],
+  boss: [Bm, Bm, G, G, Em, Em, Fs7, Fs7],
+  tune: [...there, ...backwards(there, 3)],
+};
+
+export const THEMES = { cap, glace, feu, ys, bout, ciel, sable, miroir, route };
 
 // Ce que joue chaque moment de la partie.
 export const SCENES = {

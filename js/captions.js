@@ -10,6 +10,7 @@ const HORNS = {
   pirogue: 'Conque de pirogue', jonque: 'Corne de jonque', thonier: 'Corne de thonier', souveraine: 'La Souveraine s’annonce', corbin: 'Une vieille corne, au loin',
   ballon: 'Trompe de ballon', avion: 'Moteur d’avion', dirigeable: 'Corne de dirigeable', palace: 'Corne du palace volant',
   felouque: 'Corne de felouque', char: 'Trompe de char à voile', roulotte: 'Klaxon de roulotte', serail: 'Gong du caravansérail',
+  gondole: 'Un gondolier fredonne', aviron: 'Sifflet du barreur', catamaran: 'Corne de catamaran', opera: 'L’opéra donne le la',
 };
 const horn = (e) => HORNS[e.kind] ?? 'Corne de navire';
 const COMERS = {
@@ -17,9 +18,10 @@ const COMERS = {
   pirate: 'Tambour de pirates', meduse: 'Une méduse carillonne', pie: 'Une pie jacasse', oubli: 'Un bourdon sourd : oubli', ermite: 'Des pattes sur la pierre',
   sirene: 'Une voix, au large', murene: 'Un remous sous un rocher', phalene: 'Des ailes de velours', nimbe: 'Un nimbe gronde', tonnerre: 'Un oiseau-tonnerre crie',
   scorpion: 'Des pinces cliquettent', djinn: 'Un djinn tourbillonne', mirage: 'Un tintement trop beau : mirage',
+  double: 'La même corne, à l’envers', gerris: 'Des pattes crissent sur le verre', marteau: 'Quelque chose passe dessous',
 };
 const MASTERS = {
-  leviathan: 'Le Léviathan rugit', baleine: 'La Baleine blanche chante', tortue: 'La Tortue-volcan gronde', ermitage: 'L’Ermite d’Ys gronde', tour: 'Un glas : le Phare noir', nuee: 'Barbe-d’Orage tonne', ver: 'Mille-Anneaux gronde sous le sable',
+  leviathan: 'Le Léviathan rugit', baleine: 'La Baleine blanche chante', tortue: 'La Tortue-volcan gronde', ermitage: 'L’Ermite d’Ys gronde', tour: 'Un glas : le Phare noir', nuee: 'Barbe-d’Orage tonne', ver: 'Mille-Anneaux gronde sous le sable', narcisse: 'Un chant de cygne : Narcisse',
 };
 const POWERS = { horn: 'Grande corne de brume', flare: 'La fusée siffle', hourglass: 'Le temps ralentit', harpoon: null, fantome: 'Un chant très ancien' };
 
@@ -38,7 +40,7 @@ const WORDS = {
   decharge: [3, 'Décharge électrique'], fantome: [3, 'Plainte d’un vaisseau fantôme'], lave: [3, (e, night) => (night?.plan?.stars ? 'Une étoile descend' : 'Une bombe siffle')],
   impact: [2, 'Un grand choc'], etoile: [1, 'L’étoile tinte'], foudre: [1, 'Tonnerre'], epave: [2, 'Une épave se disloque'], capture: [2, 'Le filet se referme'],
   averse: [2, 'Une averse sur un navire'], glace: [2, 'La glace craque'], fonte: [1, 'La glace fond'],
-  trotte: [3, 'Un scorpion trotte sur un sillon'], efface: [2, 'Le vent efface un sillon'], tournoie: [3, 'Un navire tourne en rond'], evapore: [1, 'Le mirage s’évapore'],
+  trotte: [3, 'Un scorpion trotte sur un sillon'], efface: [2, 'Le vent efface un sillon'], tournoie: [3, 'Un navire tourne en rond'], evapore: [1, (e, night) => (night?.plan?.glass ? 'Le double s’efface' : 'Le mirage s’évapore')],
   // Les maîtres
   boss: [3, (e) => MASTERS[e.kind]], rugit: [3, (e) => MASTERS[e.kind]], rage: [3, 'Un rugissement de rage'], charge: [3, 'Il charge !'], fracas: [2, 'Un rocher vole en éclats'],
   phare: [3, 'Il cogne le phare !'], blesse: [2, 'Un gémissement : touché'], recif: [2, (e, night) => (night?.plan?.dry ? 'Un rocher sort du sable' : 'Un récif sort de l’eau')], victoire: [2, 'Un dernier rugissement'],
@@ -52,14 +54,20 @@ const WORDS = {
   jusant: [2, 'La mer se retire'], flot: [2, 'La mer remonte'], cloche: [2, 'Une cloche d’Ys sonne'], carillon: [2, 'Toutes les cloches sonnent'],
   enfonce: [3, 'Il s’enfonce dans les nuages'], colonne: [1, 'L’air chaud souffle'], renverse: [3, 'Un navire bascule'], regonfle: [2, 'Tous les ballons se gonflent'],
   sillon: [1, 'Un navire prend un sillon'], caravane: [1, 'Des clochettes : rentré seul'], enlise: [3, 'Le sable avale un navire'],
+  // Le miroir
+  fele: [2, 'Le verre se fêle'], fend: [3, 'Le verre s’ouvre'], recolle: [1, 'Le verre se recolle'], filon: [1, 'L’or tinte sous la coque'], jumeaux: [1, 'Deux cloches : des jumeaux'],
+  eclats: [3, 'Tout se brise'], bondit: [2, 'Un gerris bondit'], patine: [1, 'Un crissement sur le verre'], toc: [3, (e) => ['Toc', 'Toc, toc', 'Toc, toc, toc !'][Math.min(e.hits ?? 1, 3) - 1]],
+  mire: [2, 'Un soupir : il se regarde'], ailes: [3, 'Il lève les ailes'], bat: [3, 'Ses ailes s’abattent'], plume: [2, 'Une plume se détache'], ensemble: [1, 'Deux notes s’accordent'],
+  sursaut: [2, 'Un cri : il s’arrache'], elan: [3, 'Il court sur le verre'], essor: [3, 'Il s’envole vers toi'],
   // Les belles rencontres
   lampion: [1, 'Un lampion s’allume'], 'feu-artifice': [2, 'Feu d’artifice'], saut: [2, 'Une baleine saute'], vague: [3, 'Une vague arrive'],
   racines: [2, 'Le sable se referme'], bouquet: [1, 'Un bouquet pour le port'], jardin: [2, 'Le désert entier fleurit'],
+  couple: [2, 'Deux danseurs se retrouvent'], valse: [1, 'Trois temps : ils valsent'], entraine: [1, 'La valse l’entraîne'], bal: [2, 'Que le bal commence'],
   envol: [1, 'Un cerf-volant s’envole'], hale: [1, 'La ficelle se tend'], ficelle: [3, 'Une ficelle casse'],
   traineau: [2, 'Des grelots'], largue: [2, 'Un paquet siffle'], cadeau: [1, 'Boîte à musique'], ballot: [1, 'Un ballot repêché'], caisse: [1, 'Des pièces tintent'],
   bouteille: [2, 'Une bouteille tinte'], lettre: [2, 'Le bouchon saute'], embrase: [2, 'Une nappe s’embrase'], appareille: [1, 'La Bernique appareille'], remorque: [1, 'Remorque accrochée'],
   canard: [2, 'Coin, coin, coin'], coin: [1, 'Coin !'], adopte: [2, 'Coin de joie'], pschitt: [2, 'Pschitt'], escorte: [1, 'Des amis l’accompagnent'],
-  dauphins: [2, (e, night) => (night?.plan?.air ? 'Des oies cacardent' : night?.plan?.dry ? 'Des fennecs jappent' : 'Des dauphins sifflent')], regate: [2, 'La fanfare de la régate'], salut: [1, 'Un voilier salue'],
+  dauphins: [2, (e, night) => (night?.plan?.air ? 'Des oies cacardent' : night?.plan?.dry ? 'Des fennecs jappent' : night?.plan?.glass ? 'Des rires et des patins' : 'Des dauphins sifflent')], regate: [2, 'La fanfare de la régate'], salut: [1, 'Un voilier salue'],
   regatiers: [2, 'Toute la régate salue'], arrivee: [2, 'Coup de canon : arrivée'], contrebandier: [2, 'Des pas de loup'], pris: [2, 'Coup de sifflet : pris !'],
   file: [1, 'Il a filé'], invite: [2, 'Une fanfare : un invité'], audience: [2, 'La fanfare remercie'], impatient: [2, 'La fanfare s’impatiente'],
   dormeur: [2, 'Un bâillement, puis on ronfle'], ronfle: [1, 'Ça ronfle'], grogne: [2, 'Ça grogne sous la couette'], reveil: [2, 'Un réveille-matin sonne'], songe: [2, 'Une berceuse s’éloigne'],

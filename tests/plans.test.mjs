@@ -79,13 +79,24 @@ test('les modèles se jouent tels quels sur tous les écrans', () => {
     assert.equal(lack(model), '');
     for (const aspect of [TALL, FLAT]) {
       const n = open(model, aspect);
-      const drawn = n.reefs.length + n.ice.length + n.gates.length + n.bells.length + n.vents.length + n.mires.length;
+      const drawn = n.reefs.length + n.ice.length + n.gates.length + n.bells.length + n.vents.length + n.mires.length + n.faults.length;
       const wanted = model.pieces.filter(([kind]) => kind !== 'arrivee').length;
       assert.equal(drawn, wanted, model.name);
       const won = [1, 2, 3].filter((seed) => play(model, aspect, seed).over === 'aube').length;
       assert.ok(won > 1, `${model.name} : ${won} sur 3`);
     }
   }
+});
+
+test('une fêlure dessinée revient toujours au même endroit', () => {
+  const n = open({ ...blankPlan('miroir'), pieces: [['felure', 200, 60, 0]] });
+  n.lives = 99;
+  const seen = [];
+  for (let t = 0; t < 70; t += STEP) {
+    n.step(STEP, { x: 0, y: 40, held: false, flash: false });
+    for (const e of n.takeEvents()) if (e.type === 'fele') seen.push(`${e.x} ${e.y}`);
+  }
+  assert.ok(seen.length > 1 && new Set(seen).size === 1, seen.join(' / '));
 });
 
 test('les navires n’arrivent que par les endroits marqués', () => {

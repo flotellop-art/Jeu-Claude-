@@ -290,6 +290,24 @@ const MARKS = {
     shape(c, [[-13, 5], [-9, -9], [9, -9], [13, 5]], '#8a4a38', 3);
     shape(c, [[-24, 5], [24, 5], [20, 11], [-20, 11]], '#c8603a', 3);
   },
+  felure(c, d) {
+    // Une ligne brisée, comme un éclair couché
+    disc(c, d, `${TEAL}22`);
+    const line = [[-1.05, 0.34], [-0.58, -0.16], [-0.3, 0.14], [0.06, -0.38], [0.26, 0.1], [0.62, -0.14], [1.05, -0.4]].map(([x, y]) => [x * d, y * d]);
+    const twigs = [[1, -0.72, -0.62], [3, 0.24, -0.8], [4, 0.1, 0.62]];
+    for (const [w, color] of [[9, '#fff8ea'], [4, INK]]) {
+      c.strokeStyle = color;
+      c.lineWidth = w;
+      c.lineJoin = 'round';
+      c.beginPath();
+      line.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      for (const [i, x, y] of twigs) {
+        c.moveTo(...line[i]);
+        c.lineTo(x * d, y * d);
+      }
+      c.stroke();
+    }
+  },
   arrivee(c, d, rand, { deg }) {
     c.rotate(((deg + 180) * Math.PI) / 180);
     shape(c, [[-26, -13], [8, -13], [8, -31], [48, 0], [8, 31], [8, 13], [-26, 13]], TEAL, 3.4);

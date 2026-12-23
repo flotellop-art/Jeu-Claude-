@@ -1,5 +1,6 @@
 // Les maîtres des mers. Chacun se combat autrement ; `n` est la nuit en cours.
 import { ISLAND_R, PORT, clamp, dist, steer, toward, wrap } from './space.js';
+import { crack, flip, flipped } from './mirror.js';
 
 const go = (m, speed, dt) => {
   m.x += Math.cos(m.h) * speed * dt;
@@ -678,4 +679,133 @@ const ver = {
   },
 };
 
-export const BOSSES = { leviathan, baleine, tortue, tour, ermitage, nuee, ver };
+// --- Narcisse : un cygne et son image. Il ne craint la lumière que lorsqu'elle les touche tous les deux ---------
+
+export const GUST_R = 40; // portée de son battement d'ailes
+const LONGING = 0.8; // secondes de lumière, sur lui et sur son image, pour lui prendre une plume
+const SPELL = 3; // plumes qu'il perd avant de s'arracher à son reflet
+const FAR = 15; // écart de son image, quand il nage
+const RUSH_V = 33;
+
+const narcisse = {
+  hp: 12, r: 3.4,
+  spawn(n) {
+    const side = n.rand.sign();
+    return { x: side * (n.hw + 10), y: -n.hh * 0.4, t: 5, state: 'glisse', side, far: FAR, wing: 0, up: 0, burnt: 0, dazzle: 0, lost: 0, both: false, turns: 0, image: { x: -side * (n.hw + 10), y: -n.hh * 0.4, h: 0, lit: false } };
+  },
+  step(n, m, dt) {
+    if (m.state === 'dead') {
+      // Il s'envole, et son image avec lui.
+      m.up = Math.min(1, m.up + dt * 0.5);
+      m.wing = 1;
+      m.h = steer(m.h, -Math.PI / 2, dt);
+      go(m, 6 + 14 * m.up, dt);
+      Object.assign(m.image, flip(m), { h: flipped(m.h) });
+      return;
+    }
+    const wings = m.state === 'battement' || m.state === 'elan' ? clamp(1 - m.t / 1.5, 0.2, 1) : m.state === 'essor' ? 1 : 0;
+    m.wing += (wings - m.wing) * Math.min(1, dt * 6);
+    m.up += ((m.state === 'essor' ? 1 : 0) - m.up) * Math.min(1, dt * 7);
+    this[m.state](n, m, dt);
+    this.follow(n, m, dt);
+    if (m.state !== 'essor') this.scorch(n, m, dt);
+  },
+  // Son image vague à distance. Quand il se penche pour la regarder, elle revient en face de lui.
+  follow(n, m, dt) {
+    const goal = m.state === 'mire' ? (m.rage ? 3 : 0) : m.state === 'essor' ? 0 : FAR;
+    m.far += (goal - m.far) * Math.min(1, dt * (goal < m.far ? 2.6 : 1.1));
+    const a = n.time * 0.7;
+    const to = flip(m);
+    Object.assign(m.image, {
+      x: clamp(to.x + Math.cos(a) * m.far, -n.hw - 12, n.hw + 12), y: clamp(to.y + Math.sin(a * 1.4) * m.far, -n.hh - 12, n.hh + 12), h: flipped(m.h),
+      lit: n.inLight({ x: to.x + Math.cos(a) * m.far, y: to.y + Math.sin(a * 1.4) * m.far }, 3),
+    });
+  },
+  scorch(n, m, dt) {
+    const was = m.both;
+    m.both = m.lit && m.image.lit;
+    if (m.both && !was) n.emit('ensemble', { x: m.x, y: m.y });
+    m.burnt = m.both ? m.burnt + dt * n.burn : Math.max(0, m.burnt - dt * 0.2);
+    if (m.burnt < LONGING) return;
+    m.burnt = 0;
+    n.emit('plume', { x: m.image.x, y: m.image.y });
+    hurt(n, m, 1);
+    if (m.state !== 'mire' || ++m.lost < SPELL) return;
+    // Il se réveille en sursaut, et se venge aussitôt.
+    n.emit('sursaut', { x: m.x, y: m.y });
+    this.rest(n, m);
+    [m.t, m.far] = [1, FAR * 0.7];
+  },
+  // Il tourne au large, puis attaque ; une fois sur deux, il s'arrête pour se regarder.
+  glisse(n, m, dt) {
+    const ring = Math.min(n.hw, n.hh) * 0.8;
+    const a = Math.atan2(m.y, m.x) + 0.5 * m.side;
+    m.h = steer(m.h, toward(m, { x: Math.cos(a) * ring, y: Math.sin(a) * ring * Math.min(1.35, n.hh / n.hw) }), 1.6 * dt);
+    go(m, m.rage ? 9 : 7.5, dt);
+    if (m.t > 0 || Math.abs(m.x) > n.hw - 4 || Math.abs(m.y) > n.hh - 4 || Math.abs(m.x) < 13) return;
+    m.turns++;
+    if (m.turns % 2 === 0) {
+      [m.state, m.t, m.lost] = ['mire', m.rage ? 5 : 5.6, 0];
+      n.emit('mire', { x: m.x, y: m.y });
+    } else if (m.turns % 4 === 1) {
+      [m.state, m.t, m.dazzle] = ['battement', 1.5, 0];
+      n.emit('ailes', { x: m.x, y: m.y });
+    } else this.aim(n, m);
+  },
+  mire(n, m) {
+    if (m.t <= 0) this.rest(n, m);
+  },
+  // Ses ailes se lèvent, puis s'abattent : tout ce qui est à portée part au large. La lumière dans les yeux l'en empêche.
+  battement(n, m, dt) {
+    m.dazzle = m.lit ? m.dazzle + dt : Math.max(0, m.dazzle - dt);
+    if (m.dazzle > 0.55) {
+      n.emit('recule', { x: m.x, y: m.y });
+      return this.rest(n, m);
+    }
+    if (m.t > 0) return;
+    n.emit('bat', { x: m.x, y: m.y, reach: GUST_R });
+    for (const s of n.ships) {
+      if (!n.prey(s) || s.lit || s.tow || dist(s, m) > GUST_R) continue;
+      s.h = toward(m, s) + n.rand.range(-0.3, 0.3);
+      s.v += 9;
+      s.guide = 0;
+      s.alert = Math.min(s.alert, 0.6);
+    }
+    const a = n.rand.range(-Math.PI, Math.PI);
+    for (const k of [0, 1]) crack(n, { x: m.x + Math.cos(a + k * 2.4) * 7, y: m.y + Math.sin(a + k * 2.4) * 7 }, a + k * 2.4, 22);
+    this.rest(n, m);
+  },
+  // Il court sur le verre et s'envole de l'autre côté. Un couloir annonce sa route.
+  aim(n, m) {
+    const prey = n.ships.filter((s) => n.prey(s) && s.entered).sort((a, b) => dist(b, m) - dist(a, m))[0];
+    const to = prey ? { x: prey.x + Math.cos(prey.h) * prey.v * 1.8, y: prey.y + Math.sin(prey.h) * prey.v * 1.8 } : { x: -m.x, y: m.y };
+    [m.state, m.t] = ['elan', m.rage ? 1.25 : 1.5];
+    m.aim = { x: to.x, y: to.y };
+    n.emit('elan', { x: m.x, y: m.y });
+  },
+  elan(n, m, dt) {
+    m.h = steer(m.h, toward(m, m.aim), 5 * dt);
+    if (m.t > 0) return;
+    [m.state, m.t, m.h] = ['essor', 2.2, toward(m, m.aim)];
+    n.emit('essor', { x: m.x, y: m.y });
+  },
+  essor(n, m, dt) {
+    go(m, RUSH_V, dt);
+    for (const s of n.ships) if (n.prey(s) && dist(s, m) < m.r + s.r * 0.6) n.strike(s, m, 'narcisse');
+    if (m.t <= 0 || Math.abs(m.x) > n.hw - 3 || Math.abs(m.y) > n.hh - 3) this.rest(n, m);
+  },
+  rest(n, m) {
+    m.state = 'glisse';
+    m.t = m.rage ? n.rand.range(1.8, 2.8) : n.rand.range(2.8, 4.2);
+    m.side = Math.sin(m.h - Math.atan2(m.y, m.x)) >= 0 ? 1 : -1;
+    call(n, m, 'gerris', 2);
+  },
+  flash(n, m) {
+    if (m.state === 'essor') return;
+    this.rest(n, m);
+    m.far = 0;
+    m.burnt += 0.5;
+  },
+};
+
+export const BOSSES = { leviathan, baleine, tortue, tour, ermitage, nuee, ver, narcisse };

@@ -16,6 +16,7 @@ export const VOICES = {
     bout: 'La sœur d’Élise, c’était ma grand-mère. La clé est toujours sous la troisième marche.',
     ciel: 'On a cherché Élise au nord, à l’ouest et au bout. Personne n’avait pensé à lever la tête. J’ai laissé un mot aux aigles.',
     sable: 'Un phare au milieu du sable. La mer est sortie sans ses clés. Moi, je laisse la lampe allumée, au cas où elle rentrerait tard.',
+    miroir: 'Tout est rangé en double, ici. Même la poussière. J’ai lavé deux vitres, et je n’en avais lavé qu’une.',
   },
   anselme: {
     aube: [
@@ -33,6 +34,7 @@ export const VOICES = {
     bout: 'Trois cents navires à quai demain. Il va me falloir une plus grande cloche.',
     ciel: 'Un port sans une goutte d’eau. J’ai fait mettre des bouées quand même. On ne se refait pas.',
     sable: 'J’ai fait creuser un bassin et peindre des bouées. On me regarde drôlement. On verra bien qui rira, à la prochaine marée.',
+    miroir: 'Des jumeaux à quai, tous les soirs. J’ai salué le même capitaine deux fois. Aucun des deux ne s’est vexé.',
   },
   nour: {
     aube: [
@@ -50,6 +52,7 @@ export const VOICES = {
     bout: 'Une tour qui avale la lumière ! Et on l’a cassée. Dommage. Enfin, non.',
     ciel: 'Ça vole ! Avec une casserole, deux poulies et de l’air chaud ! Je l’avais dessiné à six ans, on m’avait dit de finir ma soupe.',
     sable: 'Des bateaux à roues ! Personne ne m’avait prévenue ! J’ai déjà cassé un essieu, mais c’était pour comprendre.',
+    miroir: 'J’ai fait tomber ma clé. J’en ai ramassé deux ! Si je laisse tomber le café, on est riches.',
   },
   barnabe: {
     aube: [
@@ -67,6 +70,7 @@ export const VOICES = {
     bout: 'Josette n’a rien eu à piquer. Elle a pleuré quand même. L’humidité, sans doute.',
     ciel: 'Josette a le vertige. C’est elle qui le dit. Moi, je n’ai pas regardé en bas, voilà tout.',
     sable: 'Josette cherche le poisson. Je lui ai dit qu’il fallait creuser. Elle creuse.',
+    miroir: 'Il y a un vieux borgne sous la glace qui me fixe. Je l’ai fixé aussi. Josette nous a séparés.',
   },
   yse: {
     aube: [
@@ -84,6 +88,7 @@ export const VOICES = {
     bout: 'Il y a une étoile de plus, ce soir. Elle n’est sur aucune carte.',
     ciel: 'Trois mille mètres plus près des étoiles. Il y en a une qui m’a reconnue.',
     sable: 'Les dunes sont des vagues qui prennent leur temps. Il suffit de les regarder mille ans.',
+    miroir: 'Autant d’étoiles en bas qu’en haut. J’ai recompté. Il en manque une au-dessous, et je sais laquelle.',
   },
   corbin: {
     aube: [
@@ -101,6 +106,7 @@ export const VOICES = {
     bout: 'Élise m’attend au bout de la jetée. Ne m’attendez pas pour dîner.',
     ciel: 'J’ai traversé un nuage. Il s’est excusé. Enfin quelqu’un de poli.',
     sable: 'Un naufrage à trois cents lieues de l’eau. En un siècle, on ne m’avait encore jamais fait celle-là.',
+    miroir: 'Je n’ai pas de reflet. J’ai cherché partout. C’est peut-être lui qui a fini par rentrer.',
   },
 };
 

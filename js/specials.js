@@ -2,6 +2,7 @@
 // Leur nom, leur texte et leur ciel sont dans WEATHER (seas.js), comme une météo.
 import { makeRng, mixSeed } from './rng.js';
 import { NATIVES } from './natives.js';
+import { SEAS } from './seas.js';
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
 
 // La cinquième nuit, puis une nuit sur cinq dans la veille sans fin, entre deux maîtres.
@@ -206,7 +207,7 @@ const convoi = {
     const size = Math.ceil(n.queue.length / 3);
     n.queue = n.queue.map((q, i) => {
       const [file, rank] = [Math.floor(i / size), i % size];
-      return { at: 1.5 + file * (size * 1.9 + 11) + rank * 1.9, type: q.type === 'souveraine' ? (n.plan.air ? 'ballon' : n.plan.dry ? 'felouque' : 'barque') : q.type, deg: dirs[file], train: true, head: rank === 0, with: { speed: pace, turn: 1.6 } };
+      return { at: 1.5 + file * (size * 1.9 + 11) + rank * 1.9, type: q.type === 'souveraine' ? (n.plan.air ? 'ballon' : n.plan.dry ? 'felouque' : n.plan.glass ? 'gondole' : 'barque') : q.type, deg: dirs[file], train: true, head: rank === 0, with: { speed: pace, turn: 1.6 } };
     });
   },
 };
@@ -214,9 +215,9 @@ const convoi = {
 export const SPECIALS = { plancton, lampions, souveraine, baleines, encre, convoi, ...NATIVES };
 export const SPECIAL_IDS = Object.keys(SPECIALS);
 
-// Le désert et les nuages ont la leur. Pas de plancton là où il n'y a pas d'eau.
-export const NATIVE = { sable: 'floraison', ciel: 'cerfs' };
-export const specialsOf = (sea) => SPECIAL_IDS.filter((id) => (id in NATIVES ? id === NATIVE[sea] : !(id === 'plancton' && NATIVE[sea])));
+// Le désert, les nuages et le miroir ont la leur. Pas de plancton là où il n'y a pas d'eau, et pas de baleine sous le verre.
+export const NATIVE = { sable: 'floraison', ciel: 'cerfs', miroir: 'bal' };
+export const specialsOf = (sea) => SPECIAL_IDS.filter((id) => (id in NATIVES ? id === NATIVE[sea] : !(id === 'plancton' && (SEAS[sea].air || SEAS[sea].dry)) && !(id === 'baleines' && SEAS[sea].glass)));
 
 // Celle d'une nuit donnée, ou null. Toutes passent avant qu'une seule revienne ; celle du pays ouvre souvent la marche.
 export function specialFor(seed, night, salt = 0, sea = 'cap') {

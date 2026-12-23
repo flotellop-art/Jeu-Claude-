@@ -12,6 +12,7 @@ import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
 import { behind, carve, follow, makeMires, mireLeft, stepMire, stepTracks } from './dunes.js';
+import { flip, flipped, gaps, makeTwins, pairUp, placeTwins, stepCracks, together } from './mirror.js';
 import { planSurprise, stepSurprise } from './surprises.js';
 import { planErrand, stepErrand } from './errands.js';
 import { makeTurn, setSky, skyLevels, stepTurn } from './turns.js';
@@ -91,6 +92,9 @@ export class Night {
     // À deux, chaque gardien a son faisceau.
     this.beams = duo ? [this.beam, lamp(-Math.PI / 2)] : [this.beam];
     this.caller = this.beam; // celui qui appelle le pouvoir
+    // Dans la Mer miroir, chaque lumière a son reflet. `lamps` : tout ce qui guide un navire.
+    this.twins = this.plan.glass ? makeTwins(this.beams) : [];
+    this.lamps = this.beams.concat(this.twins);
     this.reefs = [];
     this.ice = []; // icebergs : ils dérivent et fondent
     this.pools = []; // tourbillons
@@ -101,10 +105,14 @@ export class Night {
     this.vents = []; // colonnes d'air chaud, au-dessus des nuages
     this.mires = []; // sables mouvants
     this.tracks = []; // sillons creusés dans le sable
+    this.cracks = []; // fêlures dans le verre
+    this.faults = []; // endroits où il se fêle toujours (mers dessinées)
+    this.paired = new Map(); // jumeaux déjà rentrés
     this.tide = this.plan.tide ? makeTide(this.plan, mods) : null;
     // Les fois suivantes, les brasiers gardent les braises de la dernière.
     this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh, night > LAST_NIGHT ? 0.6 : 0) : [];
     this.nextBomb = trial?.first ?? (trial ? 4 : 10);
+    this.nextCrack = trial?.first ?? (trial ? 3 : 8);
     this.makePools(this.plan.pools);
     if (this.plan.roofs) makeRoofs(this, this.plan.roofs);
     this.makeReefs(this.plan.roofs + this.plan.reefs);
@@ -174,6 +182,8 @@ export class Night {
       if (this.pools.some((o) => dist(o, { x, y }) < o.r * 0.75 + r)) continue;
       if (this.fires.some((o) => dist(o, { x, y }) < 9 + r) || (this.fires.length && Math.hypot(x, y + this.hh - TOWER_Y) < 16)) continue;
       this.addReef(x, y, r);
+      // Devant un miroir, un récif en vaut souvent deux.
+      if (this.plan.even && this.reefs.length < count && Math.abs(x) > 9 && rand() < this.plan.even) this.addReef(-x, y, r);
     }
     const marked = rand.shuffle(this.reefs).slice(0, this.mods.buoys);
     for (const reef of marked) reef.buoy = true;
@@ -226,6 +236,7 @@ export class Night {
       this.queue.push({ at, type });
       at += plan.gap * rand.range(0.75, 1.25);
     }
+    if (plan.pairs) pairUp(this);
   }
 
   queueFoes() {
@@ -266,7 +277,8 @@ export class Night {
   spawnShip(type, q = {}) {
     const { rand } = this;
     const spec = SHIPS[type];
-    let from = q.deg !== undefined ? edgeAt(this, q.deg) : q.x !== undefined ? q : null;
+    const pair = q.twin ? this.pair : null;
+    let from = pair ? flip(pair) : q.deg !== undefined ? edgeAt(this, q.deg) : q.x !== undefined ? q : null;
     for (let i = 0; i < 12 && !from; i++) {
       const p = this.edgePoint();
       if (i === 11 || !this.ships.some((s) => s.state === 'sail' && dist(s, p) < 22)) from = p;
@@ -276,7 +288,7 @@ export class Night {
     const inland = Math.atan2(-from.y, -from.x);
     const ahead = this.reefs.filter((r) => Math.abs(wrap(Math.atan2(r.y - from.y, r.x - from.x) - inland)) < 0.75 && dist(r, from) > 24);
     if (ahead.length && rand() < 0.6) aim = rand.pick(ahead);
-    const h = q.h ?? this.fairHeading(from, Math.atan2(aim.y - from.y, aim.x - from.x), spec);
+    const h = pair ? this.fairHeading(from, flipped(pair.h), spec) : q.h ?? this.fairHeading(from, Math.atan2(aim.y - from.y, aim.x - from.x), spec);
     const ship = {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
@@ -284,11 +296,13 @@ export class Night {
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: this.homing && type !== 'canot' ? HOMING : 0, tow: false,
       air: this.plan.air && type !== 'fantome' && type !== 'canot' ? spec.air ?? {} : null, alt: 1, fog: 0, heat: 0, wet: 0, over: false, // altitude, et secondes passées sur les nuages
       track: 0, leader: 0, fooled: false, stuck: false, mire: 0, // sillon suivi, celui qui l'a creusé, et sables mouvants
+      twin: pair?.id ?? 0, copy: 0, // le premier des deux jumeaux, et le double qui l'imite
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
       order: q.order ?? 0, sent: 0, ahead: q.train && !q.head ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
       ...q.with,
     };
     if (q.train) this.tail = ship.id;
+    if (pair) pair.twin = pair.id;
     this.ships.push(ship);
     if (!q.quiet) this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
     return ship;
@@ -363,6 +377,11 @@ export class Night {
     stepEcho(this, dt);
     this.solid = this.rocks();
     this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
+    if (this.plan.glass) {
+      stepCracks(this, dt);
+      this.ahead = this.ahead.concat(gaps(this, true));
+      this.solid = this.solid.concat(gaps(this));
+    }
     this.hazards = this.ahead.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })), this.mires.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.8 })));
     if (this.plan.dry) stepTracks(this, dt);
     stepSurprise(this, dt);
@@ -406,7 +425,7 @@ export class Night {
       const cruise = Math.min(this.hw, this.hh) * (0.72 + 0.2 * Math.sin(this.time * 0.5));
       b.r += (cruise - b.r) * Math.min(1, dt * 1.2);
     }
-    const moths = this.foes.filter((f) => f.cling === b).length;
+    const moths = this.foes.filter((f) => f.cling === b || f.cling?.of === b).length;
     const gloom = this.boss?.type === 'tour' && BOSSES.tour.shades(this.boss, b) ? 0.35 : 0;
     b.dim += (Math.min(0.55, moths * 0.1 + gloom) - b.dim) * Math.min(1, dt * 4);
     b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim) * (0.42 + 0.58 * this.wick);
@@ -417,6 +436,7 @@ export class Night {
       b.x = Math.cos(b.a) * b.r;
       b.y = Math.sin(b.a) * b.r;
     }
+    placeTwins(this);
     // Les autres faisceaux : l'opposé de la lentille double, et les deux bras de la rose des vents.
     const b = this.beam;
     b.more = [];
@@ -430,7 +450,7 @@ export class Night {
     return b.held && dist(o, b) < b.R + r ? b : null;
   }
   nearBeam(o) {
-    return this.beams.reduce((a, b) => (b.held > a.held || (b.held === a.held && dist(o, b) < dist(o, a)) ? b : a));
+    return this.lamps.reduce((a, b) => (b.held > a.held || (b.held === a.held && dist(o, b) < dist(o, a)) ? b : a));
   }
 
   // Le point est-il dans la lumière qui brûle (rond principal ou second faisceau) ?
@@ -500,9 +520,10 @@ export class Night {
         for (const q of this.queue) q.at -= skip;
       }
       if (this.queue[0].at <= this.time) {
-        if (active < this.plan.cap) {
+        if (active < this.plan.cap || this.queue[0].twin) {
           const q = this.queue.shift();
-          this.spawnShip(q.type, q);
+          const ship = this.spawnShip(q.type, q);
+          if (!q.twin) this.pair = ship; // le modèle de son jumeau, s'il en a un
         } else for (const q of this.queue) q.at += dt;
       }
     }
@@ -514,7 +535,7 @@ export class Night {
 
   stepReefs(dt) {
     for (const reef of this.reefs) {
-      const lit = this.beams.some((b) => dist(reef, b) < b.R + reef.r)
+      const lit = this.lamps.some((b) => dist(reef, b) < b.R + reef.r)
         || this.beam.more.some((m) => dist(reef, m) < m.R + reef.r)
         || (this.flare && dist(reef, this.flare) < this.flare.R + reef.r);
       if (lit) reef.seen = Math.min(1, reef.seen + dt * 5);
@@ -940,11 +961,14 @@ export class Night {
     s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
     if (s.air) s.danger = Math.min(s.danger, airLeft(this, s));
     if (s.stuck) s.danger = Math.min(s.danger, mireLeft(this, s));
+    // Son double vient à sa rencontre : ils se toucheront sur l'axe du port.
+    const meet = s.copy ? -Math.sign(s.x) * Math.cos(s.h) * s.v : 0;
+    if (meet > 0.3) s.danger = Math.min(s.danger, Math.max(0, Math.abs(s.x) - s.r * 0.8) / meet);
     if (this.plan.dry && s.lit && s.entered && !s.raft) carve(this, s);
     if (!s.lit) s.fear = s.danger;
     else if (s.fear < CLOSE_CALL && s.danger > 3 && !s.close && !s.raft) this.closeCall(s);
 
-    if (dist(s, PORT) < 7.5 * this.mods.dock && this.clearance(s, Math.atan2(PORT.y - s.y, PORT.x - s.x), Math.max(0, dist(s, PORT) - 1), all, -0.4) >= Math.max(0, dist(s, PORT) - 1)) {
+    if (!s.copy && dist(s, PORT) < 7.5 * this.mods.dock && this.clearance(s, Math.atan2(PORT.y - s.y, PORT.x - s.x), Math.max(0, dist(s, PORT) - 1), all, -0.4) >= Math.max(0, dist(s, PORT) - 1)) {
       if (s.order > this.due) this.sendBack(s);
       else if (!s.ram) return this.dock(s);
     }
@@ -1053,6 +1077,7 @@ export class Night {
     }
     this.saved++;
     this.special?.docked?.(this, s);
+    together(this, s);
     this.wick = Math.min(1, this.wick + 0.3);
     if (s.order) this.callNext();
     this.combo++;
@@ -1090,7 +1115,7 @@ export class Night {
       this.emit('choc', { id: s.id, x: s.x, y: s.y });
       return;
     }
-    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.roof ? 'toit' : this.plan.air && o !== ISLAND ? 'pic' : 'recif');
+    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.crack ? 'fente' : o.roof ? 'toit' : this.plan.air && o !== ISLAND ? 'pic' : 'recif');
   }
 
   sink(s, cause) {
