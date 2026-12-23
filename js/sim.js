@@ -5,6 +5,7 @@ import { SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
+import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
 export { STEP, ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, boundsFor } from './space.js';
@@ -37,6 +38,8 @@ export class Night {
     this.slow = 0;
     this.phase = 0;
     this.flare = null;
+    this.echo = 0; // secondes avant que le pouvoir se répète
+    this.tug = mods.tug ? moored() : null;
     this.burn = mods.burn;
     this.score = 0;
     this.saved = 0;
@@ -225,7 +228,7 @@ export class Night {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
-      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0,
+      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: 0, tow: false,
     };
     this.ships.push(ship);
     this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
@@ -271,8 +274,11 @@ export class Night {
     this.stepStars(dt);
     this.stepBottle(dt);
     this.stepSleigh(dt);
+    stepEcho(this, dt);
     this.solid = this.rocks();
     this.hazards = this.solid.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
+    if (this.mods.lamps) stepLamps(this, dt);
+    if (this.tug) stepTug(this, dt);
     for (const ship of this.ships) this.stepShip(ship, dt);
     this.bumpShips();
     for (const foe of this.foes) this.stepFoe(foe, dt);
@@ -309,9 +315,10 @@ export class Night {
     const b = this.beam;
     b.x = Math.cos(b.a) * b.r;
     b.y = Math.sin(b.a) * b.r;
-    b.mx = -b.x;
-    b.my = -b.y;
-    b.mR = this.mods.mirror ? b.R * 0.8 : 0;
+    // Les autres faisceaux : l'opposé de la lentille double, et les deux bras de la rose des vents.
+    b.more = [];
+    if (this.mods.mirror) b.more.push({ x: -b.x, y: -b.y, R: b.R * 0.8 });
+    if (this.mods.cross) b.more.push({ x: -b.y, y: b.x, R: b.R * 0.65 }, { x: b.y, y: -b.x, R: b.R * 0.65 });
   }
 
   // Le point est-il dans la lumière qui brûle (rond principal ou second faisceau) ?
@@ -319,15 +326,19 @@ export class Night {
     const b = this.beam;
     if (b.held && Math.hypot(o.x - b.x, o.y - b.y) < b.R + r * 0.6) return true;
     if (this.flare && dist(o, this.flare) < this.flare.R + r * 0.6) return true;
-    return b.held && b.mR > 0 && Math.hypot(o.x - b.mx, o.y - b.my) < b.mR + r * 0.6;
+    return b.held && b.more.some((m) => dist(o, m) < m.R + r * 0.6);
+  }
+
+  get busy() {
+    return Math.max(this.flashTime, this.recall, this.slow, this.phase) > 0;
   }
 
   // Le pouvoir du gardien. Il ne coûte rien s'il n'a servi à rien.
   usePower() {
-    const busy = Math.max(this.flashTime, this.recall, this.slow, this.phase) > 0;
-    if (this.flash < 1 || busy) return;
+    if (this.flash < 1 || this.busy) return;
     if (this.keeper.use(this) === false) return this.emit('refus');
     this.flash -= 1;
+    if (this.mods.echo) this.echo = ECHO_WAIT;
     this.emit('eclat', { icon: this.keeper.icon });
   }
 
@@ -389,7 +400,7 @@ export class Night {
     for (const reef of this.reefs) {
       const b = this.beam;
       const lit = Math.hypot(reef.x - b.x, reef.y - b.y) < b.R + reef.r
-        || (b.mR > 0 && Math.hypot(reef.x - b.mx, reef.y - b.my) < b.mR + reef.r)
+        || b.more.some((m) => dist(reef, m) < m.R + reef.r)
         || (this.flare && dist(reef, this.flare) < this.flare.R + reef.r);
       if (lit) reef.seen = Math.min(1, reef.seen + dt * 5);
       else reef.seen = Math.max(floor, reef.seen - dt / this.memory);
@@ -515,6 +526,7 @@ export class Night {
       this.flash = Math.min(this.mods.flashMax, this.flash + 0.34 * this.mods.star);
       const points = Math.round((50 * this.scoreMul) / 10) * 10;
       this.score += points;
+      if (this.mods.stars) for (const s of this.ships) if (!s.ghost) s.guide = this.mods.stars;
       this.emit('etoile', { x: o.x, y: o.y, points });
     }
     this.stars = this.stars.filter((o) => o.t > 0);
@@ -619,7 +631,11 @@ export class Night {
     return this.pools.find((p) => dist(o, p) < 2);
   }
 
-  freeze(s) {
+  freeze(s, by) {
+    if (this.mods.thaw) {
+      by.hp = 0; // le givre fond au contact de la coque
+      return;
+    }
     s.frozen = 1;
     s.cold = 0;
     this.emit('gel', { id: s.id, x: s.x, y: s.y });
@@ -627,6 +643,11 @@ export class Night {
 
   // La décharge d'une méduse éteint le phare et fige les navires autour.
   shock(f, reach) {
+    if (this.mods.cage) {
+      this.flash = Math.min(this.mods.flashMax, this.flash + 0.34);
+      this.emit('capture', { x: f.x, y: f.y });
+      return;
+    }
     this.beam.off = 1.7 * this.mods.fuse;
     for (const s of this.ships) if (this.prey(s) && dist(s, f) < reach) s.numb = 3;
     this.emit('decharge', { x: f.x, y: f.y, id: f.id, reach });
@@ -719,10 +740,14 @@ export class Night {
     let turn = s.turn;
     let v0 = 1;
     let lured = false;
-    if (s.lit) {
+    s.guide = s.lit ? Math.max(s.guide, this.mods.guide) : Math.max(0, s.guide - dt);
+    if (s.guide > 0) s.alert = Math.max(s.alert, 0.5);
+    if (s.tow) {
+      want = this.homeward(s);
+    } else if (s.lit) {
       const d = Math.hypot(b.x - s.x, b.y - s.y);
       if (d > 1.8) want = Math.atan2(b.y - s.y, b.x - s.x);
-    } else if (this.recall > 0 && !s.raft) {
+    } else if ((this.recall > 0 && !s.raft) || (s.guide > 0 && s.entered)) {
       want = this.homeward(s);
     } else if (s.entered && outside) {
       want = Math.atan2(-s.y, -s.x);
@@ -754,6 +779,7 @@ export class Night {
     if (s.bite > 0) v *= 0.45;
     if (s.held || s.frozen > 0) v = 0;
     if (s.numb > 0) v *= 0.15;
+    if (s.tow) v = Math.max(v, TOW_SPEED);
     s.v += (v - s.v) * Math.min(1, dt * 3);
     const drift = s.held ? 0 : 1;
     s.x += (Math.cos(s.h) * s.v + this.current.x * drift) * dt;
@@ -761,7 +787,7 @@ export class Night {
     if (!s.held) this.swirl(s, dt, s.lit ? 0.5 : 1);
     s.bite = Math.max(0, s.bite - dt * 0.4);
     if (this.phase > 0) s.pass = true;
-    if (!s.raft && !s.pass && this.poolAt(s)) return this.sink(s, 'tourbillon');
+    if (!s.raft && !s.pass && !s.tow && !this.mods.cage && this.poolAt(s)) return this.sink(s, 'tourbillon');
 
     // Temps avant le choc sur la route actuelle : sert aux alertes à l'écran.
     const free = this.clearance(s, s.h, 60, all, 0);
@@ -781,7 +807,8 @@ export class Night {
         continue;
       }
       // Le brise-glace passe à travers.
-      if (o.r0 && (o.gone || SHIPS[s.type].breaker)) this.breakIce(o);
+      if (o.r0 && (o.gone || SHIPS[s.type].breaker || this.mods.thaw)) this.breakIce(o);
+      else if (s.tow) this.shove(s, o, d);
       else return this.crash(s, o, d);
     }
     if (this.phase <= 0 && !through) s.pass = false;
@@ -852,16 +879,22 @@ export class Night {
     this.score += points;
     this.flash = Math.min(this.mods.flashMax, this.flash + 0.2 * this.mods.recharge);
     this.emit('port', { id: s.id, x: s.x, y: s.y, points, combo: this.combo, kind: s.type });
+    if (this.mods.insure && this.combo % this.mods.insure === 0) insure(this, s);
+  }
+
+  // Repousse un navire hors du rocher qu'il touche ; renvoie la direction prise.
+  shove(s, o, d, extra = 0) {
+    const away = Math.atan2(s.y - o.y, s.x - o.x);
+    const push = o.r * 0.92 + s.r * 0.75 - d + extra;
+    s.x += Math.cos(away) * push;
+    s.y += Math.sin(away) * push;
+    return away;
   }
 
   crash(s, o, d) {
     if (s.hull > 0) {
       s.hull--;
-      const away = Math.atan2(s.y - o.y, s.x - o.x);
-      s.h = wrap(away + this.rand.range(-0.4, 0.4));
-      const push = o.r * 0.92 + s.r * 0.75 - d + 0.6;
-      s.x += Math.cos(away) * push;
-      s.y += Math.sin(away) * push;
+      s.h = wrap(this.shove(s, o, d, 0.6) + this.rand.range(-0.4, 0.4));
       s.v = 1;
       s.bump = 0.8;
       s.alert = Math.max(s.alert, 1.2);
@@ -963,6 +996,7 @@ export class Night {
     this.kills++;
     f.dead = true;
     this.emit('brule', { kind, x: f.x, y: f.y, points: gain, id: f.id, loot: f.loot });
+    if (this.mods.burst) burst(this, f);
   }
 
   stepFoe(f, dt) {

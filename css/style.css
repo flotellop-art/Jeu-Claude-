@@ -155,6 +155,12 @@ svg { display: block; }
 .choix b { font-size: 20px; line-height: 1.15; font-weight: 600; }
 .choix span { font-size: 16px; line-height: 1.35; }
 .choix em { font-style: normal; font-size: 14px; font-weight: 600; color: #a33b2b; }
+.choix .paire { color: #7a4a00; }
+.choix .paire svg { display: inline-block; width: 24px; height: 24px; margin: -4px 0; vertical-align: middle; }
+.choix .merveille { background: radial-gradient(circle at 50% 22%, #fff7df, #ffd27a 62%, #f2b04c); box-shadow: 0 0 0 3px #fff3d6, 0 0 34px #ffc85c99; animation: merveille 2.4s ease-in-out infinite; }
+.choix .merveille:hover { background: radial-gradient(circle at 50% 22%, #fff, #ffdc92 62%, #f7bc5e); }
+.choix .merveille em { color: #6b2a00; }
+@keyframes merveille { 50% { box-shadow: 0 0 0 3px #fff3d6, 0 0 54px #ffc85cdd; } }
 .pile { display: grid; gap: 10px; justify-items: stretch; }
 .possede { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .possede span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px 3px 6px; border-radius: 16px; background: #0c2a36d9; font-size: 15px; }
@@ -163,6 +169,9 @@ svg { display: block; }
 .gagnes .portrait.portrait { padding: 0; }
 .gagnes svg { padding: 3px; border-radius: 50%; background: var(--encre); width: 26px; height: 26px; }
 .possede svg { width: 22px; height: 22px; }
+.possede .merveille { background: linear-gradient(#ffe2a3, #f2b54c); color: var(--encre); font-weight: 600; }
+.possede i { display: inline-flex; align-items: center; margin-left: 3px; opacity: .55; font-style: normal; }
+.possede i svg { width: 18px; height: 18px; }
 
 .regle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 4px 20px; border-radius: 24px; background: #0c2a36d9; }
 .regle small { display: block; font-size: 15px; line-height: 1.25; opacity: .85; }
@@ -210,7 +219,11 @@ button.gardien:hover { background: #fff; }
 .guide svg { width: 44px; height: 44px; }
 .guide b { font-weight: 600; color: var(--lampe); }
 .guide .verrou { opacity: .62; }
+.guide small { display: block; margin-top: 4px; font-size: 14px; opacity: .85; }
+.guide small svg { display: inline-block; width: 20px; height: 20px; margin: 0 4px 0 0; vertical-align: -5px; }
 .guide .verrou svg { filter: grayscale(1) brightness(.75); }
+.merveilles .verrou { opacity: .85; }
+.merveilles .verrou svg { filter: none; }
 .exploit { position: absolute; z-index: 5; left: 50%; top: calc(66px + var(--haut)); display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 10px; border-radius: 32px; background: var(--creme); color: var(--encre); pointer-events: none; white-space: nowrap; animation: exploit 3.6s both; }
 #boss:not([hidden]) + .exploit { top: calc(118px + var(--haut)); }
 .exploit:has(~ #ecran.vu) { visibility: hidden; }

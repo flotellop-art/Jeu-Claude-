@@ -13,6 +13,8 @@ Le Bout du monde s'ouvre une fois les trois premiers maîtres vaincus.
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
+Les vingt améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a dix, et le carnet montre les paires.
+
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les vingt-huit lettres du carnet, qui racontent l'histoire de l'ancienne gardienne.
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
@@ -41,6 +43,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
+- `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/portraits.js`, `js/voices.js` : les gardiens, leurs pouvoirs, leurs portraits et leurs répliques.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
@@ -57,7 +60,7 @@ Ouvre ensuite http://localhost:8080.
 npm test        # règles du jeu
 npm run bots    # difficulté, mesurée par des joueurs automatiques
 node tools/bots.mjs 16 0.56 0,1 glace    # parties, format d'écran, niveaux, mer
-node tools/upgrades.mjs    # effet de chaque amélioration
+node tools/upgrades.mjs    # effet de chaque amélioration et de chaque merveille
 node tools/keepers.mjs     # comparaison des gardiens
 ```
 

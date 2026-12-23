@@ -25,6 +25,8 @@ export const FEATS = [
   { id: 'courrier', icon: 'lettre', name: 'Courrier en retard', text: 'Repêche les sept lettres d’une mer.' },
   { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },
   { id: 'cadeaux', icon: 'cadeau', name: 'Tournée de Noël', text: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.' },
+  { id: 'merveille', icon: 'rose', name: 'Faites l’une pour l’autre', text: 'Réunis deux améliorations en une merveille.' },
+  { id: 'merveilles', icon: 'constellation', name: 'Les dix merveilles', text: 'Découvre les dix merveilles.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

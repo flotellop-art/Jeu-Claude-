@@ -569,7 +569,11 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (name === 'choix') [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * 0.07, 0.07));
-    else if (name === 'exploit') [81, 86, 90, 93].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.08, 0.06));
+    else if (name === 'merveille') {
+      // Un grand accord qui monte, puis scintille.
+      [50, 57, 62, 66].forEach((m) => this.tone('triangle', hz(m), t, 0.02, 0.09, 2.2));
+      [74, 78, 81, 86, 90, 93, 98].forEach((m, i) => this.bell(m, t + 0.08 + i * 0.075, 0.07));
+    } else if (name === 'exploit') [81, 86, 90, 93].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.08, 0.06));
     else if (name === 'clic') this.tone('triangle', 520, t, 0.003, 0.1, 0.09);
   }
 
@@ -645,6 +649,20 @@ export class Sound {
       case 'largue':
         this.sleighBells(t, 1, 0.09);
         this.tone('sine', 1250, t, 0.01, 0.09, 0.8, this.sfx, 0.35);
+        break;
+      case 'embrase':
+        this.crash(t, 0.22);
+        this.hiss(t, 0.01, 0.24, 0.7, 'lowpass', 900, 0.8, 0.3);
+        break;
+      case 'appareille': for (const [at, d] of [[0, 0.12], [0.2, 0.34]]) this.horn(311, t + at, d, 0.06); break;
+      case 'remorque': [74, 81].forEach((m, i) => this.bell(m, t + i * 0.12, 0.08)); break;
+      case 'caisse':
+        [98, 103, 96, 101, 98, 105].forEach((m, i) => this.tone('triangle', hz(m), t + i * 0.055, 0.002, 0.05, 0.25));
+        [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.09, 0.08));
+        break;
+      case 'capture':
+        this.hiss(t, 0.001, 0.25, 0.16, 'highpass', 2600, 0.6, 0.5);
+        [69, 76, 81, 88].forEach((m, i) => this.tone('triangle', hz(m), t + i * 0.05, 0.003, 0.09, 0.5));
         break;
       case 'cadeau':
         // « Vive le vent », deux mesures de boîte à musique

@@ -23,6 +23,17 @@ export const BASE_MODS = {
   star: 1, // recharge donnée par une étoile tombée
   compass: 0, // les navires gardent leur cap dans l'oubli
   score: 1,
+  // Merveilles
+  cross: 0, // deux faisceaux de plus, en croix
+  burst: 0, // un monstre chassé éclate
+  tug: 0, // un remorqueur sort du port
+  guide: 0, // secondes pendant lesquelles un navire éclairé rentre ensuite seul
+  lamps: 0, // les bouées éclairent autour d'elles
+  echo: 0, // le pouvoir se répète
+  insure: 0, // arrivées de suite qui rallument une lanterne
+  thaw: 0, // la glace ne peut plus rien contre les navires
+  cage: 0, // les méduses rechargent le pouvoir
+  stars: 0, // secondes de route offertes à tous par une étoile repêchée
 };
 
 export const UPGRADES = [
@@ -49,7 +60,25 @@ export const UPGRADES = [
   { id: 'lanterne', icon: 'lantern', name: 'Lanterne de secours', text: 'Tu retrouves une lanterne.', max: 99, heal: 1, apply: () => {} },
 ];
 
-export const byId = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
+// Chaque amélioration a sa moitié. Les deux réunies, une merveille est proposée à l'aube, une seule fois.
+export const WONDERS = [
+  { id: 'saintjean', needs: ['lentille', 'meche'], icon: 'brasier', name: 'Feux de la Saint-Jean', text: 'Un monstre chassé éclate : il brûle ceux d’à côté et éclaire la mer.', apply: (m) => (m.burst = 1) },
+  { id: 'rose', needs: ['miroir', 'roulement'], icon: 'rose', name: 'Rose des vents', text: 'Quatre faisceaux en croix balaient la mer.', apply: (m) => (m.cross = 1) },
+  { id: 'vaillant', needs: ['pilote', 'canot'], icon: 'remorqueur', name: 'Le Vaillant', text: 'Un petit remorqueur va chercher tout seul les navires en danger.', apply: (m) => (m.tug = 1) },
+  { id: 'berger', needs: ['vigie', 'voile'], icon: 'berger', name: 'Étoile du berger', text: 'Un navire que tu quittes du faisceau rentre seul pendant 4 secondes.', apply: (m) => (m.guide = 4) },
+  { id: 'chapelet', needs: ['bouee', 'carte'], icon: 'chapelet', name: 'Chapelet de phares', text: 'Chaque bouée devient un petit phare : elle guide les navires et brûle les monstres.', apply: (m) => (m.lamps = 1) },
+  { id: 'echo', needs: ['corne', 'huile'], icon: 'echo', name: 'L’écho', text: 'Ton pouvoir se répète tout seul une seconde fois, sans rien coûter.', apply: (m) => (m.echo = 1) },
+  { id: 'caisse', needs: ['coque', 'prime'], icon: 'caisse', name: 'Caisse des marins', text: 'Toutes les dix arrivées de suite, une lanterne se rallume.', apply: (m) => (m.insure = 10) },
+  { id: 'courant', needs: ['sel', 'poele'], seas: ['glace'], icon: 'courant', name: 'Courant chaud', text: 'Les icebergs se brisent sur les coques, et plus rien ne gèle un navire.', apply: (m) => (m.thaw = 1) },
+  { id: 'cage', needs: ['ancre', 'fusible'], seas: ['feu'], icon: 'cage', name: 'Cage à foudre', text: 'Une décharge de méduse recharge ton pouvoir, et les tourbillons ne prennent plus personne.', apply: (m) => ([m.cage, m.anchor] = [1, 0]) },
+  { id: 'constellation', needs: ['filet', 'boussole'], seas: ['bout'], icon: 'constellation', name: 'Constellation', text: 'Une étoile repêchée ramène tous les navires vers le port pendant 6 secondes.', apply: (m) => (m.stars = 6) },
+].map((w) => ({ ...w, max: 1, wonder: true }));
+
+export const byId = Object.fromEntries([...UPGRADES, ...WONDERS].map((u) => [u.id, u]));
+// L'amélioration qui complète celle-ci, et la merveille qu'elles ouvrent.
+export const wonderOf = (id) => WONDERS.find((w) => w.needs.includes(id));
+export const partnerOf = (id) => byId[wonderOf(id)?.needs.find((o) => o !== id)];
+export const wonderReady = (owned, sea = 'cap') => WONDERS.filter((w) => w.needs.every((id) => owned.includes(id)) && !owned.includes(w.id) && (w.seas?.includes(sea) ?? true));
 
 export function modsFrom(owned, keeper) {
   const mods = { ...BASE_MODS };
@@ -66,5 +95,8 @@ export function offer(seed, night, owned, lives, maxLives, sea = 'cap') {
   const picks = rand.shuffle(pool).slice(0, 3);
   // Quand il ne reste qu'une ou deux lanternes, le secours est toujours proposé.
   if (lives <= 2 && !picks.some((u) => u.heal)) picks[2] = byId.lanterne;
+  // Une merveille prête prend la place de la première carte qui n'est pas un secours.
+  const [ready] = rand.shuffle(wonderReady(owned, sea));
+  if (ready) picks[picks.findIndex((u) => !u.heal)] = ready;
   return picks;
 }

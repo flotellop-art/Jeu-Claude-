@@ -6,6 +6,8 @@ export const shared = {
   uLamp: { value: new Vector3(0, 19.4, 0) },
   uSpot: { value: new Vector4(0, 40, 9, 0) }, // x, z, rayon, intensité
   uSpot2: { value: new Vector4(0, 0, 0, 0) },
+  uSpot3: { value: new Vector4(0, 0, 0, 0) }, // les deux bras de la rose des vents
+  uSpot4: { value: new Vector4(0, 0, 0, 0) },
   uFlare: { value: new Vector4(0, 0, 1, 0) }, // fusée éclairante : un rond sans traînée
   uBeamCol: { value: new Color(1.0, 0.93, 0.77) },
   uAmbient: { value: new Color('#16303a') },
@@ -21,7 +23,7 @@ export const shared = {
 export const LIGHT = /* glsl */ `
 uniform float uTime, uFlash, uDawn;
 uniform vec3 uLamp, uBeamCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
-uniform vec4 uSpot, uSpot2, uFlare;
+uniform vec4 uSpot, uSpot2, uSpot3, uSpot4, uFlare;
 uniform vec2 uFogRange;
 
 float spotAt(vec2 p, vec4 s) {
@@ -42,7 +44,8 @@ float spotAt(vec2 p, vec4 s) {
 }
 float beamAt(vec2 p) {
   float flare = uFlare.w * (1.0 - smoothstep(0.55, 1.05, length(p - uFlare.xy) / uFlare.z));
-  return max(max(spotAt(p, uSpot), spotAt(p, uSpot2) * 0.55), flare);
+  float side = max(spotAt(p, uSpot2), max(spotAt(p, uSpot3), spotAt(p, uSpot4)));
+  return max(max(spotAt(p, uSpot), side * 0.55), flare);
 }
 vec3 fogged(vec3 c, float d) {
   return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d));
@@ -94,8 +97,8 @@ uniform vec2 uFieldSize;
 uniform float uSeen[20];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos;
-uniform vec4 uGlows[10];       // x, z, rayon, intensité des fanaux
-uniform vec3 uGlowCols[10];
+uniform vec4 uGlows[18];       // x, z, rayon, intensité des fanaux
+uniform vec3 uGlowCols[18];
 uniform vec4 uIce[8];          // x, z, rayon, éclairé
 uniform vec4 uPools[3];        // x, z, rayon, sens
 uniform vec3 uMany;            // combien de fanaux, d'icebergs et de tourbillons cette image

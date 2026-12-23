@@ -175,7 +175,7 @@ const givre = {
     f.h = steer(f.h, want + Math.sin(f.age * 1.7) * 0.5, 2.0 * dt);
     go(f, f.h, (4.4 + Math.min(n.night, 14) * 0.15) * (f.lit ? 0.25 : 1), dt);
     offIsland(f, 4);
-    if (prey && !prey.lit && dist(prey, f) < prey.r + 1.6) n.freeze(prey);
+    if (prey && !prey.lit && dist(prey, f) < prey.r + 1.6) n.freeze(prey, f);
   },
 };
 

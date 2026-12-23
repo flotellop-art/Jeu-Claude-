@@ -321,7 +321,7 @@ const REEFS = {
   bout: { tones: ['#4d486c', '#565074', '#454062'], foot: '#231f38', weed: '#3b3858', tip: 1.35 },
 };
 
-export function reef(r, shape, buoy, sea = 'cap') {
+export function reef(r, shape, buoy, sea = 'cap', lamp = false) {
   const b = new Builder();
   const rand = makeRng(shape + 1);
   const look = REEFS[sea];
@@ -340,7 +340,15 @@ export function reef(r, shape, buoy, sea = 'cap') {
       { y: h, r: s * 0.12, color: shade(tone, 1.45 * look.tip) },
     ], 6 + Math.floor(rand() * 2), { noise: 0.17, rand, turn: rand() * 2 });
   }
-  if (buoy) {
+  if (lamp) {
+    // Le chapelet de phares : une petite tour sur le rocher.
+    const top = r * 0.8;
+    b.lathe(0, 0, [
+      { y: top - 1.4, r: 1.35, color: CREAM }, { y: top + 0.7, r: 1.12, color: CREAM }, { y: top + 0.7, r: 1.14, color: RED }, { y: top + 2.1, r: 0.98, color: RED },
+      { y: top + 2.1, r: 0.96, color: CREAM }, { y: top + 3.3, r: 0.84, color: CREAM }, { y: top + 3.3, r: 1.25, color: '#33454d' }, { y: top + 3.6, r: 1.25, color: '#33454d' },
+      { y: top + 3.6, r: 0.62, color: '#ffe9b0', glow: 1 }, { y: top + 4.7, r: 0.62, color: '#ffe9b0', glow: 1 }, { y: top + 4.7, r: 0.95, color: RED }, { y: top + 5.6, r: 0.08, color: RED },
+    ], 10);
+  } else if (buoy) {
     b.place([r * 1.15, 0, r * 0.55], 0, () => {
       b.lathe(0, 0, [{ y: -0.7, r: 0.7, color: RED }, { y: 0.5, r: 0.85, color: CREAM }, { y: 0.9, r: 0.5, color: RED }, { y: 2.1, r: 0.22, color: '#ffe08a', glow: 1 }, { y: 2.7, r: 0.2, color: RED }], 8);
     });
@@ -496,6 +504,22 @@ function jonque() {
   batten(3.9, 4.4, 2.2);
   lantern(b, -5.3, 4.0, 0, '#ff9a5a', 0.6);
   lantern(b, 5.2, 2.9, 0, '#ffd98c', 0.5);
+  return b.build();
+}
+
+// Le Vaillant : court, trapu, cheminée rouge et gros pare-battage.
+export function tug() {
+  const b = new Builder();
+  b.hull(6.2, 3.3, -0.9, 0.9, { side: '#2f7f86', stripe: '#ffd98c', bottom: '#7a2f2b', floor: '#c39a6b', sheer: 1.0, rail: 0.34 });
+  b.box(0.5, 0.95, 0, 1.9, 1.7, 1.9, CREAM, { top: 0.9 });
+  b.box(0.5, 2.65, 0, 2.3, 0.22, 2.2, RED);
+  b.box(1.45, 1.75, 0, 0.08, 0.6, 1.3, WARM, { glow: 1 });
+  for (const s of [-1, 1]) b.box(0.5, 1.75, s * 0.94, 1.0, 0.55, 0.06, WARM, { glow: 1 });
+  b.lathe(-1.1, 0, [{ y: 0.8, r: 0.55, color: RED }, { y: 2.6, r: 0.5, color: RED }, { y: 2.6, r: 0.52, color: CREAM }, { y: 3.1, r: 0.5, color: CREAM }, { y: 3.1, r: 0.56, color: '#22343c' }, { y: 3.5, r: 0.56, color: '#22343c' }], 9);
+  b.box(-2.3, 0.9, 0, 0.5, 0.7, 0.5, '#33454d');
+  for (const s of [-1, 1]) for (const x of [-1.6, 0, 1.5]) b.box(x, 0.3, s * 1.66, 0.6, 0.6, 0.2, '#22343c');
+  b.pole(0.6, 2.8, 0, 1.6, 0.07, '#6f4e33');
+  lantern(b, 0.6, 4.3, 0, '#ffd98c', 0.44);
   return b.build();
 }
 

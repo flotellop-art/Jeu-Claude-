@@ -3,7 +3,7 @@ import { Night, STEP, PORT, boundsFor, MAX_LIVES } from './sim.js';
 import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
-import { modsFrom, offer, byId } from './upgrades.js';
+import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
@@ -198,7 +198,7 @@ function showDawn() {
   save();
   const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea);
   ui.dawn({
-    ...run.dawn, night: run.night, keeper: run.keeper,
+    ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
     picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
   });
 }
@@ -208,7 +208,8 @@ function choose(id) {
   if (byId[id].heal) run.lives = Math.min(maxLives(run.keeper), run.lives + byId[id].heal);
   else run.owned.push(id);
   if (id === 'huile') run.flash += 1;
-  sound.play('choix');
+  sound.play(byId[id].wonder ? 'merveille' : 'choix');
+  if (byId[id].wonder) saved().wonders[id] = true;
   if (run.dawn.kit > 1) {
     run.dawn.kit -= 1;
     showDawn();
@@ -216,6 +217,9 @@ function choose(id) {
   }
   run.night += 1;
   beginNight();
+  // Une fois la nuit commencée : l'exploit s'affiche par-dessus.
+  if (byId[id].wonder) unlockFeat('merveille');
+  if (WONDERS.every((w) => saved().wonders[w.id])) unlockFeat('merveilles');
 }
 
 function toTitle() {
@@ -342,6 +346,7 @@ const actions = {
     back = mode;
     ui.log(saved(), FEATS);
   },
+  merveilles: () => ui.wonders(saved()),
   'refaire-nuit': () => actions.reprendre(),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
@@ -374,7 +379,7 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ settings: saved().settings, owned: run.owned, turned: misfit() });
+  ui.pause({ settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit() });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -545,7 +550,7 @@ function react(events) {
   for (const e of events) {
     sound.event(e, night);
     for (const id of tracker.see(e)) unlockFeat(id);
-    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau') {
+    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       ui.float(`+${e.points}`, p.x, p.y);
     } else if (e.type === 'perdu') {
@@ -569,9 +574,9 @@ function react(events) {
       save();
       const p = world.project(e.x, e.y, 6);
       ui.float('Une lettre, à lire à l’aube', p.x, p.y);
-    } else if (e.type === 'rescape' || e.type === 'englouti') {
+    } else if (e.type === 'rescape' || e.type === 'englouti' || e.type === 'caisse') {
       const p = world.project(e.x, e.y, 6);
-      ui.float(e.type === 'rescape' ? 'Lanterne rallumée' : 'Canot englouti', p.x, p.y, e.type === 'rescape' ? '' : 'rouge');
+      ui.float(e.type === 'englouti' ? 'Canot englouti' : 'Lanterne rallumée', p.x, p.y, e.type === 'englouti' ? 'rouge' : '');
     } else if (e.type === 'fin') {
       endWait = e.result === 'aube' ? 1.5 : 2.4;
       if (e.result === 'aube') world.dawnGoal = 1;

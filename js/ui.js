@@ -1,7 +1,7 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
 import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
 import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
-import { byId } from './upgrades.js';
+import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
@@ -331,7 +331,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button></div>
+      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button></div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
@@ -414,11 +414,13 @@ export class UI {
     return `<figure class="voix">${portrait(id)}<blockquote>${text}</blockquote></figure>`;
   }
 
-  dawn({ night, saved, total, points, perfect, kit, keeper, letter, built, picks, owned, count, feats }) {
+  dawn({ night, sea, saved, total, points, perfect, kit, keeper, letter, built, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
-      const tag = have ? `<em>Niveau ${have + 1}</em>` : '';
-      return `<button data-do="choisir" data-arg="${u.id}">${ICONS[u.icon]}<b>${u.name}</b><span>${u.text}</span>${tag}</button>`;
+      // Réunie avec une amélioration déjà prise, celle-ci ouvrira une merveille.
+      const pair = !have && owned.includes(partnerOf(u.id)?.id);
+      const tag = u.wonder ? `<em>Merveille</em>` : have ? `<em>Niveau ${have + 1}</em>` : pair ? `<em class="paire">Avec ${ICONS[partnerOf(u.id).icon]} : une merveille</em>` : '';
+      return `<button ${u.wonder ? 'class="merveille" ' : ''}data-do="choisir" data-arg="${u.id}">${ICONS[u.icon]}<b>${u.name}</b><span>${u.text}</span>${tag}</button>`;
     }).join('');
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
@@ -426,17 +428,31 @@ export class UI {
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
-      ${this.ownedList(owned)}
+      ${this.ownedList(owned, sea)}
     </section>`);
   }
 
-  ownedList(owned) {
+  // `sea` : pendant une partie, chaque amélioration montre la moitié qui lui manque.
+  ownedList(owned, sea) {
     const ids = [...new Set(owned)];
     if (!ids.length) return '';
     return `<div class="possede">${ids.map((id) => {
       const n = owned.filter((o) => o === id).length;
-      return `<span>${ICONS[byId[id].icon]}${byId[id].name}${n > 1 ? ` × ${n}` : ''}</span>`;
+      const half = sea && partnerOf(id);
+      return `<span class="${byId[id].wonder ? 'merveille' : ''}">${ICONS[byId[id].icon]}${byId[id].name}${n > 1 ? ` × ${n}` : ''}${half && !owned.includes(half.id) ? `<i role="img" aria-label="Va avec ${half.name}">+${ICONS[half.icon]}</i>` : ''}</span>`;
     }).join('')}</div>`;
+  }
+
+  wonders(data) {
+    const got = WONDERS.filter((w) => data.wonders[w.id]).length;
+    const row = (w) => {
+      const [a, b] = w.needs.map((id) => byId[id]);
+      const pair = `<small>${ICONS[a.icon]}${a.name} + ${ICONS[b.icon]}${b.name}</small>`;
+      return data.wonders[w.id] ? `<li>${ICONS[w.icon]}<p><b>${w.name}.</b> ${w.text}${pair}</p></li>` : `<li class="verrou">${ICONS.mystere}<p><b>À découvrir</b>${pair}</p></li>`;
+    };
+    this.show('panneau', `<section class="carte etroite"><header><h2>Merveilles</h2><p>Deux améliorations faites l’une pour l’autre en ouvrent une troisième, à l’aube. ${got} sur ${WONDERS.length}.</p></header>
+      <ul class="guide merveilles">${WONDERS.map(row).join('')}</ul>
+      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
   }
 
   end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
@@ -476,14 +492,14 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, turned }) {
+  pause({ settings, owned, sea, turned }) {
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? '<header><p>L’écran a tourné. Recommence cette nuit pour retrouver une mer à sa taille.</p></header>' : ''}
       <div class="pile">${turned ? '<button class="gros" data-do="refaire-nuit">Recommencer la nuit</button>' : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button></div>
       ${this.toggles(settings)}
-      ${this.ownedList(owned)}
+      ${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
       <button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();

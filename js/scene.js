@@ -13,6 +13,7 @@ import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET,
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
 import { FLARE_TIME } from './keepers.js';
+import { LAMP_R } from './wonders.js';
 import { decorModel, bulbs, lightOf, sleighModel, giftModel, TREE } from './noel.js';
 
 const { shared, waveAt } = S;
@@ -174,7 +175,7 @@ export class World {
       ...shared, uSwell: S.swell, uGlint: { value: 1 }, uCosmos: this.cosmos,
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(20).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
-      uGlows: { value: Array.from({ length: 10 }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: 10 }, () => new Vector3()) },
+      uGlows: { value: Array.from({ length: 18 }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: 18 }, () => new Vector3()) },
       uIce: { value: Array.from({ length: 8 }, () => new Vector4()) }, uPools: { value: Array.from({ length: 3 }, () => new Vector4(0, 0, 0, 1)) },
       uMany: { value: new Vector3() },
     };
@@ -208,7 +209,7 @@ export class World {
       return mesh;
     };
     this.beam1 = make(shared.uSpot);
-    this.beam2 = make(shared.uSpot2);
+    this.sideBeams = [shared.uSpot2, shared.uSpot3, shared.uSpot4].map((aim) => ({ aim, mesh: make(aim) }));
   }
 
   buildWeather() {
@@ -629,6 +630,7 @@ export class World {
     this.boss = null;
     if (this.bottle) this.bottle.visible = false;
     if (this.sleigh) this.sleigh.visible = false;
+    if (this.tug) [this.tug.mesh.visible, this.tug.wake] = [false, []];
     for (const list of [this.seaU.uIce, this.seaU.uPools]) for (const v of list.value) v.z = 0;
     this.bakeField([]);
   }
@@ -687,7 +689,7 @@ export class World {
         this.reefs.delete(id);
       }
       for (const r of night.reefs) if (!this.reefs.has(r.id)) {
-        const mesh = new Mesh(M.reef(r.r, r.shape, r.buoy, this.seaId), this.objMat({ base: 0.62 }));
+        const mesh = new Mesh(M.reef(r.r, r.shape, r.buoy, this.seaId, r.buoy && night.mods.lamps), this.objMat({ base: 0.62 }));
         mesh.position.set(r.x, 0, r.y);
         this.scene.add(mesh);
         this.reefs.set(r.id, { mesh, own: true, rise: r.born > 0 ? 0 : 1 });
@@ -700,6 +702,33 @@ export class World {
       u.uHide.value = r.buoy ? 0.3 : 0.74 * (1 - r.seen);
     });
     this.seaU.uSeen.value[19] = 0;
+    if (night.mods.lamps) for (const r of night.reefs) if (r.buoy) this.drawLamp(r);
+  }
+
+  // Une étoile à quatre branches, posée à plat.
+  star(x, y, z, size, turn, a) {
+    for (let i = 0; i < 4; i++) {
+      const h = turn + (i * Math.PI) / 2;
+      const [c, n] = [Math.cos(h), Math.sin(h)];
+      const w = size * 0.2;
+      const side = (k) => [x + (c - k * n) * w, y, z + (n + k * c) * w];
+      this.ribbons.quad([x, y, z], side(1), [x + c * size, y, z + n * size], side(-1), GOLD, a, a);
+    }
+  }
+
+  // Un petit phare du chapelet : son halo, sa lueur sur l'eau et ses deux pinceaux qui tournent.
+  drawLamp(r) {
+    const t = this.time;
+    const y = r.r * 0.8 + 4.2;
+    this.glow.put(r.x, y, r.y, 4.4 + Math.sin(t * 5 + r.id) * 0.3, CREAM, 0.95);
+    this.glow.put(r.x, y, r.y, 10, WARM, 0.35);
+    this.addSeaGlow(r.x, r.y, LAMP_R, 0.42, WARM);
+    for (const turn of [0, Math.PI]) {
+      const a = t * 1.1 + r.id + turn;
+      const [c, n] = [Math.cos(a), Math.sin(a)];
+      const at = (d, w) => [r.x + c * d - n * w, y * (1 - d / 16), r.y + n * d + c * w];
+      this.ribbons.quad(at(0.6, -0.2), at(0.6, 0.2), at(LAMP_R, 2.6), at(LAMP_R, -2.6), CREAM, 0.34, 0);
+    }
   }
 
   // Icebergs : un modèle de rayon 1, mis à l'échelle à mesure qu'il fond.
@@ -915,6 +944,14 @@ export class World {
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
       this.drawWake(s, o, dt);
       if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen && !s.dark && !s.lost) this.drawCourse(s);
+      if (s.guide > 0 && !s.lit && s.state === 'sail') {
+        // Il rentre seul : une étoile marche devant lui.
+        const k = clamp01(s.guide * 2);
+        const [sx, sz] = [s.x + c * (s.r * 2 + 2.5), s.y + n * (s.r * 2 + 2.5)];
+        this.star(sx, y + 6 + Math.sin(t * 4 + s.id) * 0.4, sz, 2.3 + Math.sin(t * 9 + s.id) * 0.25, t * 0.9 + s.id, k);
+        this.glow.put(sx, y + 6, sz, 5, GOLD, 0.7 * k);
+        if (Math.random() < dt * 6) this.spark(s.x + c * 3, 5, s.y + n * 3, GOLD);
+      }
       if (s.lost && s.state === 'sail') for (let i = 0; i < 3; i++) this.glow.put(s.x + Math.cos(t * 4 + i * 2.1) * 2.6, 5, s.y + Math.sin(t * 4 + i * 2.1) * 2.6, 1.3, VIOLET, 0.95);
       if (s.state === 'sink') {
         if (Math.random() < dt * 26) this.bubble(s.x, s.y);
@@ -961,6 +998,35 @@ export class World {
       const a1 = 0.62 * q.a * (1 - (i + 1) / 20);
       for (const side of [-1, 1]) this.ribbons.quad(P(p, side, i, true), P(p, side, i, false), P(q, side, i + 1, false), P(q, side, i + 1, true), col, a0, a1);
     }
+  }
+
+  // Le Vaillant, son sillage, sa fumée et l'amarre qui tire un navire.
+  syncTug(night, dt) {
+    const g = night.tug;
+    if (!g) {
+      if (this.tug) this.tug.mesh.visible = false;
+      return;
+    }
+    if (!this.tug) {
+      this.tug = { mesh: new Mesh(this.model('remorqueur', M.tug), this.objMat({ base: 1.5 })), wake: [], next: 0 };
+      this.scene.add(this.tug.mesh);
+    }
+    const o = this.tug;
+    const t = this.time;
+    o.mesh.visible = true;
+    const y = this.pose(o.mesh, g);
+    this.drawWake(g, o, dt);
+    const [c, n] = [Math.cos(g.h), Math.sin(g.h)];
+    this.glow.put(g.x + c * 0.6, y + 4.6, g.y + n * 0.6, 3.4 + Math.sin(t * 6) * 0.2, GOLD, 0.95);
+    this.addSeaGlow(g.x + c * 2, g.y + n * 2, 8, 0.5, GOLD);
+    if (g.v > 2 && Math.random() < dt * 9) this.soft.add({ x: g.x - c * 1.1, y: y + 3.8, z: g.y - n * 1.1, vy: 2.4, vx: 0.8, size: 0.7, grow: 1.3, life: 1.6, color: [0.62, 0.66, 0.7], alpha: 0.4 });
+    if (g.state !== 'tire') return;
+    // L'amarre : une corde qui pend un peu entre les deux bateaux.
+    const s = g.ship;
+    const from = [g.x - c * 2.4, y + 1.5, g.y - n * 2.4];
+    const to = [s.x + Math.cos(s.h) * s.r * 2, waveAt(s.x, s.y, t) + 1.7, s.y + Math.sin(s.h) * s.r * 2];
+    const at = (k, w) => [from[0] + (to[0] - from[0]) * k - n * w, from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * 0.7, from[2] + (to[2] - from[2]) * k + c * w];
+    for (let i = 0; i < 5; i++) this.ribbons.quad(at(i / 5, -0.13), at(i / 5, 0.13), at((i + 1) / 5, 0.13), at((i + 1) / 5, -0.13), GOLD, 0.95, 0.95);
   }
 
   // Ligne pointillée devant chaque navire : sa route s'il n'est plus guidé.
@@ -1080,7 +1146,7 @@ export class World {
   }
 
   addSeaGlow(x, z, r, a, col) {
-    if (this.glowCount >= 10) return;
+    if (this.glowCount >= 18) return;
     this.seaU.uGlows.value[this.glowCount].set(x, z, r, a);
     this.seaU.uGlowCols.value[this.glowCount++].set(...col);
   }
@@ -1136,6 +1202,26 @@ export class World {
         const soft = e.icon !== 'flash';
         this.flash = soft ? 0.35 : 1;
         this.ring(0, 0, e.icon === 'fantome' ? GHOST : e.icon === 'hourglass' ? ICE : CREAM, 6, soft ? 60 : 95, 0.9);
+        if (e.echo) this.ring(0, 0, GOLD, 4, 80, 1.3);
+      } else if (e.type === 'embrase') {
+        this.ring(e.x, e.y, LAVA, 3, 24, 0.55);
+        this.ring(e.x, e.y, GOLD, 2, 17, 0.8);
+        this.glow.add({ x: e.x, y: 2, z: e.y, size: 16, grow: -14, life: 0.7, color: LAVA, alpha: 0.9 });
+        for (let i = 0; i < 22; i++) {
+          const a = Math.random() * 6.28;
+          this.glow.add({ x: e.x, y: 1.5, z: e.y, vx: Math.cos(a) * 13, vz: Math.sin(a) * 13, vy: 6 + Math.random() * 7, grav: 15, size: 1.1, grow: -0.7, life: 1.1, color: i % 3 ? LAVA : GOLD, alpha: 1 });
+        }
+        this.shake = Math.max(this.shake, 0.2);
+      } else if (e.type === 'remorque') {
+        this.ring(e.x, e.y, GOLD, 2, 12, 0.7);
+        for (let i = 0; i < 12; i++) this.spark(e.x, 2, e.y, GOLD);
+      } else if (e.type === 'caisse') {
+        this.ring(PORT.x, PORT.y, GOLD, 3, 26, 1.1);
+        for (let i = 0; i < 34; i++) this.spark(PORT.x, 2, PORT.y, i % 3 ? GOLD : CREAM);
+      } else if (e.type === 'capture') {
+        this.bolt = { x: e.x, y: e.y, t: 0.32 };
+        this.ring(e.x, e.y, VIOLET, 2, 14, 0.6);
+        for (let i = 0; i < 20; i++) this.spark(e.x, 2, e.y, i % 2 ? CREAM : VIOLET);
       } else if (e.type === 'lettre') {
         this.ring(e.x, e.y, CREAM, 2, 12, 0.8);
         for (let i = 0; i < 22; i++) this.spark(e.x, 1.5, e.y, i % 2 ? CREAM : GHOST);
@@ -1273,10 +1359,15 @@ export class World {
     if (night) {
       const b = night.beam;
       shared.uSpot.value.set(b.x, b.y, b.R, lampOn * (b.held ? 1 : 0.72));
-      shared.uSpot2.value.set(b.mx, b.my, Math.max(b.mR, 0.01), b.mR > 0 ? lampOn * 0.8 : 0);
+      this.sideBeams.forEach(({ aim }, i) => {
+        const m = b.more[i];
+        if (m) aim.value.set(m.x, m.y, m.R, lampOn * 0.8);
+        else aim.value.w = 0;
+      });
       this.syncReefs(night);
       this.drawPowers(night, dt);
       this.syncShips(night, dt);
+      this.syncTug(night, dt);
       this.syncIce(night, dt);
       this.syncPools(night, dt);
       this.syncBombs(night, dt);
@@ -1290,13 +1381,14 @@ export class World {
       const a = t * 0.42 + 1.2;
       shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, lampOn);
       shared.uSpot2.value.set(-Math.cos(a) * 62, -Math.sin(a) * 62, 12, lampOn);
+      shared.uSpot3.value.w = shared.uSpot4.value.w = 0;
       shared.uFlare.value.w = 0;
       if (!this.reefs.size) this.syncShips(this.parade(), dt);
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
     const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);
     this.seaU.uMany.value.set(this.glowCount, used(this.seaU.uIce.value), used(this.seaU.uPools.value));
-    this.beam2.visible = shared.uSpot2.value.w > 0;
+    for (const { aim, mesh } of this.sideBeams) mesh.visible = aim.value.w > 0;
 
     // Halos de la lanterne et des feux du port
     const L = shared.uLamp.value;
