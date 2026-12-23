@@ -1,9 +1,9 @@
 // Tous les modèles du jeu, construits triangle par triangle. Aucun fichier 3D.
 // Repère : x vers l'avant, y vers le haut, z vers la droite.
-import { BufferGeometry, BufferAttribute, Color } from '../vendor/three.min.js';
+import { BufferGeometry, BufferAttribute } from '../vendor/three.min.js';
 import { makeRng } from './rng.js';
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 const cache = new Map();
 const rgb = (c) => {
   if (Array.isArray(c)) return c;
@@ -13,7 +13,7 @@ const rgb = (c) => {
   }
   return cache.get(c);
 };
-const shade = (c, k) => rgb(c).map((v) => Math.min(1, v * k));
+export const shade = (c, k) => rgb(c).map((v) => Math.min(1, v * k));
 
 export class Builder {
   constructor() {
@@ -91,6 +91,22 @@ export class Builder {
       for (let i = 0; i < seg; i++) this.tri(last[i], last[(i + 1) % seg], mid, end.color, end.glow);
     }
   }
+  // Corps allongé : sections [{ x, y, h, w, color }] de l'arrière vers l'avant, ventre clair facultatif.
+  loft(sections, seg, { belly = null, glow } = {}) {
+    const rings = sections.map(({ x, y = 0, h, w }) => Array.from({ length: seg }, (_, i) => {
+      const a = (i / seg) * TAU + Math.PI / seg;
+      return [x, y + Math.sin(a) * h, Math.cos(a) * w];
+    }));
+    for (let k = 0; k < rings.length - 1; k++) {
+      for (let i = 0; i < seg; i++) {
+        const j = (i + 1) % seg;
+        const under = Math.sin(((i + 0.5) / seg) * TAU + Math.PI / seg) < -0.2;
+        const c = shade(under && belly ? belly : sections[k].color, i % 2 ? 0.95 : 1);
+        this.tri(rings[k][i], rings[k + 1][i], rings[k + 1][j], c, glow);
+        this.tri(rings[k][i], rings[k + 1][j], rings[k][j], c, glow);
+      }
+    }
+  }
   // Coque : largeur par station, de la poupe (0) à la proue (1).
   hull(len, beam, low, deck, { side, stripe, bottom, floor, bow = 0.9, sheer = 0.5, rail = 0 }) {
     const n = 8;
@@ -134,35 +150,87 @@ const CREAM = '#f3ead6';
 const RED = '#d6433a';
 const WARM = '#ffd58a';
 
-export function island() {
+// Matières de l'île et du phare dans chaque mer.
+const ISLES = {
+  cap: { base: ['#4d4a50', '#6d6867', '#857d76'], top: ['#6f8a58', '#7d9a60'], stones: ['#55525a', '#736d6e', '#8d857f'], bands: [CREAM, RED], roof: '#4b5a72', cap: ['#8d2f2c', RED, '#c23a33'], pier: ['#8b8580', '#979089', '#a9a29a'], dock: ['#9a7048', '#b98a5b'] },
+  glace: { base: ['#3c5570', '#6f8fa8', '#a9c4d4'], top: ['#e2eef4', '#f4fafc'], stones: ['#4f6d88', '#8fb0c6', '#e6f2f7'], bands: ['#f4f8fb', '#2f6fa8'], roof: '#eef6fa', cap: ['#1d3f66', '#2f6fa8', '#28598c'], pier: ['#7f96a6', '#8ea5b4', '#e9f3f7'], dock: ['#7b6656', '#dfeaf0'] },
+  feu: { base: ['#221d2b', '#332a38', '#453642'], top: ['#4c6a3a', '#5f8243'], stones: ['#241f2d', '#3a303f', '#524049'], bands: ['#ffe2ae', '#2a2433'], roof: '#c79a52', cap: ['#8a3a1c', '#e8743b', '#c9572a'], pier: ['#4a3f4c', '#574a56', '#6d5c64'], dock: ['#a87842', '#cf9c5a'] },
+};
+
+function bush(b, x, z, r, rand) {
+  b.lathe(x, z, [{ y: 2.7, r, color: '#4f7350' }, { y: 3.3 + r * 0.5, r: r * 0.85, color: '#5f8757' }, { y: 3.4 + r, r: r * 0.25, color: '#76a063' }], 6, { noise: 0.15, rand });
+}
+function fir(b, x, z, r) {
+  b.pole(x, 2.4, z, 1.4, 0.13, '#5a4636');
+  for (let i = 0; i < 3; i++) {
+    const k = r * (1.35 - i * 0.34);
+    const y = 3.3 + i * r * 1.05;
+    b.lathe(x, z, [{ y, r: k, color: '#2f5a58' }, { y: y + r * 0.5, r: k * 0.62, color: '#e9f3f7' }, { y: y + r * 1.5, r: 0.04, color: '#f6fbfd' }], 7, { turn: i });
+  }
+}
+function palm(b, x, z, r, rand) {
+  const lean = rand.range(0, TAU);
+  const h = 2.6 + r * 2.4;
+  const at = (t) => [x + Math.cos(lean) * t * t * 1.5, 2.6 + t * h, z + Math.sin(lean) * t * t * 1.5];
+  for (let i = 0; i < 5; i++) {
+    const [px, py, pz] = at(i / 5);
+    b.box(px, py, pz, 0.32 - i * 0.03, h / 5 + 0.08, 0.32 - i * 0.03, i % 2 ? '#7d5a3c' : '#8f6a48');
+  }
+  const [tx, ty, tz] = at(1);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + lean;
+    const len = 1.9 + (i % 2) * 0.5;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const mid = [tx + c * len * 0.55, ty + 0.35, tz + s * len * 0.55];
+    const tip = [tx + c * len, ty - 0.75, tz + s * len];
+    const green = i % 2 ? '#4f8a45' : '#639c4c';
+    for (const k of [-1, 1]) {
+      const side = [mid[0] - s * 0.42 * k, mid[1] - 0.28, mid[2] + c * 0.42 * k];
+      b.tri([tx, ty, tz], mid, side, green);
+      b.tri(mid, tip, side, shade(green, 0.85));
+    }
+  }
+}
+
+export function island(sea = 'cap') {
+  const look = ISLES[sea];
   const b = new Builder();
   const rand = makeRng(7);
   // Socle rocheux
   b.lathe(0, 0, [
-    { y: -2.2, r: 12.2, color: '#4d4a50' },
-    { y: 0.5, r: 10.6, color: '#6d6867' },
-    { y: 1.9, r: 9.4, color: '#857d76' },
-    { y: 3.0, r: 7.6, color: '#6f8a58' },
-    { y: 3.35, r: 4.5, color: '#7d9a60' },
+    { y: -2.2, r: 12.2, color: look.base[0] },
+    { y: 0.5, r: 10.6, color: look.base[1] },
+    { y: 1.9, r: 9.4, color: look.base[2] },
+    { y: 3.0, r: 7.6, color: look.top[0] },
+    { y: 3.35, r: 4.5, color: look.top[1] },
   ], 18, { noise: 0.09, rand });
   for (const [a, d, r] of [[0.4, 9.3, 1.9], [2.4, 9.8, 2.3], [3.3, 9.5, 1.6], [4.2, 9.9, 2.4], [5.3, 9.4, 2.0], [5.9, 10.2, 1.4]]) {
     b.lathe(Math.cos(a) * d, Math.sin(a) * d, [
-      { y: -1.5, r: r * 1.15, color: '#55525a' },
-      { y: 0.8, r, color: '#736d6e' },
-      { y: 2.0, r: r * 0.5, color: '#8d857f' },
+      { y: -1.5, r: r * 1.15, color: look.stones[0] },
+      { y: 0.8, r, color: look.stones[1] },
+      { y: 2.0, r: r * 0.5, color: look.stones[2] },
     ], 7, { noise: 0.2, rand, turn: a });
+    if (sea === 'feu') {
+      // Des veines de lave entre les rochers
+      const c = Math.cos(a + 0.3);
+      const s = Math.sin(a + 0.3);
+      b.quad([c * 7.6 - s * 0.5, 3.2, s * 7.6 + c * 0.5], [c * 7.6 + s * 0.3, 3.2, s * 7.6 - c * 0.3], [c * 11.2 + s * 0.5, 0.2, s * 11.2 - c * 0.5], [c * 11.2 - s * 0.6, 0.2, s * 11.2 + c * 0.6], '#ff7a2e', 0.9);
+    }
   }
   // Buissons
   for (let i = 0; i < 9; i++) {
     const a = rand.range(2.6, 6.2);
     const d = rand.range(4.2, 7);
     const r = rand.range(0.45, 0.9);
-    b.lathe(Math.cos(a) * d, Math.sin(a) * d, [{ y: 2.7, r, color: '#4f7350' }, { y: 3.3 + r * 0.5, r: r * 0.85, color: '#5f8757' }, { y: 3.4 + r, r: r * 0.25, color: '#76a063' }], 6, { noise: 0.15, rand });
+    if (sea === 'cap' || (sea === 'feu' && i % 2)) bush(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
+    else if (sea === 'glace') fir(b, Math.cos(a) * d, Math.sin(a) * d, r);
+    else palm(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
   }
   // Maison du gardien
   b.place([-5.1, 2.8, 2.2], 0.32, () => {
     b.box(0, 0, 0, 4.4, 2.1, 3.0, CREAM);
-    const roof = '#4b5a72';
+    const { roof } = look;
     b.quad([-2.5, 2.0, -1.8], [2.5, 2.0, -1.8], [2.5, 3.6, 0], [-2.5, 3.6, 0], roof);
     b.quad([2.5, 2.0, 1.8], [-2.5, 2.0, 1.8], [-2.5, 3.6, 0], [2.5, 3.6, 0], shade(roof, 1.18));
     for (const s of [-1, 1]) b.tri([s * 2.2, 2.0, -1.5], [s * 2.2, 2.0, 1.5], [s * 2.2, 3.5, 0], CREAM);
@@ -177,7 +245,7 @@ export function island() {
   const R = (t) => 2.55 - 1.0 * Math.pow(t, 0.8);
   b.lathe(0, 0, [{ y: y0 - 0.6, r: 3.3, color: STONE }, { y: y0 + 0.5, r: 3.05, color: '#a8a199' }], 14);
   const rings = [];
-  for (let i = 0; i <= bands; i++) rings.push({ y: y0 + 0.5 + ((h - 0.5) * i) / bands, r: R(i / bands), color: i % 2 ? CREAM : RED });
+  for (let i = 0; i <= bands; i++) rings.push({ y: y0 + 0.5 + ((h - 0.5) * i) / bands, r: R(i / bands), color: look.bands[(i + 1) % 2] });
   b.lathe(0, 0, rings, 14);
   for (const [t, a] of [[0.2, 1.25], [0.45, 1.9], [0.7, 1.35]]) {
     const r = R(t) + 0.02;
@@ -200,20 +268,20 @@ export function island() {
     const a = (i / 5) * TAU + 0.3;
     b.pole(Math.cos(a) * 1.4, yg + 0.6, Math.sin(a) * 1.4, 2.0, 0.07, '#2f3a43');
   }
-  b.lathe(0, 0, [{ y: yg + 2.45, r: 1.85, color: '#8d2f2c' }, { y: yg + 2.7, r: 1.75, color: RED }, { y: yg + 3.6, r: 0.85, color: '#c23a33' }, { y: yg + 4.0, r: 0.2, color: CREAM }, { y: yg + 5.0, r: 0.08, color: CREAM }], 12);
+  b.lathe(0, 0, [{ y: yg + 2.45, r: 1.85, color: look.cap[0] }, { y: yg + 2.7, r: 1.75, color: look.cap[1] }, { y: yg + 3.6, r: 0.85, color: look.cap[2] }, { y: yg + 4.0, r: 0.2, color: CREAM }, { y: yg + 5.0, r: 0.08, color: CREAM }], 12);
   // Port : deux jetées au sud
   for (const s of [-1, 1]) {
     for (let i = 0; i < 6; i++) {
       const z = 9.2 + i * 1.75;
       const x = s * (6.6 - i * 0.12);
-      b.box(x, -1.5, z, 2.0, 2.75 + (i % 2) * 0.12, 1.85, i % 2 ? '#8b8580' : '#979089', { topColor: '#a9a29a' });
+      b.box(x, -1.5, z, 2.0, 2.75 + (i % 2) * 0.12, 1.85, look.pier[i % 2 ? 0 : 1], { topColor: look.pier[2] });
     }
-    b.lathe(s * 6.0, 19.2, [{ y: -1.5, r: 1.7, color: '#8b8580' }, { y: 1.4, r: 1.6, color: '#a39c94' }], 9);
+    b.lathe(s * 6.0, 19.2, [{ y: -1.5, r: 1.7, color: look.pier[0] }, { y: 1.4, r: 1.6, color: look.pier[2] }], 9);
     const c = s < 0 ? '#ff5a4a' : '#57e08a';
     b.lathe(s * 6.0, 19.2, [{ y: 1.4, r: 0.62, color: CREAM }, { y: 3.4, r: 0.42, color: c, glow: 1 }, { y: 4.1, r: 0.4, color: s < 0 ? RED : '#2e8a58' }, { y: 4.5, r: 0.1, color: '#2f3a43' }], 7);
   }
   // Quai de bois et cabane
-  b.box(0, 0.6, 9.6, 7.6, 0.35, 2.2, '#9a7048', { topColor: '#b98a5b' });
+  b.box(0, 0.6, 9.6, 7.6, 0.35, 2.2, look.dock[0], { topColor: look.dock[1] });
   for (const x of [-3.4, -1.1, 1.1, 3.4]) b.pole(x, -1.5, 10.5, 2.7, 0.16, '#6f4e33');
   b.place([3.4, 2.0, 7.3], -0.15, () => {
     b.box(0, 0, 0, 2.0, 1.5, 1.6, '#4d8790');
@@ -224,10 +292,17 @@ export function island() {
   return b.build();
 }
 
-export function reef(r, shape, buoy) {
+const REEFS = {
+  cap: { tones: ['#6a6a78', '#6f6670', '#5f6b74'], foot: '#3b4348', weed: '#4a5f55', tip: 1 },
+  glace: { tones: ['#5d7088', '#64788c', '#566a80'], foot: '#2f4256', weed: '#4c6a7c', tip: 1.5 },
+  feu: { tones: ['#4a3a44', '#51404a', '#43363f'], foot: '#241c28', weed: '#3a3a34', tip: 1 },
+};
+
+export function reef(r, shape, buoy, sea = 'cap') {
   const b = new Builder();
   const rand = makeRng(shape + 1);
-  const tone = rand.pick(['#6a6a78', '#6f6670', '#5f6b74']);
+  const look = REEFS[sea];
+  const tone = rand.pick(look.tones);
   const stones = 3 + Math.floor(rand() * 3);
   for (let i = 0; i < stones; i++) {
     const a = (i / stones) * TAU + rand() * 0.8;
@@ -235,11 +310,11 @@ export function reef(r, shape, buoy) {
     const s = i === 0 ? r * 0.72 : r * rand.range(0.32, 0.5);
     const h = i === 0 ? r * rand.range(0.95, 1.35) : s * rand.range(0.9, 1.7);
     b.lathe(Math.cos(a) * d, Math.sin(a) * d, [
-      { y: -2.5, r: s * 1.3, color: '#3b4348' },
-      { y: 0.35, r: s * 1.08, color: '#4a5f55' },
+      { y: -2.5, r: s * 1.3, color: look.foot },
+      { y: 0.35, r: s * 1.08, color: look.weed },
       { y: h * 0.42, r: s * 0.82, color: tone },
-      { y: h * 0.8, r: s * 0.46, color: shade(tone, 1.25) },
-      { y: h, r: s * 0.12, color: shade(tone, 1.45) },
+      { y: h * 0.8, r: s * 0.46, color: shade(tone, 1.25 * look.tip) },
+      { y: h, r: s * 0.12, color: shade(tone, 1.45 * look.tip) },
     ], 6 + Math.floor(rand() * 2), { noise: 0.17, rand, turn: rand() * 2 });
   }
   if (buoy) {
@@ -340,6 +415,67 @@ function paquebot() {
   return b.build();
 }
 
+function briseglace() {
+  const b = new Builder();
+  b.hull(12.0, 4.8, -1.3, 1.45, { side: '#d8502f', stripe: '#e8663f', bottom: '#5b2a24', floor: '#8b979c', bow: 0.55, sheer: 0.9, rail: 0.35 });
+  b.box(-1.6, 1.5, 0, 5.2, 1.5, 3.8, '#f2ede0', { top: 0.96 });
+  b.box(-1.2, 3.0, 0, 3.6, 1.4, 3.2, '#f2ede0', { top: 0.92 });
+  b.box(0.62, 3.35, 0, 0.08, 0.6, 2.6, WARM, { glow: 1 });
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.box(-3.4 + i * 1.15, 2.0, s * 1.88, 0.5, 0.45, 0.08, WARM, { glow: 1 });
+  b.box(-3.6, 3.0, 0, 1.3, 2.3, 1.5, '#1f3a52');
+  b.box(-3.6, 4.6, 0, 1.34, 0.45, 1.54, '#f2ede0');
+  // Étrave renforcée
+  b.box(4.4, 1.5, 0, 1.6, 0.35, 1.8, '#46545f', { top: 0.7 });
+  b.pole(3.2, 1.6, 0, 3.0, 0.1, '#2f3a43');
+  lantern(b, 3.2, 4.6, 0, '#ffd98c', 0.5);
+  return b.build();
+}
+
+function pirogue() {
+  // Coque fine, balancier et voile en pince de crabe.
+  const b = new Builder();
+  b.hull(7.6, 1.7, -0.6, 0.75, { side: '#8a4f2c', stripe: '#e8a24a', bottom: '#4f2c1c', floor: '#c39a6b', sheer: 1.1, rail: 0.18, bow: 0.8 });
+  b.place([0, 0, 2.5], 0, () => b.loft([
+    { x: -2.4, y: 0.1, h: 0.1, w: 0.1, color: '#c98a4a' }, { x: -1.6, y: 0.1, h: 0.32, w: 0.3, color: '#c98a4a' },
+    { x: 1.8, y: 0.1, h: 0.32, w: 0.3, color: '#b57a3e' }, { x: 2.8, y: 0.35, h: 0.08, w: 0.08, color: '#b57a3e' },
+  ], 5));
+  for (const x of [-1.2, 1.2]) b.box(x, 0.95, 1.2, 0.16, 0.14, 3.0, '#6f4e33');
+  b.pole(0.5, 0.8, 0, 5.4, 0.09, '#6f4e33');
+  sail(b, [[0.7, 1.2, 0], [-2.7, 5.4, 0.3], [0.9, 6.2, 0]], '#f2a23c', 0.6);
+  sail(b, [[0.7, 1.2, 0], [-2.9, 3.0, 0.35], [-2.7, 5.4, 0.3]], '#d9553a', 0.5);
+  b.box(-1.7, 0.8, 0, 0.5, 0.8, 0.55, '#3f7f8c');
+  b.box(-1.7, 1.6, 0, 0.4, 0.4, 0.4, '#a9714a');
+  lantern(b, 3.0, 1.7, 0, '#ffd98c', 0.4);
+  return b.build();
+}
+
+function jonque() {
+  // Voiles lattées, poupe haute et lampions.
+  const b = new Builder();
+  b.hull(11.4, 4.2, -1.1, 1.2, { side: '#6b2f2a', stripe: '#d9a441', bottom: '#33201f', floor: '#b98a5b', bow: 0.7, sheer: 1.5, rail: 0.35 });
+  b.box(-4.0, 1.7, 0, 2.6, 1.7, 3.2, '#8f3f33', { top: 0.92 });
+  b.box(-4.0, 3.4, 0, 3.2, 0.25, 3.9, '#2f3f4a');
+  for (const s of [-1, 1]) b.box(-4.0, 2.3, s * 1.62, 1.2, 0.6, 0.06, WARM, { glow: 1 });
+  const batten = (x, h, w) => {
+    b.pole(x, 1.4, 0, h + 1, 0.12, '#5a3a28');
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const y0 = 2.2 + (h * i) / n;
+      const y1 = 2.2 + (h * (i + 1)) / n;
+      const at = (t) => w * (0.9 + 0.25 * Math.sin(t * 2.4)) * (1 - t * 0.25);
+      const [a, c] = [at(i / n), at((i + 1) / n)];
+      const z = 0.45 + (i % 2) * 0.12;
+      b.quad([x + 0.5, y0, 0.1], [x - a, y0, z], [x - c, y1, z], [x + 0.5, y1, 0.1], i % 2 ? '#c8452f' : '#d95a38');
+      b.box(x - a / 2 + 0.25, y0 - 0.04, z * 0.6, a + 0.5, 0.1, 0.1, '#5a3a28');
+    }
+  };
+  batten(0.6, 6.4, 3.4);
+  batten(3.9, 4.4, 2.2);
+  lantern(b, -5.3, 4.0, 0, '#ff9a5a', 0.6);
+  lantern(b, 5.2, 2.9, 0, '#ffd98c', 0.5);
+  return b.build();
+}
+
 function canot() {
   // Des naufragés qui agitent un fanal.
   const b = new Builder();
@@ -364,108 +500,5 @@ export function gullModel() {
   return b.build();
 }
 
-export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true) };
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7] };
-
-// --- Monstres --------------------------------------------------------------------
-
-const INK = '#241a38';
-
-export function shadeModel() {
-  // Une raie d'ombre : corps plat, ailes ondulantes, deux yeux.
-  const b = new Builder();
-  const n = 9;
-  const at = (i) => {
-    const t = i / n;
-    const x = 2.6 - t * 7.4;
-    const w = 2.7 * Math.sin(Math.min(1, t * 1.45) * Math.PI) ** 0.8 * (1 - t * 0.25) + 0.12;
-    return { x, w: i === 0 ? 0.35 : w, h: 1.15 * (1 - t) + 0.15, t };
-  };
-  for (let i = 0; i < n; i++) {
-    const p = at(i);
-    const q = at(i + 1);
-    for (const s of [-1, 1]) {
-      const bend = [[p.t * 1.2, 0], [q.t * 1.2, 0], [q.t * 1.2, 0], [p.t * 1.2, 0]];
-      const v = [[p.x, p.h, 0], [q.x, q.h, 0], [q.x, 0.12, s * q.w], [p.x, 0.12, s * p.w]];
-      b.tri(v[0], v[1], v[2], i % 2 ? INK : '#2f2348', 0, [bend[0], bend[1], bend[2]]);
-      b.tri(v[0], v[2], v[3], i % 2 ? '#2f2348' : INK, 0, [bend[0], bend[2], bend[3]]);
-    }
-  }
-  for (const s of [-1, 1]) b.box(1.7, 0.95, s * 0.62, 0.6, 0.42, 0.42, '#ff5d6c', { glow: 1 });
-  return b.build();
-}
-
-export function tentacleModel(arms = 6) {
-  const b = new Builder();
-  const n = 9;
-  const seg = 5;
-  for (let k = 0; k < arms; k++) {
-    const a0 = (k / arms) * TAU + 0.3;
-    const len = 8.6 + (k % 2) * 1.8;
-    const ring = (i) => {
-      const t = i / n;
-      const r = 0.82 * (1 - t) ** 0.8 + 0.1;
-      return Array.from({ length: seg }, (_, j) => {
-        const a = (j / seg) * TAU;
-        return [Math.cos(a0) * 1.7 + Math.cos(a) * r, t * len - 1.5, Math.sin(a0) * 1.7 + Math.sin(a) * r];
-      });
-    };
-    for (let i = 0; i < n; i++) {
-      const p = ring(i);
-      const q = ring(i + 1);
-      const bp = [i / n, a0];
-      const bq = [(i + 1) / n, a0];
-      for (let j = 0; j < seg; j++) {
-        const m = (j + 1) % seg;
-        const c = j === 0 ? '#e58aa0' : i % 2 ? '#7a3558' : '#8d4166';
-        b.tri(p[j], p[m], q[m], c, 0, [bp, bp, bq]);
-        b.tri(p[j], q[m], q[j], c, 0, [bp, bq, bq]);
-      }
-    }
-  }
-  return b.build();
-}
-
-export function mothModel() {
-  const b = new Builder();
-  b.box(0, -0.15, 0, 1.5, 0.35, 0.35, '#d9cba8');
-  b.box(0.75, -0.15, 0, 0.35, 0.4, 0.4, '#f3e7c4');
-  for (const s of [-1, 1]) {
-    const w = [1, 0];
-    b.tri([0.6, 0, 0], [0.9, 0, s * 2.0], [-0.4, 0, s * 1.5], '#efe0b6', 0.25, [[0, 0], w, w]);
-    b.tri([0.4, 0, 0], [-0.4, 0, s * 1.5], [-1.2, 0, s * 0.9], '#c9b184', 0.2, [[0, 0], w, w]);
-    b.box(0.3, 0.02, s * 1.2, 0.35, 0.03, 0.35, '#8a5a4a');
-  }
-  return b.build();
-}
-
-export function leviathanHead() {
-  const b = new Builder();
-  const skin = '#2f5a58';
-  const dark = '#1f3f42';
-  // Mâchoire supérieure, inférieure, crête et cornes
-  b.lathe(0, 0, [{ y: -1.6, r: 2.6, color: dark }, { y: 0.6, r: 3.1, color: skin }, { y: 2.2, r: 2.5, color: '#3c716a' }, { y: 3.2, r: 1.2, color: '#4b867a' }], 9, { squash: 0.86 });
-  b.box(3.6, 0.7, 0, 4.4, 1.5, 3.2, skin, { top: 0.72, shift: -0.3, topColor: '#3c716a' });
-  b.box(3.2, -1.1, 0, 3.8, 0.9, 2.7, '#b7c7a0', { top: 1.05 });
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.box(1.9 + i * 0.85, -0.1, s * 1.35, 0.34, 0.85, 0.3, '#f6f0dc', { top: 0.3 });
-  for (const s of [-1, 1]) {
-    b.box(1.7, 1.7, s * 1.75, 1.0, 0.8, 0.5, '#ffcf4a', { glow: 1 });
-    b.tri([-0.4, 2.4, s * 1.4], [0.8, 2.6, s * 1.5], [-3.4, 5.2, s * 3.2], '#d9cfae');
-    b.tri([0.8, 2.6, s * 1.5], [0.0, 2.2, s * 2.1], [-3.4, 5.2, s * 3.2], '#bfb48f');
-    b.tri([0.0, 2.2, s * 2.1], [-0.4, 2.4, s * 1.4], [-3.4, 5.2, s * 3.2], '#a89d7c');
-    b.tri([-0.6, 0.6, s * 2.4], [-1.2, -0.8, s * 2.4], [-3.4, 0.6, s * 5.0], '#6fb09a');
-  }
-  b.tri([1.8, 2.6, 0.12], [-2.6, 2.6, 0.12], [-1.8, 5.0, 0], '#6fb09a');
-  b.tri([-2.6, 2.6, -0.12], [1.8, 2.6, -0.12], [-1.8, 5.0, 0], '#5a9a86');
-  return b.build();
-}
-
-export function leviathanSegment() {
-  const b = new Builder();
-  b.lathe(0, 0, [{ y: -2.0, r: 1.5, color: '#1f3f42' }, { y: -0.6, r: 2.35, color: '#274d4e' }, { y: 0.9, r: 2.3, color: '#2f5a58' }, { y: 2.1, r: 1.4, color: '#3c716a' }, { y: 2.5, r: 0.5, color: '#4b867a' }], 8);
-  b.tri([1.0, 2.2, 0.12], [-1.4, 2.2, 0.12], [-1.4, 4.0, 0], '#6fb09a');
-  b.tri([-1.4, 2.2, -0.12], [1.0, 2.2, -0.12], [-1.4, 4.0, 0], '#5a9a86');
-  return b.build();
-}
-
-export { Color };
+export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2] };

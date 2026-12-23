@@ -1,0 +1,85 @@
+// Les trois mers : leurs sept nuits, leur météo et leur maître.
+export const LAST_NIGHT = 7;
+
+export const SEAS = {
+  cap: {
+    name: 'Le Cap', level: 'Pour commencer', salt: 0, boss: 'leviathan', bossWeather: 'orage',
+    text: 'Des récifs noirs, une nuit noire, et quelque chose qui nage dessous.', to: 'le Cap',
+    victory: 'Le Léviathan est vaincu et la côte est sûre.',
+    weather: ['brume', 'orage', 'courant', 'rousse', 'maree', 'pleine'],
+    nights: [
+      { ships: 6, gap: 8.5, cap: 2, reefs: 6, types: { barque: 1 }, foes: {} },
+      { ships: 8, gap: 7.2, cap: 3, reefs: 7, types: { barque: 3, voilier: 1 }, foes: { ombre: 2 } },
+      { ships: 9, gap: 6.6, cap: 3, reefs: 8, types: { barque: 3, voilier: 2, cargo: 1 }, foes: { ombre: 2, feu: 2 } },
+      { ships: 11, gap: 5.9, cap: 4, reefs: 9, types: { barque: 3, voilier: 2, cargo: 2 }, foes: { ombre: 4, feu: 1, kraken: 1 } },
+      { ships: 12, gap: 5.4, cap: 4, reefs: 9, types: { barque: 3, voilier: 2, cargo: 2, paquebot: 1 }, foes: { ombre: 4, kraken: 2, phalene: 6 } },
+      { ships: 13, gap: 5.3, cap: 4, reefs: 10, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 }, foes: { ombre: 4, feu: 2, kraken: 1, fantome: 2 } },
+      { ships: 99, gap: 7.2, cap: 3, reefs: 11, types: { barque: 3, voilier: 2, cargo: 1 }, foes: {}, boss: true },
+    ],
+    // Veille sans fin : monstre de chaque nuit, puis ceux que le hasard ajoute.
+    always: 'ombre', extra: ['feu', 'kraken', 'phalene', 'fantome'],
+    endless: { reefs: 9, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 } },
+  },
+  glace: {
+    name: 'La Banquise', level: 'Plus difficile', salt: 0x51ce, boss: 'baleine', bossWeather: 'blizzard',
+    text: 'Les icebergs dérivent, le givre guette. Ici, la lumière fait fondre la glace.', to: 'la Banquise',
+    victory: 'La Baleine blanche a regagné les grands fonds, et la glace s’ouvre.',
+    weather: ['blizzard', 'debacle', 'aurore', 'courant', 'redoux', 'rousse'],
+    nights: [
+      { ships: 7, gap: 8, cap: 2, reefs: 4, ice: 2, types: { barque: 3, voilier: 1 }, foes: {} },
+      { ships: 8, gap: 7.2, cap: 3, reefs: 5, ice: 3, types: { barque: 3, voilier: 2 }, foes: { givre: 2 } },
+      { ships: 10, gap: 6.5, cap: 3, reefs: 5, ice: 3, types: { barque: 3, voilier: 2, briseglace: 1 }, foes: { givre: 2, narval: 2 } },
+      { ships: 11, gap: 5.9, cap: 4, reefs: 6, ice: 4, types: { barque: 3, voilier: 2, briseglace: 2 }, foes: { givre: 3, narval: 2, ombre: 1 } },
+      { ships: 12, gap: 5.5, cap: 4, reefs: 6, ice: 4, types: { barque: 3, voilier: 2, briseglace: 2, paquebot: 1 }, foes: { givre: 3, narval: 3, kraken: 1 } },
+      { ships: 13, gap: 5.3, cap: 4, reefs: 7, ice: 5, types: { barque: 3, voilier: 3, briseglace: 2, paquebot: 1 }, foes: { givre: 4, narval: 3, fantome: 2 } },
+      { ships: 99, gap: 7.4, cap: 3, reefs: 3, ice: 6, types: { barque: 3, voilier: 2, briseglace: 1 }, foes: {}, boss: true },
+    ],
+    always: 'givre', extra: ['narval', 'ombre', 'kraken', 'fantome'],
+    endless: { reefs: 6, ice: 4, types: { barque: 3, voilier: 3, briseglace: 2, paquebot: 1 } },
+  },
+  feu: {
+    name: 'L’Archipel de feu', level: 'Pour les gardiens aguerris', salt: 0xf14e, boss: 'tortue', bossWeather: 'eruption',
+    text: 'Pirates, tourbillons et pluie de lave au pied du volcan.', to: 'l’Archipel de feu',
+    victory: 'La Tortue-volcan s’est rendormie, et l’archipel avec elle.',
+    weather: ['cendres', 'eruption', 'mousson', 'alizes', 'braise', 'nacre'],
+    nights: [
+      { ships: 7, gap: 7.8, cap: 2, reefs: 5, pools: 1, types: { pirogue: 3, voilier: 1 }, foes: {} },
+      { ships: 9, gap: 7, cap: 3, reefs: 6, pools: 1, types: { pirogue: 3, voilier: 2 }, foes: { pirate: 2 } },
+      { ships: 10, gap: 6.4, cap: 3, reefs: 6, pools: 1, bombs: 9, types: { pirogue: 3, voilier: 2, jonque: 1 }, foes: { pirate: 2, meduse: 2 } },
+      { ships: 11, gap: 5.8, cap: 4, reefs: 7, pools: 2, bombs: 8.5, types: { pirogue: 3, voilier: 2, jonque: 2 }, foes: { pirate: 3, meduse: 3 } },
+      { ships: 12, gap: 5.4, cap: 4, reefs: 7, pools: 2, bombs: 7.5, types: { pirogue: 3, voilier: 2, jonque: 2, paquebot: 1 }, foes: { pirate: 3, meduse: 3, phalene: 5 } },
+      { ships: 13, gap: 5.3, cap: 4, reefs: 8, pools: 2, bombs: 7, types: { pirogue: 3, voilier: 3, jonque: 2, paquebot: 1 }, foes: { pirate: 4, meduse: 3, fantome: 2 } },
+      { ships: 99, gap: 7.4, cap: 3, reefs: 8, pools: 1, types: { pirogue: 3, voilier: 2, jonque: 1 }, foes: {}, boss: true },
+    ],
+    always: 'pirate', extra: ['meduse', 'phalene', 'feu', 'fantome'],
+    endless: { reefs: 7, pools: 2, bombs: 8, types: { pirogue: 3, voilier: 3, jonque: 2, paquebot: 1 } },
+  },
+};
+
+export const SEA_IDS = Object.keys(SEAS);
+
+// Chaque météo change quelques règles :
+//   spot, memory : portée du faisceau, mémoire des récifs     push : courant
+//   storm : éclairs et rafales                                 pace : allure des navires
+//   clear : récifs visibles sans lumière                       foes, score : monstres, points
+//   reefs, ice : obstacles en plus                             melt, drift, bombs : glace et lave
+// et l'image : swell (houle), mist, rain, snow, ash, aurora.
+export const WEATHER = {
+  calme: { name: 'Mer calme', text: 'Rien à signaler. Profites-en.' },
+  brume: { name: 'Brume', text: 'Le faisceau porte moins large et les récifs s’effacent plus vite.', spot: 0.86, memory: 0.5, swell: 0.7, mist: 0.62 },
+  orage: { name: 'Orage', text: 'Les éclairs montrent tout un instant, les rafales dévient les navires.', storm: true, swell: 1.7, rain: 0.5 },
+  courant: { name: 'Fort courant', text: 'La mer pousse tous les navires du même côté.', push: 1.25, swell: 1.25 },
+  rousse: { name: 'Lune rousse', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5 },
+  maree: { name: 'Marée basse', text: 'Davantage de récifs affleurent.', reefs: 3 },
+  pleine: { name: 'Pleine lune', text: 'Les récifs restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15 },
+  blizzard: { name: 'Blizzard', text: 'La neige étouffe le faisceau et cache les récifs plus vite.', spot: 0.86, memory: 0.5, swell: 1.2, mist: 0.3, snow: 1 },
+  debacle: { name: 'Débâcle', text: 'La banquise se rompt : plus d’icebergs, et plus rapides.', ice: 3, drift: 1.6, swell: 1.2 },
+  aurore: { name: 'Aurore boréale', text: 'Le ciel éclaire les récifs, mais il réveille les monstres.', clear: true, foes: 1.3, score: 1.3, aurora: 1 },
+  redoux: { name: 'Redoux', text: 'La glace fond deux fois plus vite, et des blocs se détachent.', melt: 2, ice: 2, swell: 0.8, mist: 0.25 },
+  cendres: { name: 'Pluie de cendres', text: 'Le faisceau porte moins large et les récifs s’effacent plus vite.', spot: 0.86, memory: 0.5, swell: 0.8, mist: 0.3, ash: 1 },
+  eruption: { name: 'Éruption', text: 'Le volcan gronde : les bombes de lave tombent bien plus souvent.', bombs: 0.6, ash: 0.5, swell: 1.2 },
+  mousson: { name: 'Mousson', text: 'Les éclairs montrent tout un instant, les rafales dévient les navires.', storm: true, swell: 1.6, rain: 0.6 },
+  alizes: { name: 'Alizés', text: 'Le vent pousse tous les navires du même côté.', push: 1.4, swell: 1.3 },
+  braise: { name: 'Lune de braise', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5 },
+  nacre: { name: 'Mer de nacre', text: 'Les récifs luisent dans l’eau, mais les navires filent plus vite.', clear: true, pace: 1.15 },
+};

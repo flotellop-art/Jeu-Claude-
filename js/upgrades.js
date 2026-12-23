@@ -15,6 +15,10 @@ export const BASE_MODS = {
   alert: 1.6, // secondes de vigilance après avoir été éclairé
   mirror: 0, // second faisceau opposé
   buoys: 0, // récifs balisés chaque nuit
+  melt: 1, // vitesse à laquelle la lumière fait fondre la glace
+  warmth: 1, // résistance des navires au gel
+  anchor: 1, // prise des tourbillons sur les navires
+  fuse: 1, // durée des pannes dues aux méduses
   score: 1,
 };
 
@@ -32,6 +36,10 @@ export const UPGRADES = [
   { id: 'miroir', icon: 'mirror', name: 'Lentille double', text: 'Un second faisceau, à l’opposé, brûle et révèle.', max: 1, from: 3, apply: (m) => (m.mirror = 1) },
   { id: 'bouee', icon: 'buoy', name: 'Bouées', text: 'Chaque nuit, trois récifs de plus sont balisés et évités.', max: 2, apply: (m) => (m.buoys += 3) },
   { id: 'voile', icon: 'sail', name: 'Vent portant', text: 'Les navires éclairés vont 35 % plus vite.', max: 2, apply: (m) => (m.litSpeed *= 1.35) },
+  { id: 'sel', icon: 'salt', name: 'Sel de déneigement', text: 'La lumière fait fondre les icebergs deux fois plus vite.', max: 2, seas: ['glace'], apply: (m) => (m.melt *= 2) },
+  { id: 'poele', icon: 'stove', name: 'Poêles à bois', text: 'Un navire gelé tient deux fois plus longtemps avant de couler.', max: 1, seas: ['glace'], apply: (m) => (m.warmth = 2) },
+  { id: 'ancre', icon: 'anchor', name: 'Ancres flottantes', text: 'Les tourbillons entraînent les navires deux fois moins fort.', max: 1, seas: ['feu'], apply: (m) => (m.anchor = 0.5) },
+  { id: 'fusible', icon: 'fuse', name: 'Paratonnerre', text: 'Une décharge de méduse n’éteint presque plus le phare.', max: 1, from: 2, seas: ['feu'], apply: (m) => (m.fuse = 0.25) },
   { id: 'prime', icon: 'coin', name: 'Prime d’armateur', text: 'Chaque navire rapporte 30 % de points en plus.', max: 3, apply: (m) => (m.score *= 1.3) },
   { id: 'lanterne', icon: 'lantern', name: 'Lanterne de secours', text: 'Tu retrouves une lanterne.', max: 99, heal: 1, apply: () => {} },
 ];
@@ -45,10 +53,10 @@ export function modsFrom(owned) {
 }
 
 // Trois propositions différentes, tirées au hasard parmi celles encore disponibles.
-export function offer(seed, night, owned, lives, maxLives) {
+export function offer(seed, night, owned, lives, maxLives, sea = 'cap') {
   const rand = makeRng(mixSeed(seed, 500 + night));
   const count = (id) => owned.filter((o) => o === id).length;
-  const pool = UPGRADES.filter((u) => count(u.id) < u.max && night >= (u.from ?? 0) && !(u.heal && lives >= maxLives));
+  const pool = UPGRADES.filter((u) => count(u.id) < u.max && night >= (u.from ?? 0) && (u.seas?.includes(sea) ?? true) && !(u.heal && lives >= maxLives));
   const picks = rand.shuffle(pool).slice(0, 3);
   // Quand il ne reste qu'une ou deux lanternes, le secours est toujours proposé.
   if (lives <= 2 && !picks.some((u) => u.heal)) picks[2] = byId.lanterne;

@@ -2,36 +2,25 @@
 // range dans `events` ce que l'image et le son doivent montrer.
 import { makeRng, mixSeed } from './rng.js';
 import { SHIPS, nightPlan } from './nights.js';
+import { MONSTERS } from './monsters.js';
+import { BOSSES } from './bosses.js';
+import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
-export const STEP = 1 / 60;
-export const ISLAND_R = 10.5;
-export const PORT = { x: 0, y: 16.5 };
-export const SPOT_R = 9.6;
-export const FLASH_TIME = 2.4;
-export const MAX_LIVES = 4;
-export const RAFT_TIME = 22;
-const TAU = Math.PI * 2;
+export { STEP, ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, boundsFor } from './space.js';
 
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-const wrap = (a) => {
-  a = (a + Math.PI) % TAU;
-  return a < 0 ? a + Math.PI : a - Math.PI;
-};
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-// Dimensions de la mer selon la forme de l'écran, à surface à peu près constante.
-export function boundsFor(aspect) {
-  const a = clamp(aspect, 0.56, 1.75);
-  const w = Math.sqrt(11800 * a);
-  return { w, h: 11800 / w };
-}
+const ISLAND = { x: 0, y: 0, r: ISLAND_R };
+export const POOL_R = 12;
+export const BOMB_R = 4.8;
+export const BOMB_TIME = 2.8;
+export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, mods, lives, combo = 0, flash = 1, bounds }) {
-    this.plan = nightPlan(seed, night);
+  constructor({ seed, night, sea = 'cap', mods, lives, combo = 0, flash = 1, bounds }) {
+    this.plan = nightPlan(seed, night, sea);
+    const { sky } = this.plan;
     this.night = night;
     this.mods = mods;
-    this.rand = makeRng(mixSeed(seed, night));
+    this.rand = makeRng(mixSeed(seed ^ this.plan.salt, night));
     this.bounds = bounds;
     this.hw = bounds.w / 2;
     this.hh = bounds.h / 2;
@@ -43,6 +32,7 @@ export class Night {
     this.score = 0;
     this.saved = 0;
     this.lost = 0;
+    this.causes = {}; // naufrages par cause
     this.kills = 0;
     this.rescued = 0;
     this.haunted = false; // un fantôme a éteint une lanterne
@@ -54,17 +44,23 @@ export class Night {
     this.boss = null;
     this.lightning = 0;
     this.nextLightning = 6;
-    this.scoreMul = mods.score * (this.plan.weather === 'rousse' ? 1.5 : 1);
-    this.spotMul = this.plan.weather === 'brume' ? 0.86 : 1;
-    this.memory = this.plan.weather === 'brume' ? mods.memory / 2 : mods.memory;
+    this.scoreMul = mods.score * (sky.score ?? 1);
+    this.spotMul = sky.spot ?? 1;
+    this.memory = mods.memory * (sky.memory ?? 1);
     const drift = this.rand.range(0, TAU);
-    const push = this.plan.weather === 'courant' ? 1.25 : 0;
+    const push = sky.push ?? 0;
     // Les capitaines sont plus pressés de nuit en nuit.
-    this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (this.plan.weather === 'pleine' ? 1.15 : 1);
+    this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (sky.pace ?? 1);
     this.current = { x: Math.cos(drift) * push, y: Math.sin(drift) * push };
-    this.beam = { a: Math.PI / 2, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0 };
+    this.beam = { a: Math.PI / 2, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0, off: 0 };
     this.reefs = [];
+    this.ice = []; // icebergs : ils dérivent et fondent
+    this.pools = []; // tourbillons
+    this.bombs = []; // bombes de lave en l'air
+    this.nextBomb = 10;
+    this.makePools(this.plan.pools);
     this.makeReefs(this.plan.reefs);
+    this.makeIce(this.plan.ice);
     this.queueShips();
     this.queueFoes();
     this.placeBeam();
@@ -106,6 +102,7 @@ export class Night {
       // Le chenal au sud du port reste dégagé.
       if (y > 0 && Math.abs(x) < 9 + r && y < 34) continue;
       if (this.reefs.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + gap - 4)) continue;
+      if (this.pools.some((o) => dist(o, { x, y }) < o.r * 0.75 + r)) continue;
       this.addReef(x, y, r);
     }
     const marked = rand.shuffle(this.reefs).slice(0, this.mods.buoys);
@@ -113,9 +110,39 @@ export class Night {
   }
 
   addReef(x, y, r) {
-    const reef = { id: this.nextId++, x, y, r, seen: this.plan.weather === 'pleine' || this.memory === Infinity ? 1 : 0, buoy: false, shape: Math.floor(this.rand() * 1e6), born: this.time };
+    const reef = { id: this.nextId++, x, y, r, seen: this.plan.sky.clear || this.memory === Infinity ? 1 : 0, buoy: false, shape: Math.floor(this.rand() * 1e6), born: this.time };
     this.reefs.push(reef);
     return reef;
+  }
+
+  // Tourbillons : au large, jamais sur la route directe du port.
+  makePools(count) {
+    const { rand } = this;
+    for (let i = 0; i < 400 && this.pools.length < count; i++) {
+      const p = { x: rand.range(-this.hw + 10, this.hw - 10), y: rand.range(-this.hh + 12, this.hh - 12) };
+      if (Math.hypot(p.x, p.y) < ISLAND_R + 17 || dist(p, PORT) < 26) continue;
+      if (this.pools.some((o) => dist(o, p) < 40)) continue;
+      this.pools.push({ id: this.nextId++, ...p, r: POOL_R, spin: rand.sign() });
+    }
+  }
+
+  makeIce(count) {
+    const { rand } = this;
+    for (let i = 0; i < 300 && this.ice.length < count; i++) {
+      const p = { x: rand.range(-this.hw + 5, this.hw - 5), y: rand.range(-this.hh + 6, this.hh - 6) };
+      const r = rand.range(2.6, 4.4);
+      if (Math.hypot(p.x, p.y) < ISLAND_R + 13 + r || dist(p, PORT) < 22 + r) continue;
+      if (this.reefs.concat(this.ice).some((o) => dist(o, p) < o.r + r + 5)) continue;
+      this.addIce(p, r, rand.range(0, TAU));
+    }
+    this.nextIce = 6;
+  }
+
+  addIce(p, r, h) {
+    const v = this.rand.range(0.7, 1.4) * (this.plan.sky.drift ?? 1);
+    const o = { id: this.nextId++, x: p.x, y: p.y, r, r0: r, vx: Math.cos(h) * v, vy: Math.sin(h) * v, seen: 0, lit: false, turn: this.rand.range(-0.1, 0.1), shape: Math.floor(this.rand() * 1e6), born: this.time };
+    this.ice.push(o);
+    return o;
   }
 
   queueShips() {
@@ -124,7 +151,7 @@ export class Night {
     let at = 1.2;
     for (let i = 0; i < plan.ships; i++) {
       let type = rand.weighted(plan.types);
-      if (this.night === 1) type = 'barque';
+      if (this.night === 1 && plan.types.barque === 1) type = 'barque';
       this.queue.push({ at, type });
       at += plan.gap * rand.range(0.75, 1.25);
     }
@@ -140,7 +167,7 @@ export class Night {
         this.foeQueue.push({ type, at: 7 + slot * (span - 9) });
       }
     }
-    if (plan.boss) this.foeQueue.push({ type: 'leviathan', at: 9 });
+    if (plan.boss) this.foeQueue.push({ type: plan.boss, at: 9 });
     this.foeQueue.sort((a, b) => a.at - b.at);
   }
 
@@ -175,7 +202,7 @@ export class Night {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
-      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0,
+      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0,
     };
     this.ships.push(ship);
     this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
@@ -183,46 +210,21 @@ export class Night {
   }
 
   spawnFoe(type) {
-    const { rand } = this;
-    const id = this.nextId++;
     if (type === 'fantome') return this.spawnShip('fantome');
-    if (type === 'leviathan') {
-      const from = this.edgePoint(14);
+    const id = this.nextId++;
+    const master = BOSSES[type];
+    if (master) {
+      const spot = master.spawn(this);
       this.boss = {
-        id, type, x: from.x, y: from.y, h: Math.atan2(-from.y, -from.x), hp: 12, maxHp: 12, state: 'swim', t: 5, rage: false,
-        orbit: rand.sign(), burnt: 0, burned: false, trail: [], aim: { x: 0, y: 0 }, lit: false, r: 3.2, wave: 0,
+        id, type, h: Math.atan2(-spot.y, -spot.x), hp: master.hp, maxHp: master.hp, r: master.r, state: 'swim', rage: false,
+        burnt: 0, burned: false, aim: { x: 0, y: 0 }, lit: false, ...spot,
       };
-      this.emit('leviathan', { x: from.x, y: from.y });
+      this.emit('boss', { x: spot.x, y: spot.y, kind: type });
       return this.boss;
     }
-    let foe = null;
-    if (type === 'ombre') {
-      const from = this.edgePoint(4);
-      foe = { x: from.x, y: from.y, h: Math.atan2(-from.y, -from.x), hp: 1, maxHp: 1, r: 2 };
-    } else if (type === 'phalene') {
-      const from = this.edgePoint(4);
-      foe = { x: from.x, y: from.y, h: 0, hp: 2.6, maxHp: 2.6, r: 1.2, phase: rand.range(0, TAU) };
-    } else if (type === 'feu') {
-      const free = this.reefs.filter((r) => !r.buoy && !this.foes.some((f) => f.type === 'feu' && f.reef === r.id));
-      if (!free.length) return null;
-      const reef = rand.pick(free);
-      foe = { x: reef.x, y: reef.y, h: 0, hp: 1.1, maxHp: 1.1, r: 1.4, reef: reef.id };
-    } else if (type === 'kraken') {
-      const prey = this.ships.filter((s) => this.prey(s));
-      let spot = null;
-      for (let i = 0; i < 60 && !spot; i++) {
-        const s = prey.length && i < 18 ? rand.pick(prey) : null;
-        const p = s
-          ? { x: s.x + Math.cos(s.h) * s.speed * 5 + rand.range(-6, 6), y: s.y + Math.sin(s.h) * s.speed * 5 + rand.range(-6, 6) }
-          : { x: rand.range(-this.hw + 12, this.hw - 12), y: rand.range(-this.hh + 12, this.hh - 12) };
-        const open = Math.hypot(p.x, p.y) > ISLAND_R + 15 && Math.abs(p.x) < this.hw - 8 && Math.abs(p.y) < this.hh - 8
-          && dist(p, PORT) > 20 && !this.reefs.some((r) => dist(r, p) < r.r + 7);
-        if (open) spot = p;
-      }
-      if (!spot) return null;
-      foe = { ...spot, h: 0, hp: 1.7, maxHp: 1.7, r: 6.5, state: 'bubble', t: 3, prey: 0 };
-    }
-    Object.assign(foe, { id, type, age: 0, lit: false, stun: 0, dead: false });
+    const spot = MONSTERS[type].spawn(this);
+    if (!spot) return null;
+    const foe = { ...spot, maxHp: spot.hp, id, type, age: 0, lit: false, stun: 0, dead: false };
     this.foes.push(foe);
     this.emit('monstre', { kind: type, x: foe.x, y: foe.y, id });
     return foe;
@@ -240,6 +242,10 @@ export class Night {
     this.stepWeather(dt);
     this.stepSpawns(dt);
     this.stepReefs(dt);
+    this.stepIce(dt);
+    this.stepBombs(dt);
+    this.solid = this.rocks();
+    this.hazards = this.solid.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
     for (const ship of this.ships) this.stepShip(ship, dt);
     this.bumpShips();
     for (const foe of this.foes) this.stepFoe(foe, dt);
@@ -251,7 +257,8 @@ export class Night {
 
   moveBeam(dt, input) {
     const b = this.beam;
-    b.held = !!input.held;
+    b.off = Math.max(0, b.off - dt);
+    b.held = !!input.held && b.off <= 0;
     if (b.held) {
       const a = Math.atan2(input.y, input.x);
       const r = clamp(Math.hypot(input.x, input.y), 5, Math.hypot(this.hw, this.hh));
@@ -292,21 +299,19 @@ export class Night {
     this.flashTime = FLASH_TIME;
     for (const reef of this.reefs) reef.seen = 1;
     for (const foe of this.foes) {
+      const kind = MONSTERS[foe.type];
       foe.stun = FLASH_TIME;
-      foe.hp -= foe.type === 'phalene' ? 9 : 0.9;
-      if (foe.type === 'kraken') this.releasePrey(foe);
+      foe.hp -= kind.flash ?? (kind.burns === false ? 0 : 0.9);
+      kind.scare?.(this, foe);
     }
     for (const s of this.ships) if (s.ghost) s.hp -= 1.2;
-    if (this.boss && this.boss.state !== 'stun') {
-      this.boss.state = 'swim';
-      this.boss.t = 4;
-    }
+    if (this.boss && this.boss.state !== 'dead') BOSSES[this.boss.type].flash(this, this.boss);
     this.emit('eclat');
   }
 
   stepWeather(dt) {
     this.lightning = Math.max(0, this.lightning - dt);
-    if (this.plan.weather !== 'orage' || this.time < this.nextLightning) return;
+    if (!this.plan.sky.storm || this.time < this.nextLightning) return;
     this.nextLightning = this.time + this.rand.range(8, 14);
     this.lightning = 0.9;
     for (const reef of this.reefs) reef.seen = Math.max(reef.seen, 0.8);
@@ -332,7 +337,7 @@ export class Night {
   }
 
   stepReefs(dt) {
-    const floor = this.plan.weather === 'pleine' ? 0.55 : 0;
+    const floor = this.plan.sky.clear ? 0.55 : 0;
     for (const reef of this.reefs) {
       const b = this.beam;
       const lit = Math.hypot(reef.x - b.x, reef.y - b.y) < b.R + reef.r
@@ -340,7 +345,16 @@ export class Night {
       if (lit) reef.seen = Math.min(1, reef.seen + dt * 5);
       else reef.seen = Math.max(floor, reef.seen - dt / this.memory);
     }
-    if (this.boss && this.boss.state !== 'dead' && this.reefs.length < 5) this.raiseReefs();
+  }
+
+  // Tout ce sur quoi une coque se brise.
+  rocks() {
+    return this.reefs.concat(this.ice, ISLAND);
+  }
+
+  breakReef(reef) {
+    this.reefs = this.reefs.filter((r) => r !== reef);
+    this.emit('fracas', { x: reef.x, y: reef.y, id: reef.id });
   }
 
   // Pendant le combat final, la mer découvre de nouveaux récifs quand il en manque.
@@ -357,6 +371,128 @@ export class Night {
       this.emit('recif', { id: reef.id, x, y });
       return;
     }
+  }
+
+  // --- Glace, lave et tourbillons ------------------------------------------
+
+  stepIce(dt) {
+    const { plan, beam: b, rand } = this;
+    if (!plan.ice && !this.ice.length) return;
+    const melt = 0.42 * (plan.sky.melt ?? 1) * this.mods.melt * Math.sqrt(this.mods.burn) * dt;
+    for (const o of this.ice) {
+      o.lit = this.inLight(o, o.r);
+      if (o.lit) o.r -= melt;
+      o.seen = o.lit ? Math.min(1, o.seen + dt * 5) : Math.max(0, o.seen - dt / this.memory);
+      o.x += (o.vx + this.current.x * 0.4) * dt;
+      o.y += (o.vy + this.current.y * 0.4) * dt;
+      // Ni l'île, ni le port, ni les récifs ne se laissent aborder.
+      this.deflect(o, ISLAND, 6);
+      this.deflect(o, { x: PORT.x, y: PORT.y + 4, r: 12 }, 3);
+      for (const r of this.reefs) this.deflect(o, r, 0.5);
+      for (const p of this.ice) if (p !== o) this.deflect(o, p, 0.3);
+      if (o.r < 1.35) this.breakIce(o, 'fonte');
+      else if (Math.abs(o.x) > this.hw + 8 || Math.abs(o.y) > this.hh + 8) o.gone = true;
+    }
+    this.ice = this.ice.filter((o) => !o.gone);
+    // La banquise en envoie d'autres, depuis les bords.
+    if (this.ice.length < plan.ice && this.time > this.nextIce && this.boss?.state !== 'dead') {
+      this.nextIce = this.time + (plan.boss ? 3 : 6) * rand.range(0.8, 1.3);
+      const p = this.edgePoint(5);
+      const h = toward(p, { x: rand.range(-this.hw, this.hw) * 0.7, y: rand.range(-this.hh, this.hh) * 0.7 });
+      const o = this.addIce(p, rand.range(2.8, 4.6), h);
+      if (plan.boss) [o.vx, o.vy] = [o.vx * 2, o.vy * 2];
+    }
+  }
+
+  // Écarte un glaçon d'un obstacle et lui fait rebrousser chemin.
+  deflect(o, from, margin) {
+    const d = dist(o, from);
+    const min = from.r + o.r + margin;
+    if (d >= min || d === 0) return;
+    const nx = (o.x - from.x) / d;
+    const ny = (o.y - from.y) / d;
+    o.x += nx * Math.min(min - d, 0.2);
+    o.y += ny * Math.min(min - d, 0.2);
+    const into = o.vx * nx + o.vy * ny;
+    if (into < 0) [o.vx, o.vy] = [o.vx - 2 * into * nx, o.vy - 2 * into * ny];
+  }
+
+  breakIce(o, type = 'glace') {
+    if (o.gone) return;
+    o.gone = true;
+    this.ice = this.ice.filter((k) => k !== o);
+    this.emit(type, { x: o.x, y: o.y, r: o.r });
+  }
+
+  dropBomb(x, y, from = null) {
+    if (Math.hypot(x, y) < ISLAND_R + 5 || dist({ x, y }, PORT) < 9) return null;
+    const bomb = { id: this.nextId++, x, y, r: BOMB_R, t: BOMB_TIME, from: from && { x: from.x, y: from.y } };
+    this.bombs.push(bomb);
+    this.emit('lave', { x, y });
+    return bomb;
+  }
+
+  stepBombs(dt) {
+    const { plan, rand } = this;
+    if (plan.bombs && this.time > this.nextBomb) {
+      this.nextBomb = this.time + plan.bombs * rand.range(0.7, 1.3);
+      const list = this.ships.filter((s) => this.prey(s) && s.entered);
+      const s = list.length && rand() < 0.45 ? rand.pick(list) : null;
+      const at = s
+        ? { x: s.x + Math.cos(s.h) * s.v * BOMB_TIME, y: s.y + Math.sin(s.h) * s.v * BOMB_TIME }
+        : { x: rand.range(-this.hw + 4, this.hw - 4), y: rand.range(-this.hh + 4, this.hh - 4) };
+      this.dropBomb(at.x + rand.range(-5, 5), at.y + rand.range(-5, 5));
+    }
+    for (const b of this.bombs) {
+      b.t -= dt;
+      if (b.t > 0) continue;
+      this.emit('impact', { x: b.x, y: b.y });
+      for (const s of this.ships) if (this.prey(s) && dist(s, b) < b.r + s.r * 0.4) this.strike(s, b, 'lave');
+      for (const f of this.foes) if (!f.dead && f.type !== 'feu' && dist(f, b) < b.r + 1) this.kill(f, f.type, MONSTERS[f.type].points);
+    }
+    this.bombs = this.bombs.filter((b) => b.t > 0);
+  }
+
+  // Un tourbillon entraîne tout ce qui flotte ; k est la prise qu'il a sur l'objet.
+  swirl(o, dt, k) {
+    for (const p of this.pools) {
+      const d = dist(o, p);
+      if (d >= p.r || d < 0.01) continue;
+      const f = (1 - d / p.r) * k * this.mods.anchor * dt;
+      const nx = (p.x - o.x) / d;
+      const ny = (p.y - o.y) / d;
+      o.x += (nx * 4.4 - ny * p.spin * 5.4) * f;
+      o.y += (ny * 4.4 + nx * p.spin * 5.4) * f;
+      o.h = wrap(o.h + p.spin * 1.1 * f);
+    }
+  }
+
+  poolAt(o) {
+    return this.pools.find((p) => dist(o, p) < 2.3);
+  }
+
+  freeze(s) {
+    s.frozen = 1;
+    s.cold = 0;
+    this.emit('gel', { id: s.id, x: s.x, y: s.y });
+  }
+
+  // La décharge d'une méduse éteint le phare et fige les navires autour.
+  shock(f, reach) {
+    this.beam.off = 1.7 * this.mods.fuse;
+    for (const s of this.ships) if (this.prey(s) && dist(s, f) < reach) s.numb = 3;
+    this.emit('decharge', { x: f.x, y: f.y, id: f.id, reach });
+  }
+
+  // Un coup porté par un monstre ou une bombe : la coque doublée en encaisse un.
+  strike(s, by, cause) {
+    if (s.state !== 'sail' || s.bump > 0.4) return;
+    if (s.hull > 0) {
+      s.hull--;
+      s.bump = 1;
+      s.h = wrap(toward(by, s) + this.rand.range(-0.4, 0.4));
+      this.emit('choc', { id: s.id, x: s.x, y: s.y });
+    } else this.sink(s, cause);
   }
 
   // --- Navires -------------------------------------------------------------
@@ -415,6 +551,8 @@ export class Night {
     }
     if (s.lit || this.flashTime > 0) s.alert = this.mods.alert;
     else s.alert = Math.max(0, s.alert - dt);
+    if (s.frozen > 0 && this.stepFrozen(s, dt)) return;
+    s.numb = Math.max(0, s.numb - dt);
 
     // Un navire détourné avant d'entrer finit par revenir, au lieu de se perdre au large.
     if (!s.entered && ((Math.abs(s.x) < this.hw && Math.abs(s.y) < this.hh) || s.age > 5)) s.entered = true;
@@ -441,30 +579,33 @@ export class Night {
     s.lured = lured;
 
     // Éclairé ou tout juste éclairé, l'équipage voit les rochers. Une bouée suffit toujours.
-    const all = this.reefs.concat({ x: 0, y: 0, r: ISLAND_R });
-    const known = s.alert > 0 ? all : all.filter((o) => o.buoy);
+    const all = this.solid;
+    const known = s.alert > 0 ? this.hazards : all.filter((o) => o.buoy);
     if (known.length && !lured) {
       const base = want ?? s.h;
       const look = 7 + s.r + s.speed * (1.1 / s.turn);
       const safe = this.safeHeading(s, base, look, known);
       if (want !== null || Math.abs(wrap(safe - base)) > 0.01) want = safe;
     }
-    if (want !== null) s.h = wrap(s.h + clamp(wrap(want - s.h), -turn * dt, turn * dt));
+    if (want !== null && s.frozen <= 0 && s.numb <= 0) s.h = steer(s.h, want, turn * dt);
 
     // Un canot attend la lumière pour ramer.
     if (s.raft && s.alert <= 0) v0 = 0.18;
     let v = v0 * s.speed * (s.lit ? this.mods.litSpeed : s.alert > 0 ? 1 : this.mods.darkSpeed);
     if (s.bite > 0) v *= 0.45;
-    if (s.held) v = 0;
+    if (s.held || s.frozen > 0) v = 0;
+    if (s.numb > 0) v *= 0.15;
     s.v += (v - s.v) * Math.min(1, dt * 3);
     const drift = s.held ? 0 : 1;
     s.x += (Math.cos(s.h) * s.v + this.current.x * drift) * dt;
     s.y += (Math.sin(s.h) * s.v + this.current.y * drift) * dt;
+    if (!s.held) this.swirl(s, dt, s.lit ? 0.5 : 1);
     s.bite = Math.max(0, s.bite - dt * 0.4);
+    if (!s.raft && this.poolAt(s)) return this.sink(s, 'tourbillon');
 
     // Temps avant le choc sur la route actuelle : sert aux alertes à l'écran.
     const free = this.clearance(s, s.h, 60, all, 0);
-    s.danger = free >= 60 || s.held ? 99 : free / Math.max(1, s.v);
+    s.danger = free >= 60 || s.held || s.frozen > 0 ? 99 : free / Math.max(1, s.v);
 
     if (dist(s, PORT) < 7.5 * this.mods.dock && this.clearance(s, Math.atan2(PORT.y - s.y, PORT.x - s.x), Math.max(0, dist(s, PORT) - 1), all, -0.4) >= Math.max(0, dist(s, PORT) - 1)) {
       this.dock(s);
@@ -472,8 +613,28 @@ export class Night {
     }
     for (const o of all) {
       const d = dist(s, o);
-      if (d < o.r * 0.92 + s.r * 0.75) return this.crash(s, o, d);
+      if (d >= o.r * 0.92 + s.r * 0.75) continue;
+      // Le brise-glace passe à travers.
+      if (o.r0 && (o.gone || SHIPS[s.type].breaker)) this.breakIce(o);
+      else return this.crash(s, o, d);
     }
+  }
+
+  // Pris dans la glace : la lumière le libère, le froid finit par le couler.
+  stepFrozen(s, dt) {
+    if (s.lit || this.flashTime > 0) s.frozen -= dt * 1.2;
+    else {
+      s.frozen = Math.min(1, s.frozen + dt * 0.3);
+      s.cold += dt;
+    }
+    if (s.frozen <= 0) {
+      s.frozen = 0;
+      this.emit('degel', { id: s.id, x: s.x, y: s.y });
+    } else if (s.cold > FROST_TIME * this.mods.warmth) {
+      this.sink(s, 'gel');
+      return true;
+    }
+    return false;
   }
 
   stepDocking(s, dt) {
@@ -540,6 +701,7 @@ export class Night {
     s.dockT = 0;
     s.danger = 99;
     this.lost++;
+    this.causes[cause] = (this.causes[cause] ?? 0) + 1;
     this.combo = 0;
     this.loseLife(s, cause);
     if (!this.over) this.launchRaft(s);
@@ -627,219 +789,24 @@ export class Night {
     this.emit('brule', { kind, x: f.x, y: f.y, points: gain, id: f.id });
   }
 
-  releasePrey(f) {
-    const prey = this.ships.find((s) => s.held === f.id);
-    if (prey) prey.held = 0;
-    f.prey = 0;
-  }
-
   stepFoe(f, dt) {
+    const kind = MONSTERS[f.type];
     f.age += dt;
     f.stun = Math.max(0, f.stun - dt);
-    const hidden = f.type === 'kraken' && f.state === 'bubble';
-    f.lit = !hidden && this.inLight(f, f.type === 'kraken' ? 3 : f.r);
-    if (f.lit) f.hp -= dt * this.mods.burn;
+    f.lit = !kind.hidden?.(f) && this.inLight(f, kind.reach ?? f.r);
+    if (f.lit && kind.burns !== false) f.hp -= dt * this.mods.burn;
     if (f.hp <= 0) {
-      if (f.type === 'kraken') this.releasePrey(f);
-      this.kill(f, f.type, { ombre: 50, feu: 50, kraken: 150, phalene: 20 }[f.type]);
+      kind.end?.(this, f);
+      this.kill(f, f.type, kind.points);
       return;
     }
-    if (f.stun > 0) return;
-    if (f.type === 'ombre') this.stepShade(f, dt);
-    else if (f.type === 'phalene') this.stepMoth(f, dt);
-    else if (f.type === 'kraken') this.stepKraken(f, dt);
+    if (f.stun <= 0) kind.step?.(this, f, dt);
   }
-
-  stepShade(f, dt) {
-    let prey = null;
-    let best = 1e9;
-    for (const s of this.ships) {
-      if (!this.prey(s) || s.held) continue;
-      const d = dist(s, f) + (s.lit ? 25 : 0);
-      if (d < best) [best, prey] = [d, s];
-    }
-    const want = prey ? Math.atan2(prey.y - f.y, prey.x - f.x) : Math.atan2(-f.y, -f.x) + 1.4;
-    f.h = wrap(f.h + clamp(wrap(want + Math.sin(f.age * 2.4) * 0.35 - f.h), -2.4 * dt, 2.4 * dt));
-    const speed = (4.9 + Math.min(this.night, 14) * 0.17) * (f.lit ? 0.2 : 1);
-    f.x += Math.cos(f.h) * speed * dt;
-    f.y += Math.sin(f.h) * speed * dt;
-    // L'île repousse les ombres.
-    const d0 = Math.hypot(f.x, f.y);
-    if (d0 < ISLAND_R + 4) {
-      f.x *= (ISLAND_R + 4) / d0;
-      f.y *= (ISLAND_R + 4) / d0;
-    }
-    if (prey && dist(prey, f) < prey.r + 1.7) {
-      if (prey.bite === 0) this.emit('morsure', { x: prey.x, y: prey.y, id: prey.id });
-      prey.bite += dt * 1.4;
-      if (prey.bite > 2.1) {
-        this.sink(prey, 'ombre');
-        f.hp = 0.6;
-      }
-    }
-  }
-
-  stepMoth(f, dt) {
-    const b = this.beam;
-    const t = b.held ? b : { x: Math.cos(f.phase + this.time * 0.4) * 30, y: Math.sin(f.phase + this.time * 0.4) * 30 };
-    const d = dist(f, t);
-    const orbit = b.R * 0.45;
-    const gx = t.x + Math.cos(f.phase + this.time * 2.2) * orbit;
-    const gy = t.y + Math.sin(f.phase + this.time * 2.2) * orbit;
-    const a = Math.atan2(gy - f.y, gx - f.x);
-    f.h = wrap(f.h + clamp(wrap(a - f.h), -7 * dt, 7 * dt));
-    const speed = Math.min(15, Math.hypot(gx - f.x, gy - f.y) * 5);
-    f.x += Math.cos(a) * speed * dt;
-    f.y += Math.sin(a) * speed * dt;
-    f.cling = b.held && d < b.R * 0.9;
-  }
-
-  stepKraken(f, dt) {
-    f.t -= dt;
-    if (f.state === 'bubble') {
-      if (f.t <= 0) {
-        f.state = 'up';
-        f.t = 11;
-        this.emit('kraken', { x: f.x, y: f.y, id: f.id });
-      }
-      return;
-    }
-    let prey = f.prey ? this.ships.find((s) => s.id === f.prey && s.state === 'sail') : null;
-    if (!prey) {
-      f.prey = 0;
-      prey = this.ships.find((s) => this.prey(s) && !s.held && dist(s, f) < f.r);
-      if (prey) {
-        f.prey = prey.id;
-        prey.held = f.id;
-        f.grip = 0;
-        this.emit('prise', { x: prey.x, y: prey.y, id: prey.id });
-      }
-    }
-    if (prey) {
-      // La lumière desserre la prise ; sinon le navire est entraîné au centre.
-      prey.x += (f.x - prey.x) * dt * 0.5;
-      prey.y += (f.y - prey.y) * dt * 0.5;
-      if (!f.lit) f.grip += dt;
-      f.t = Math.max(f.t, 1);
-      if (f.grip > 6) {
-        prey.held = 0;
-        this.sink(prey, 'kraken');
-        f.prey = 0;
-        f.t = 0;
-      }
-    } else if (f.t <= 0) {
-      f.dead = true;
-      this.emit('plonge', { x: f.x, y: f.y, id: f.id });
-    }
-  }
-
-  // --- Léviathan -----------------------------------------------------------
 
   stepBoss(m, dt) {
-    const b = this.beam;
     m.t -= dt;
-    m.wave += dt;
     m.lit = this.inLight(m, m.r + 1);
-    const go = (speed) => {
-      m.x += Math.cos(m.h) * speed * dt;
-      m.y += Math.sin(m.h) * speed * dt;
-    };
-    if (m.state === 'swim') {
-      const ring = Math.min(this.hw, this.hh) * 0.98;
-      const a = Math.atan2(m.y, m.x) + 0.55 * m.orbit;
-      const want = Math.atan2(Math.sin(a) * ring - m.y, Math.cos(a) * ring - m.x);
-      m.h = wrap(m.h + clamp(wrap(want - m.h), -1.7 * dt, 1.7 * dt));
-      go(10);
-      if (m.t <= 0 && Math.abs(m.x) < this.hw + 2 && Math.abs(m.y) < this.hh + 2) {
-        m.state = 'aim';
-        m.t = m.rage ? 1.15 : 1.5;
-        this.emit('rugit', { x: m.x, y: m.y });
-      }
-    } else if (m.state === 'aim') {
-      // Il vise la lumière. Sans lumière, il vise le navire le plus proche.
-      let target = b.held ? b : null;
-      if (!target) {
-        for (const s of this.ships) if (this.prey(s) && (!target || dist(s, m) < dist(target, m))) target = s;
-      }
-      target = target ?? { x: 0, y: 0 };
-      if (m.t > 0.3) m.aim = { x: target.x, y: target.y };
-      const want = Math.atan2(m.aim.y - m.y, m.aim.x - m.x);
-      m.h = wrap(m.h + clamp(wrap(want - m.h), -4.2 * dt, 4.2 * dt));
-      go(1.5);
-      if (m.t <= 0) {
-        m.state = 'charge';
-        m.t = 2.3;
-        m.h = want;
-        this.emit('charge', { x: m.x, y: m.y });
-      }
-    } else if (m.state === 'charge') {
-      go(36);
-      for (const s of this.ships) if (this.prey(s) && dist(s, m) < m.r + s.r * 0.7) this.sink(s, 'leviathan');
-      const hit = this.reefs.find((r) => dist(r, m) < r.r + m.r * 0.8);
-      if (hit) {
-        this.reefs = this.reefs.filter((r) => r !== hit);
-        this.emit('fracas', { x: hit.x, y: hit.y, id: hit.id });
-        this.stunBoss(m, 2);
-      } else if (Math.hypot(m.x, m.y) < ISLAND_R + 2) {
-        this.emit('phare', { x: m.x, y: m.y });
-        this.stunBoss(m, 0);
-      } else if (m.t <= 0 || Math.abs(m.x) > this.hw + 12 || Math.abs(m.y) > this.hh + 12) {
-        this.bossSwim(m);
-      }
-    } else if (m.state === 'stun') {
-      if (m.lit && !m.burned) {
-        m.burnt += dt * this.mods.burn;
-        if (m.burnt > 1.8) {
-          m.burned = true;
-          this.hurtBoss(m, 1);
-        }
-      }
-      if (m.state === 'stun' && m.t <= 0) this.bossSwim(m);
-    } else if (m.state === 'dead') {
-      go(2);
-    }
-    // La trace se mesure en distance : le corps garde sa longueur même quand il s'arrête.
-    if (!m.trail.length || dist(m.trail[0], m) > 0.3) m.trail.unshift({ x: m.x, y: m.y });
-    if (m.trail.length > 300) m.trail.length = 300;
-  }
-
-  bossSwim(m) {
-    m.state = 'swim';
-    m.t = m.rage ? this.rand.range(1.6, 2.8) : this.rand.range(3.2, 5);
-    m.orbit = this.rand.sign();
-    // Blessé, il appelle des ombres.
-    if (m.rage && this.foes.filter((f) => f.type === 'ombre').length < 2) this.spawnFoe('ombre');
-  }
-
-  stunBoss(m, damage) {
-    m.state = 'stun';
-    m.t = 4.6;
-    m.burnt = 0;
-    m.burned = false;
-    // Il recule un peu pour ne pas rester dans la roche.
-    m.x -= Math.cos(m.h) * 2;
-    m.y -= Math.sin(m.h) * 2;
-    if (damage) this.hurtBoss(m, damage);
-  }
-
-  hurtBoss(m, damage) {
-    m.hp = Math.max(0, m.hp - damage);
-    this.emit('blesse', { x: m.x, y: m.y, hp: m.hp });
-    if (m.hp > 0) {
-      if (m.hp <= m.maxHp / 2 && !m.rage) {
-        m.rage = true;
-        this.emit('rage', { x: m.x, y: m.y });
-      }
-      return;
-    }
-    m.state = 'dead';
-    m.t = 5;
-    this.score += Math.round(2000 * this.scoreMul);
-    this.kills++;
-    this.queue = [];
-    this.foeQueue = [];
-    for (const f of this.foes) f.hp = 0;
-    this.emit('victoire', { x: m.x, y: m.y });
+    BOSSES[m.type].step(this, m, dt);
   }
 
   checkEnd() {

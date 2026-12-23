@@ -61,6 +61,17 @@ function choose(n, skill) {
       continue;
     }
     if (s.bite > 0) u = 0.5;
+    const bomb = n.bombs.find((b) => dist(b, { x: s.x + Math.cos(s.h) * s.v * b.t, y: s.y + Math.sin(s.h) * s.v * b.t }) < b.r + 2.5);
+    if (bomb && skill >= 0) {
+      // S'écarte de la bombe annoncée, du côté où il est déjà.
+      const side = Math.sin(Math.atan2(bomb.y - s.y, bomb.x - s.x) - s.h) > 0 ? -1 : 1;
+      tasks.push({ u: bomb.t * 0.8, go: () => (s.state === 'sail' && bomb.t > 0 ? { x: s.x + Math.cos(s.h + side * 1.4) * 6, y: s.y + Math.sin(s.h + side * 1.4) * 6 } : null) });
+      continue;
+    }
+    if (s.frozen > 0) {
+      tasks.push({ u: 7 - s.cold * 0.7 - (s.lit ? 2 : 0), go: () => (s.state === 'sail' && s.frozen > 0 ? s : null) });
+      continue;
+    }
     tasks.push({
       u,
       go: () => {
@@ -73,14 +84,25 @@ function choose(n, skill) {
     });
   }
   for (const f of n.foes) {
-    if (f.type === 'phalene') continue;
+    if (f.type === 'phalene' || f.type === 'meduse' || (f.type === 'narval' && f.state === 'rush')) continue;
+    if (f.type === 'pirate') {
+      const near = Math.min(...n.ships.filter((s) => n.prey(s)).map((s) => dist(s, f)), 99);
+      tasks.push({ u: near / 6 + (1 - skill) - (f.lit ? 1.5 : 0), go: () => (f.dead ? null : wreck(n, f)) });
+      continue;
+    }
     if (f.type === 'kraken' && f.state === 'bubble') continue;
     const near = Math.min(...n.ships.filter((s) => s.state === 'sail' && !s.ghost).map((s) => dist(s, f)), 99);
-    const u = f.type === 'ombre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
+    const u = f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
     tasks.push({ u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
   const m = n.boss;
-  if (m && (m.state === 'aim' || (m.state === 'swim' && m.t < 1.2))) {
+  if (m?.type === 'baleine' && m.state === 'dive' && m.t < 3) {
+    // Attend la baleine sous un iceberg, sans le faire fondre trop tôt.
+    const ice = n.ice.filter((o) => o.r > 1.9 && Math.hypot(o.x, o.y) > 21).sort((a, b) => dist(a, m) - dist(b, m))[0];
+    if (ice) tasks.push({ u: 2.6, go: () => (ice.gone ? null : ice) });
+  }
+  if (m?.type === 'tortue' && m.state === 'erupt' && !m.burned) tasks.push({ u: 1.5, go: () => m });
+  if (m?.type === 'leviathan' && (m.state === 'aim' || (m.state === 'swim' && m.t < 1.2))) {
     // Attire la charge sur un récif aligné.
     let best = null;
     for (const r of n.reefs) {
@@ -94,6 +116,15 @@ function choose(n, skill) {
   return tasks[0]?.go ?? null;
 }
 
+// Mène un pirate sur l'écueil le plus proche.
+function wreck(n, f) {
+  const rock = n.reefs.concat(n.boss?.type === 'tortue' && n.boss.state !== 'dead' ? [n.boss] : [])
+    .sort((a, b) => dist(a, f) - dist(b, f))[0] ?? { x: 0, y: 0 };
+  const a = Math.atan2(rock.y - f.y, rock.x - f.x);
+  const lead = Math.min(n.beam.R * 0.72, dist(rock, f));
+  return { x: f.x + Math.cos(a) * lead, y: f.y + Math.sin(a) * lead };
+}
+
 export const idle = () => () => ({ x: 0, y: 0, held: false, flash: false });
 
 export function playNight(night, bot, limit = 420) {
@@ -104,7 +135,7 @@ export function playNight(night, bot, limit = 420) {
   return night;
 }
 
-export function playRun({ seed, skill, aspect = 0.5, maxNight = 7, botSeed = seed }) {
+export function playRun({ seed, skill, sea = 'cap', aspect = 0.5, maxNight = 7, botSeed = seed }) {
   const bot = makeBot(skill, botSeed);
   const rand = makeRng(seed ^ 77);
   let lives = MAX_LIVES;
@@ -114,9 +145,9 @@ export function playRun({ seed, skill, aspect = 0.5, maxNight = 7, botSeed = see
   const log = [];
   let score = 0;
   for (let night = 1; night <= maxNight; night++) {
-    const n = new Night({ seed, night, mods: modsFrom(owned), lives, combo, flash, bounds: boundsFor(aspect) });
+    const n = new Night({ seed, night, sea, mods: modsFrom(owned), lives, combo, flash, bounds: boundsFor(aspect) });
     playNight(n, makeBot(skill, botSeed + night));
-    log.push({ night, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over, weather: n.plan.weather, saved: n.saved });
+    log.push({ night, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over, weather: n.plan.weather, saved: n.saved, causes: n.causes });
     score += n.score;
     ({ lives, combo, flash } = n);
     if (n.over !== 'aube') return { won: false, night, log, score, owned };

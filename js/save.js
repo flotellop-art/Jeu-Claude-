@@ -1,15 +1,34 @@
 // Sauvegarde dans le navigateur. Tout doit marcher aussi quand elle est refusée.
+import { SEA_IDS } from './seas.js';
+
 const KEY = 'le-phare.1';
-const blank = () => ({ best: 0, bestNight: 0, won: 0, run: null, seen: {}, feats: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, settings: { son: true, musique: true, secousses: true, tranquille: false } });
+const blankSea = () => ({ best: 0, night: 0, won: 0, run: null });
+const blank = () => ({
+  sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
+  seen: {}, feats: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 },
+  settings: { son: true, musique: true, secousses: true, tranquille: false },
+});
 let data = blank();
 
+// Complète une sauvegarde, y compris celles d'avant les trois mers.
+export function complete(raw) {
+  const out = blank();
+  for (const k of ['seen', 'feats', 'totals', 'daily', 'settings']) Object.assign(out[k], raw[k]);
+  for (const id of SEA_IDS) Object.assign(out.seas[id], raw.seas?.[id]);
+  if (SEA_IDS.includes(raw.sea)) out.sea = raw.sea;
+  if (!raw.seas) Object.assign(out.seas.cap, { best: raw.best ?? 0, night: raw.bestNight ?? 0, won: raw.won ?? 0, run: raw.run ?? null });
+  return out;
+}
+
 export function load(extra) {
+  let raw = null;
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? extra;
-    if (raw && typeof raw === 'object') data = { ...blank(), ...raw, settings: { ...blank().settings, ...raw.settings }, seen: { ...raw.seen }, feats: { ...raw.feats }, totals: { ...blank().totals, ...raw.totals }, daily: { ...blank().daily, ...raw.daily } };
+    raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch {
-    if (extra) data = { ...blank(), ...extra };
+    // Stockage refusé ou illisible.
   }
+  raw ??= extra;
+  data = raw && typeof raw === 'object' ? complete(raw) : blank();
   return data;
 }
 export function save() {

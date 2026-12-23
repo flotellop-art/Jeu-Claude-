@@ -4,7 +4,7 @@ import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { modsFrom, offer, byId } from './upgrades.js';
-import { LAST_NIGHT } from './nights.js';
+import { SEAS, SEA_IDS, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
 import { Tuner } from './quality.js';
@@ -36,18 +36,26 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+// Le défi du jour tire sa graine de la date : même mer, mêmes nuits et mêmes choix à chaque essai.
+const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
+const daySea = (day) => SEA_IDS[(daySeed(day) >>> 8) % SEA_IDS.length];
+
 function newRun(night = 1, day = '') {
-  // Le défi du jour tire sa graine de la date : mêmes nuits et mêmes choix à chaque essai.
-  const seed = day ? Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
+  const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
+  if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
-  run = { seed, day, night, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  run = { seed, sea: saved().sea, day, night, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
+
+// Records et partie en cours de la mer où l'on joue.
+const record = () => saved().seas[run.sea];
 
 // La veille sans fin commence à l'aube de la dernière nuit, avec trois améliorations au choix.
 function newWatch() {
   newRun(LAST_NIGHT);
   run.won = true;
   run.dawn = { kit: 3 };
+  world.setSea(run.sea);
   world.dawnGoal = 1;
   showDawn();
 }
@@ -61,7 +69,7 @@ function mods() {
 
 function beginNight() {
   run.dawn = null;
-  saved().run = structuredClone(run);
+  record().run = structuredClone(run);
   save();
   world.dawnGoal = 0;
   world.resize();
@@ -78,12 +86,13 @@ function beginNight() {
   ui.last = {};
   ui.hud(true);
   ui.updateHud(night, run.score);
-  const threats = Object.keys(night.plan.foes).concat(night.plan.boss ? ['leviathan'] : []);
+  const { plan } = night;
+  const threats = Object.keys(plan.foes).concat(plan.boss || [], plan.ice ? 'iceberg' : [], plan.pools ? 'tourbillon' : [], plan.bombs ? 'lave' : []);
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
   wait = Math.min(5.5, ui.nightIntro(night, fresh) / 1000 - 0.8);
-  lesson = run.night === 1 ? 1 : 0;
-  sound.scene(night.plan.boss ? 'boss' : 'nuit', night.plan.weather);
+  lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
+  sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, plan.sky);
 }
 
 function finishNight() {
@@ -102,15 +111,16 @@ function finishNight() {
   data.totals.rescued += night.rescued;
   const ended = night.over === 'naufrage' || run.night === LAST_NIGHT;
   const dayRecord = !!run.day && ended && noteDaily(data);
-  const record = run.score > data.best;
+  const top = record();
+  const best = run.score > top.best;
   if (night.over === 'naufrage') {
-    if (record) [data.best, data.bestNight] = [run.score, run.night];
-    data.run = null;
+    if (best) [top.best, top.night] = [run.score, run.night];
+    top.run = null;
     save();
     mode = 'fin';
     world.viewGoal = 0;
-    sound.scene('perdu');
-    ui.end({ won: false, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    sound.scene('perdu', run.sea);
+    ui.end({ won: false, sea: run.sea, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
@@ -119,14 +129,15 @@ function finishNight() {
   run.dawn = { saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
-    data.won += 1;
-    if (record) [data.best, data.bestNight] = [run.score, run.night];
-    data.run = null;
+    top.won += 1;
+    if (SEA_IDS.every((id) => data.seas[id].won)) unlockFeat('trois');
+    if (best) [top.best, top.night] = [run.score, run.night];
+    top.run = null;
     save();
     mode = 'fin';
     world.viewGoal = 0;
-    sound.scene('gagne');
-    ui.end({ won: true, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    sound.scene('gagne', run.sea);
+    ui.end({ won: true, sea: run.sea, next: SEA_IDS.find((id) => !data.seas[id].won), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   showDawn();
@@ -141,11 +152,11 @@ function noteDaily(data) {
 
 function showDawn() {
   mode = 'aube';
-  sound.scene('aube');
+  sound.scene('aube', run.sea);
   // La partie est gardée à l'aube aussi : la nuit gagnée n'est pas à refaire.
-  saved().run = structuredClone(run);
+  record().run = structuredClone(run);
   save();
-  const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, MAX_LIVES);
+  const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, MAX_LIVES, run.sea);
   ui.dawn({
     ...run.dawn, night: run.night,
     picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
@@ -171,13 +182,32 @@ function toTitle() {
   mode = 'titre';
   night = null;
   world.clear();
-  world.setPalette('calme');
+  world.setSea(saved().sea);
   world.viewGoal = 0;
   world.dawnGoal = 0;
   ui.quiet();
   ui.hud(false);
-  sound.scene('titre');
-  ui.title(saved(), today());
+  sound.scene('titre', saved().sea);
+  ui.title(saved(), today(), daySea(today()));
+}
+
+// Passe d'une mer à l'autre sur l'accueil, derrière un court fondu.
+let veil = 0;
+function changeSea(step) {
+  const i = SEA_IDS.indexOf(saved().sea);
+  goToSea(SEA_IDS[(i + step + SEA_IDS.length) % SEA_IDS.length]);
+}
+function goToSea(sea) {
+  saved().sea = sea;
+  save();
+  ui.title(saved(), today(), daySea(today()));
+  sound.scene('titre', sea);
+  canvas.classList.add('voile');
+  clearTimeout(veil);
+  veil = setTimeout(() => {
+    if (mode === 'titre') world.setSea(sea, true);
+    canvas.classList.remove('voile');
+  }, 260);
 }
 
 const actions = {
@@ -186,14 +216,21 @@ const actions = {
     beginNight();
   },
   reprendre: () => {
-    run = structuredClone(saved().run);
+    run = structuredClone(saved().seas[saved().sea].run);
     if (!run) return actions.nouvelle();
+    world.setSea(run.sea);
     newFeats = [];
     if (!run.dawn) return beginNight();
     world.dawnGoal = 1;
     showDawn();
   },
   veille: () => newWatch(),
+  mer: (step) => changeSea(Number(step)),
+  'mer-suivante': (id) => {
+    mode = 'titre';
+    toTitle();
+    goToSea(id);
+  },
   defi: () => {
     newRun(1, today());
     beginNight();
@@ -208,7 +245,7 @@ const actions = {
   titre: () => toTitle(),
   guide: () => {
     back = mode;
-    ui.guide(pointer.touch);
+    ui.guide(pointer.touch, mode === 'titre' ? saved().sea : run.sea);
   },
   reglages: () => {
     back = mode;
@@ -317,6 +354,7 @@ canvas.addEventListener('pointerdown', (e) => {
     ui.quiet();
   }
   pointer.id = e.pointerId;
+  pointer.from = e.clientX;
   input.held = true;
   aim(e);
 });
@@ -331,7 +369,12 @@ const release = (e) => {
   pointer.id = null;
   if (e.pointerType === 'touch') input.held = false;
 };
-canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointerup', (e) => {
+  // Sur l'accueil, glisser le doigt change de mer.
+  const slide = e.clientX - pointer.from;
+  if (mode === 'titre' && ui.onTitle() && Math.abs(slide) > 60) action('mer', slide < 0 ? 1 : -1);
+  release(e);
+});
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'touch') input.held = false;
@@ -346,6 +389,7 @@ addEventListener('keydown', (e) => {
   if (mode !== 'nuit') {
     // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
     const target = mode === 'aube' ? ui.card(Number(e.key) - 1) : null;
+    if (ui.onTitle() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) action('mer', e.code === 'ArrowLeft' ? -1 : 1);
     if (target) target.click();
     else if (e.code === 'Enter' && document.activeElement === document.body) ui.mainButton()?.click();
     return;
@@ -390,7 +434,7 @@ function react(events) {
       ui.float(`+${e.points}`, Math.max(40, Math.min(world.w - 40, p.x)), p.y);
     } else if (e.type === 'perdu') {
       const p = world.project(e.x, e.y, 6);
-      ui.float(e.cause === 'fantome' ? 'Le fantôme éteint une lanterne' : 'Naufrage', clampX(p.x), p.y + 44, 'rouge'); // sous le repère du canot
+      ui.float(CAUSES[e.cause] ?? 'Naufrage', clampX(p.x), p.y + 44, 'rouge'); // sous le repère du canot
       navigator.vibrate?.(120);
     } else if (e.type === 'canot' && !saved().seen.canot) {
       saved().seen.canot = true;
@@ -404,13 +448,14 @@ function react(events) {
     }
   }
 }
+const CAUSES = { fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
   saved().feats[id] = today();
   save();
   const feat = FEATS.find((f) => f.id === id);
   newFeats.push(feat);
-  if (!night.over) ui.toast(feat);
+  if (night && !night.over) ui.toast(feat);
   sound.play('exploit');
 }
 const clampX = (x) => Math.max(110, Math.min(world.w - 110, x));
@@ -485,6 +530,7 @@ function start(carried) {
     if (document.hidden && mode === 'nuit') showPause();
     sound.hidden(document.hidden);
   });
+  world.setSea(saved().sea, true);
   toTitle();
   last = performance.now();
   requestAnimationFrame(frame);

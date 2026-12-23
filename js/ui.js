@@ -1,6 +1,6 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
-import { ICONS, lanternSvg, pauseSvg, flashSvg, arrowSvg } from './icons.js';
-import { WEATHER } from './nights.js';
+import { ICONS, lanternSvg, pauseSvg, flashSvg, arrowSvg, chevronSvg } from './icons.js';
+import { SEAS, SEA_IDS, WEATHER } from './seas.js';
 import { byId } from './upgrades.js';
 import { MAX_LIVES } from './sim.js';
 
@@ -17,14 +17,31 @@ const many = (n, words) => (n < 2 ? words : words.replace(/(?= |$)/g, 's'));
 const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
+// `seas` : les mers où il se montre.
 export const FOES = {
   ombre: { name: 'Ombres', text: 'Elles pourchassent les navires et les font couler. Garde la lumière dessus.' },
   feu: { name: 'Feux follets', text: 'Leur lueur attire les navires sur les récifs. Éclaire-les pour les éteindre.' },
   kraken: { name: 'Kraken', text: 'Il surgit là où l’eau bouillonne et retient un navire. Éclaire-le pour qu’il lâche prise.' },
   phalene: { name: 'Phalènes', text: 'Elles volent vers la lumière et l’étouffent. Bouge vite, ou brûle-les.' },
   fantome: { name: 'Vaisseaux fantômes', text: 'Ils vont seuls au port, avec un fanal vert. Dissipe-les avant leur arrivée.' },
+  iceberg: { name: 'Icebergs', text: 'Ils dérivent sans cesse. Garde la lumière dessus pour les faire fondre.' },
+  givre: { name: 'Givres', text: 'Ils prennent un navire dans la glace. Éclaire-le pour le dégeler avant qu’il coule.' },
+  narval: { name: 'Narvals', text: 'Un couloir rouge annonce leur charge. Éclaire-les avant qu’ils partent, ou vide le passage.' },
+  tourbillon: { name: 'Tourbillons', text: 'Ils aspirent les navires. Éclairé, un équipage résiste mieux.' },
+  lave: { name: 'Bombes de lave', text: 'Un cercle rouge montre où elles tombent. Fais virer les navires à temps.' },
+  pirate: { name: 'Pirates', text: 'La lumière les aveugle : ils foncent dessus. Mène-les droit sur un récif.' },
+  meduse: { name: 'Méduses', text: 'Ne les éclaire pas : elles se chargent, puis éteignent le phare un instant.' },
   leviathan: { name: 'Léviathan', text: 'Il fonce sur ta lumière. Attire-le contre les récifs, puis brûle-le quand il est sonné.' },
+  baleine: { name: 'Baleine blanche', text: 'Elle suit ta lumière sous l’eau. Fais-la surgir sous un iceberg, puis brûle-la.' },
+  tortue: { name: 'Tortue-volcan', text: 'Brûle son cratère quand il s’ouvre, ou envoie des pirates contre sa carapace.' },
 };
+
+// Les dangers d'une mer, dans l'ordre où on les rencontre.
+function foesOf(sea) {
+  const { nights, extra, boss } = SEAS[sea];
+  const met = nights.flatMap((n) => [n.ice ? 'iceberg' : [], n.pools ? 'tourbillon' : [], n.bombs ? 'lave' : [], ...Object.keys(n.foes)].flat());
+  return [...new Set([...met, ...extra, boss])];
+}
 
 export class UI {
   constructor(on) {
@@ -101,6 +118,7 @@ export class UI {
     }
     const boss = n.boss && n.boss.state !== 'dead';
     if ($('boss').hidden === !!boss) $('boss').hidden = !boss;
+    if (boss) this.set('boss-nom', FOES[n.boss.type].name);
     if (boss) $('boss').querySelector('b').style.width = `${(100 * n.boss.hp) / n.boss.maxHp}%`;
   }
 
@@ -200,12 +218,22 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
-  title({ run, best, bestNight, won, daily, totals }, day) {
+  title({ sea, seas, daily, totals }, day, daySea) {
     const known = totals.runs > 0;
-    const record = best ? `Record : ${fmt(best)} points, nuit ${bestNight}` : '';
+    const { run, best, night, won } = seas[sea];
+    const { name, level, text } = SEAS[sea];
+    const record = best ? `Record : ${fmt(best)} points, nuit ${night}` : '';
+    const arrow = (step, label) => `<button class="fleche" data-do="mer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
     this.show('titre', `
       <header><h1>Le Phare</h1><p>Guide les navires jusqu’au port, sept nuits de suite.</p></header>
       <nav>
+        <div class="mers">
+          ${arrow(-1, 'Mer précédente')}
+          <div aria-live="polite"><b>${name}</b><span>${won ? 'Maître vaincu' : level}</span>
+            <i>${SEA_IDS.map((id) => `<u class="${id === sea ? 'ici' : ''}${seas[id].won ? ' gagnee' : ''}"></u>`).join('')}</i></div>
+          ${arrow(1, 'Mer suivante')}
+          <p>${text}</p>
+        </div>
         ${run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
         <div class="deux">
@@ -218,14 +246,19 @@ export class UI {
           ${known ? '<button class="lien" data-do="carnet">Carnet de bord</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
-        ${record ? `<p>${record}${daily.day === day && daily.best ? `<br>Défi du jour : ${fmt(daily.best)} points` : ''}</p>` : ''}
+        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}` : ''}</p>` : ''}
       </nav>`);
+  }
+
+  onTitle() {
+    return this.screen.classList.contains('titre');
   }
 
   // Annonce de début de nuit : météo et nouveaux dangers.
   nightIntro(night, fresh) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
+    if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text}`);
     if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
     this.introAt = performance.now();
@@ -299,9 +332,9 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
+  end({ won, sea, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
-    const text = won ? 'Le Léviathan est vaincu et la côte est sûre.' : `La mer a gagné à la nuit ${night}.`;
+    const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
       <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}` : ''}</p></header>
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
@@ -310,7 +343,7 @@ export class UI {
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}
       <div class="pile">
-        ${won ? '<button class="gros" data-do="continuer">Continuer la veille</button><button class="fin" data-do="nouvelle">Nouvelle partie</button>' : `<button class="gros" data-do="${day ? 'defi' : 'nouvelle'}">Rallumer le phare</button>`}
+        ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : '<button class="fin" data-do="nouvelle">Nouvelle partie</button>'}` : `<button class="gros" data-do="${day ? 'defi' : 'nouvelle'}">Rallumer le phare</button>`}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
   }
@@ -363,7 +396,7 @@ export class UI {
     this.bindToggles();
   }
 
-  guide(touch) {
+  guide(touch, sea) {
     const flash = touch ? 'Touche le bouton éclair, ou pose un deuxième doigt.' : 'Clique sur l’éclair, ou appuie sur Espace.';
     const rows = [
       ['navire', 'Navires', `${touch ? 'Pose le doigt' : 'Place la souris'} devant un navire : il suit la lumière. Sans elle, il garde son cap.`],
@@ -371,9 +404,9 @@ export class UI {
       ['flash', 'Éclat', `Il montre tout et fige les monstres. ${flash} Cinq navires au port le rechargent.`],
       ['lantern', 'Lanternes', 'Chaque naufrage en éteint une. À zéro, la partie est perdue.'],
       ['ring', 'Naufragés', 'Ramène leur canot au port avant qu’il coule : la lanterne perdue se rallume.'],
-      ...Object.entries(FOES).map(([k, f]) => [k, f.name, f.text]),
+      ...foesOf(sea).map((k) => [k, FOES[k].name, FOES[k].text]),
     ];
-    this.show('panneau', `<section class="carte etroite"><header><h2>Comment jouer</h2></header>
+    this.show('panneau', `<section class="carte etroite"><header><h2>Comment jouer</h2><p>${SEAS[sea].name}</p></header>
       <ul class="guide">${rows.map(([i, t, d]) => `<li>${ICONS[i]}<p><b>${t}.</b> ${d}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }

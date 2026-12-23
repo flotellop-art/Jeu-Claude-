@@ -9,8 +9,16 @@ export const FEATS = [
   { id: 'phalenes', icon: 'phalene', name: 'Coup de torchon', text: 'Brûle trois phalènes d’un seul éclat.' },
   { id: 'fantome', icon: 'fantome', name: 'Dernier voyage', text: 'Dissipe un vaisseau fantôme.' },
   { id: 'sobre', icon: 'flame', name: 'Sans éclat', text: 'Termine la nuit 5 ou une suivante sans utiliser d’éclat.' },
-  { id: 'leviathan', icon: 'leviathan', name: 'Tueur de monstre', text: 'Vaincs le Léviathan.' },
-  { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs le Léviathan avec une seule lanterne.' },
+  { id: 'leviathan', icon: 'leviathan', name: 'Tueur de monstre', text: 'Au Cap, vaincs le Léviathan.' },
+  { id: 'fonte', icon: 'iceberg', name: 'Eau tiède', text: 'Fais fondre un iceberg en entier.' },
+  { id: 'degel', icon: 'givre', name: 'Coup de chaud', text: 'Libère trois navires gelés en une nuit.' },
+  { id: 'narval', icon: 'narval', name: 'Demi-tour', text: 'Fais fuir des narvals avant leur charge.' },
+  { id: 'baleine', icon: 'baleine', name: 'Le grand blanc', text: 'À la Banquise, vaincs la Baleine blanche.' },
+  { id: 'pirate', icon: 'pirate', name: 'Naufrageur', text: 'Attire un pirate sur un récif.' },
+  { id: 'pirates', icon: 'pirate', name: 'Cimetière à pirates', text: 'Coule quatre pirates en une nuit.' },
+  { id: 'tortue', icon: 'tortue', name: 'Volcan éteint', text: 'Dans l’Archipel de feu, vaincs la Tortue-volcan.' },
+  { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois mers.' },
+  { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];
 
@@ -20,6 +28,8 @@ export class Tracker {
     this.night = night;
     this.flashes = 0;
     this.moths = 0;
+    this.thawed = 0;
+    this.pirates = 0;
   }
   see(e) {
     const n = this.night;
@@ -29,12 +39,15 @@ export class Tracker {
       if (n.combo >= 15) won.push('serie15');
       if (n.combo >= 40) won.push('serie40');
     } else if (e.type === 'rescape') won.push('canot');
+    else if (e.type === 'fonte') won.push('fonte');
+    else if (e.type === 'degel' && ++this.thawed >= 3) won.push('degel');
     else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
     else if (e.type === 'brule') {
-      if (e.kind === 'kraken' || e.kind === 'fantome') won.push(e.kind);
+      if (['kraken', 'fantome', 'narval', 'pirate'].includes(e.kind)) won.push(e.kind);
+      if (e.kind === 'pirate' && ++this.pirates >= 4) won.push('pirates');
       if (e.kind === 'phalene' && n.flashTime > 2 && ++this.moths >= 3) won.push('phalenes');
     } else if (e.type === 'victoire') {
-      won.push('leviathan');
+      won.push(e.kind);
       if (n.lives === 1) won.push('lueur');
     } else if (e.type === 'fin' && e.result === 'aube') {
       if (n.perfect) won.push('parfaite');

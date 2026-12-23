@@ -1,156 +1,21 @@
 // L'image : mer, phare, navires, monstres et effets. Lit l'état d'une nuit, ne le modifie jamais.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Mesh, Group, ShaderMaterial,
+  WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Mesh, ShaderMaterial,
   Vector2, Vector3, Vector4, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, ClampToEdgeWrapping,
-  AdditiveBlending, NormalBlending, DoubleSide, DynamicDrawUsage, LinearSRGBColorSpace, NoToneMapping,
+  AdditiveBlending, DoubleSide, LinearSRGBColorSpace, NoToneMapping,
 } from '../vendor/three.min.js';
 import * as S from './shaders.js';
 import * as M from './models.js';
-import { PORT, ISLAND_R, FLASH_TIME } from './sim.js';
+import * as B from './beasts.js';
+import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
+import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA } from './fx.js';
+import { PALETTES, MIST, paletteFor } from './looks.js';
+import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
 
 const { shared, waveAt } = S;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (t) => t * t * (3 - 2 * t);
-
-export const PALETTES = {
-  calme: { deep: '#0a2b38', mid: '#1a5662', lit: '#58bdb4', foam: '#eef6ea', ambient: '#2a4a54', moon: '#79a9b2', top: '#0d2238', horizon: '#34687a' },
-  brume: { deep: '#21363e', mid: '#3d5a62', lit: '#7db0a4', foam: '#eef2ec', ambient: '#3c5058', moon: '#93aab0', top: '#2a3c46', horizon: '#6c858c' },
-  orage: { deep: '#0f1b2e', mid: '#2b4460', lit: '#6fb0c6', foam: '#e8f0f6', ambient: '#2a3a50', moon: '#6f86a8', top: '#0a1120', horizon: '#3c4c68' },
-  courant: { deep: '#07283f', mid: '#13587c', lit: '#4fb4d0', foam: '#e6f6fa', ambient: '#1f4560', moon: '#6fa6c8', top: '#081c34', horizon: '#2c6488' },
-  rousse: { deep: '#2b1422', mid: '#642b38', lit: '#cf775f', foam: '#ffe6d4', ambient: '#553040', moon: '#e07f66', top: '#1d0d1e', horizon: '#8a3a40' },
-  maree: { deep: '#12302b', mid: '#2c5f4e', lit: '#83b680', foam: '#f2f6e2', ambient: '#2f4c44', moon: '#8fb8a0', top: '#0f2628', horizon: '#4c7a68' },
-  pleine: { deep: '#16365a', mid: '#3a76a4', lit: '#86c8d0', foam: '#f4f8fb', ambient: '#456486', moon: '#b4d2e8', top: '#122a50', horizon: '#5c92b8' },
-};
-
-const MAX_PART = 420;
-const MAX_RIBBON = 3600;
-
-class Particles {
-  constructor(scene, additive) {
-    this.list = [];
-    const n = MAX_PART;
-    const g = new BufferGeometry();
-    const corner = new Float32Array(n * 8);
-    const index = new Uint16Array(n * 6);
-    for (let i = 0; i < n; i++) {
-      corner.set([-1, -1, 1, -1, 1, 1, -1, 1], i * 8);
-      index.set([0, 1, 2, 0, 2, 3].map((k) => k + i * 4), i * 6);
-    }
-    this.center = new BufferAttribute(new Float32Array(n * 16), 4).setUsage(DynamicDrawUsage);
-    this.tint = new BufferAttribute(new Float32Array(n * 16), 4).setUsage(DynamicDrawUsage);
-    this.kind = new BufferAttribute(new Float32Array(n * 4), 1).setUsage(DynamicDrawUsage);
-    g.setAttribute('position', new BufferAttribute(new Float32Array(n * 12), 3));
-    g.setAttribute('corner', new BufferAttribute(corner, 2));
-    g.setAttribute('center', this.center);
-    g.setAttribute('tint', this.tint);
-    g.setAttribute('kind', this.kind);
-    g.setIndex(new BufferAttribute(index, 1));
-    this.mesh = new Mesh(g, new ShaderMaterial({
-      vertexShader: S.PART_VERT, fragmentShader: S.PART_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
-      blending: additive ? AdditiveBlending : NormalBlending,
-    }));
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = additive ? 8 : 6;
-    scene.add(this.mesh);
-    this.count = 0;
-  }
-  add(p) {
-    if (this.list.length < MAX_PART - 60) this.list.push({ vx: 0, vy: 0, vz: 0, grav: 0, grow: 0, alpha: 1, kind: 0, drag: 0, age: 0, ...p });
-  }
-  step(dt) {
-    this.count = 0;
-    let keep = 0;
-    for (const p of this.list) {
-      p.age += dt;
-      if (p.age >= p.life) continue;
-      p.vy -= p.grav * dt;
-      const k = Math.max(0, 1 - p.drag * dt);
-      p.vx *= k;
-      p.vz *= k;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      if (p.grav && p.y < 0) continue;
-      p.size += p.grow * dt;
-      const t = p.age / p.life;
-      this.put(p.x, p.y, p.z, p.size, p.color, p.alpha * (1 - t) * Math.min(1, t * 12 + 0.3), p.kind);
-      this.list[keep++] = p;
-    }
-    this.list.length = keep;
-  }
-  // Point tracé pour cette image seulement.
-  put(x, y, z, size, color, alpha, kind = 0) {
-    if (this.count >= MAX_PART) return;
-    const i = this.count++ * 4;
-    for (let k = 0; k < 4; k++) {
-      this.center.setXYZW(i + k, x, y, z, size);
-      this.tint.setXYZW(i + k, color[0], color[1], color[2], alpha);
-      this.kind.setX(i + k, kind);
-    }
-  }
-  flush() {
-    this.mesh.geometry.setDrawRange(0, this.count * 6);
-    this.center.needsUpdate = this.tint.needsUpdate = this.kind.needsUpdate = true;
-  }
-}
-
-class Ribbons {
-  constructor(scene) {
-    const g = new BufferGeometry();
-    this.pos = new BufferAttribute(new Float32Array(MAX_RIBBON * 3), 3).setUsage(DynamicDrawUsage);
-    this.tint = new BufferAttribute(new Float32Array(MAX_RIBBON * 4), 4).setUsage(DynamicDrawUsage);
-    this.dash = new BufferAttribute(new Float32Array(MAX_RIBBON), 1).setUsage(DynamicDrawUsage);
-    g.setAttribute('position', this.pos);
-    g.setAttribute('tint', this.tint);
-    g.setAttribute('dash', this.dash);
-    this.mesh = new Mesh(g, new ShaderMaterial({
-      uniforms: { ...shared }, vertexShader: S.RIBBON_VERT, fragmentShader: S.RIBBON_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
-    }));
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 3;
-    scene.add(this.mesh);
-    this.n = 0;
-  }
-  begin() {
-    this.n = 0;
-  }
-  vert(x, y, z, c, a, d) {
-    this.pos.setXYZ(this.n, x, y, z);
-    this.tint.setXYZW(this.n, c[0], c[1], c[2], a);
-    this.dash.setX(this.n++, d);
-  }
-  quad(a, b, c, d, col, a0, a1, d0 = -1, d1 = -1) {
-    if (this.n + 6 > MAX_RIBBON) return;
-    this.vert(...a, col, a0, d0);
-    this.vert(...b, col, a0, d0);
-    this.vert(...c, col, a1, d1);
-    this.vert(...a, col, a0, d0);
-    this.vert(...c, col, a1, d1);
-    this.vert(...d, col, a1, d1);
-  }
-  end() {
-    this.mesh.geometry.setDrawRange(0, this.n);
-    this.pos.needsUpdate = this.tint.needsUpdate = this.dash.needsUpdate = true;
-  }
-}
-
-const hex = (c) => {
-  const k = new Color();
-  k.setStyle(c, LinearSRGBColorSpace);
-  return k;
-};
-const arr = (c) => {
-  const k = hex(c);
-  return [k.r, k.g, k.b];
-};
-const WARM = arr('#ffc878');
-const DANGER = arr('#ff5b49');
-const CREAM = arr('#fff3d6');
-const GHOST = arr('#7dffc8');
-const WISP = arr('#7f9bff');
-const FOAM = arr('#e8f5ef');
-const VIOLET = arr('#8a5cff');
 
 export class World {
   constructor(canvas) {
@@ -174,17 +39,27 @@ export class World {
     this.bounds = { w: 81, h: 145 };
     this.ships = new Map();
     this.reefs = new Map();
+    this.ice = new Map();
+    this.bombs = new Map();
     this.foes = new Map();
     this.boss = null;
     this.geo = {};
-    this.pal = structuredClone(PALETTES.calme);
+    this.seaId = 'cap';
+    this.pal = PALETTES.cap.calme;
+    this.sky = {};
     this.palNow = {};
-    for (const k in PALETTES.calme) this.palNow[k] = hex(PALETTES.calme[k]);
+    for (const k in this.pal) this.palNow[k] = hex(this.pal[k]);
     this.buildSky();
     this.buildSea();
     this.buildLight();
-    this.island = new Mesh(M.island(), this.objMat());
+    this.island = new Mesh(this.model('ile-cap', M.island), this.objMat());
     this.scene.add(this.island);
+    // Volcan ou falaises de glace, à l'horizon : une brume à eux, pour garder leur silhouette.
+    this.far = new Mesh(new BufferGeometry(), this.objMat({ base: 1.4 }));
+    this.farFog = new Color();
+    Object.assign(this.far.material.uniforms, { uFog: { value: this.farFog }, uFogRange: { value: new Vector2(120, 760) } });
+    this.far.visible = false;
+    this.scene.add(this.far);
     this.buildWeather();
     this.gulls = Array.from({ length: 6 }, (_, i) => {
       const mesh = new Mesh(this.model('mouette', M.gullModel), this.objMat({ defines: { WING: 1 }, flap: 5 + i * 0.4, base: 1.8 }));
@@ -227,7 +102,7 @@ export class World {
     this.skyMat = new ShaderMaterial({
       uniforms: {
         uTop: { value: this.palNow.top }, uHorizon: { value: this.palNow.horizon }, uMoonDir: shared.uMoonDir,
-        uMoonDisc: { value: new Vector3(0.34, 0.33, -0.88) }, uSunCol: shared.uSunCol, uTime: shared.uTime, uDawn: shared.uDawn,
+        uMoonDisc: { value: new Vector3(0.34, 0.33, -0.88) }, uSunCol: shared.uSunCol, uTime: shared.uTime, uDawn: shared.uDawn, uAurora: { value: 0 },
       },
       vertexShader: S.SKY_VERT, fragmentShader: S.SKY_FRAG, side: DoubleSide, depthWrite: false,
     });
@@ -270,6 +145,7 @@ export class World {
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(20).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
       uGlows: { value: Array.from({ length: 10 }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: 10 }, () => new Vector3()) },
+      uIce: { value: Array.from({ length: 8 }, () => new Vector4()) }, uPools: { value: Array.from({ length: 3 }, () => new Vector4(0, 0, 0, 1)) },
     };
     this.sea = new Mesh(g, new ShaderMaterial({ uniforms: this.seaU, vertexShader: S.SEA_VERT, fragmentShader: S.SEA_FRAG }));
     this.sea.frustumCulled = false;
@@ -317,7 +193,7 @@ export class World {
     }));
     this.mist.renderOrder = 5;
     this.rain = new Mesh(quad([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, -1, 0], [1, 1, 0], [-1, 1, 0]]), new ShaderMaterial({
-      uniforms: { uTime: shared.uTime, uFlash: shared.uFlash, uRain: { value: 0 }, uAspect: { value: 1 } },
+      uniforms: { uTime: shared.uTime, uFlash: shared.uFlash, uRain: { value: 0 }, uSnow: { value: 0 }, uAsh: { value: 0 }, uAspect: { value: 1 } },
       vertexShader: S.RAIN_VERT, fragmentShader: S.RAIN_FRAG, transparent: true, depthWrite: false, depthTest: false,
     }));
     this.rain.renderOrder = 20;
@@ -329,15 +205,22 @@ export class World {
   }
 
   updateWeather(night, dt) {
-    const w = night?.plan.weather;
+    const sky = night?.plan.sky ?? {};
     const ease = Math.min(1, dt * 1.2);
-    const mist = this.mist.material.uniforms.uDensity;
-    mist.value += ((w === 'brume' ? 0.62 : 0) - mist.value) * ease;
-    this.mist.visible = mist.value > 0.02;
-    const rain = this.rain.material.uniforms;
-    rain.uRain.value += ((w === 'orage' ? 0.5 : 0) * (1 - this.dawn) - rain.uRain.value) * ease;
-    rain.uAspect.value = this.w / this.h;
-    this.rain.visible = rain.uRain.value > 0.02;
+    const mist = this.mist.material.uniforms;
+    mist.uDensity.value += ((sky.mist ?? 0) - mist.uDensity.value) * ease;
+    mist.uMist.value.setRGB(...MIST[this.seaId]);
+    this.mist.visible = mist.uDensity.value > 0.02;
+    const falling = this.rain.material.uniforms;
+    for (const [key, name] of [['uRain', 'rain'], ['uSnow', 'snow'], ['uAsh', 'ash']]) {
+      // Sur l'accueil de la Banquise, il neige un peu.
+      const want = (sky[name] ?? (!night && name === 'snow' && this.seaId === 'glace' ? 0.55 : 0)) * (1 - this.dawn);
+      falling[key].value += (want - falling[key].value) * ease;
+    }
+    falling.uAspect.value = this.w / this.h;
+    this.rain.visible = Math.max(falling.uRain.value, falling.uSnow.value, falling.uAsh.value) > 0.02;
+    const aurora = this.skyMat.uniforms.uAurora;
+    aurora.value += ((sky.aurora ?? (this.seaId === 'glace' && !night ? 1 : 0)) - aurora.value) * ease;
     // Les mouettes sortent avec le jour.
     this.gulls.forEach((g, i) => {
       g.visible = this.dawn > 0.15;
@@ -503,12 +386,29 @@ export class World {
 
   // --- Synchronisation avec la nuit ------------------------------------------
 
-  setPalette(name) {
-    this.pal = PALETTES[name] ?? PALETTES.calme;
+  setPalette(weather) {
+    this.pal = paletteFor(this.seaId, weather);
+  }
+
+  // Change de mer : île, horizon et couleurs.
+  setSea(sea, sudden = false) {
+    if (this.seaId !== sea) {
+      this.seaId = sea;
+      this.island.geometry = this.model(`ile-${sea}`, () => M.island(sea));
+      const far = { glace: B.iceCliffs, feu: B.volcano }[sea];
+      this.far.visible = !!far;
+      if (far) this.far.geometry = this.model(`loin-${sea}`, far);
+      this.far.position.set(...(sea === 'feu' ? [-104, -2, -262] : [0, 0, 0]));
+      this.far.scale.setScalar(sea === 'feu' ? 0.72 : 1);
+      this.dropShips();
+    }
+    this.setPalette('calme');
+    if (sudden) for (const k in this.palNow) this.palNow[k].copy(hex(this.pal[k]));
   }
 
   beginNight(night) {
     this.clear();
+    this.setSea(night.plan.sea);
     this.bounds = night.bounds;
     this.setPalette(night.plan.weather);
     this.dawnGoal = 0;
@@ -516,13 +416,19 @@ export class World {
     this.syncReefs(night);
   }
 
+  dropShips() {
+    for (const o of this.ships.values()) this.drop(o);
+    this.ships.clear();
+  }
+
   clear() {
-    for (const map of [this.ships, this.reefs, this.foes]) {
+    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs]) {
       for (const o of map.values()) this.drop(o);
       map.clear();
     }
     if (this.boss) for (const m of this.boss.parts) this.scene.remove(m);
     this.boss = null;
+    for (const list of [this.seaU.uIce, this.seaU.uPools]) for (const v of list.value) v.z = 0;
     this.bakeField([]);
   }
 
@@ -537,13 +443,18 @@ export class World {
       const h = (speed > 0 ? 0 : Math.PI) - yaw;
       return { id, type, x: along * Math.cos(yaw) - far * Math.sin(yaw), y: -along * Math.sin(yaw) - far * Math.cos(yaw), h, r: 2, v: Math.abs(speed), state: 'dock', bump: 0, bite: 0, held: 0 };
     };
-    return { ships: [pass(-1, 'voilier', 30, 2.4, 70), pass(-2, 'paquebot', 105, -3, 150), pass(-3, 'barque', 52, -2, 60), pass(-4, 'cargo', 78, 2.2, 160)] };
+    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'] }[this.seaId];
+    return { ships: [pass(-1, 'voilier', 30, 2.4, 70), pass(-2, 'paquebot', 105, -3, 150), pass(-3, near, 52, -2, 60), pass(-4, big, 78, 2.2, 160)] };
   }
 
   drop(o) {
     this.scene.remove(o.mesh);
-    o.mesh.material.dispose();
+    o.mesh.material?.dispose();
     if (o.own) o.mesh.geometry.dispose();
+    if (o.frost) {
+      this.scene.remove(o.frost);
+      o.frost.material.dispose();
+    }
   }
 
   model(key, make) {
@@ -560,7 +471,7 @@ export class World {
         this.reefs.delete(id);
       }
       for (const r of night.reefs) if (!this.reefs.has(r.id)) {
-        const mesh = new Mesh(M.reef(r.r, r.shape, r.buoy), this.objMat({ base: 0.62 }));
+        const mesh = new Mesh(M.reef(r.r, r.shape, r.buoy, this.seaId), this.objMat({ base: 0.62 }));
         mesh.position.set(r.x, 0, r.y);
         this.scene.add(mesh);
         this.reefs.set(r.id, { mesh, own: true, rise: r.born > 0 ? 0 : 1 });
@@ -575,6 +486,127 @@ export class World {
     this.seaU.uSeen.value[19] = 0;
   }
 
+  // Icebergs : un modèle de rayon 1, mis à l'échelle à mesure qu'il fond.
+  syncIce(night, dt) {
+    const live = new Set();
+    const t = this.time;
+    night.ice.forEach((r, i) => {
+      live.add(r.id);
+      let o = this.ice.get(r.id);
+      if (!o) {
+        const k = r.shape % 5;
+        o = { mesh: new Mesh(this.model(`glacon${k}`, () => B.iceberg(k)), this.objMat({ base: 1.15 })), size: 0 };
+        this.scene.add(o.mesh);
+        this.ice.set(r.id, o);
+      }
+      o.size += (r.r - o.size) * Math.min(1, dt * 6);
+      const y = waveAt(r.x, r.y, t) * 0.35;
+      o.mesh.position.set(r.x, y + Math.sin(t * 0.8 + r.id) * 0.12, r.y);
+      o.mesh.rotation.set(Math.sin(t * 0.6 + r.id) * 0.04, t * r.turn + r.id, Math.cos(t * 0.5 + r.id) * 0.04);
+      o.mesh.scale.set(o.size, o.size * (0.75 + 0.35 * (r.r / r.r0)), o.size);
+      const u = o.mesh.material.uniforms;
+      u.uSeen1.value = r.seen * 0.5;
+      u.uHide.value = 0.3 * (1 - r.seen);
+      if (i < 8) this.seaU.uIce.value[i].set(r.x, r.y, o.size, r.seen);
+      if (r.lit && Math.random() < dt * 26) {
+        const a = Math.random() * 6.28;
+        this.soft.add({ x: r.x + Math.cos(a) * r.r * 0.8, y: 0.8 + Math.random() * r.r, z: r.y + Math.sin(a) * r.r * 0.8, vy: 1.6, size: 0.7, grow: 1.6, life: 1, color: [0.92, 0.98, 1], alpha: 0.4 });
+        this.glow.add({ x: r.x + Math.cos(a) * r.r, y: 0.6 + Math.random() * r.r, z: r.y + Math.sin(a) * r.r, vy: -2, size: 0.45, life: 0.5, color: ICE, alpha: 0.9 });
+      }
+    });
+    for (let i = night.ice.length; i < 8; i++) this.seaU.uIce.value[i].z = 0;
+    for (const [id, o] of this.ice) if (!live.has(id)) {
+      this.drop(o);
+      this.ice.delete(id);
+    }
+  }
+
+  syncPools(night, dt) {
+    const t = this.time;
+    this.seaU.uPools.value.forEach((v, i) => {
+      const p = night.pools[i];
+      v.set(p?.x ?? 0, p?.y ?? 0, p?.r ?? 0, p?.spin ?? 1);
+      if (!p || Math.random() > dt * 16) return;
+      const a = t * 1.7 * p.spin + Math.random() * 6.28;
+      const d = p.r * (0.35 + Math.random() * 0.55);
+      this.soft.add({ x: p.x + Math.cos(a) * d, y: 0.4, z: p.y + Math.sin(a) * d, vx: -Math.sin(a) * 6 * p.spin - Math.cos(a) * 3, vz: Math.cos(a) * 6 * p.spin - Math.sin(a) * 3, size: 0.32, grow: 0.3, life: 0.9, color: FOAM, alpha: 0.8, kind: 1 });
+    });
+  }
+
+  // Bombes de lave : un cercle se remplit sur l'eau pendant que la roche tombe.
+  syncBombs(night, dt) {
+    const live = new Set();
+    const t = this.time;
+    for (const b of night.bombs) {
+      live.add(b.id);
+      let o = this.bombs.get(b.id);
+      if (!o) {
+        o = { mesh: new Mesh(this.model('lave', B.lavaRock), this.objMat({ base: 1.4 })) };
+        this.scene.add(o.mesh);
+        this.bombs.set(b.id, o);
+      }
+      const k = 1 - b.t / BOMB_TIME;
+      const from = b.from ?? { x: b.x - 26, y: b.y - 60 };
+      const high = b.from ? 7 * (1 - k) + 4 * 26 * k * (1 - k) : 78 * (1 - k * k);
+      const x = lerp(from.x, b.x, k);
+      const z = lerp(from.y, b.y, k);
+      o.mesh.position.set(x, high, z);
+      o.mesh.rotation.set(t * 5, t * 4, 0);
+      o.mesh.scale.setScalar(1.5);
+      this.glow.put(x, high, z, 6 + Math.sin(t * 20), LAVA, 0.9);
+      if (Math.random() < dt * 40) this.soft.add({ x, y: high, z, size: 0.8, grow: 1.4, life: 0.8, color: [0.26, 0.2, 0.22], alpha: 0.5 });
+      this.glow.put(b.x, 0.8, b.y, b.r * 1.14, DANGER, 0.65 + 0.35 * Math.sin(t * (8 + k * 20)), 2);
+      this.glow.put(b.x, 0.8, b.y, b.r * k, LAVA, 0.4, 3);
+      this.addSeaGlow(b.x, b.y, 6 + k * 8, k * 0.9, LAVA);
+    }
+    for (const [id, o] of this.bombs) if (!live.has(id)) {
+      this.drop(o);
+      this.bombs.delete(id);
+    }
+  }
+
+  // Pose un bateau sur la houle.
+  pose(mesh, s, sink = 0) {
+    const t = this.time;
+    const y = waveAt(s.x, s.y, t) * 0.8;
+    const f = 2.2;
+    const c = Math.cos(s.h);
+    const n = Math.sin(s.h);
+    const pitch = (waveAt(s.x + c * f, s.y + n * f, t) - waveAt(s.x - c * f, s.y - n * f, t)) / (2 * f);
+    const roll = (waveAt(s.x - n * f, s.y + c * f, t) - waveAt(s.x + n * f, s.y - c * f, t)) / (2 * f);
+    mesh.rotation.order = 'YXZ';
+    mesh.position.set(s.x, y - sink * 7.5 + (s.held ? Math.sin(t * 9) * 0.25 - 0.3 : 0), s.y);
+    mesh.rotation.set(-roll * 0.8 + sink * 0.9, -s.h, pitch * 0.8 + sink * 0.75 + Math.sin(t * 20) * 0.08 * (s.bump ?? 0));
+    return y;
+  }
+
+  // La gangue de glace d'un navire gelé.
+  frost(s, o, y) {
+    if (!s.frozen || s.state !== 'sail') {
+      if (o.frost) o.frost.visible = false;
+      return;
+    }
+    if (!o.frost) {
+      o.frost = new Mesh(this.model('gangue', B.frostModel), this.objMat({ base: 1.7, opacity: 0.86 }));
+      this.scene.add(o.frost);
+    }
+    const k = clamp01(s.frozen * 1.4);
+    o.frost.visible = true;
+    o.frost.position.set(s.x, y - 0.2 + (1 - k) * -1.2, s.y);
+    o.frost.rotation.y = -s.h;
+    o.frost.scale.set(s.r * 1.28, s.r * 0.95 * (0.3 + 0.7 * k), s.r * 1.28);
+    this.addSeaGlow(s.x, s.y, 9, 0.6, ICE);
+    if (s.lit && Math.random() < 0.4) this.spark(s.x, 1.5, s.y, ICE);
+  }
+
+  // Des étoiles qui tournent au-dessus d'une bête sonnée.
+  dizzy(x, y, z) {
+    for (let i = 0; i < 4; i++) {
+      const a = this.time * 3.2 + i * 1.57;
+      this.glow.put(x + Math.cos(a) * 4.4, y + Math.sin(this.time * 5 + i) * 0.4, z + Math.sin(a) * 4.4, 1.5, CREAM, 0.95);
+    }
+  }
+
   syncShips(night, dt) {
     const live = new Set();
     for (const s of night.ships) {
@@ -582,30 +614,24 @@ export class World {
       let o = this.ships.get(s.id);
       if (!o) {
         const mesh = new Mesh(this.model(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
-        mesh.rotation.order = 'YXZ';
         this.scene.add(mesh);
-        o = { mesh, wake: [], next: 0, size: 1 };
+        o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
       }
       const { mesh } = o;
       const t = this.time;
-      const y = waveAt(s.x, s.y, t) * 0.8;
-      const f = 2.2;
       const c = Math.cos(s.h);
       const n = Math.sin(s.h);
-      const pitch = (waveAt(s.x + c * f, s.y + n * f, t) - waveAt(s.x - c * f, s.y - n * f, t)) / (2 * f);
-      const roll = (waveAt(s.x - n * f, s.y + c * f, t) - waveAt(s.x + n * f, s.y - c * f, t)) / (2 * f);
-      let sink = 0;
-      if (s.state === 'sink') sink = Math.min(1, s.dockT / 2.6);
-      mesh.position.set(s.x, y - sink * 7.5 + (s.held ? Math.sin(t * 9) * 0.25 - 0.3 : 0), s.y);
-      mesh.rotation.set(-roll * 0.8 + sink * 0.9, -s.h, pitch * 0.8 + sink * 0.75 + Math.sin(t * 20) * 0.08 * s.bump);
+      const y = this.pose(mesh, s, s.state === 'sink' ? Math.min(1, s.dockT / 2.6) : 0);
+      this.frost(s, o, y);
+      if (s.numb > 0 && Math.random() < dt * 24) this.spark(s.x + (Math.random() - 0.5) * 4, 2.5, s.y + (Math.random() - 0.5) * 4, VIOLET);
       const scale = s.state === 'dock' && s.inside ? Math.max(0.01, Math.min(1, (s.y - 10.6) / 5)) : 1;
       mesh.scale.setScalar(scale * 1.06);
       const u = mesh.material.uniforms;
       if (s.ghost) u.uOpacity.value = 0.35 + 0.45 * clamp01(s.hp / 2.4);
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
       this.drawWake(s, o, dt);
-      if (!s.ghost && !s.raft && s.state === 'sail') this.drawCourse(s);
+      if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen) this.drawCourse(s);
       if (s.state === 'sink') {
         if (Math.random() < dt * 26) this.bubble(s.x, s.y);
       } else {
@@ -675,125 +701,35 @@ export class World {
     const t = this.time;
     for (const f of night.foes) {
       live.add(f.id);
+      const view = FOE_VIEWS[f.type];
       let o = this.foes.get(f.id);
       if (!o) {
-        const kinds = {
-          ombre: () => new Mesh(this.model('ombre', M.shadeModel), this.objMat({ defines: { SHADE: 1 }, base: 0.9 })),
-          phalene: () => new Mesh(this.model('phalene', M.mothModel), this.objMat({ defines: { WING: 1 }, base: 1.5 })),
-          kraken: () => new Mesh(this.model('kraken', M.tentacleModel), this.objMat({ defines: { TENTACLE: 1 }, base: 1.9 })),
-          feu: () => new Group(),
-        };
-        o = { mesh: kinds[f.type](), grow: 0 };
+        o = { mesh: view.make(this), grow: 0, wake: [], next: 0 };
         this.scene.add(o.mesh);
         this.foes.set(f.id, o);
-        if (f.type === 'feu') o.mesh.material = { dispose() {} };
       }
-      const m = o.mesh;
-      const y = waveAt(f.x, f.y, t);
-      const burn = f.lit ? 0.5 + 0.3 * Math.sin(t * 30) : f.stun > 0 ? 0.35 : 0;
-      if (m.material.uniforms) m.material.uniforms.uHurt.value = burn;
-      if (f.type === 'ombre') {
-        m.position.set(f.x, y + 0.25, f.y);
-        m.rotation.y = -f.h;
-        m.scale.setScalar(1.15 * (0.55 + 0.45 * clamp01(f.hp)));
-        for (const s of [-1, 1]) {
-          const ex = f.x + Math.cos(f.h) * 2 - Math.sin(f.h) * s * 0.8;
-          const ez = f.y + Math.sin(f.h) * 2 + Math.cos(f.h) * s * 0.8;
-          this.glow.put(ex, y + 1.8, ez, 1.7, DANGER, 0.8);
-        }
-        if (Math.random() < dt * 9) this.soft.add({ x: f.x, y: 0.6, z: f.y, vy: 1.2, size: 1.2, grow: 0.9, life: 1.1, color: [0.12, 0.07, 0.2], alpha: 0.5 });
-      } else if (f.type === 'phalene') {
-        m.position.set(f.x, 4.2 + Math.sin(t * 3 + f.phase) * 1.1, f.y);
-        m.rotation.y = -f.h;
-        m.scale.setScalar(1.2);
-      } else if (f.type === 'kraken') {
-        const up = f.state === 'bubble' ? 0 : 1;
-        o.grow += (up - o.grow) * Math.min(1, dt * 2.6);
-        m.position.set(f.x, y - 9.5 * (1 - o.grow), f.y);
-        m.scale.setScalar(1.12);
-        m.visible = o.grow > 0.02;
-        const bend = m.material.uniforms.uBend;
-        bend.value += ((f.prey ? 1 : 0) - bend.value) * Math.min(1, dt * 3);
-        if (up && Math.random() < dt * 8) this.bubble(f.x, f.y);
-        if (f.state === 'bubble') {
-          for (let i = 0; i < 2; i++) if (Math.random() < dt * 22) this.bubble(f.x + (Math.random() - 0.5) * 9, f.y + (Math.random() - 0.5) * 9);
-          this.glow.put(f.x, 0.6, f.y, 7 + Math.sin(t * 6), VIOLET, 0.3, 2);
-        }
-      } else if (f.type === 'feu') {
-        const r = night.reefs.find((k) => k.id === f.reef);
-        const h = 4.4 + (r ? r.r * 0.9 : 0) + Math.sin(t * 2 + f.id) * 0.8;
-        const p = 1 + 0.18 * Math.sin(t * 11 + f.id);
-        const k = clamp01(f.hp / f.maxHp);
-        this.glow.put(f.x, h, f.y, 6.2 * p * (0.5 + 0.5 * k), WISP, 0.75);
-        this.glow.put(f.x, h, f.y, 1.8 * p, [1, 1, 1], 0.9);
-        this.addSeaGlow(f.x, f.y, 15, 0.75, WISP);
-        if (Math.random() < dt * 12) this.glow.add({ x: f.x + (Math.random() - 0.5), y: h, z: f.y, vy: 2.4, vx: (Math.random() - 0.5) * 1.4, size: 0.7, grow: -0.4, life: 0.9, color: WISP, alpha: 0.8 });
-      }
-      if (f.lit && Math.random() < dt * 34) this.spark(f.x, 1.6, f.y, WARM);
+      view.draw(this, o, f, dt, night);
+      const u = o.mesh.material?.uniforms;
+      const burns = f.type !== 'pirate' && f.type !== 'meduse';
+      if (u) u.uHurt.value = f.lit && burns ? 0.5 + 0.3 * Math.sin(t * 30) : f.stun > 0 ? 0.35 : 0;
+      if (f.lit && burns && Math.random() < dt * 34) this.spark(f.x, 1.6, f.y, WARM);
     }
     for (const [id, o] of this.foes) if (!live.has(id)) {
-      this.scene.remove(o.mesh);
-      o.mesh.material.dispose();
+      this.drop(o);
       this.foes.delete(id);
     }
   }
 
-  syncBoss(night) {
+  syncBoss(night, dt) {
     const b = night.boss;
     if (!b) return;
+    const view = BOSS_VIEWS[b.type];
     if (!this.boss) {
-      const parts = [new Mesh(this.model('tete', M.leviathanHead), this.objMat({ base: 1.35 }))];
-      for (let i = 0; i < 15; i++) parts.push(new Mesh(this.model('anneau', M.leviathanSegment), parts[0].material));
-      for (const m of parts) this.scene.add(m);
-      this.boss = { parts, sink: 0 };
+      this.boss = { parts: view.make(this), sink: 0 };
+      for (const m of this.boss.parts) this.scene.add(m);
     }
-    const { parts } = this.boss;
-    const t = this.time;
     this.boss.sink += ((b.state === 'dead' ? 1 : 0) - this.boss.sink) * 0.012;
-    const down = this.boss.sink * 14;
-    const u = parts[0].material.uniforms;
-    u.uHurt.value = b.state === 'stun' ? 0.25 + (b.lit ? 0.35 + 0.2 * Math.sin(t * 30) : 0) : 0;
-    const rear = b.state === 'aim' ? 2.6 : b.state === 'stun' ? -0.6 : 0.8;
-    const head = parts[0];
-    head.position.set(b.x, rear + Math.sin(t * 2.2) * 0.4 - down, b.y);
-    head.rotation.set(0, -b.h, b.state === 'aim' ? 0.3 : 0);
-    head.scale.setScalar(1.18);
-    const c = Math.cos(b.h);
-    const s = Math.sin(b.h);
-    if (b.state !== 'dead') for (const k of [-1, 1]) {
-      const pulse = b.state === 'aim' ? 5.2 + Math.sin(t * 24) * 1.2 : b.state === 'stun' ? 1.6 : 3.2;
-      this.glow.put(b.x + c * 2.2 - s * k * 2.1, rear + 2.7, b.y + s * 2.2 + c * k * 2.1, pulse, b.state === 'aim' || b.state === 'charge' ? DANGER : arr('#ffcf4a'), 0.9);
-    }
-    // Les anneaux suivent la trace de la tête, à espacement constant.
-    let seg = 1;
-    let need = 3.4;
-    let prev = b;
-    for (const p of b.trail) {
-      const d = Math.hypot(p.x - prev.x, p.y - prev.y);
-      let along = need;
-      while (along <= d && seg < parts.length) {
-        const m = parts[seg];
-        const k = 1.3 * (1 - Math.pow(seg / parts.length, 2) * 0.76);
-        m.visible = true;
-        m.position.set(lerp(prev.x, p.x, along / d), Math.sin(seg * 0.95 - t * 2.4) * 1.7 - 0.7 - down, lerp(prev.y, p.y, along / d));
-        m.rotation.y = -Math.atan2(prev.y - p.y, prev.x - p.x);
-        m.scale.setScalar(k);
-        seg++;
-        along += 2.7;
-      }
-      need = along - d;
-      prev = p;
-    }
-    for (; seg < parts.length; seg++) parts[seg].visible = false;
-    if (b.state === 'aim') {
-      const d = Math.hypot(b.aim.x - b.x, b.aim.y - b.y) || 1;
-      const nx = (b.aim.x - b.x) / d;
-      const ny = (b.aim.y - b.y) / d;
-      const w = 1.5;
-      const L = 82;
-      this.ribbons.quad([b.x - ny * w, 0.9, b.y + nx * w], [b.x + ny * w, 0.9, b.y - nx * w], [b.x + nx * L + ny * w, 0.9, b.y + ny * L - nx * w], [b.x + nx * L - ny * w, 0.9, b.y + ny * L + nx * w], DANGER, 0.75, 0.05, 0, L / 5);
-    }
-    if (b.state === 'charge') for (let i = 0; i < 3; i++) this.splash(b.x, b.y, 1, 9);
+    view.draw(this, this.boss, b, dt);
     if (b.state === 'dead' && Math.random() < 0.5) this.bubble(b.x + (Math.random() - 0.5) * 16, b.y + (Math.random() - 0.5) * 16);
   }
 
@@ -818,6 +754,12 @@ export class World {
   }
   bubble(x, z) {
     this.soft.add({ x: x + (Math.random() - 0.5) * 3, y: 0.35, z: z + (Math.random() - 0.5) * 3, size: 0.3, grow: 1.5, life: 0.8, color: FOAM, alpha: 0.7, kind: 2 });
+  }
+  shards(x, z, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28;
+      this.soft.add({ x, y: 1.5, z, vx: Math.cos(a) * 7 * Math.random(), vz: Math.sin(a) * 7 * Math.random(), vy: 6 + Math.random() * 6, grav: 18, size: 0.35 + Math.random() * 0.4, life: 1.3, color: [0.82, 0.95, 1], alpha: 1, kind: 1 });
+    }
   }
   ring(x, z, color, size = 3, grow = 14, life = 0.8) {
     this.glow.add({ x, y: 0.7, z, size, grow, life, color, alpha: 0.9, kind: 2 });
@@ -862,7 +804,33 @@ export class World {
       } else if (e.type === 'blesse') {
         for (let i = 0; i < 20; i++) this.spark(e.x, 3, e.y, DANGER);
         this.shake = Math.max(this.shake, 0.5);
-      } else if (e.type === 'leviathan' || e.type === 'rugit' || e.type === 'rage') {
+      } else if (e.type === 'gel') {
+        this.ring(e.x, e.y, ICE, 2, 8, 0.7);
+        for (let i = 0; i < 16; i++) this.spark(e.x, 1.5, e.y, ICE);
+      } else if (e.type === 'degel' || e.type === 'glace' || e.type === 'fonte') {
+        this.shards(e.x, e.y, e.type === 'fonte' ? 7 : e.type === 'glace' ? 22 : 12);
+        if (e.type === 'glace') this.splash(e.x, e.y, 14, 9);
+      } else if (e.type === 'epave') {
+        this.splash(e.x, e.y, 26, 11);
+        this.ring(e.x, e.y, LAVA, 2, 12, 0.9);
+        for (let i = 0; i < 14; i++) this.spark(e.x, 2, e.y, LAVA);
+        this.shake = Math.max(this.shake, 0.3);
+      } else if (e.type === 'impact') {
+        this.splash(e.x, e.y, 30, 12);
+        this.ring(e.x, e.y, LAVA, 3, 14, 0.7);
+        for (let i = 0; i < 10; i++) this.soft.add({ x: e.x + (Math.random() - 0.5) * 4, y: 1, z: e.y + (Math.random() - 0.5) * 4, vy: 5, size: 1.4, grow: 3, life: 1.6, color: [0.8, 0.74, 0.72], alpha: 0.4 });
+        this.shake = Math.max(this.shake, 0.3);
+      } else if (e.type === 'decharge') {
+        this.ring(e.x, e.y, CREAM, 2, e.reach * 2.6, 0.45);
+        this.ring(e.x, e.y, VIOLET, 1, e.reach * 1.9, 0.7);
+        for (let i = 0; i < 24; i++) this.spark(e.x, 2, e.y, i % 2 ? CREAM : VIOLET);
+        this.blackout = 1.7;
+        this.shake = Math.max(this.shake, 0.4);
+      } else if (e.type === 'surgit') {
+        this.splash(e.x, e.y, 60, 17);
+        this.ring(e.x, e.y, FOAM, 4, 26, 1);
+        this.shake = 1;
+      } else if (e.type === 'boss' || e.type === 'rugit' || e.type === 'rage' || e.type === 'gronde') {
         this.shake = Math.max(this.shake, 0.45);
       } else if (e.type === 'recif') {
         this.splash(e.x, e.y, 24, 10);
@@ -886,7 +854,14 @@ export class World {
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
     shared.uFog.value.copy(this.palNow.horizon).lerp(new Color(0.96, 0.66, 0.48), this.dawn * 0.75);
-    S.swell.value += (({ orage: 1.7, courant: 1.25, brume: 0.7 }[night?.plan.weather] ?? 1) - S.swell.value) * Math.min(1, dt);
+    this.far.visible = this.seaId !== 'cap' && this.view < 0.6;
+    this.farFog.copy(shared.uFog.value).multiplyScalar(this.seaId === 'feu' ? 0.72 : 1);
+    if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {
+      const p = this.far.position;
+      this.soft.add({ x: p.x + (Math.random() - 0.5) * 6, y: 44, z: p.z, vy: 5, vx: 2 + Math.random() * 2, size: 5, grow: 3.4, life: 6, color: [0.3, 0.17, 0.22], alpha: 0.5 });
+      this.glow.add({ x: p.x + (Math.random() - 0.5) * 8, y: 43, z: p.z, vy: 11 + Math.random() * 8, vx: (Math.random() - 0.5) * 12, grav: 9, size: 1.5, life: 2, color: LAVA, alpha: 1 });
+    }
+    S.swell.value += ((night?.plan.sky.swell ?? 1) - S.swell.value) * Math.min(1, dt);
 
     const flashT = night ? night.flashTime / FLASH_TIME : 0;
     this.flash = Math.max(0, this.flash - dt * 1.4);
@@ -910,8 +885,11 @@ export class World {
       shared.uSpot2.value.set(b.mx, b.my, Math.max(b.mR, 0.01), b.mR > 0 ? lampOn * 0.8 : 0);
       this.syncReefs(night);
       this.syncShips(night, dt);
+      this.syncIce(night, dt);
+      this.syncPools(night, dt);
+      this.syncBombs(night, dt);
       this.syncFoes(night, dt);
-      this.syncBoss(night);
+      this.syncBoss(night, dt);
     } else {
       const a = t * 0.42 + 1.2;
       shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, lampOn);

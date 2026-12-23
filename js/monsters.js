@@ -1,0 +1,297 @@
+// Les monstres. Chacun a ses points, son apparition et sa façon d'agir ; `n` est la nuit en cours.
+// `spawn` renvoie null quand aucun endroit ne convient. `burns: false` : la lumière ne le blesse pas.
+import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
+
+const outward = (p) => Math.atan2(-p.y, -p.x);
+
+// L'île repousse ceux qui nagent.
+function offIsland(f, margin) {
+  const d = Math.hypot(f.x, f.y);
+  if (d >= ISLAND_R + margin || d === 0) return;
+  f.x *= (ISLAND_R + margin) / d;
+  f.y *= (ISLAND_R + margin) / d;
+}
+
+function go(f, h, speed, dt) {
+  f.x += Math.cos(h) * speed * dt;
+  f.y += Math.sin(h) * speed * dt;
+}
+
+// Le navire le plus proche, ceux du faisceau en dernier.
+function nearestPrey(n, f, shy = 25) {
+  let prey = null;
+  let best = 1e9;
+  for (const s of n.ships) {
+    if (!n.prey(s) || s.held) continue;
+    const d = dist(s, f) + (s.lit ? shy : 0);
+    if (d < best) [best, prey] = [d, s];
+  }
+  return prey;
+}
+
+// Un endroit au large, loin de tout, si possible sur la route d'un navire.
+function openWater(n, clear, lead = 0) {
+  const { rand } = n;
+  const prey = n.ships.filter((s) => n.prey(s));
+  for (let i = 0; i < 60; i++) {
+    const s = lead && prey.length && i < 18 ? rand.pick(prey) : null;
+    const p = s
+      ? { x: s.x + Math.cos(s.h) * s.speed * lead + rand.range(-6, 6), y: s.y + Math.sin(s.h) * s.speed * lead + rand.range(-6, 6) }
+      : { x: rand.range(-n.hw + 12, n.hw - 12), y: rand.range(-n.hh + 12, n.hh - 12) };
+    const open = Math.hypot(p.x, p.y) > ISLAND_R + 15 && Math.abs(p.x) < n.hw - 8 && Math.abs(p.y) < n.hh - 8
+      && dist(p, PORT) > 20 && !n.reefs.some((r) => dist(r, p) < r.r + clear);
+    if (open) return p;
+  }
+  return null;
+}
+
+// --- Le Cap ----------------------------------------------------------------------
+
+const ombre = {
+  points: 50,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 1, r: 2 };
+  },
+  step(n, f, dt) {
+    const prey = nearestPrey(n, f);
+    const want = prey ? toward(f, prey) : outward(f) + 1.4;
+    f.h = steer(f.h, want + Math.sin(f.age * 2.4) * 0.35, 2.4 * dt);
+    go(f, f.h, (4.9 + Math.min(n.night, 14) * 0.17) * (f.lit ? 0.2 : 1), dt);
+    offIsland(f, 4);
+    if (prey && dist(prey, f) < prey.r + 1.7) {
+      if (prey.bite === 0) n.emit('morsure', { x: prey.x, y: prey.y, id: prey.id });
+      prey.bite += dt * 1.4;
+      if (prey.bite > 2.1) {
+        n.sink(prey, 'ombre');
+        f.hp = 0.6;
+      }
+    }
+  },
+};
+
+const phalene = {
+  points: 20, flash: 9,
+  spawn(n) {
+    return { ...n.edgePoint(4), h: 0, hp: 2.6, r: 1.2, phase: n.rand.range(0, TAU) };
+  },
+  step(n, f, dt) {
+    const b = n.beam;
+    const swing = f.phase + n.time * 0.4;
+    const t = b.held ? b : { x: Math.cos(swing) * 30, y: Math.sin(swing) * 30 };
+    const d = dist(f, t);
+    const orbit = b.R * 0.45;
+    const goal = { x: t.x + Math.cos(f.phase + n.time * 2.2) * orbit, y: t.y + Math.sin(f.phase + n.time * 2.2) * orbit };
+    const a = toward(f, goal);
+    f.h = steer(f.h, a, 7 * dt);
+    go(f, a, Math.min(15, dist(f, goal) * 5), dt);
+    f.cling = b.held && d < b.R * 0.9;
+  },
+};
+
+const feu = {
+  points: 50,
+  spawn(n) {
+    const free = n.reefs.filter((r) => !r.buoy && !n.foes.some((f) => f.type === 'feu' && f.reef === r.id));
+    if (!free.length) return null;
+    const reef = n.rand.pick(free);
+    return { x: reef.x, y: reef.y, h: 0, hp: 1.1, r: 1.4, reef: reef.id };
+  },
+};
+
+function release(n, f) {
+  const prey = n.ships.find((s) => s.held === f.id);
+  if (prey) prey.held = 0;
+  f.prey = 0;
+}
+
+const kraken = {
+  points: 150, reach: 3,
+  spawn(n) {
+    const spot = openWater(n, 7, 5);
+    return spot && { ...spot, h: 0, hp: 1.7, r: 6.5, state: 'bubble', t: 3, prey: 0 };
+  },
+  hidden: (f) => f.state === 'bubble',
+  scare: release,
+  end: release,
+  step(n, f, dt) {
+    f.t -= dt;
+    if (f.state === 'bubble') {
+      if (f.t <= 0) {
+        f.state = 'up';
+        f.t = 11;
+        n.emit('kraken', { x: f.x, y: f.y, id: f.id });
+      }
+      return;
+    }
+    let prey = f.prey ? n.ships.find((s) => s.id === f.prey && s.state === 'sail') : null;
+    if (!prey) {
+      f.prey = 0;
+      prey = n.ships.find((s) => n.prey(s) && !s.held && dist(s, f) < f.r);
+      if (prey) {
+        f.prey = prey.id;
+        prey.held = f.id;
+        f.grip = 0;
+        n.emit('prise', { x: prey.x, y: prey.y, id: prey.id });
+      }
+    }
+    if (prey) {
+      // La lumière desserre la prise ; sinon le navire est entraîné au centre.
+      prey.x += (f.x - prey.x) * dt * 0.5;
+      prey.y += (f.y - prey.y) * dt * 0.5;
+      if (!f.lit) f.grip += dt;
+      f.t = Math.max(f.t, 1);
+      if (f.grip > 6) {
+        prey.held = 0;
+        n.sink(prey, 'kraken');
+        f.prey = 0;
+        f.t = 0;
+      }
+    } else if (f.t <= 0) {
+      f.dead = true;
+      n.emit('plonge', { x: f.x, y: f.y, id: f.id });
+    }
+  },
+};
+
+// --- La Banquise -------------------------------------------------------------------
+
+// Un esprit de froid qui va d'un navire à l'autre et les prend dans la glace.
+const givre = {
+  points: 60,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 0.9, r: 1.8 };
+  },
+  step(n, f, dt) {
+    let prey = null;
+    let best = 1e9;
+    for (const s of n.ships) {
+      if (!n.prey(s) || s.held || s.frozen > 0 || !s.entered) continue;
+      const d = dist(s, f) + (s.lit ? 25 : 0);
+      if (d < best) [best, prey] = [d, s];
+    }
+    const want = prey ? toward(f, prey) : outward(f) + 1.4;
+    f.h = steer(f.h, want + Math.sin(f.age * 1.7) * 0.5, 2.0 * dt);
+    go(f, f.h, (4.4 + Math.min(n.night, 14) * 0.15) * (f.lit ? 0.25 : 1), dt);
+    offIsland(f, 4);
+    if (prey && !prey.lit && dist(prey, f) < prey.r + 1.6) n.freeze(prey);
+  },
+};
+
+// Trois narvals annoncent leur couloir, puis le traversent d'une traite.
+const NARWHAL_WARN = 3.4;
+const narval = {
+  points: 90, reach: 4,
+  spawn(n) {
+    const { rand } = n;
+    const prey = n.ships.filter((s) => n.prey(s) && s.entered);
+    let from = null;
+    let goal = null;
+    for (let i = 0; i < 24; i++) {
+      const p = n.edgePoint(-3);
+      const s = prey.length ? rand.pick(prey) : null;
+      const lead = NARWHAL_WARN + 1;
+      goal = s ? { x: s.x + Math.cos(s.h) * s.v * lead, y: s.y + Math.sin(s.h) * s.v * lead } : { x: rand.range(-20, 20), y: rand.range(-30, 30) };
+      const h = toward(p, goal);
+      // Le couloir évite l'île, qui les arrêterait.
+      if (Math.abs(p.x * Math.sin(h) - p.y * Math.cos(h)) < ISLAND_R + 5) continue;
+      if (dist(p, goal) < 26) continue;
+      from = { ...p, h };
+      break;
+    }
+    return from && { ...from, hp: 0.8, r: 3, state: 'mark', t: NARWHAL_WARN, hit: [] };
+  },
+  // Lancés, ils ne craignent plus la lumière.
+  hidden: (f) => f.state === 'rush',
+  step(n, f, dt) {
+    f.t -= dt;
+    if (f.state === 'mark') {
+      if (f.t <= 0) {
+        f.state = 'rush';
+        n.emit('ruee', { x: f.x, y: f.y, id: f.id });
+      }
+      return;
+    }
+    go(f, f.h, 34, dt);
+    for (const s of n.ships) {
+      if (!n.prey(s) || f.hit.includes(s.id) || dist(s, f) > 3.2 + s.r * 0.6) continue;
+      f.hit.push(s.id);
+      n.strike(s, f, 'narval');
+    }
+    for (const o of n.ice) if (dist(o, f) < o.r + 2) n.breakIce(o);
+    if (Math.abs(f.x) > n.hw + 14 || Math.abs(f.y) > n.hh + 14) f.dead = true;
+  },
+};
+
+// --- L'Archipel de feu -----------------------------------------------------------------
+
+// Il connaît les récifs, sauf quand la lumière l'aveugle : il fonce alors droit dessus.
+const pirate = {
+  points: 200, burns: false,
+  spawn(n) {
+    const from = n.edgePoint(5);
+    return { ...from, h: outward(from), hp: 1, r: 2.2, v: 5, turn: 1.7 };
+  },
+  step(n, f, dt) {
+    const prey = nearestPrey(n, f, 0);
+    const b = n.beam;
+    const rocks = n.rocks();
+    let want = prey ? toward(f, prey) : outward(f) + 1.4;
+    if (f.lit) {
+      want = dist(f, b) > 1.8 ? toward(f, b) : f.h;
+    } else {
+      want = n.safeHeading(f, want, 13, rocks.concat(n.pools.map((p) => ({ x: p.x, y: p.y, r: 5 }))));
+    }
+    f.h = steer(f.h, want, f.turn * dt);
+    const speed = (f.lit ? 7.4 : 5.3 + Math.min(n.night, 14) * 0.12) * n.pace;
+    f.v += (speed - f.v) * Math.min(1, dt * 2.5);
+    go(f, f.h, f.v, dt);
+    n.swirl(f, dt, 0.8);
+    if (n.poolAt(f) || rocks.some((o) => dist(o, f) < o.r * 0.92 + f.r * 0.6)) {
+      n.emit('epave', { x: f.x, y: f.y });
+      n.kill(f, 'pirate', pirate.points);
+      return;
+    }
+    if (prey && dist(prey, f) < prey.r + f.r + 0.6) {
+      if (prey.bite === 0) n.emit('abordage', { x: prey.x, y: prey.y, id: prey.id });
+      prey.bite += dt * 1.25;
+      if (prey.bite > 2.3) {
+        n.sink(prey, 'pirate');
+        // Le butin en cale, ils prennent le large.
+        f.stun = 5;
+      }
+    }
+  },
+};
+
+// À laisser dans le noir : éclairée, elle se charge puis éteint le phare un instant.
+const meduse = {
+  points: 40, burns: false, reach: 0,
+  spawn(n) {
+    const spot = openWater(n, 6, 6);
+    return spot && { ...spot, h: n.rand.range(0, TAU), hp: 1, r: 2.6, charge: 0, rest: 0, life: 30 };
+  },
+  step(n, f, dt) {
+    f.life -= dt;
+    f.rest = Math.max(0, f.rest - dt);
+    f.h = wrap(f.h + Math.sin(f.age * 0.6 + f.id) * 0.5 * dt);
+    go(f, f.h, 0.9, dt);
+    f.x = clamp(f.x, -n.hw + 5, n.hw - 5);
+    f.y = clamp(f.y, -n.hh + 5, n.hh - 5);
+    offIsland(f, 12);
+    if (f.lit && f.rest <= 0) f.charge += dt * 1.15;
+    else f.charge = Math.max(0, f.charge - dt * 0.8);
+    if (f.charge >= 1) {
+      f.charge = 0;
+      f.rest = 5;
+      n.shock(f, 11);
+    }
+    if (f.life <= 0) {
+      f.dead = true;
+      n.emit('plonge', { x: f.x, y: f.y, id: f.id });
+    }
+  },
+};
+
+export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse };

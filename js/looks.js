@@ -1,0 +1,33 @@
+// Les couleurs de chaque mer, selon la météo.
+export const PALETTES = {
+  cap: {
+    calme: { deep: '#0a2b38', mid: '#1a5662', lit: '#58bdb4', foam: '#eef6ea', ambient: '#2a4a54', moon: '#79a9b2', top: '#0d2238', horizon: '#34687a' },
+    brume: { deep: '#21363e', mid: '#3d5a62', lit: '#7db0a4', foam: '#eef2ec', ambient: '#3c5058', moon: '#93aab0', top: '#2a3c46', horizon: '#6c858c' },
+    orage: { deep: '#0f1b2e', mid: '#2b4460', lit: '#6fb0c6', foam: '#e8f0f6', ambient: '#2a3a50', moon: '#6f86a8', top: '#0a1120', horizon: '#3c4c68' },
+    courant: { deep: '#07283f', mid: '#13587c', lit: '#4fb4d0', foam: '#e6f6fa', ambient: '#1f4560', moon: '#6fa6c8', top: '#081c34', horizon: '#2c6488' },
+    rousse: { deep: '#2b1422', mid: '#642b38', lit: '#cf775f', foam: '#ffe6d4', ambient: '#553040', moon: '#e07f66', top: '#1d0d1e', horizon: '#8a3a40' },
+    maree: { deep: '#12302b', mid: '#2c5f4e', lit: '#83b680', foam: '#f2f6e2', ambient: '#2f4c44', moon: '#8fb8a0', top: '#0f2628', horizon: '#4c7a68' },
+    pleine: { deep: '#16365a', mid: '#3a76a4', lit: '#86c8d0', foam: '#f4f8fb', ambient: '#456486', moon: '#b4d2e8', top: '#122a50', horizon: '#5c92b8' },
+  },
+  glace: {
+    calme: { deep: '#0b2a48', mid: '#22608c', lit: '#93d8e6', foam: '#ffffff', ambient: '#35566f', moon: '#a5cfe4', top: '#0a1838', horizon: '#4a8cae' },
+    blizzard: { deep: '#2a4256', mid: '#4a6c84', lit: '#a6cfd8', foam: '#ffffff', ambient: '#4a6274', moon: '#b0c6d2', top: '#2f4356', horizon: '#8aa6b6' },
+    debacle: { deep: '#08364c', mid: '#1d7690', lit: '#8ee0dc', foam: '#ffffff', ambient: '#2c5a68', moon: '#9adbe0', top: '#0a2038', horizon: '#4aa0ae' },
+    aurore: { deep: '#0a2c3e', mid: '#1d6668', lit: '#9ff0cf', foam: '#f2fff8', ambient: '#2e5f62', moon: '#7fe0b8', top: '#071630', horizon: '#2b7f74' },
+    courant: { deep: '#07224a', mid: '#165494', lit: '#7cc4ee', foam: '#f4fbff', ambient: '#26486e', moon: '#8ab8e4', top: '#071838', horizon: '#3470a4' },
+    redoux: { deep: '#1a3846', mid: '#47757e', lit: '#b6dccb', foam: '#fbfff6', ambient: '#47626a', moon: '#b4ccc8', top: '#24384a', horizon: '#9db7b0' },
+    rousse: { deep: '#2a1a38', mid: '#5f3a62', lit: '#e09aa0', foam: '#fff0ee', ambient: '#54405e', moon: '#e6a0a8', top: '#1a102c', horizon: '#96546c' },
+  },
+  feu: {
+    calme: { deep: '#171a42', mid: '#383e82', lit: '#52cfc0', foam: '#fff2dc', ambient: '#46386a', moon: '#c795bd', top: '#140f33', horizon: '#b4565a' },
+    cendres: { deep: '#2a2630', mid: '#4c4552', lit: '#b8a890', foam: '#f2e6d8', ambient: '#4c4450', moon: '#a8959a', top: '#2b2430', horizon: '#80605c' },
+    eruption: { deep: '#2a1024', mid: '#62233a', lit: '#ff9e62', foam: '#ffe4c8', ambient: '#5f3340', moon: '#ff8a5a', top: '#200a1a', horizon: '#d0502f' },
+    mousson: { deep: '#101c34', mid: '#2b4a6a', lit: '#6fc4c0', foam: '#ecf6f4', ambient: '#33435a', moon: '#8098b8', top: '#0c1424', horizon: '#46587a' },
+    alizes: { deep: '#08294e', mid: '#136296', lit: '#5fe0d4', foam: '#f2fffa', ambient: '#2c5072', moon: '#94c0d8', top: '#0c1c40', horizon: '#c07a68' },
+    braise: { deep: '#331018', mid: '#702a2a', lit: '#ee8a5e', foam: '#ffe6d0', ambient: '#613236', moon: '#ff8f6a', top: '#240a14', horizon: '#ac3c30' },
+    nacre: { deep: '#28285a', mid: '#665ca0', lit: '#c4e4e6', foam: '#ffffff', ambient: '#665a8c', moon: '#e0c8f0', top: '#1c1744', horizon: '#ae84ac' },
+  },
+};
+
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38] };
+export const paletteFor = (sea, weather) => PALETTES[sea][weather] ?? PALETTES[sea].calme;

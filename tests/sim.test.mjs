@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer, UPGRADES, BASE_MODS } from '../js/upgrades.js';
-import { nightPlan, weatherFor, LAST_NIGHT } from '../js/nights.js';
+import { nightPlan, weatherFor } from '../js/nights.js';
+import { SEAS, SEA_IDS, WEATHER, LAST_NIGHT } from '../js/seas.js';
 import { FEATS, Tracker } from '../js/feats.js';
 import { makeBot, idle, playNight } from '../tools/bot.mjs';
 
@@ -148,7 +149,7 @@ test('la météo ne se répète pas deux nuits de suite', () => {
   for (let seed = 0; seed < 200; seed++) {
     for (let n = 2; n < 16; n++) assert.notEqual(weatherFor(seed, n + 1), weatherFor(seed, n) === 'calme' ? 'rien' : weatherFor(seed, n));
   }
-  assert.equal(nightPlan(3, LAST_NIGHT).boss, true);
+  for (const sea of SEA_IDS) assert.equal(nightPlan(3, LAST_NIGHT, sea).boss, SEAS[sea].boss);
 });
 
 test('les améliorations proposées sont distinctes et respectent leur maximum', () => {
@@ -191,7 +192,7 @@ test('le carnet reconnaît les exploits d’une nuit', () => {
   assert.deepEqual(t.see({ type: 'port' }), ['port']);
   n.combo = 15;
   assert.ok(t.see({ type: 'port' }).includes('serie15'));
-  assert.deepEqual(t.see({ type: 'victoire' }), ['leviathan', 'lueur']);
+  assert.deepEqual(t.see({ type: 'victoire', kind: 'leviathan' }), ['leviathan', 'lueur']);
   n.perfect = true;
   assert.deepEqual(t.see({ type: 'fin', result: 'aube' }), ['parfaite', 'sobre']);
   t.see({ type: 'eclat' });
@@ -208,4 +209,175 @@ test('un navire détourné avant d’entrer revient vers la mer', () => {
   Object.assign(s, { x: n.hw + 5, y: 0, h: 0 });
   run(n, 30, () => ({ x: 0, y: 0, held: false }));
   assert.ok(Math.abs(s.x) < n.hw + 1, `x = ${s.x}`);
+});
+
+// --- La Banquise et l'Archipel de feu -------------------------------------------------
+
+const glace = (over) => quiet({ sea: 'glace', ...over });
+const feu = (over) => {
+  const n = quiet({ sea: 'feu', ...over });
+  n.pools = [];
+  n.nextBomb = 1e6;
+  return n;
+};
+const calm = (n) => {
+  n.ice = [];
+  n.nextIce = 1e6;
+  return n;
+};
+const at = (o) => () => ({ x: o.x, y: o.y, held: true, flash: false });
+
+test('les nuits des trois mers respectent leurs obstacles et leur météo', () => {
+  for (const sea of SEA_IDS) for (let seed = 0; seed < 30; seed++) {
+    for (let night = 1; night <= 14; night++) assert.ok(WEATHER[nightPlan(seed, night, sea).weather]);
+    const n = make({ seed, night: 6, sea, bounds: boundsFor(seed % 2 ? 0.56 : 1.75) });
+    for (const o of [...n.ice, ...n.reefs]) assert.ok(Math.hypot(o.x, o.y) - o.r > ISLAND_R + 6);
+    for (const p of n.pools) assert.ok(Math.hypot(p.x - PORT.x, p.y - PORT.y) > p.r + 8);
+    if (sea === 'glace') assert.ok(n.ice.length >= 3);
+    if (sea === 'feu') assert.ok(n.pools.length >= 1);
+  }
+});
+
+test('la lumière fait fondre un iceberg, le brise-glace le casse', () => {
+  const n = calm(glace());
+  const o = n.addIce({ x: 0, y: -40 }, 3, 0);
+  assert.ok(run(n, 6, at(o)).some((e) => e.type === 'fonte'));
+  const m = calm(glace());
+  const k = m.addIce({ x: 0, y: -45 }, 3, 0);
+  k.vx = k.vy = 0;
+  const s = put(m, 'briseglace', -14, -45);
+  run(m, 5);
+  assert.equal(m.ice.length, 0);
+  assert.equal(s.state, 'sail');
+});
+
+test('les icebergs évitent l’île et le port', () => {
+  const n = glace({ night: 6 });
+  n.reefs = [];
+  run(n, 90);
+  for (const o of n.ice) {
+    assert.ok(Math.hypot(o.x, o.y) - o.r > ISLAND_R);
+    assert.ok(Math.hypot(o.x - PORT.x, o.y - PORT.y) - o.r > 5);
+  }
+});
+
+test('un givre fige un navire : la lumière le libère, le froid le coule', () => {
+  const freeze = (light) => {
+    const n = calm(glace());
+    const s = put(n, 'barque', 0, -45);
+    s.speed = 0.01;
+    Object.assign(n.spawnFoe('givre'), { x: -8, y: -45, h: 0 });
+    run(n, 4);
+    assert.ok(s.frozen > 0, 'le navire devrait être gelé');
+    n.foes = [];
+    run(n, 12, light ? at(s) : off);
+    return s;
+  };
+  assert.equal(freeze(true).frozen, 0);
+  assert.notEqual(freeze(false).state, 'sail');
+});
+
+test('les narvals traversent leur couloir, sauf si la lumière les chasse', () => {
+  const n = calm(glace());
+  const s = put(n, 'barque', 0, -45, Math.PI / 2);
+  s.speed = 0.01;
+  Object.assign(n.spawnFoe('narval'), { x: -36, y: -45, h: 0 });
+  run(n, 6);
+  assert.notEqual(s.state, 'sail');
+  const m = calm(glace());
+  const f = Object.assign(m.spawnFoe('narval'), { x: -30, y: -45, h: 0 });
+  run(m, 3, at(f));
+  assert.equal(m.kills, 1);
+});
+
+test('la baleine surgit sous la lumière et se blesse contre un iceberg', () => {
+  const n = calm(glace({ night: LAST_NIGHT }));
+  const b = n.spawnFoe('baleine');
+  Object.assign(b, { x: 20, y: -45, state: 'dive', t: 2.5 });
+  const o = n.addIce({ x: 0, y: -45 }, 4.4, 0);
+  o.vx = o.vy = 0;
+  // La lumière se pose à côté du glaçon pour ne pas le faire fondre.
+  const events = run(n, 7, () => ({ x: 0, y: -48, held: true, flash: false }));
+  assert.ok(events.some((e) => e.type === 'surgit'));
+  assert.ok(b.hp <= b.maxHp - 2);
+});
+
+test('un pirate ébloui fonce sur le récif', () => {
+  const n = feu();
+  n.addReef(0, -45, 4);
+  const f = Object.assign(n.spawnFoe('pirate'), { x: -16, y: -45, h: 0 });
+  run(n, 5, () => ({ x: Math.min(f.x + 6, 0), y: -45, held: true, flash: false }));
+  assert.equal(n.kills, 1);
+  // Dans le noir, il contourne.
+  const m = feu();
+  m.addReef(0, -45, 4);
+  Object.assign(m.spawnFoe('pirate'), { x: -16, y: -45, h: 0 });
+  put(m, 'barque', 30, -45);
+  run(m, 5);
+  assert.equal(m.kills, 0);
+});
+
+test('une méduse éclairée éteint le phare un instant', () => {
+  const n = feu();
+  const f = Object.assign(n.spawnFoe('meduse') ?? {}, { x: 0, y: -45 });
+  const events = run(n, 2, at(f));
+  assert.ok(events.some((e) => e.type === 'decharge'));
+  assert.ok(n.beam.off > 0);
+  run(n, 2.5);
+  assert.equal(n.beam.off, 0);
+});
+
+test('la lave et les tourbillons coulent les navires', () => {
+  const n = feu();
+  const s = put(n, 'pirogue', 0, -45);
+  s.speed = 0.01;
+  n.dropBomb(0, -45);
+  run(n, 3.5);
+  assert.notEqual(s.state, 'sail');
+  const m = feu();
+  m.pools = [{ id: 9, x: 0, y: -45, r: 12, spin: 1 }];
+  const k = put(m, 'pirogue', -9, -45);
+  k.speed = 0.01;
+  run(m, 20);
+  assert.notEqual(k.state, 'sail');
+});
+
+test('la tortue-volcan craint la lumière dans son cratère et les pirates sur sa carapace', () => {
+  const n = feu({ night: LAST_NIGHT });
+  const b = n.spawnFoe('tortue');
+  Object.assign(b, { x: 0, y: -45, state: 'swim', t: 0 });
+  run(n, 4, at(b));
+  assert.equal(b.hp, b.maxHp - 1);
+  const f = Object.assign(n.spawnFoe('pirate'), { x: b.x - 9, y: b.y, h: 0 });
+  n.foes = [f];
+  run(n, 2, at(b));
+  assert.ok(b.hp <= b.maxHp - 3);
+});
+
+test('chaque nuit des nouvelles mers se termine', () => {
+  for (const sea of ['glace', 'feu']) for (const night of [1, 3, 5, 7, 9, 12]) {
+    const n = playNight(make({ seed: night * 5, sea, night, lives: 60 }), makeBot(0.6, night), 600);
+    assert.ok(n.over, `${sea}, nuit ${night} sans fin`);
+  }
+});
+
+test('un éclat après la victoire ne réveille pas le maître vaincu', () => {
+  for (const [sea, type] of [['cap', 'leviathan'], ['glace', 'baleine'], ['feu', 'tortue']]) {
+    const n = quiet({ sea, night: LAST_NIGHT });
+    const b = n.spawnFoe(type);
+    b.hp = 0;
+    Object.assign(b, { state: 'dead', t: 5 });
+    n.step(STEP, { ...off, flash: true });
+    assert.equal(b.state, 'dead');
+  }
+});
+
+test('les améliorations propres à une mer n’apparaissent que là', () => {
+  const only = new Map(UPGRADES.filter((u) => u.seas).map((u) => [u.id, u.seas]));
+  const met = new Set();
+  for (const sea of SEA_IDS) for (let seed = 0; seed < 200; seed++) for (const u of offer(seed, 4, [], 4, MAX_LIVES, sea)) {
+    if (only.has(u.id)) assert.ok(only.get(u.id).includes(sea));
+    met.add(u.id);
+  }
+  for (const id of only.keys()) assert.ok(met.has(id));
 });

@@ -64,6 +64,7 @@ export function waveAt(x, y, t) {
 export const SEA_VERT = /* glsl */ `
 varying vec3 vW;
 uniform float uTime;
+uniform vec4 uPools[3];
 ${WAVE}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
@@ -72,6 +73,11 @@ void main() {
   vec2 j = vec2(sin(w.x * 12.9 + w.z * 78.2), sin(w.x * 39.3 + w.z * 11.1)) * 0.55 * (1.0 - far);
   w.xz += j;
   w.y += wave(w.xz, uTime) * (1.0 - far);
+  // L'eau se creuse au cœur des tourbillons.
+  for (int i = 0; i < 3; i++) {
+    float k = max(0.0, 1.0 - length(w.xz - uPools[i].xy) / max(uPools[i].z, 0.01));
+    w.y -= k * k * 4.2;
+  }
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -86,6 +92,8 @@ uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint;
 uniform vec4 uGlows[10];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[10];
+uniform vec4 uIce[8];          // x, z, rayon, éclairé
+uniform vec4 uPools[3];        // x, z, rayon, sens
 ${LIGHT}
 void main() {
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -109,6 +117,20 @@ void main() {
   vec3 R = reflect(-uMoonDir, N);
   col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn);
 
+  // Icebergs : ils bougent, leur ombre et leur écume se calculent ici.
+  float frost = 99.0;
+  for (int i = 0; i < 8; i++) {
+    float r = uIce[i].z;
+    if (r <= 0.0) continue;
+    vec2 c = uIce[i].xy;
+    float d0 = length(c);
+    vec2 dir = c / d0;
+    float along = dot(vW.xz, dir) - d0;
+    float lat = abs(vW.x * dir.y - vW.z * dir.x);
+    if (along > 0.0 && along < r * 4.0) shade = max(shade, (1.0 - along / (r * 4.0)) * clamp((r - lat) * 1.2, 0.0, 1.0));
+    frost = min(frost, length(vW.xz - c) - r * 0.98);
+  }
+
   float L = beamAt(vW.xz);
   L *= 1.0 - 0.82 * shade;
   L = max(L, uFlash * 0.85);
@@ -123,6 +145,27 @@ void main() {
     if (uGlows[i].w <= 0.0) continue;
     float g = max(0.0, 1.0 - length(vW.xz - uGlows[i].xy) / uGlows[i].z);
     col += uGlowCols[i] * g * g * uGlows[i].w * (0.45 + 0.8 * tone);
+  }
+
+  if (frost < 6.0) {
+    float wob = sin(vW.x * 1.9 + vW.z * 1.1 + uTime * 0.6) * 0.3;
+    float edge = 1.0 - smoothstep(0.1, 1.0, frost + wob);
+    float ring = smoothstep(0.5, 0.95, sin((frost + wob) * 2.4 - uTime * 1.2)) * exp(-max(frost, 0.0) * 0.7);
+    // La glace immergée éclaircit l'eau tout autour.
+    col += vec3(0.10, 0.30, 0.34) * exp(-max(frost, 0.0) * 0.75) * (0.55 + 0.9 * L);
+    col = mix(col, uFoam, clamp(max(edge, ring * 0.7) * (0.30 + 0.8 * L + 0.5 * uDawn), 0.0, 1.0));
+  }
+  for (int i = 0; i < 3; i++) {
+    vec2 q = vW.xz - uPools[i].xy;
+    float d = length(q) / max(uPools[i].z, 0.01);
+    if (d >= 1.05) continue;
+    float a = atan(q.y, q.x) * uPools[i].w;
+    float arms = sin(a * 3.0 + log(d + 0.06) * 6.5 - uTime * 3.4) * 0.5 + 0.5;
+    float fine = sin(a * 5.0 + log(d + 0.06) * 11.0 - uTime * 5.0) * 0.5 + 0.5;
+    float band = smoothstep(0.55, 0.95, arms * 0.75 + fine * 0.3);
+    float rim = smoothstep(1.05, 0.7, d);
+    col = mix(col, uDeep * 0.35, rim * (1.0 - smoothstep(0.0, 0.5, d)) * 0.9);
+    col = mix(col, uFoam, band * rim * smoothstep(0.08, 0.3, d) * (0.34 + 0.6 * L + 0.3 * uDawn));
   }
 
   // Écume autour des rochers
@@ -167,6 +210,15 @@ void main() {
     float flap = sin(uTime * uFlap + modelMatrix[3].x * 0.35) * 0.9 + 0.25;
     p.y += abs(p.z) * flap * bend.x;
     p.z *= 1.0 - 0.25 * abs(flap) * bend.x;
+  #endif
+  #ifdef JELLY
+    // L'ombrelle bat, les filaments ondulent.
+    float beat = sin(uTime * 2.6 + modelMatrix[3].x);
+    if (bend.x <= 1.0 && bend.y == 0.0) p.xz *= 1.0 + 0.13 * beat * bend.x;
+    else {
+      p.y += 0.12 * sin(uTime * 2.2 + bend.y * 2.0 - bend.x * 1.4) * bend.x;
+      p.xz += vec2(-sin(bend.y), cos(bend.y)) * 0.28 * sin(uTime * 1.7 + bend.x * 1.6 + bend.y * 3.0) * bend.x;
+    }
   #endif
   #ifdef SHADE
     p.y += sin(uTime * 4.0 - p.x * 0.9) * 0.35 * bend.x;
@@ -252,7 +304,7 @@ export const PART_VERT = /* glsl */ `
 attribute vec2 corner;
 attribute vec4 center;         // position, taille
 attribute vec4 tint;
-attribute float kind;          // 0 halo, 1 goutte, 2 anneau posé sur l'eau
+attribute float kind;          // 0 halo, 1 goutte, 2 anneau posé sur l'eau, 3 disque posé sur l'eau
 varying vec2 vC;
 varying vec4 vTint;
 varying float vKind;
@@ -276,7 +328,8 @@ varying float vKind;
 void main() {
   float d = length(vC);
   float a;
-  if (vKind > 1.5) a = smoothstep(0.62, 0.82, d) * (1.0 - smoothstep(0.88, 1.0, d));
+  if (vKind > 2.5) a = 1.0 - smoothstep(0.45, 1.0, d);
+  else if (vKind > 1.5) a = smoothstep(0.62, 0.82, d) * (1.0 - smoothstep(0.88, 1.0, d));
   else if (vKind > 0.5) a = 1.0 - smoothstep(0.55, 0.95, d);
   else { a = max(0.0, 1.0 - d); a = a * a * (0.55 + 0.45 * a); }
   gl_FragColor = vec4(vTint.rgb, a * vTint.a);
@@ -335,7 +388,7 @@ void main() {
   gl_FragColor = vec4(mix(uMist, uBeamCol, 0.5 * L), a);
 }`;
 
-// Pluie : traits obliques sur tout l'écran.
+// Pluie, neige ou cendres sur tout l'écran.
 export const RAIN_VERT = /* glsl */ `
 varying vec2 vU;
 void main() {
@@ -345,7 +398,7 @@ void main() {
 export const RAIN_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vU;
-uniform float uTime, uRain, uAspect, uFlash;
+uniform float uTime, uRain, uSnow, uAsh, uAspect, uFlash;
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float layer(vec2 p, float scale, float speed) {
   p.x += p.y * 0.16;
@@ -355,10 +408,31 @@ float layer(vec2 p, float scale, float speed) {
   float w = abs(fract(p.x * scale) - 0.5);
   return step(0.45, h1(col * 1.7 + 3.0)) * smoothstep(0.16, 0.02, w) * smoothstep(0.80, 0.98, y) * (1.0 - step(0.985, y));
 }
+// Flocons : un par case, qui tombe en se balançant.
+float flakes(vec2 p, float scale, float speed, float size) {
+  p.x += p.y * 0.25 + uTime * speed * 0.35;
+  p.y += uTime * speed;
+  vec2 cell = floor(p * scale);
+  float r = h1(cell.x * 1.31 + cell.y * 17.7);
+  vec2 q = fract(p * scale) - 0.5;
+  q.x += 0.28 * sin(uTime * 1.3 + r * 40.0);
+  q.y += 0.3 * (r - 0.5);
+  return step(0.35, r) * smoothstep(size, size * 0.35, length(q));
+}
 void main() {
   vec2 p = vec2(vU.x * uAspect, vU.y);
-  float a = layer(p, 30.0, 2.1) * 0.5 + layer(p + 3.1, 52.0, 2.7) * 0.32;
-  gl_FragColor = vec4(0.78, 0.88, 0.98, a * uRain * (0.55 + 0.6 * uFlash));
+  vec4 c = vec4(0.78, 0.88, 0.98, 0.0);
+  if (uRain > 0.02) c.a = (layer(p, 30.0, 2.1) * 0.5 + layer(p + 3.1, 52.0, 2.7) * 0.32) * uRain * (0.55 + 0.6 * uFlash);
+  if (uSnow > 0.02) {
+    float f = flakes(p, 6.5, 0.5, 0.09) * 0.8 + flakes(p + 1.7, 10.0, 0.4, 0.11) * 0.75 + flakes(p + 4.1, 16.0, 0.28, 0.14) * 0.55;
+    c = vec4(0.94, 0.98, 1.0, min(1.0, f) * 0.7 * uSnow);
+  }
+  if (uAsh > 0.02) {
+    float g = flakes(p, 7.0, 0.22, 0.12) + flakes(p + 2.3, 12.0, 0.16, 0.14) * 0.7;
+    float e = flakes(p + 5.7, 6.0, 0.3, 0.07);
+    c = vec4(mix(vec3(0.66, 0.60, 0.58), vec3(1.0, 0.55, 0.2), step(0.05, e)), max(min(1.0, g) * 0.42, e * (0.6 + 0.4 * sin(uTime * 9.0 + p.x * 40.0))) * uAsh);
+  }
+  gl_FragColor = c;
 }`;
 
 export const SKY_VERT = /* glsl */ `
@@ -372,7 +446,7 @@ export const SKY_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vD;
 uniform vec3 uTop, uHorizon, uMoonDir, uMoonDisc, uSunCol;
-uniform float uTime, uDawn;
+uniform float uTime, uDawn, uAurora;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void main() {
   vec3 d = normalize(vD);
@@ -393,6 +467,18 @@ void main() {
   float disc = 1.0 - smoothstep(0.058, 0.061, md);
   float crater = 0.90 + 0.10 * sin(d.x * 160.0) * sin(d.y * 130.0 + 1.0);
   col = mix(col, vec3(0.98, 0.95, 0.84) * crater, disc * (1.0 - uDawn));
+  // Aurore : des voiles verts et mauves qui ondulent.
+  if (uAurora > 0.01) {
+    float x = atan(d.x, -d.z);
+    for (int i = 0; i < 3; i++) {
+      float k = float(i);
+      float line = 0.17 + k * 0.10 + 0.055 * sin(x * (2.6 + k) + uTime * 0.11 + k * 2.0) + 0.02 * sin(x * 9.0 - uTime * 0.23 + k);
+      float up = d.y - line;
+      float veil = smoothstep(0.0, 0.012, up) * exp(-max(up, 0.0) * (9.0 - k * 1.5));
+      float ray = 0.55 + 0.45 * sin(x * 60.0 + sin(x * 13.0 + uTime * 0.4) * 3.0 + k * 5.0);
+      col += mix(vec3(0.22, 0.95, 0.62), vec3(0.55, 0.35, 0.95), clamp(up * 4.5 + k * 0.16, 0.0, 1.0)) * veil * ray * (0.75 - k * 0.18) * uAurora * (1.0 - uDawn);
+    }
+  }
   // Nuages en bandes
   float band = sin(d.x * 9.0 + sin(d.y * 26.0) * 1.6 + uTime * 0.03) * sin(d.y * 42.0 + d.x * 5.0);
   col = mix(col, uHorizon * 1.12, smoothstep(0.35, 0.8, band) * 0.35 * (1.0 - smoothstep(0.10, 0.42, h)));
