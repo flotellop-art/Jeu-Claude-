@@ -3,7 +3,7 @@ import { SEA_IDS } from './seas.js';
 import { KEEPERS } from './keepers.js';
 
 const KEY = 'le-phare.1';
-const blankSea = () => ({ best: 0, night: 0, won: 0, run: null });
+const blankSea = () => ({ best: 0, night: 0, won: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
   keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, sharp: 0,
@@ -15,11 +15,14 @@ let data = blank();
 export function complete(raw) {
   const out = blank();
   for (const k of ['keepers', 'letters', 'seen', 'feats', 'totals', 'daily', 'settings']) Object.assign(out[k], raw[k]);
-  for (const id of SEA_IDS) Object.assign(out.seas[id], raw.seas?.[id]);
+  for (const id of SEA_IDS) {
+    // Avant les villages, on ne comptait pas les navires par mer : une partie gagnée en vaut soixante-dix.
+    Object.assign(out.seas[id], { saved: 70 * (raw.seas?.[id]?.won ?? 0) }, raw.seas?.[id]);
+  }
   if (SEA_IDS.includes(raw.sea)) out.sea = raw.sea;
   if (raw.sharp > 0) out.sharp = Number(raw.sharp);
   if (KEEPERS[raw.keeper]) out.keeper = raw.keeper;
-  if (!raw.seas) Object.assign(out.seas.cap, { best: raw.best ?? 0, night: raw.bestNight ?? 0, won: raw.won ?? 0, run: raw.run ?? null });
+  if (!raw.seas) Object.assign(out.seas.cap, { best: raw.best ?? 0, night: raw.bestNight ?? 0, won: raw.won ?? 0, saved: 70 * (raw.won ?? 0), run: raw.run ?? null });
   return out;
 }
 

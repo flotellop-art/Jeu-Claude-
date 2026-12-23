@@ -23,6 +23,7 @@ export const FEATS = [
   { id: 'tour', icon: 'tour', name: 'Dix minutes', text: 'Au Bout du monde, abats le Phare noir.' },
   { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois premières mers.' },
   { id: 'courrier', icon: 'lettre', name: 'Courrier en retard', text: 'Repêche les sept lettres d’une mer.' },
+  { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

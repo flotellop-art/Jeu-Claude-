@@ -211,6 +211,14 @@ function palm(b, x, z, r, rand) {
   }
 }
 
+// Ce qui pousse sur l'île de chaque mer, là où le village laisse de la place.
+export const plant = (sea) => (b, x, z, r, rand, i) => {
+  if (sea === 'cap' || (sea === 'feu' && i % 2)) bush(b, x, z, r, rand);
+  else if (sea === 'glace') fir(b, x, z, r);
+  else if (sea === 'bout') silverTree(b, x, z, r, rand);
+  else palm(b, x, z, r, rand);
+};
+
 export function island(sea = 'cap') {
   const look = ISLES[sea];
   const b = new Builder();
@@ -233,18 +241,12 @@ export function island(sea = 'cap') {
       // Des veines de lave entre les rochers
       const c = Math.cos(a + 0.3);
       const s = Math.sin(a + 0.3);
-      b.quad([c * 7.6 - s * 0.5, 3.2, s * 7.6 + c * 0.5], [c * 7.6 + s * 0.3, 3.2, s * 7.6 - c * 0.3], [c * 11.2 + s * 0.5, 0.2, s * 11.2 - c * 0.5], [c * 11.2 - s * 0.6, 0.2, s * 11.2 + c * 0.6], '#ff7a2e', 0.9);
+      const bed = [[7.3, 3.2, 0.3], [9.5, 2.12, 0.42], [10.75, 0.75, 0.38], [11.9, -0.6, 0.6]];
+      for (let i = 0; i < 3; i++) {
+        const side = ([d, y, w], k) => [c * d - s * w * k, y, s * d + c * w * k];
+        b.quad(side(bed[i], 1), side(bed[i], -1), side(bed[i + 1], -1), side(bed[i + 1], 1), i % 2 ? '#ff9440' : '#ff7a2e', 0.9);
+      }
     }
-  }
-  // Buissons
-  for (let i = 0; i < 9; i++) {
-    const a = rand.range(2.6, 6.2);
-    const d = rand.range(4.2, 7);
-    const r = rand.range(0.45, 0.9);
-    if (sea === 'cap' || (sea === 'feu' && i % 2)) bush(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
-    else if (sea === 'glace') fir(b, Math.cos(a) * d, Math.sin(a) * d, r);
-    else if (sea === 'bout') silverTree(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
-    else palm(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
   }
   // Maison du gardien
   b.place([-5.1, 2.8, 2.2], 0.32, () => {

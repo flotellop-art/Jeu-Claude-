@@ -1,0 +1,540 @@
+// Le village : chaque navire ramené au port fait grandir l'île de sa mer.
+// Rien ici ne touche aux règles, tout est pour l'œil.
+import { Builder, TAU, shade } from './models.js';
+import { makeRng } from './rng.js';
+
+const CREAM = '#f3ead6';
+const WARM = '#ffd58a';
+const WOOD = '#8a6242';
+const DARK = '#4a3a34';
+const SNOW = '#f4fafc';
+
+// Navires à sauver dans une mer pour chacune de ses constructions.
+export const GOALS = [8, 25, 55, 100, 160, 240];
+export const builtFor = (saved) => GOALS.filter((g) => saved >= g).length;
+
+// Emplacements sur le plateau, autour du phare.
+const FRONT = [6.3, 2.0];
+const SIDE = [6.1, -2.6];
+const BACK = [2.9, -6.2];
+const NORTH = [-1.9, -6.3];
+const WEST = [-5.9, -3.2];
+const YARD = [0, 6.1];
+const PORT = [0, 13.6];
+
+export const VILLAGE = {
+  cap: [
+    { name: 'Le potager', text: 'Des choux, trois citrouilles et un épouvantail qui a peur des mouettes.', at: FRONT, draw: garden },
+    { name: 'Les barques', text: 'Les pêcheurs sont revenus. Ils disent que la mer est plus douce, par ici.', at: PORT, draw: racks, moving: boats },
+    { name: 'Le moulin', text: 'Il moud la farine le jour et compte les vents la nuit.', at: BACK, draw: mill, moving: sails },
+    { name: 'L’auberge', text: 'Soupe à toute heure. On paie avec une histoire.', at: SIDE, draw: inn, smoke: [1.1, 6.6, -0.5] },
+    { name: 'La chapelle', text: 'Sa cloche sonne une fois pour chaque navire qui rentre.', at: WEST, draw: chapel },
+    { name: 'Le manège', text: 'Mathurin a eu son tour gratuit, pour toujours.', at: NORTH, draw: null, moving: carousel },
+  ],
+  glace: [
+    { name: 'L’igloo', text: 'Il fait bon dedans. Il faut juste entrer à quatre pattes.', at: FRONT, draw: igloo },
+    { name: 'Le feu des veilleurs', text: 'Quelqu’un remet toujours une bûche. Personne ne sait qui.', at: YARD, draw: campfire, fire: [0, 0.9, 0] },
+    { name: 'Le bain de vapeur', text: 'Dix minutes au chaud, puis un saut dans la mer. Les courageux recommencent.', at: BACK, draw: steamBath, smoke: [0, 3.6, 0] },
+    { name: 'La serre', text: 'Des oranges, au milieu des glaces. Elles ont le goût du soleil.', at: SIDE, draw: greenhouse },
+    { name: 'L’église de bois', text: 'Bâtie sans un clou, avec les mâts des navires rentrés.', at: WEST, draw: staveChurch },
+    { name: 'L’orgue de glace', text: 'Le vent y joue. Au large, les baleines répondent.', at: NORTH, draw: iceOrgan },
+  ],
+  feu: [
+    { name: 'Le hamac', text: 'La sieste est prise très au sérieux dans l’archipel.', at: FRONT, draw: hammock },
+    { name: 'Les torches du port', text: 'Huit flammes pour les pirogues qui rentrent tard.', at: PORT, draw: torches, fires: true },
+    { name: 'Les bains chauds', text: 'Le volcan chauffe l’eau. C’est sa façon de s’excuser.', at: BACK, draw: hotSpring, smoke: [0, 0.9, 0] },
+    { name: 'Le marché aux épices', text: 'On le sent avant de le voir. Curcuma, girofle et piment doux.', at: SIDE, draw: market },
+    { name: 'La pagode', text: 'Trois toits, un par vœu. Le troisième se garde pour soi.', at: WEST, draw: pagoda },
+    { name: 'La tortue d’or', text: 'Offerte par l’archipel. La vraie vient parfois la regarder.', at: NORTH, draw: goldTurtle },
+  ],
+  bout: [
+    { name: 'Le jardin de lune', text: 'Ces fleurs ne s’ouvrent que la nuit. Ici, elles ont le temps.', at: FRONT, draw: moonGarden },
+    { name: 'Les lanternes flottantes', text: 'Une par navire perdu. On les éteint quand ils rentrent.', at: PORT, draw: null, moving: floatingLights },
+    { name: 'L’observatoire', text: 'D’ici, on voit le Cap. Il faut attendre que l’étoile passe.', at: BACK, draw: observatory, moving: dome },
+    { name: 'La maison des lettres', text: 'Toutes celles qui n’ont jamais trouvé leur bouteille.', at: SIDE, draw: letterHouse },
+    { name: 'Le carillon', text: 'Sept notes. Elles forment le prénom de quelqu’un.', at: WEST, draw: chimes },
+    { name: 'La sphère des mers', text: 'Quatre anneaux, un par mer. Au centre, une toute petite lampe.', at: NORTH, draw: pedestal, moving: rings },
+  ],
+};
+
+const height = (r) => (r < 4.5 ? 3.3 : r < 7.6 ? 3.3 - (r - 4.5) * 0.12 : 2.9 - (r - 7.6) * 0.6);
+const spot = ([x, z]) => ({ at: [x, z === PORT[1] ? 0 : height(Math.hypot(x, z)) - 0.25, z], turn: x === 0 ? 0 : Math.atan2(z, x) - Math.PI / 2 });
+
+// Toutes les constructions immobiles d'une île, avec sa végétation là où il reste de la place.
+export function village(sea, n, plant) {
+  const b = new Builder();
+  const rand = makeRng(11);
+  const taken = VILLAGE[sea].slice(0, n);
+  for (const { at, draw } of taken) {
+    const { at: p, turn } = spot(at);
+    if (draw) b.place(p, turn, () => draw(b, makeRng(5)));
+  }
+  for (let i = 0; i < 13; i++) {
+    const a = rand.range(2.5, 6.9);
+    const d = rand.range(4.3, 7);
+    const r = rand.range(0.45, 0.9);
+    const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+    const free = taken.every(({ at }) => Math.hypot(at[0] - x, at[1] - z) > 2.6 + r);
+    if (free && Math.hypot(x + 5.1, z - 2.2) > 3) plant(b, x, z, r, rand, i);
+  }
+  return b.build();
+}
+
+// Pièces animées : [{ make, at, spin: [axe, vitesse], bob, light }], placées dans le repère de l'île.
+export function movingParts(sea, n) {
+  return VILLAGE[sea].slice(0, n).flatMap((v, i) => {
+    if (!v.moving) return [];
+    const { at, turn } = spot(v.at);
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    return v.moving().map((p, k) => ({ ...p, key: `${sea}-${i}-${k}`, turn: turn + (p.turn ?? 0), at: [at[0] + p.at[0] * c - p.at[2] * s, at[1] + p.at[1], at[2] + p.at[0] * s + p.at[2] * c] }));
+  });
+}
+
+// D'où sortent fumées et flammes : [{ at, fire }].
+export function hearths(sea, n) {
+  const list = [{ at: [-3.7, 7.1, 2.1] }]; // la cheminée du gardien
+  for (const v of VILLAGE[sea].slice(0, n)) {
+    const { at, turn } = spot(v.at);
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const p = v.smoke ?? v.fire;
+    if (p) list.push({ at: [at[0] + p[0] * c - p[2] * s, at[1] + p[1], at[2] + p[0] * s + p[2] * c], fire: !!v.fire });
+    if (v.fires) for (const q of TORCHES) list.push({ at: [q[0], 3.7, q[1]], fire: true, small: true });
+  }
+  return list;
+}
+// Où regarder pour voir une construction : son centre et sa direction depuis le phare.
+export function viewOf(sea, i) {
+  const [x, z] = VILLAGE[sea][i].at;
+  return { x, z, yaw: Math.atan2(x, z) };
+}
+
+// --- Petites pièces communes -------------------------------------------------
+
+// Toit à deux pentes, faîte le long de x.
+function gable(b, w, d, y, h, color, over = 0.3) {
+  const [x, z] = [w / 2 + over, d / 2 + over];
+  b.quad([-x, y, -z], [x, y, -z], [x, y + h, 0], [-x, y + h, 0], color);
+  b.quad([x, y, z], [-x, y, z], [-x, y + h, 0], [x, y + h, 0], shade(color, 1.18));
+}
+function gableEnds(b, w, d, y, h, color) {
+  for (const s of [-1, 1]) b.tri([(s * w) / 2, y, -d / 2], [(s * w) / 2, y, d / 2], [(s * w) / 2, y + h, 0], color);
+}
+const pane = (b, x, y, z, w, h, color = WARM) => {
+  for (const s of [-1, 1]) b.box(x, y, s * z, w, h, 0.06, color, { glow: 1 });
+};
+function fence(b, w, d) {
+  for (const s of [-1, 1]) {
+    b.box(0, 0.55, (s * d) / 2, w, 0.1, 0.07, '#d9c7a4');
+    b.box((s * w) / 2, 0.55, 0, 0.07, 0.1, d, '#d9c7a4');
+    for (let i = 0; i <= 4; i++) b.box(-w / 2 + (i * w) / 4, 0.1, (s * d) / 2, 0.11, 0.75, 0.11, '#e6d6b4');
+  }
+}
+const ball = (b, x, y, z, r, color, glow, seg = 7) => b.lathe(x, z, [{ y: y - r, r: r * 0.5, color, glow }, { y: y - r * 0.45, r: r * 0.93, color, glow }, { y: y + r * 0.35, r: r * 0.93, color: glow ? color : shade(color, 1.1), glow }, { y: y + r, r: r * 0.3, color: glow ? color : shade(color, 1.2), glow }], seg);
+
+// --- Le Cap --------------------------------------------------------------------
+
+function garden(b, rand) {
+  b.box(0, 0.12, 0, 3.3, 0.22, 2.7, '#5f4635', { topColor: '#6d5140' });
+  fence(b, 3.6, 3.0);
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
+    const x = -1.2 + i * 0.8;
+    const z = -0.85 + k * 0.85;
+    if (i === 3 && k > 0) ball(b, x, 0.55, z, 0.3, '#e8803a');
+    else if (i !== 1 || k !== 1) ball(b, x, 0.48, z, rand.range(0.2, 0.3), k % 2 ? '#7fae5a' : '#5f9a52');
+  }
+  // L'épouvantail
+  b.pole(-0.4, 0.2, 0, 1.7, 0.06, WOOD);
+  b.box(-0.4, 1.25, 0, 1.5, 0.12, 0.12, WOOD);
+  b.box(-0.4, 0.95, 0, 0.55, 0.75, 0.3, '#4d7fa0', { top: 0.8 });
+  ball(b, -0.4, 1.95, 0, 0.24, '#e8d3a0');
+  b.lathe(-0.4, 0, [{ y: 2.1, r: 0.46, color: '#c08a3e' }, { y: 2.17, r: 0.24, color: '#c08a3e' }, { y: 2.5, r: 0.14, color: '#d39c4c' }], 8);
+}
+function racks(b) {
+  // Filets et casiers sur le quai
+  for (const x of [-2.6, 0.2]) {
+    for (const s of [-1, 1]) b.pole(x + s * 0.7, 0.95, -4.3, 1.4, 0.05, WOOD);
+    b.box(x, 2.3, -4.3, 1.6, 0.08, 0.08, WOOD);
+    b.quad([x - 0.65, 1.25, -4.2], [x + 0.65, 1.15, -4.2], [x + 0.6, 2.3, -4.3], [x - 0.6, 2.3, -4.3], '#5fa39c');
+  }
+  for (const [x, z, y] of [[1.6, -3.4, 0.95], [2.2, -3.5, 0.95], [1.9, -3.45, 1.4]]) b.box(x, y, z, 0.55, 0.42, 0.55, '#b98a5b', { topColor: '#d3a870' });
+}
+function rowboat(side, stripe) {
+  return () => {
+    const b = new Builder();
+    b.hull(3.4, 1.35, -0.35, 0.45, { side, stripe, bottom: '#4a3a34', floor: '#b98a5b', sheer: 0.4, rail: 0.12 });
+    for (const x of [-0.7, 0.4]) b.box(x, 0.42, 0, 0.26, 0.1, 1.1, '#d3a870');
+    b.box(0.9, 0.5, 0.1, 0.4, 0.3, 0.4, '#5fa39c');
+    return b.build();
+  };
+}
+function boats() {
+  return [
+    { make: rowboat('#d6433a', CREAM), at: [-4.2, 0.1, -0.6], turn: 1.5, bob: true },
+    { make: rowboat('#3f7f9a', CREAM), at: [4.2, 0.1, 1.2], turn: 1.65, bob: true },
+  ];
+}
+function mill(b) {
+  b.lathe(0, 0, [{ y: 0, r: 1.65, color: '#a8a199' }, { y: 0.8, r: 1.5, color: CREAM }, { y: 4.4, r: 1.05, color: CREAM }, { y: 4.55, r: 1.3, color: '#8d3b2c' }, { y: 5.9, r: 0.12, color: '#c24a38' }], 10);
+  b.box(0, 0.2, 1.45, 0.75, 1.35, 0.25, '#3f6f7a');
+  b.box(0, 2.6, 1.18, 0.45, 0.6, 0.25, WARM, { glow: 1 });
+  b.box(0, 2.6, -1.18, 0.45, 0.6, 0.25, WARM, { glow: 1 });
+  b.box(0, 4.5, 1.2, 0.3, 0.3, 0.9, DARK);
+}
+function sails() {
+  return [{ at: [0, 4.65, 1.75], spin: ['z', 0.55], make: () => {
+    const b = new Builder();
+    ball(b, 0, 0, 0, 0.24, DARK);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const p = (u, v, z = 0) => [c * u - s * v, s * u + c * v, z];
+      b.quad(p(0, -0.06), p(2.9, -0.06), p(2.9, 0.06), p(0, 0.06), WOOD);
+      b.quad(p(0.6, 0.06, 0.02), p(2.8, 0.06, 0.02), p(2.8, 0.78, 0.16), p(0.6, 0.6, 0.12), i % 2 ? '#f7efdc' : '#e9dcbf');
+    }
+    return b.build();
+  } }];
+}
+function inn(b) {
+  b.box(0, 0, 0, 3.6, 1.9, 2.5, '#b7ada0', { topColor: DARK });
+  b.box(0, 1.9, 0, 3.8, 1.7, 2.7, CREAM);
+  for (const x of [-1.85, -0.62, 0.62, 1.85]) for (const s of [-1, 1]) b.box(x, 1.9, s * 1.36, 0.14, 1.7, 0.06, DARK);
+  for (const y of [1.9, 3.5]) for (const s of [-1, 1]) b.box(0, y, s * 1.36, 3.8, 0.13, 0.08, DARK);
+  gable(b, 3.8, 2.7, 3.6, 1.7, '#8d3b2c', 0.35);
+  gableEnds(b, 3.6, 2.6, 3.6, 1.6, CREAM);
+  for (const x of [-1.22, 0, 1.22]) pane(b, x, 2.35, 1.38, 0.55, 0.75);
+  for (const x of [-1.2, 1.2]) pane(b, x, 0.6, 1.28, 0.6, 0.75);
+  pane(b, 0, 0, 1.28, 0.7, 1.4, '#7d4a2c');
+  b.box(1.1, 4.4, -0.5, 0.5, 1.5, 0.5, '#a5564a');
+  b.box(-2.15, 2.6, 1.3, 0.7, 0.08, 0.08, DARK);
+  b.box(-2.3, 1.95, 1.3, 0.5, 0.6, 0.08, '#e6b64e', { glow: 0.7 });
+}
+function chapel(b) {
+  b.box(0.7, 0, 0, 3.1, 1.9, 2.0, '#cfc7ba');
+  gable(b, 3.1, 2.0, 1.9, 1.5, '#4b5a72', 0.22);
+  gableEnds(b, 3.1, 2.0, 1.9, 1.4, '#cfc7ba');
+  b.box(-1.3, 0, 0, 1.5, 3.9, 1.5, '#ded6c8');
+  b.lathe(-1.3, 0, [{ y: 3.85, r: 1.2, color: '#4b5a72' }, { y: 6.1, r: 0.05, color: '#5f7190' }], 4, { turn: Math.PI / 4 });
+  b.box(-1.3, 6.0, 0, 0.09, 0.8, 0.09, '#e6b64e', { glow: 0.5 });
+  b.box(-1.3, 6.35, 0, 0.4, 0.09, 0.09, '#e6b64e', { glow: 0.5 });
+  for (const s of [-1, 1]) b.box(-1.3, 2.7, s * 0.74, 0.6, 0.8, 0.08, '#2b2a33');
+  ball(b, -1.3, 3.05, 0.72, 0.26, '#e6b64e');
+  for (const x of [0, 0.8, 1.6]) pane(b, x, 0.55, 1.02, 0.34, 0.95, x === 0.8 ? '#ff9a7a' : '#9fd8ff');
+  b.box(-2.06, 0, 0, 0.08, 1.3, 0.7, '#7d4a2c');
+}
+function carousel() {
+  return [{ at: [0, 0, 0], spin: ['y', 0.35], make: () => {
+    const b = new Builder();
+    b.lathe(0, 0, [{ y: 0.1, r: 2.1, color: '#8d3b2c' }, { y: 0.5, r: 2.1, color: '#e6b64e' }], 12);
+    b.pole(0, 0.4, 0, 3.0, 0.24, CREAM);
+    for (let i = 0; i < 12; i++) {
+      const [a, z] = [(i / 12) * TAU, ((i + 1) / 12) * TAU];
+      const p = (t, r, y) => [Math.cos(t) * r, y, Math.sin(t) * r];
+      const color = i % 2 ? '#d6433a' : CREAM;
+      b.tri(p(a, 2.35, 2.7), p(z, 2.35, 2.7), [0, 4.1, 0], color);
+      b.quad(p(a, 2.35, 2.35), p(z, 2.35, 2.35), p(z, 2.35, 2.7), p(a, 2.35, 2.7), i % 2 ? CREAM : '#d6433a');
+      const [bx, , bz] = p(a, 2.4, 0);
+      b.box(bx, 2.25, bz, 0.17, 0.17, 0.17, '#ffe6a0', { glow: 1 });
+    }
+    ball(b, 0, 4.25, 0, 0.2, '#ffe6a0', 1);
+    // Chevaux de bois
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      const color = ['#f7efdc', '#5fa39c', '#e8803a', '#f7efdc', '#4d7fa0'][i];
+      b.place([Math.cos(a) * 1.55, 0.95 + (i % 2) * 0.3, Math.sin(a) * 1.55], a + Math.PI / 2, () => {
+        b.pole(0, -0.5, 0, 2.1, 0.035, '#e6b64e');
+        b.box(0, 0, 0, 0.85, 0.36, 0.28, color);
+        b.box(0.45, 0.2, 0, 0.24, 0.5, 0.2, color, { shift: 0.12 });
+        b.box(0.68, 0.55, 0, 0.36, 0.2, 0.18, color);
+        for (const x of [-0.32, 0.32]) b.box(x, -0.36, 0, 0.12, 0.38, 0.22, shade(color, 0.85));
+        b.box(-0.02, 0.35, 0, 0.3, 0.08, 0.3, '#8d3b2c');
+      });
+    }
+    return b.build();
+  } }];
+}
+
+// --- La Banquise -----------------------------------------------------------------
+
+function igloo(b) {
+  b.lathe(0, 0, [{ y: 0, r: 1.75, color: '#cfe4ee' }, { y: 0.6, r: 1.68, color: SNOW }, { y: 1.15, r: 1.4, color: '#dcebf3' }, { y: 1.6, r: 0.92, color: SNOW }, { y: 1.85, r: 0.3, color: SNOW }], 10);
+  b.box(0, 0, 1.75, 1.15, 0.95, 1.1, '#dcebf3', { top: 0.75 });
+  b.box(0, 0.05, 2.32, 0.6, 0.65, 0.06, WARM, { glow: 1 });
+  b.pole(1.7, 0, 1.6, 1.5, 0.05, WOOD);
+  b.box(2.0, 1.1, 1.6, 0.6, 0.35, 0.04, '#d6433a');
+}
+function campfire(b) {
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    b.box(Math.cos(a) * 0.72, 0.05, Math.sin(a) * 0.72, 0.36, 0.32, 0.36, i % 2 ? '#6f8fa8' : '#8fb0c6');
+  }
+  for (const a of [0.3, 1.35, 2.4]) b.place([0, 0.15, 0], a, () => b.box(0, 0, 0, 1.2, 0.2, 0.2, '#6b4a33'));
+  b.lathe(0, 0, [{ y: 0.25, r: 0.42, color: '#ff8a3a', glow: 1 }, { y: 0.75, r: 0.3, color: '#ffb84a', glow: 1 }, { y: 1.35, r: 0.03, color: '#fff0b8', glow: 1 }], 6);
+  for (const a of [0.5, 2.6]) b.place([Math.cos(a) * 1.75, 0.05, Math.sin(a) * 1.4], a + Math.PI / 2, () => b.box(0, 0, 0, 1.3, 0.34, 0.4, '#7b5a41', { topColor: '#e9f3f7' }));
+}
+function steamBath(b) {
+  // Un grand tonneau couché, cerclé de fer.
+  const seg = 12;
+  const ring = (x, r) => Array.from({ length: seg }, (_, i) => [x, 1.35 + Math.sin((i / seg) * TAU) * r, Math.cos((i / seg) * TAU) * r]);
+  const xs = [[-1.7, 1.2], [-0.6, 1.32], [0.6, 1.32], [1.7, 1.2]];
+  for (let k = 0; k < 3; k++) {
+    const [p, q] = [ring(...xs[k]), ring(...xs[k + 1])];
+    for (let i = 0; i < seg; i++) b.quad(p[i], q[i], q[(i + 1) % seg], p[(i + 1) % seg], i > 1 && i < 5 ? SNOW : i % 2 ? '#8a6242' : '#9c7250');
+  }
+  for (const s of [-1, 1]) {
+    const e = ring(s * 1.7, 1.2);
+    for (let i = 0; i < seg; i++) b.tri(e[i], e[(i + 1) % seg], [s * 1.7, 1.35, 0], '#b98a5b');
+    b.box(s * 1.73, 0.55, 0, 0.06, 1.3, 0.75, s > 0 ? '#5f4635' : '#b98a5b');
+    b.box(s * 1.75, 1.35, 0, 0.05, 0.36, 0.36, WARM, { glow: 1 });
+  }
+  for (const x of [-1, 1]) b.box(x, 0, 0, 0.3, 0.4, 2.0, DARK);
+  b.pole(0, 2.5, 0, 1.0, 0.16, '#36424c');
+}
+function greenhouse(b) {
+  b.box(0, 0, 0, 3.8, 0.4, 2.7, '#7f96a6');
+  const g = '#bfe6b0';
+  for (const s of [-1, 1]) {
+    b.quad([-1.8, 0.4, s * 1.25], [1.8, 0.4, s * 1.25], [1.8, 1.8, s * 1.25], [-1.8, 1.8, s * 1.25], g, 0.62);
+    b.quad([-1.8, 1.8, s * 1.25], [1.8, 1.8, s * 1.25], [1.8, 2.9, 0], [-1.8, 2.9, 0], s > 0 ? '#d8f2c4' : g, 0.62);
+    b.quad([s * 1.8, 0.4, -1.25], [s * 1.8, 0.4, 1.25], [s * 1.8, 1.8, 1.25], [s * 1.8, 1.8, -1.25], g, 0.62);
+    b.tri([s * 1.8, 1.8, -1.25], [s * 1.8, 1.8, 1.25], [s * 1.8, 2.9, 0], g, 0.62);
+    for (let i = 0; i < 5; i++) {
+      const x = -1.8 + i * 0.9;
+      b.box(x, 0.4, s * 1.28, 0.09, 1.45, 0.09, SNOW);
+      b.quad([x - 0.05, 1.86, s * 1.3], [x + 0.05, 1.86, s * 1.3], [x + 0.05, 2.97, 0], [x - 0.05, 2.97, 0], SNOW);
+    }
+    b.box(0, 1.76, s * 1.29, 3.8, 0.1, 0.1, SNOW);
+    // Orangers derrière la vitre
+    for (let i = 0; i < 4; i++) {
+      const x = -1.35 + i * 0.9;
+      ball(b, x, 1.0, s * 1.02, 0.36, '#4f8a45');
+      for (const [u, v] of [[-0.14, 0.12], [0.16, -0.06]]) b.box(x + u, 1.0 + v, s * 1.31, 0.15, 0.15, 0.06, '#ff9a3a', { glow: 1 });
+    }
+  }
+  b.box(0, 2.88, 0, 3.8, 0.14, 0.2, SNOW);
+}
+function staveChurch(b) {
+  const roof = (y, w, d, h) => {
+    gable(b, w, d, y, h, '#e4eff4', 0.3);
+    b.box(0, y - 0.12, 0, w + 0.5, 0.14, d + 0.5, '#4a342a');
+  };
+  b.box(0, 0, 0, 3.4, 1.2, 2.6, '#5f4231');
+  roof(1.2, 3.4, 2.6, 1.0);
+  b.box(0, 1.6, 0, 2.3, 1.5, 1.6, '#6d4c37');
+  roof(3.1, 2.3, 1.6, 1.2);
+  b.box(0, 3.6, 0, 0.95, 1.3, 0.95, '#5f4231');
+  b.lathe(0, 0, [{ y: 4.85, r: 0.95, color: '#e4eff4' }, { y: 6.9, r: 0.04, color: SNOW }], 4, { turn: Math.PI / 4 });
+  // Têtes de dragon au faîte
+  for (const s of [-1, 1]) for (const [y, x] of [[2.15, 1.95], [4.25, 1.4]]) b.box(s * x, y, 0, 0.5, 0.42, 0.14, '#4a342a', { shift: s * 0.24, top: 0.35 });
+  for (const x of [-1.1, 0, 1.1]) pane(b, x, 0.35, 1.32, 0.34, 0.5);
+  for (const x of [-0.6, 0.6]) pane(b, x, 2.2, 0.82, 0.3, 0.45);
+}
+function iceOrgan(b) {
+  b.lathe(0, 0, [{ y: 0, r: 2.3, color: '#8fb0c6' }, { y: 0.35, r: 2.0, color: SNOW }], 9);
+  const tones = ['#8fe0f2', '#a9e9f7', '#b9d2ff', '#d0c0ff', '#b9d2ff', '#a9e9f7', '#8fe0f2'];
+  for (let i = 0; i < 7; i++) {
+    const k = i - 3;
+    const h = 4.9 - Math.abs(k) * 0.85;
+    b.lathe(k * 0.56, -Math.abs(k) * 0.16, [{ y: 0.25, r: 0.27, color: shade(tones[i], 0.7), glow: 0.35 }, { y: h * 0.55, r: 0.28, color: tones[i], glow: 0.65 }, { y: h, r: 0.22, color: '#e6f8ff', glow: 0.8 }, { y: h + 0.5, r: 0.02, color: '#ffffff', glow: 1 }], 6);
+  }
+  b.box(0, 0.35, 0.75, 2.2, 0.75, 0.55, '#c9e4f0', { topColor: SNOW });
+  for (let i = 0; i < 9; i++) b.box(-0.88 + i * 0.22, 1.1, 0.88, 0.16, 0.07, 0.3, i % 3 ? '#ffffff' : '#36424c', { glow: i % 3 ? 0.6 : 0 });
+}
+
+// --- L'Archipel de feu ---------------------------------------------------------------
+
+const TORCHES = [-1, 1].flatMap((s) => [0, 1, 2, 3].map((i) => [s * (7.35 - i * 0.24), 9.6 + i * 2.6]));
+
+function hammock(b) {
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) b.box(s * (1.5 + i * 0.09), i * 0.75, 0, 0.26 - i * 0.03, 0.8, 0.26 - i * 0.03, i % 2 ? '#7d5a3c' : '#8f6a48');
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU;
+      const [c, z] = [Math.cos(a), Math.sin(a)];
+      const o = [s * 1.8, 3.0, 0];
+      const m = [o[0] + c * 0.8, 3.25, z * 0.8];
+      const t = [o[0] + c * 1.45, 2.55, z * 1.45];
+      for (const k of [-1, 1]) {
+        const e = [m[0] - z * 0.32 * k, 3.0, m[2] + c * 0.32 * k];
+        b.tri(o, m, e, i % 2 ? '#4f8a45' : '#639c4c');
+        b.tri(m, t, e, '#457c3e');
+      }
+    }
+  }
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const p = (t) => [-1.45 + 2.9 * t, 0.62 + 0.9 * Math.pow(t * 2 - 1, 2), 0.12 + 0.36 * Math.sin(Math.PI * t)];
+    const [u, v] = [p(i / n), p((i + 1) / n)];
+    b.quad([u[0], u[1], -u[2]], [v[0], v[1], -v[2]], [v[0], v[1], v[2]], [u[0], u[1], u[2]], i % 2 ? '#ffe2ae' : '#e8743b');
+  }
+  b.box(1.0, 0, 1.3, 0.55, 0.4, 0.55, WOOD);
+  ball(b, 1.0, 0.6, 1.3, 0.2, '#7a4a30');
+}
+function torches(b) {
+  for (const [x, z] of TORCHES) {
+    b.pole(x, 1.0, z - PORT[1], 2.0, 0.09, '#7d5a3c');
+    b.lathe(x, z - PORT[1], [{ y: 2.9, r: 0.14, color: '#c79a52' }, { y: 3.25, r: 0.28, color: '#8a5f36' }], 6);
+    b.lathe(x, z - PORT[1], [{ y: 3.2, r: 0.2, color: '#ff8a3a', glow: 1 }, { y: 3.9, r: 0.02, color: '#ffe08a', glow: 1 }], 5);
+  }
+}
+function hotSpring(b, rand) {
+  b.lathe(0, 0, [{ y: 0.05, r: 1.75, color: '#5fd6c8', glow: 0.55 }, { y: 0.32, r: 1.7, color: '#86ecd8', glow: 0.6 }], 12);
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * TAU;
+    b.lathe(Math.cos(a) * 1.85, Math.sin(a) * 1.75, [{ y: -0.2, r: 0.5, color: '#3a303f' }, { y: 0.45, r: 0.42, color: '#524049' }, { y: 0.75, r: 0.16, color: '#6a555c' }], 6, { noise: 0.2, rand });
+  }
+  // Paravent de bambou et seau
+  for (let i = 0; i < 8; i++) b.pole(-1.3 + i * 0.37, 0.2, -2.05, 1.5 + (i % 2) * 0.12, 0.13, i % 2 ? '#a9b660' : '#96a553');
+  b.box(0, 1.2, -1.95, 3.0, 0.1, 0.1, WOOD);
+  b.lathe(1.35, 1.3, [{ y: 0.55, r: 0.2, color: WOOD }, { y: 0.95, r: 0.26, color: '#a87842' }], 7);
+}
+function market(b, rand) {
+  const awn = [['#d6433a', '#ffe2ae'], ['#2f8f86', '#ffe2ae'], ['#e6a13a', '#fff3d9']];
+  awn.forEach((c, i) => b.place([-1.75 + i * 1.75, 0, i === 1 ? -0.5 : 0.1], 0, () => {
+    b.box(0, 0.1, 0, 1.35, 0.75, 0.9, '#9c7250', { topColor: '#b98a5b' });
+    for (const x of [-0.65, 0.65]) for (const z of [-0.6, 0.6]) b.pole(x, 0, z, z > 0 ? 1.8 : 2.2, 0.05, WOOD);
+    for (let k = 0; k < 6; k++) {
+      const x = -0.84 + k * 0.28;
+      b.quad([x, 2.3, -0.75], [x + 0.28, 2.3, -0.75], [x + 0.28, 1.75, 0.95], [x, 1.75, 0.95], c[k % 2]);
+      b.quad([x, 1.75, 0.95], [x + 0.28, 1.75, 0.95], [x + 0.28, 1.52, 0.95], [x, 1.52, 0.95], c[k % 2]);
+    }
+    for (let k = 0; k < 3; k++) b.lathe(-0.42 + k * 0.42, 0.12, [{ y: 0.85, r: 0.19, color: WOOD }, { y: 0.95, r: 0.19, color: rand.pick(['#e8803a', '#f0c23c', '#b8432c', '#7a9a3c']) }, { y: 1.2, r: 0.02, color: rand.pick(['#e8803a', '#f0c23c', '#b8432c']) }], 6);
+  }));
+  for (const x of [-2.6, -0.85, 0.9, 2.6]) b.box(x, 2.1, 0.9, 0.24, 0.32, 0.24, '#ffb84a', { glow: 1 });
+}
+function pagoda(b) {
+  b.lathe(0, 0, [{ y: 0, r: 2.2, color: '#574a56' }, { y: 0.4, r: 2.1, color: '#6d5c64' }], 4, { turn: Math.PI / 4 });
+  let y = 0.4;
+  for (let i = 0; i < 3; i++) {
+    const w = 2.3 - i * 0.5;
+    b.box(0, y, 0, w, 1.25, w, i % 2 ? '#e8d0a0' : '#f3e2bd');
+    for (const s of [-1, 1]) for (const k of [-1, 1]) b.box((s * w) / 2, y, (k * w) / 2, 0.16, 1.25, 0.16, '#a8322a');
+    pane(b, 0, y + 0.3, w / 2 + 0.02, w * 0.36, 0.7);
+    for (const s of [-1, 1]) b.box((s * w) / 2, y + 0.3, 0, 0.06, 0.7, w * 0.36, WARM, { glow: 1 });
+    y += 1.2;
+    // Toit aux coins relevés
+    const r = w * 1.12;
+    b.lathe(0, 0, [{ y: y + 0.12, r, color: '#c23a33' }, { y: y + 0.28, r: r * 0.72, color: '#a8322a' }, { y: y + 0.72, r: w * 0.5, color: '#8a2a24' }], 4, { turn: Math.PI / 4 });
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (k * Math.PI) / 2;
+      b.box(Math.cos(a) * r, y + 0.1, Math.sin(a) * r, 0.18, 0.3, 0.18, '#e6b64e', { glow: 0.6 });
+    }
+    y += 0.55;
+  }
+  b.lathe(0, 0, [{ y, r: 0.22, color: '#e6b64e' }, { y: y + 0.5, r: 0.3, color: '#ffe08a', glow: 0.8 }, { y: y + 1.4, r: 0.02, color: '#ffe08a', glow: 1 }], 6);
+}
+function goldTurtle(b) {
+  const [gold, deep, pale] = ['#e6b64e', '#b98632', '#ffe08a'];
+  b.lathe(0, 0, [{ y: 0, r: 2.1, color: '#574a56' }, { y: 0.7, r: 1.85, color: '#6d5c64' }], 8);
+  b.lathe(0, 0, [{ y: 0.95, r: 1.55, color: deep, glow: 0.12 }, { y: 1.35, r: 1.65, color: gold, glow: 0.2 }, { y: 2.1, r: 1.2, color: gold, glow: 0.2 }, { y: 2.6, r: 0.55, color: pale, glow: 0.3 }], 8, { squash: 0.85 });
+  b.lathe(0, 0, [{ y: 2.55, r: 0.42, color: '#ff8a3a', glow: 1 }, { y: 2.9, r: 0.05, color: '#ffe08a', glow: 1 }], 6);
+  b.place([0, 0, 0], Math.PI / 2, () => {
+    for (const [x, z] of [[1.1, 1.15], [1.1, -1.15], [-1.1, 1.1], [-1.1, -1.1]]) b.box(x, 0.65, z, 0.75, 0.42, 0.5, gold, { top: 0.7, glow: 0.15 });
+    b.box(1.75, 1.05, 0, 0.7, 0.75, 0.62, gold, { top: 0.75, shift: 0.15, glow: 0.2 });
+    for (const s of [-1, 1]) b.box(2.02, 1.45, s * 0.27, 0.14, 0.14, 0.1, '#2a2433');
+  });
+}
+
+// --- Le Bout du monde --------------------------------------------------------------------
+
+function moonGarden(b, rand) {
+  b.lathe(0, 0, [{ y: 0, r: 2.0, color: '#4a4562' }, { y: 0.25, r: 1.85, color: '#5b5580' }], 10);
+  const petals = ['#a8e6ff', '#fff0b8', '#e6b8ff', '#b8ffe0'];
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4;
+    const d = 0.42 * Math.sqrt(i);
+    const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+    const h = rand.range(0.6, 1.3);
+    const color = petals[i % 4];
+    b.pole(x, 0.2, z, h, 0.035, '#7f8fc0');
+    b.lathe(x, z, [{ y: 0.15 + h, r: 0.07, color, glow: 1 }, { y: 0.42 + h, r: 0.24, color, glow: 1 }, { y: 0.3 + h, r: 0.05, color: '#ffffff', glow: 1 }], 5, { turn: a });
+  }
+}
+function floatingLights() {
+  return Array.from({ length: 9 }, (_, i) => {
+    const a = 0.4 + i * 0.62;
+    const far = i < 4 ? [[-3.9, -1.5], [3.6, 0.4], [-3.4, 3.0], [4.0, 3.8]][i] : [Math.cos(a) * 14.5, Math.sin(a) * 14.5 - PORT[1]];
+    return { at: [far[0], 0.35, far[1]], bob: true, light: i % 3 ? [1, 0.78, 0.42] : [0.62, 0.9, 1], make: () => {
+      const b = new Builder();
+      const color = i % 3 ? '#ffd58a' : '#b8ecff';
+      b.box(0, -0.15, 0, 0.9, 0.18, 0.9, '#5f4a3e');
+      b.box(0, 0.03, 0, 0.56, 0.75, 0.56, color, { glow: 1, top: 0.86 });
+      b.box(0, 0.78, 0, 0.62, 0.1, 0.62, '#5f4a3e');
+      return b.build();
+    } };
+  });
+}
+function observatory(b) {
+  b.lathe(0, 0, [{ y: 0, r: 1.95, color: '#7f7a9a' }, { y: 0.4, r: 1.8, color: '#cfccdf' }, { y: 2.6, r: 1.72, color: '#cfccdf' }, { y: 2.75, r: 1.95, color: '#e6b64e' }, { y: 2.95, r: 1.9, color: '#c99a3c' }], 14);
+  b.box(0, 0.3, 1.76, 0.7, 1.4, 0.14, '#4d3f92');
+  for (const a of [0.2, Math.PI - 0.2, 3.9, 5.5]) b.place([Math.cos(a) * 1.78, 1.3, Math.sin(a) * 1.78], a, () => b.box(0, 0, 0, 0.1, 0.8, 0.45, WARM, { glow: 1 }));
+}
+function dome() {
+  return [{ at: [0, 2.95, 0], spin: ['y', 0.09], make: () => {
+    const b = new Builder();
+    b.lathe(0, 0, [{ y: 0, r: 1.8, color: '#4d3f92' }, { y: 0.75, r: 1.6, color: '#5b4ca6' }, { y: 1.35, r: 1.05, color: '#6a5bb8' }, { y: 1.65, r: 0.35, color: '#7a6bc8' }], 14);
+    for (const t of [0.2, 0.55, 0.9]) b.box(Math.cos(t) * 1.72, Math.sin(t) * 1.62, 0, 0.62, 0.42, 0.62, '#1a1638');
+    b.place([0.9, 0.95, 0], 0, () => {
+      for (let i = 0; i < 4; i++) b.box(0.3 + i * 0.42, 0.1 + i * 0.36, 0, 0.5, 0.5, 0.36 + i * 0.05, i === 3 ? '#e6b64e' : CREAM);
+      b.box(1.85, 1.62, 0, 0.3, 0.1, 0.34, '#b8ecff', { glow: 1 });
+    });
+    return b.build();
+  } }];
+}
+function letterHouse(b) {
+  b.lathe(0, 0, [{ y: 0, r: 1.7, color: '#7f7a9a' }, { y: 0.3, r: 1.55, color: '#b8b4cf' }, { y: 3.3, r: 1.5, color: '#cfccdf' }, { y: 3.4, r: 1.95, color: '#39346a' }, { y: 5.4, r: 0.08, color: '#4d3f92' }], 8);
+  // Rayonnages derrière de hautes fenêtres
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * TAU;
+    if (i === 1) continue;
+    b.place([Math.cos(a) * 1.44, 0.7, Math.sin(a) * 1.44], a, () => {
+      b.box(0, 0, 0, 0.1, 2.2, 0.72, WARM, { glow: 1 });
+      for (let k = 0; k < 3; k++) b.box(0.05, 0.62 + k * 0.62, 0, 0.1, 0.07, 0.78, '#5f4a3e');
+      for (let k = 0; k < 6; k++) b.box(0.06, 0.02 + Math.floor(k / 2) * 0.62 + 0.05, -0.2 + (k % 2) * 0.38, 0.06, 0.36, 0.16, ['#8d3b2c', '#3f6f7a', '#6a5bb8'][k % 3]);
+    });
+  }
+  const d = (1.5 / 8) * TAU;
+  b.place([Math.cos(d) * 1.44, 0.2, Math.sin(d) * 1.44], d, () => b.box(0, 0, 0, 0.12, 1.5, 0.75, '#4d3f92'));
+  // Une enveloppe en enseigne
+  b.pole(1.75, 0, 1.5, 1.7, 0.06, '#5f4a3e');
+  b.box(1.75, 1.6, 1.5, 0.85, 0.55, 0.08, '#f8ebcb', { glow: 0.5 });
+  for (const s of [-1, 1]) b.tri([1.33, 2.14, 1.5 + s * 0.05], [2.17, 2.14, 1.5 + s * 0.05], [1.75, 1.84, 1.5 + s * 0.06], '#d6433a', 0.4);
+}
+function chimes(b) {
+  for (const s of [-1, 1]) b.box(s * 1.75, 0, 0, 0.42, 3.9, 0.42, '#6a6488', { top: 0.8 });
+  b.box(0, 3.85, 0, 4.3, 0.36, 0.5, '#7f7a9a', { topColor: '#b8b4cf' });
+  b.box(0, 4.2, 0, 3.1, 0.24, 0.42, '#8f8ab4');
+  for (let i = 0; i < 7; i++) {
+    const h = 1.2 + Math.abs(i - 2.4) * 0.34;
+    b.pole(-1.26 + i * 0.42, 3.85 - 0.25, 0, 0.25, 0.02, '#e6b64e');
+    b.pole(-1.26 + i * 0.42, 3.6 - h, 0, h, 0.1, i % 2 ? '#ffe08a' : '#b8ecff', 0.8);
+  }
+  b.box(0, 0, 0, 4.0, 0.2, 1.2, '#57527a');
+}
+function pedestal(b) {
+  b.lathe(0, 0, [{ y: 0, r: 1.7, color: '#57527a' }, { y: 0.4, r: 1.5, color: '#7f7a9a' }, { y: 0.55, r: 0.75, color: '#b8b4cf' }, { y: 1.3, r: 0.4, color: '#cfccdf' }], 8);
+}
+function hoop(r, w, color, tilt) {
+  const b = new Builder();
+  const n = 28;
+  const p = (i, rr, h) => {
+    const a = (i / n) * TAU;
+    const [x, y, z] = [Math.cos(a) * rr, h, Math.sin(a) * rr];
+    return [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt), z];
+  };
+  for (let i = 0; i < n; i++) for (const [r0, h0, r1, h1] of [[r, -w, r, w], [r, w, r - 0.14, w], [r - 0.14, w, r - 0.14, -w], [r - 0.14, -w, r, -w]]) b.quad(p(i, r0, h0), p(i + 1, r0, h0), p(i + 1, r1, h1), p(i, r1, h1), color, 0.45);
+  b.place(p(3, r - 0.07, 0), 0, () => ball(b, 0, 0, 0, 0.17, '#fff3d9', 1));
+  return b;
+}
+function rings() {
+  const at = [0, 3.3, 0];
+  return [
+    { at, spin: ['y', 0.32], make: () => hoop(1.95, 0.09, '#e6b64e', 0.35).build() },
+    { at, spin: ['y', -0.5], make: () => hoop(1.6, 0.08, '#7fd0ff', 1.1).build() },
+    { at, spin: ['y', 0.72], make: () => hoop(1.27, 0.07, '#ff9a6a', -0.75).build() },
+    { at, spin: ['y', -1.0], make: () => {
+      const b = hoop(0.95, 0.06, '#b9a6ff', 1.6);
+      ball(b, 0, 0, 0, 0.3, '#fff0c4', 1);
+      return b.build();
+    } },
+  ];
+}

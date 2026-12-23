@@ -10,6 +10,7 @@ import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
+import { builtFor, GOALS } from './village.js';
 import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
@@ -32,6 +33,8 @@ let tuner = null;
 let tracker = null;
 let newFeats = []; // exploits débloqués cette nuit
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
+let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
+let stroll = null; // promenade : { from, spot, day }
 
 // --- Partie ------------------------------------------------------------------
 
@@ -55,6 +58,9 @@ function newRun(night = 1, day = '') {
 }
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
+
+// Constructions debout dans chaque mer.
+const villages = () => Object.fromEntries(SEA_IDS.map((id) => [id, builtFor(saved().seas[id].saved)]));
 
 // Records et partie en cours de la mer où l'on joue.
 const record = () => saved().seas[run.sea];
@@ -123,6 +129,7 @@ function finishNight() {
   data.totals.kills += night.kills;
   data.totals.rescued += night.rescued;
   if (run.night > record().night) record().night = run.night;
+  const built = raise();
   const ended = night.over === 'naufrage' || run.night === LAST_NIGHT;
   const dayRecord = !!run.day && ended && noteDaily(data);
   const top = record();
@@ -135,13 +142,13 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu', run.sea);
-    ui.end({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, built, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
   }
   world.dawnGoal = 1;
-  run.dawn = { letter: newLetter, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
+  run.dawn = { letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     top.won += 1;
@@ -154,12 +161,26 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    ui.end({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   meetKeepers();
   showDawn();
 }
+
+// Les navires de la nuit font grandir l'île. Renvoie la dernière construction sortie de terre.
+function raise() {
+  const top = record();
+  const before = builtFor(top.saved);
+  top.saved += night.saved;
+  const after = builtFor(top.saved);
+  if (after === before) return null;
+  world.setVillage(villages());
+  if (after === GOALS.length) unlockFeat('village');
+  return { sea: run.sea, i: after - 1 };
+}
+
+const showEnd = (args) => ui.end((ending = args));
 
 function noteDaily(data) {
   if (data.daily.day !== run.day) data.daily = { day: run.day, best: 0 };
@@ -199,6 +220,7 @@ function choose(id) {
 function toTitle() {
   mode = 'titre';
   night = null;
+  world.visit = null;
   world.clear();
   world.setSea(saved().sea);
   world.fleet = saved().seas.bout.won > 0;
@@ -289,6 +311,32 @@ const actions = {
     ui.letter(sea, Number(i));
   },
   lettres: () => ui.letters(saved()),
+  // Visite de l'île, depuis l'accueil, l'aube ou la fin d'une partie.
+  ile: (i = -1) => {
+    stroll = { from: mode, dawn: world.dawnGoal, spot: Number(i) };
+    mode = 'ile';
+    pointer.id = null;
+    world.startVisit(stroll.spot);
+    showIsle();
+  },
+  'ile-voir': (i) => {
+    stroll.spot = Number(i);
+    world.lookAtSpot(stroll.spot);
+    showIsle();
+  },
+  'ile-heure': () => {
+    world.dawnGoal = world.dawnGoal ? 0 : 1;
+    showIsle();
+  },
+  'ile-retour': () => {
+    const { from, dawn } = stroll;
+    world.visit = null;
+    world.dawnGoal = dawn;
+    mode = from;
+    if (from === 'aube') return showDawn();
+    if (from === 'fin') return ui.end(ending);
+    toTitle();
+  },
   carnet: () => {
     back = mode;
     ui.log(saved(), FEATS);
@@ -313,6 +361,10 @@ const actions = {
   },
 };
 
+function showIsle() {
+  ui.isle(world.seaId, saved().seas[world.seaId].saved, stroll.spot, world.dawnGoal > 0);
+}
+
 function action(name, arg) {
   if (name !== 'choisir') sound.play('clic');
   actions[name]?.(arg);
@@ -333,7 +385,8 @@ function misfit() {
 }
 
 function togglePause() {
-  if (mode === 'nuit') showPause();
+  if (mode === 'ile') actions['ile-retour']();
+  else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
 
@@ -408,12 +461,19 @@ canvas.addEventListener('pointerdown', (e) => {
     ui.quiet();
   }
   pointer.id = e.pointerId;
-  pointer.from = e.clientX;
+  pointer.from = pointer.lastX = e.clientX;
+  pointer.lastY = e.clientY;
+  if (mode === 'ile') return;
   input.held = true;
   aim(e);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch' && e.pointerId !== pointer.id) return;
+  if (mode === 'ile') {
+    if (e.pointerId === pointer.id) world.turnVisit(e.clientX - pointer.lastX, e.clientY - pointer.lastY);
+    [pointer.lastX, pointer.lastY] = [e.clientX, e.clientY];
+    return;
+  }
   if (e.pointerType !== 'touch') input.held = true;
   pointer.byKeys = false;
   aim(e);
@@ -443,6 +503,7 @@ addEventListener('keydown', (e) => {
   if (mode !== 'nuit') {
     // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
     const target = mode === 'aube' ? ui.card(Number(e.key) - 1) : null;
+    if (mode === 'ile' && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
     if (ui.onTitle() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) action('mer', e.code === 'ArrowLeft' ? -1 : 1);
     if (target) target.click();
     else if (e.code === 'Enter' && document.activeElement === document.body) ui.mainButton()?.click();
@@ -602,6 +663,7 @@ function start(carried) {
     sound.hidden(document.hidden);
   });
   world.setSea(saved().sea, true);
+  world.setVillage(villages());
   toTitle();
   last = performance.now();
   requestAnimationFrame(frame);

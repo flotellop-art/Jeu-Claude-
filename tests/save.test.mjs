@@ -5,7 +5,7 @@ import { complete } from '../js/save.js';
 test('une sauvegarde d’avant les trois mers est reprise au Cap', () => {
   const old = { best: 5200, bestNight: 6, won: 2, run: { night: 3, seed: 7 }, seen: { ombre: true }, feats: { port: '2026-12-23' }, totals: { runs: 4 }, settings: { son: false } };
   const d = complete(old);
-  assert.deepEqual(d.seas.cap, { best: 5200, night: 6, won: 2, run: { night: 3, seed: 7 } });
+  assert.deepEqual(d.seas.cap, { best: 5200, night: 6, won: 2, saved: 140, run: { night: 3, seed: 7 } });
   assert.equal(d.seas.glace.run, null);
   assert.equal(d.totals.runs, 4);
   assert.equal(d.totals.saved, 0);

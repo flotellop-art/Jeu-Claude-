@@ -7,6 +7,7 @@ import {
 import * as S from './shaders.js';
 import * as M from './models.js';
 import * as B from './beasts.js';
+import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA, GOLD, SKY, PINK } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
@@ -20,10 +21,13 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 // Teintes de la nuit suspendue.
 const CALM = new Color('#3b3a86');
+const MORNING = new Color(0.98, 0.65, 0.46);
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
 const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, bout: { make: B.worldEdge } };
 const GATES = [SKY, PINK];
+// Un peu plus de clarté sur l'île quand on la visite de nuit.
+const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, bout: 0.25 };
 
 export class World {
   constructor(canvas) {
@@ -69,6 +73,14 @@ export class World {
     this.buildLight();
     this.island = new Mesh(this.model('ile-cap', M.island), this.objMat());
     this.scene.add(this.island);
+    this.village = new Mesh(new BufferGeometry(), this.objMat());
+    this.scene.add(this.village);
+    this.built = {}; // constructions debout, par mer
+    this.movers = [];
+    this.hearths = [];
+    this.visit = null; // promenade autour de l'île : { yaw, elev, zoom, spot, idle }
+    this.visiting = 0;
+    this.visitCam = { target: new Vector3(0, 8, 0), dist: 70, elev: 0.35, yaw: 0.42 };
     // Volcan ou falaises de glace, à l'horizon : une brume à eux, pour garder leur silhouette.
     this.far = new Mesh(new BufferGeometry(), this.objMat({ base: 1.4 }));
     this.farFog = new Color();
@@ -371,18 +383,76 @@ export class World {
     this.seaU.uGlint.value = 1 - k;
     const sway = (1 - k) * Math.sin(this.time * 0.12) * 0.09;
     const target = a.target.clone().lerp(b.target, k);
+    let [dist, elev, yaw] = [lerp(a.dist, b.dist, k), lerp(a.elev, b.elev, k), lerp(a.yaw, 0, k) + sway];
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 1.6);
       const s = this.shake * this.shake * 2.4 * (this.reduced ? 0.15 : 1);
       target.x += Math.sin(this.time * 61) * s;
       target.z += Math.cos(this.time * 47) * s;
     }
-    this.camera.fov = lerp(this.titleFov, 28, k);
+    let fov = lerp(this.titleFov, 28, k);
+    const v = this.followVisit(dt);
+    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = 1 + LIFT[this.seaId] * v;
+    if (v > 0) {
+      const c = this.visitCam;
+      this.seaU.uGlint.value = Math.max(1 - k, v);
+      target.lerp(c.target, v);
+      [dist, elev, yaw, fov] = [lerp(dist, c.dist, v), lerp(elev, c.elev, v), lerp(yaw, c.yaw, v), lerp(fov, this.titleFov, v)];
+    }
+    this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
-    this.setCam(this.camera, target, lerp(a.dist, b.dist, k), lerp(a.elev, b.elev, k), lerp(a.yaw, 0, k) + sway);
+    this.setCam(this.camera, target, dist, elev, yaw);
     this.camera.updateMatrixWorld(true);
     const far = this.camera.position.length();
     shared.uFogRange.value.set(lerp(70, far + 60, k), lerp(560, far + 420, k));
+  }
+
+  // Promenade autour de l'île : la caméra tourne sous le doigt, ou s'approche d'une construction.
+  startVisit(i = -1) {
+    this.visit = { yaw: 0.42, elev: 0.3, spot: i, idle: 0 };
+    if (i >= 0) this.lookAtSpot(i);
+    if (this.visiting < 0.01) Object.assign(this.visitCam, { yaw: this.visit.yaw, elev: this.visit.elev });
+  }
+  lookAtSpot(i) {
+    const v = this.visit;
+    v.spot = i;
+    v.idle = 0;
+    v.elev = i < 0 ? 0.3 : 0.42;
+    // Le plus court chemin autour du phare.
+    const yaw = i < 0 ? 0.42 : viewOf(this.seaId, i).yaw + 0.25;
+    v.yaw += Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
+  }
+  turnVisit(dx, dy) {
+    const v = this.visit;
+    v.yaw -= dx * 0.008;
+    v.elev = Math.max(0.1, Math.min(1.25, v.elev + dy * 0.005));
+    v.idle = 0;
+  }
+  // Avance la promenade. Renvoie sa part dans le cadrage, de 0 à 1.
+  followVisit(dt) {
+    this.visiting += ((this.visit ? 1 : 0) - this.visiting) * Math.min(1, dt * 3);
+    if (Math.abs((this.visit ? 1 : 0) - this.visiting) < 0.002) this.visiting = this.visit ? 1 : 0;
+    const v = this.visit;
+    const c = this.visitCam;
+    if (v) {
+      v.idle += dt;
+      if (v.spot < 0 && v.idle > 2.5) v.yaw += dt * 0.09;
+      const half = Math.tan((this.titleFov * Math.PI) / 360);
+      const wide = this.w / this.h;
+      const near = v.spot >= 0;
+      const s = near ? viewOf(this.seaId, v.spot) : { x: 0, z: 0 };
+      const dist = near ? Math.max(5.2 / (half * wide), 6.5 / half) : Math.max(13.5 / (half * wide), 17 / half);
+      // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
+      const flat = this.h < 480 && wide > 1.2;
+      const aside = flat ? dist * half * wide * 0.3 : 0;
+      const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, (near ? 5 : 8.5) - (flat ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2)), s.z + Math.sin(c.yaw) * aside);
+      const e = Math.min(1, dt * 3.2);
+      c.target.lerp(goal, e);
+      c.dist += (dist - c.dist) * e;
+      c.elev += (v.elev - c.elev) * Math.min(1, dt * 7);
+      c.yaw += (v.yaw - c.yaw) * Math.min(1, dt * (v.idle < 0.3 ? 12 : 3.2));
+    }
+    return smooth(this.visiting);
   }
 
   // Point de la mer sous un pixel de l'écran.
@@ -406,11 +476,53 @@ export class World {
     this.pal = paletteFor(this.seaId, weather);
   }
 
+  // Le village de l'île affichée, tel que les navires sauvés l'ont bâti.
+  setVillage(built) {
+    this.built = built;
+    const sea = this.seaId;
+    const n = built[sea] ?? 0;
+    this.village.geometry = this.model(`village-${sea}-${n}`, () => village(sea, n, M.plant(sea)));
+    for (const o of this.movers) this.drop(o);
+    this.movers = movingParts(sea, n).map((p) => {
+      const mesh = new Mesh(this.model(`piece-${p.key}`, p.make), this.objMat());
+      mesh.position.set(...p.at);
+      mesh.rotation.order = 'YXZ';
+      mesh.rotation.y = -p.turn;
+      this.scene.add(mesh);
+      return { ...p, mesh };
+    });
+    this.hearths = hearths(sea, n);
+  }
+
+  // Ailes, manège, barques, fumées et flammes.
+  animateVillage(dt) {
+    const t = this.time;
+    for (const o of this.movers) {
+      if (o.spin) o.mesh.rotation[o.spin[0]] += o.spin[1] * dt;
+      if (o.bob) {
+        const [x, y, z] = o.at;
+        o.mesh.position.y = y + waveAt(x, z, t) * 0.8;
+        o.mesh.rotation.x = Math.sin(t * 1.1 + x) * 0.07;
+        if (o.light) this.glow.put(x, o.mesh.position.y + 0.4, z, 2.6 + Math.sin(t * 3 + x) * 0.2, o.light, 0.6 * (1 - this.dawn));
+      }
+    }
+    for (const { at: [x, y, z], fire, small } of this.hearths) {
+      if (fire) {
+        const k = 0.85 + 0.15 * Math.sin(t * 11 + x * 3) * Math.sin(t * 7.3 + z);
+        this.glow.put(x, y, z, (small ? 1.7 : 3.2) * k, WARM, 0.75 * (1 - this.dawn * 0.6));
+        if (!small && Math.random() < dt * 5) this.glow.add({ x, y, z, vx: (Math.random() - 0.5) * 0.8, vy: 1.6 + Math.random(), vz: (Math.random() - 0.5) * 0.8, size: 0.13, life: 1.2, color: LAVA, alpha: 1 });
+      } else if (Math.random() < dt * 1.7) {
+        this.soft.add({ x, y, z, vx: 0.45 + Math.random() * 0.2, vy: 0.8, vz: -0.15, size: 0.35, grow: 0.38, life: 4.2, color: this.dawn > 0.5 ? [0.96, 0.93, 0.9] : [0.45, 0.52, 0.6], alpha: 0.32 });
+      }
+    }
+  }
+
   // Change de mer : île, horizon et couleurs.
   setSea(sea, sudden = false) {
     if (this.seaId !== sea) {
       this.seaId = sea;
       this.island.geometry = this.model(`ile-${sea}`, () => M.island(sea));
+      this.setVillage(this.built);
       const far = FAR[sea];
       this.far.visible = !!far;
       if (far) this.far.geometry = this.model(`loin-${sea}`, far.make);
@@ -470,7 +582,8 @@ export class World {
     const t = this.time;
     // Chacun suit une ligne derrière l'île, d'un bord à l'autre.
     const yaw = this.titleCam.yaw;
-    const pass = (id, type, far, speed, offset) => {
+    const pass = (id, type, near, speed, offset) => {
+      const far = near + 62 * this.visiting; // pendant la visite, personne ne passe devant la caméra
       const span = 190 + far;
       const along = (((t * speed + offset) % span) + span) % span - span / 2;
       const h = (speed > 0 ? 0 : Math.PI) - yaw;
@@ -1054,7 +1167,7 @@ export class World {
     shared.uMoonCol.value.copy(this.palNow.moon).lerp(CALM_MOON, this.calm * 0.6);
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
-    shared.uFog.value.copy(this.palNow.horizon).lerp(new Color(0.96, 0.66, 0.48), this.dawn * 0.75);
+    shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn * 0.92);
     this.far.visible = !!FAR[this.seaId] && this.view < 0.6;
     this.farFog.copy(shared.uFog.value).multiplyScalar(FAR[this.seaId]?.fog ?? 1);
     if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {
@@ -1077,6 +1190,7 @@ export class World {
     this.glow.step(dt);
     this.soft.step(dt);
     this.ribbons.begin();
+    this.animateVillage(dt);
 
     this.blackout = Math.max(0, this.blackout - dt);
     const lampOn = (1 - this.dawn) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);

@@ -6,6 +6,7 @@ import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
 import { LETTERS, letterCount } from './letters.js';
+import { VILLAGE, GOALS, builtFor } from './village.js';
 import { MAX_LIVES } from './sim.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +20,7 @@ const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 const many = (n, words) => (n < 2 ? words : words.replace(/(?= |$)/g, 's'));
 // Espaces insécables avant la ponctuation double et les pourcentages.
 const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
 // `seas` : les mers où il se montre.
@@ -264,8 +266,9 @@ export class UI {
           ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
         <footer>
-          <button class="lien" data-do="guide">Comment jouer</button>
-          ${known ? '<button class="lien" data-do="carnet">Carnet de bord</button>' : ''}
+          <button class="lien" data-do="guide">${known ? 'Aide' : 'Comment jouer'}</button>
+          ${known && !guards.length ? '<button class="lien" data-do="ile">L’île</button>' : ''}
+          ${known ? '<button class="lien" data-do="carnet">Carnet</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
         ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}, avec ${KEEPERS[dayKeeper].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}` : ''}</p>` : ''}
@@ -337,7 +340,7 @@ export class UI {
   keepers(data) {
     const cards = KEEPER_IDS.map((id) => {
       const k = KEEPERS[id];
-      if (!unlocked(id, data)) return `<div class="gardien verrou">${portrait(id, false)}<div><b>${k.name}</b><i>${k.role}</i><p>À débloquer : ${k.need.text.charAt(0).toLowerCase()}${k.need.text.slice(1)}</p></div></div>`;
+      if (!unlocked(id, data)) return `<div class="gardien verrou">${portrait(id, false)}<div><b>${k.name}</b><i>${k.role}</i><p>À débloquer : ${lower(k.need.text)}</p></div></div>`;
       return `<button class="gardien${id === data.keeper ? ' choisi' : ''}" data-do="garder" data-arg="${id}">${portrait(id)}<div><b>${k.name}</b><i>${k.role}</i>
         <p>${POWERS[k.icon]}<strong>${k.power}.</strong> ${k.text}</p><p>${k.trait}</p></div></button>`;
     }).join('');
@@ -351,6 +354,34 @@ export class UI {
   found(letter) {
     if (!letter) return '';
     return `<button class="fin pli" data-do="lettre" data-arg="${letter.sea}-${letter.i}">${ICONS.lettre}Lire la lettre repêchée</button>`;
+  }
+
+  // Ce que les navires de cette nuit ont permis de bâtir.
+  raised(built) {
+    if (!built) return '';
+    return `<button class="fin pli" data-do="ile" data-arg="${built.i}">${ICONS.maison}<span>L’île grandit : ${lower(VILLAGE[built.sea][built.i].name)}</span></button>`;
+  }
+
+  // Promenade autour de l'île : `i` vaut -1 pour la vue d'ensemble.
+  isle(sea, saved, i, day) {
+    const list = VILLAGE[sea];
+    const n = builtFor(saved);
+    const left = GOALS[n] - saved;
+    const more = n < list.length ? `Encore ${left} ${many(left, 'navire')} à sauver pour la prochaine construction.` : 'Tout est bâti. L’île te remercie.';
+    const [name, sub, text] = i < 0
+      ? [SEAS[sea].name, `${fmt(saved)} ${many(saved, 'navire sauvé')} ici`, more]
+      : i < n ? [list[i].name, `Construction ${i + 1} sur ${list.length}`, list[i].text] : ['Terrain libre', `Construction ${i + 1} sur ${list.length}`, `Il faut ${GOALS[i]} navires sauvés dans cette mer. Tu en es à ${fmt(saved)}.`];
+    const html = `
+      <div class="mers">
+        <button class="fleche" data-do="ile-voir" data-arg="${i < 0 ? list.length - 1 : i - 1}" aria-label="Construction précédente">${chevronSvg}</button>
+        <div aria-live="polite"><b>${name}</b><span>${sub}</span>
+          <i>${list.map((_, k) => `<u class="${k === i ? 'ici' : ''}${k < n ? ' gagnee' : ''}"></u>`).join('')}</i></div>
+        <button class="fleche" data-do="ile-voir" data-arg="${i === list.length - 1 ? -1 : i + 1}" aria-label="Construction suivante">${chevronSvg}</button>
+        <p>${text}</p>
+      </div>
+      <div class="deux"><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
+    if (this.screen.classList.contains('ile')) this.screen.firstElementChild.innerHTML = typo(html);
+    else this.show('ile', `<nav>${html}</nav>`);
   }
 
   letter(sea, i) {
@@ -383,7 +414,7 @@ export class UI {
     return `<figure class="voix">${portrait(id)}<blockquote>${text}</blockquote></figure>`;
   }
 
-  dawn({ night, saved, total, points, perfect, kit, keeper, letter, picks, owned, count, feats }) {
+  dawn({ night, saved, total, points, perfect, kit, keeper, letter, built, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       const tag = have ? `<em>Niveau ${have + 1}</em>` : '';
@@ -391,7 +422,7 @@ export class UI {
     }).join('');
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.found(letter)}`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
@@ -408,7 +439,7 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, sea, keeper, letter, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
+  end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
@@ -416,6 +447,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
       ${this.voice(keeper, VOICES[keeper][won ? (sea === 'bout' ? 'bout' : 'victoire') : 'fin'])}
+      ${this.raised(built)}
       ${this.found(letter)}
       ${this.feats(feats)}
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}

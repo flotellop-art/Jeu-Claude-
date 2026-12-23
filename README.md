@@ -15,6 +15,8 @@ Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre p
 
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les vingt-huit lettres du carnet, qui racontent l'histoire de l'ancienne gardienne.
 
+Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit.
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
@@ -42,7 +44,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/keepers.js`, `js/portraits.js`, `js/voices.js` : les gardiens, leurs pouvoirs, leurs portraits et leurs répliques.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
-- `js/models.js`, `js/beasts.js` : îles, navires et monstres, tous construits par le code.
+- `js/models.js`, `js/beasts.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur.
