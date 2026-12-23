@@ -172,8 +172,8 @@ uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos, uCloud, uSand, uSwell;
 uniform vec2 uRoad;            // la route de la lune : sa force, son écart au phare
-uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur
-uniform float uPlankton;
+uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur. Au désert : r, les fleurs
+uniform float uPlankton, uBloom;
 uniform vec2 uTide;            // niveau de la mer sur les toits d'Ys, de 0 à 1, et force des lumières du fond
 uniform vec4 uGlows[${MOST.glows}];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[${MOST.glows}];
@@ -331,6 +331,24 @@ void main() {
   }
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
+  // Le désert en fleurs : une mousse verte, et un semis de corolles trop petites pour leur modèle.
+  float moss = uBloom > 0.5 && inside ? texture2D(uTrail, uv).r : 0.0;
+  vec3 seed = vec3(0.0);
+  float dot0 = 0.0;
+  if (moss > 0.01) {
+    vec2 g = mat2(0.82, 0.57, -0.57, 0.82) * vW.xz * 1.15 + 0.5 * sin(vW.zx * 0.31);
+    vec2 cell = floor(g);
+    float s = fract(sin(dot(cell, vec2(63.7, 157.1))) * 21543.758);
+    vec2 off = 0.28 + 0.44 * vec2(fract(s * 19.3), fract(s * 61.7));
+    float size = (0.12 + 0.16 * fract(s * 37.0)) * smoothstep(s * 0.7, s * 0.7 + 0.3, moss);
+    dot0 = (1.0 - smoothstep(size * 0.7, size, length(g - cell - off))) * step(0.02, size) * step(0.42, fract(s * 91.7));
+    float pick = fract(s * 7.7 + 0.12 * sin(vW.x * 0.09) + 0.12 * cos(vW.z * 0.08));
+    seed = pick < 0.28 ? vec3(1.0, 0.50, 0.70) : pick < 0.5 ? vec3(1.0, 0.82, 0.36) : pick < 0.72 ? vec3(1.0, 0.94, 0.86) : pick < 0.88 ? vec3(0.70, 0.56, 1.0) : vec3(1.0, 0.48, 0.30);
+    float patchy = 0.75 + 0.25 * sin(vW.x * 0.9 + 1.7 * sin(vW.z * 0.7)) * sin(vW.z * 1.1);
+    col = mix(col, col * vec3(0.44, 0.98, 0.56) + vec3(0.0, 0.035, 0.02), moss * 0.8 * patchy);
+    col = mix(col, seed * (0.36 + 0.85 * L), dot0 * 0.9);
+  }
+
   // Des moutons : un trait d'écume sur les plus hautes crêtes, plus souvent quand ça souffle.
   float high = vW.y / max(uSwell, 0.4) - 0.62 + 0.3 * clamp(uSwell - 0.8, 0.0, 1.0);
   if (high > 0.02 && uCloud < 0.5 && uSand < 0.5 && dCam < 260.0) {
@@ -417,6 +435,7 @@ void main() {
     vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
     sunny = mix(sunny, mix(vec3(0.62, 0.56, 0.72), vec3(1.0, 0.86, 0.78), clamp(tone, 0.0, 1.0)), uCloud);
     sunny = mix(sunny, mix(vec3(0.62, 0.36, 0.34), vec3(1.0, 0.80, 0.56), clamp(slope * 0.9 + 0.14 * ripple + 0.1, 0.0, 1.0)), uSand);
+    sunny = mix(mix(sunny, sunny * vec3(0.56, 0.86, 0.50), moss * 0.8), seed, dot0);
     sunny = mix(sunny * pit, vec3(1.0, 0.96, 0.90), froth);
     col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));
   }
@@ -432,6 +451,10 @@ varying vec3 vW, vCol;
 varying float vGlow;
 uniform float uTime;
 uniform float uBend, uFlap;
+#ifdef FLOWER
+uniform sampler2D uTrail;
+uniform vec2 uFieldSize;
+#endif
 void main() {
   vec3 p = position;
   #ifdef TENTACLE
@@ -456,6 +479,14 @@ void main() {
       p.y += 0.12 * sin(uTime * 2.2 + bend.y * 2.0 - bend.x * 1.4) * bend.x;
       p.xz += vec2(-sin(bend.y), cos(bend.y)) * 0.28 * sin(uTime * 1.7 + bend.x * 1.6 + bend.y * 3.0) * bend.x;
     }
+  #endif
+  #ifdef FLOWER
+    // Elle sort de terre à mesure que sa touffe s'ouvre, puis se balance.
+    float open = smoothstep(0.15, 0.85, texture2D(uTrail, bend / uFieldSize + 0.5).r);
+    vec3 root = vec3(bend.x, p.y - 1.6, bend.y);
+    p = root + (p - root) * open;
+    p.xz += vec2(0.16, 0.09) * sin(uTime * 1.6 + bend.x * 0.3 + bend.y * 0.2) * open;
+    p.y -= (1.0 - open) * 1.2;
   #endif
   #ifdef SHADE
     p.y += sin(uTime * 4.0 - p.x * 0.9) * 0.35 * bend.x;

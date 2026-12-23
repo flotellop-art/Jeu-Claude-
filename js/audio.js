@@ -649,6 +649,18 @@ export class Sound {
     this.pluck(chord[i % 3] + 12, t + beat * (beats - 0.5), 0.05 * v);
   }
 
+  gala_floraison(t, beat, i, chord, { beats }) {
+    // La pluie s'égoutte encore, et une flûte se réveille.
+    for (let j = 0; j < beats * 2; j++) if (Math.random() < 0.5) this.glass(chord[(j * 2 + i) % 3] + (j % 3 ? 24 : 36), t + j * 0.5 * beat + rnd(0, 0.12), 0.017, 1.4);
+    if (i % 4 === 2) [2, 1, 2, 0].forEach((k, j) => this.flute(chord[k] + 24, t + j * beat * 0.5, beat * (j === 3 ? 1.6 : 0.45), 0.026));
+  }
+  gala_cerfs(t, beat, i, chord, { beats }) {
+    // Une ronde d'enfants : la flûte sautille, la ficelle claque
+    const steps = [0, 1, 2, 1, 0, 2];
+    if (i % 2 === 0) for (let j = 0; j < beats; j++) this.flute(chord[steps[(j + i) % 6]] + 24, t + j * beat, beat * 0.32, 0.026);
+    for (let j = 0; j < beats * 2; j++) this.shaker(t + j * 0.5 * beat, j % 2 ? 0.016 : 0.008);
+    this.wood(chord[i % 3] + 12, t + beat * (beats - 0.5), 0.04);
+  }
   gala_retour(t, beat, i, chord, { beats }) {
     // Des flocons de verre et un chœur très doux
     if (i % 2 === 0) this.choir([chord[0], chord[2], chord[1] + 12], t, beat * beats * 1.9, 0.045);
@@ -1273,6 +1285,33 @@ export class Sound {
         if (t - (this.lastMote ?? 0) < 0.11) break;
         this.lastMote = t;
         this.tone('sine', hz(86 + [0, 2, 5, 7, 9, 12][Math.floor(rnd(0, 6))]), t, 0.01, 0.022, 0.5);
+        break;
+      case 'eclot':
+        if (t - (this.lastMote ?? 0) < 0.08) break;
+        this.lastMote = t;
+        this.tone('sine', hz([74, 78, 79, 81, 86, 90, 91, 93][Math.min(7, Math.floor((e.k ?? 0) * 6 + rnd(0, 3)))]), t, 0.004, 0.045, 0.5);
+        this.hiss(t, 0.02, 0.03, 0.07, 'bandpass', 3600, 1.2, 1.4);
+        break;
+      case 'racines':
+        this.hiss(t, 0.15, 0.24, 0.7, 'lowpass', 1100, 0.7, 0.4);
+        [62, 66, 69, 74].forEach((m, i) => this.tone('triangle', hz(m), t + 0.1 + i * 0.07, 0.01, 0.11, 0.6));
+        break;
+      case 'bouquet': [81, 86, 90].forEach((m, i) => this.bell(m, t + 0.18 + i * 0.07, 0.03 + 0.004 * (e.flowers ?? 1))); break;
+      case 'jardin':
+        [62, 66, 69, 74, 78, 81, 86, 90, 93, 98].forEach((m, i) => this.bell(m, t + i * 0.09, 0.09));
+        this.hiss(t, 0.8, 0.12, 2.2, 'highpass', 4200, 0.5, 1.5);
+        break;
+      case 'envol':
+        for (let i = 0; i < 4; i++) this.hiss(t + i * 0.075, 0.004, 0.3 - i * 0.05, 0.06, 'bandpass', 800 + i * 160, 1);
+        this.tone('sine', 520, t + 0.05, 0.12, 0.09, 0.4, this.sfx, 1.9);
+        break;
+      case 'hale':
+        this.tone('triangle', 294, t, 0.002, 0.22, 0.35, this.sfx, 1.12);
+        this.tone('triangle', 441, t + 0.09, 0.002, 0.14, 0.4, this.sfx, 1.06);
+        break;
+      case 'ficelle':
+        this.tone('triangle', 700, t, 0.001, 0.25, 0.16, this.sfx, 0.3);
+        this.hiss(t, 0.001, 0.3, 0.05, 'highpass', 2600, 0.8);
         break;
       case 'lampion':
         this.hiss(t, 0.02, 0.1, 0.22, 'bandpass', 900, 0.8, 2);

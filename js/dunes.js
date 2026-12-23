@@ -25,8 +25,9 @@ export function carve(n, from, fake = false) {
 
 export function stepTracks(n, dt) {
   const fade = dt / (TRACK_LIFE * n.mods.track * (n.plan.sky.track ?? 1));
+  const rooted = n.special?.holds; // dans les fleurs, le vent n'efface rien
   for (const track of n.tracks) {
-    for (const p of track.pts) p.t -= fade;
+    for (const p of track.pts) if (!rooted?.(n, p)) p.t -= fade;
     if (track.pts.some((p) => p.t <= 0)) track.pts = track.pts.filter((p) => p.t > 0);
   }
   n.tracks = n.tracks.filter((track) => track.pts.length);

@@ -208,7 +208,7 @@ export class World {
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
       ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uSand: this.sand, uTide: { value: new Vector2(0, 0) },
-      uTrail: { value: this.fieldTex }, uPlankton: { value: 0 },
+      uTrail: { value: this.fieldTex }, uPlankton: { value: 0 }, uBloom: { value: 0 },
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
       uGlows: { value: Array.from({ length: S.MOST.glows }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: S.MOST.glows }, () => new Vector3()) },
@@ -774,7 +774,7 @@ export class World {
     if (this.boss) for (const m of this.boss.parts) this.scene.remove(m);
     this.boss = null;
     syncFriends(this, [], 0);
-    for (const mesh of this.gala.parts) this.drop({ mesh });
+    for (const mesh of this.gala.parts) this.drop({ mesh, own: mesh.own });
     this.gala.tex?.dispose();
     this.gala = { parts: [] };
     this.windLines.clear();
@@ -1676,6 +1676,7 @@ export class World {
     tide.x = night?.tide?.level ?? 1;
     tide.y += ((this.seaId === 'ys' ? 1 : 0) - tide.y) * Math.min(1, dt * 3);
 
+    this.seaU.uBloom.value = night?.beds ? 1 : 0;
     this.seaU.uPlankton.value += ((night?.plan.special === 'plancton' ? 1 : 0) - this.seaU.uPlankton.value) * Math.min(1, dt * 2);
 
     this.updateWeather(night, dt);

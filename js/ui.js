@@ -1089,7 +1089,7 @@ export class UI {
       ['coin', 'Points', 'Chaque retour sans naufrage fait monter la série, qui multiplie les points. Écarter un navire juste avant le choc en rapporte aussi.'],
       ['jeton', 'Vœu du port', 'Un but facultatif, affiché en bas de l’écran. Exaucé, il donne un jeton pour changer les cartes à l’aube.'],
       ['maison', 'Aubes', 'Chaque matin, choisis une amélioration. Un visiteur passe parfois avec un marché.'],
-      ['plancton', 'Grandes nuits', 'La cinquième nuit, la mer fait quelque chose d’unique. Il y en a six, une seule par partie.'],
+      ['plancton', 'Grandes nuits', 'La cinquième nuit, la mer fait quelque chose d’unique. Il y en a huit, une seule par partie.'],
       ['rose', 'Merveilles', 'Certaines améliorations vont par deux. Avec la bonne paire, une troisième s’ouvre à l’aube.'],
       ['map', 'Atelier des mers', 'Depuis l’accueil, dessine ta propre mer, joue-la, puis envoie-la par un code.'],
       ['vent', 'Vents contraires', 'Une fois un maître vaincu, choisis un vent plus fort avant de partir : la mer se durcit, les points montent.'],

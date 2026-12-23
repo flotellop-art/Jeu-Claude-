@@ -54,6 +54,8 @@ const WORDS = {
   sillon: [1, 'Un navire prend un sillon'], caravane: [1, 'Des clochettes : rentré seul'], enlise: [3, 'Le sable avale un navire'],
   // Les belles rencontres
   lampion: [1, 'Un lampion s’allume'], 'feu-artifice': [2, 'Feu d’artifice'], saut: [2, 'Une baleine saute'], vague: [3, 'Une vague arrive'],
+  racines: [2, 'Le sable se referme'], bouquet: [1, 'Un bouquet pour le port'], jardin: [2, 'Le désert entier fleurit'],
+  envol: [1, 'Un cerf-volant s’envole'], hale: [1, 'La ficelle se tend'], ficelle: [3, 'Une ficelle casse'],
   traineau: [2, 'Des grelots'], largue: [2, 'Un paquet siffle'], cadeau: [1, 'Boîte à musique'], ballot: [1, 'Un ballot repêché'], caisse: [1, 'Des pièces tintent'],
   bouteille: [2, 'Une bouteille tinte'], lettre: [2, 'Le bouchon saute'], embrase: [2, 'Une nappe s’embrase'], appareille: [1, 'La Bernique appareille'], remorque: [1, 'Remorque accrochée'],
   canard: [2, 'Coin, coin, coin'], coin: [1, 'Coin !'], adopte: [2, 'Coin de joie'], pschitt: [2, 'Pschitt'], escorte: [1, 'Des amis l’accompagnent'],
@@ -72,7 +74,7 @@ const WORDS = {
   eclat: [1, (e) => (e.icon in POWERS ? POWERS[e.icon] : 'Le grand éclat')], harpon: [2, 'Le harpon part'], refus: [1, 'Pas encore prêt'],
 };
 // Trop menus ou déjà écrits en grand à l'écran.
-export const UNSAID = ['plancton', 'toit', 'fin'];
+export const UNSAID = ['plancton', 'eclot', 'toit', 'fin'];
 
 export function captionOf(e, night) {
   const [rank, words] = WORDS[e.type] ?? [0, null];

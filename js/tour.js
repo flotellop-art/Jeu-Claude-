@@ -2,7 +2,7 @@
 // sur la carte, d'une mer à l'autre, et on les rallume un par un, jusqu'à un maître.
 import { makeRng, mixSeed } from './rng.js';
 import { SEAS, SEA_IDS, LAST_NIGHT, gates, isOpen } from './seas.js';
-import { specialsOf } from './specials.js';
+import { NATIVE, SPECIAL_IDS, specialsOf } from './specials.js';
 import { COATS } from './paint.js';
 import { offer } from './upgrades.js';
 import { decide, meet } from './meetings.js';
@@ -99,9 +99,10 @@ export function chart(seed, seas) {
     s.kind = fits(s, kind) ? kind : 'nuit';
   }
   const names = { phare: rand.shuffle(LIGHTHOUSES), port: rand.shuffle(PORTS), epave: rand.shuffle(WRECKS) };
-  const specials = rand.shuffle(specialsOf(false));
-  const great = (land) => {
-    const id = specials.find((k) => specialsOf(land).includes(k));
+  const own = Object.values(NATIVE);
+  const specials = [...own, ...rand.shuffle(SPECIAL_IDS.filter((id) => !own.includes(id)))]; // celle du pays d'abord
+  const great = (sea) => {
+    const id = specials.find((k) => specialsOf(sea).includes(k));
     specials.push(...specials.splice(specials.indexOf(id), 1));
     return id;
   };
@@ -111,7 +112,7 @@ export function chart(seed, seas) {
     s.name = s.kind === 'voile' ? 'Une voile à l’horizon' : s.kind === 'lueur' ? 'Une lueur sur l’eau' : names[night ? 'phare' : s.kind === 'escale' ? 'port' : 'epave'].pop();
     if (!night) continue;
     s.level = LEVELS[s.row - 1];
-    s.weather = s.row === 1 ? 'calme' : s.kind === 'grande' ? great(SEAS[s.sea].air || SEAS[s.sea].dry) : rand.pick(SEAS[s.sea].weather);
+    s.weather = s.row === 1 ? 'calme' : s.kind === 'grande' ? great(s.sea) : rand.pick(SEAS[s.sea].weather);
     s.coat = rand.pick(coats).id;
   }
   const col = rand.int(0, cols.length - 1);

@@ -10,6 +10,7 @@ const PULSES = {
   boss: [50, 90, 50, 90, 140], rugit: 90, rage: 80,
   enfonce: 30, renverse: [60, 30, 30], eclair: 60, colonne: 10, bourrasque: 45, tourne: [12, 60, 25], regonfle: 20,
   enlise: [30, 60, 30], caravane: [10, 30, 10], tournoie: [12, 30, 12, 30, 12], gueule: 60, gobe: [70, 30, 40], anneau: [20, 25, 45], ressort: 55, noue: [15, 30, 15],
+  racines: 24, bouquet: [10, 25, 10], jardin: [18, 40, 18, 40, 18], envol: 18, hale: 12, ficelle: 40,
   victoire: [40, 60, 40, 60, 200],
 };
 const length = (p) => (Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : p);

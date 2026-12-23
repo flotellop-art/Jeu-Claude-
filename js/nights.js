@@ -36,10 +36,10 @@ export const SHIPS = {
 
 // La météo est tirée au hasard, sans jamais répéter celle de la veille.
 export function weatherFor(seed, night, sea = 'cap') {
-  const { weather, bossWeather, salt, air, dry } = SEAS[sea];
+  const { weather, bossWeather, salt } = SEAS[sea];
   if (night <= 2) return 'calme';
   if (night === LAST_NIGHT) return bossWeather;
-  const special = specialFor(seed, night, salt, air || dry);
+  const special = specialFor(seed, night, salt, sea);
   if (special) return special;
   const rand = makeRng(mixSeed(seed ^ salt, 900));
   let today = 'calme';

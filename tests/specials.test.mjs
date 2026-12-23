@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js';
-import { CANDLE, HORN, SPECIAL_IDS, TRAIL_TIME, WAVE_R, isGreat, specialFor, visible } from '../js/specials.js';
+import { CANDLE, HORN, NATIVE, SPECIAL_IDS, TRAIL_TIME, WAVE_R, isGreat, specialFor, visible } from '../js/specials.js';
+import { GARDEN, KITES, bedAt } from '../js/natives.js';
 import { modsFrom } from '../js/upgrades.js';
 import { nightPlan } from '../js/nights.js';
 import { SEAS, SEA_IDS, WEATHER } from '../js/seas.js';
@@ -15,10 +16,11 @@ const off = { x: 0, y: 0, held: false, flash: false };
 const on = (o) => ({ x: o.x, y: o.y, held: true, flash: false });
 const seedFor = (id, sea = 'cap') => {
   let seed = 1;
-  while (specialFor(seed, 5, SEAS[sea].salt, SEAS[sea].air || SEAS[sea].dry) !== id) seed++;
+  while (specialFor(seed, 5, SEAS[sea].salt, sea) !== id) seed++;
   return seed;
 };
-const make = (id, over = {}) => new Night({ seed: seedFor(id, over.sea), night: 5, sea: 'cap', mods: modsFrom([]), lives: MAX_LIVES, bounds: boundsFor(0.56), ...over });
+const home = (id) => Object.keys(NATIVE).find((sea) => NATIVE[sea] === id) ?? 'cap';
+const make = (id, over = {}) => new Night({ seed: seedFor(id, over.sea ?? home(id)), night: 5, sea: home(id), mods: modsFrom([]), lives: MAX_LIVES, bounds: boundsFor(0.56), ...over });
 // La même nuit, vidée : ni écueil, ni monstre, ni autre navire.
 const quiet = (id) => {
   const n = make(id);
@@ -199,6 +201,92 @@ test('convoi : trois files, chacune derrière son premier', () => {
   assert.equal(n.queue[0].head, true);
   for (let i = 1; i < n.queue.length; i++) assert.ok(n.queue[i].at > n.queue[i - 1].at);
   for (const q of n.queue) assert.equal(q.head, n.queue.find((k) => k.deg === q.deg) === q);
+});
+
+test('le désert et les nuages ont leur grande nuit, et elle n’arrive que chez eux', () => {
+  for (const sea of SEA_IDS) {
+    const seen = {};
+    for (let seed = 1; seed < 200; seed++) {
+      const id = specialFor(seed, 5, 0, sea);
+      seen[id] = (seen[id] ?? 0) + 1;
+      assert.equal(new Set([5, 10, 15, 20, 25, 30].map((night) => specialFor(seed, night, 0, sea))).size, 6);
+    }
+    for (const [land, id] of Object.entries(NATIVE)) {
+      if (land === sea) assert.ok(seen[id] > 60, `${sea} : la sienne, souvent`);
+      else assert.ok(!seen[id], `${sea} ${id}`);
+    }
+  }
+});
+
+test('floraison : là où la lumière s’attarde, le sable fleurit pour de bon', () => {
+  const n = quiet('floraison');
+  assert.ok(n.beds.length > 200);
+  assert.ok(n.beds.every((o) => bedAt(n, o) === o), 'chaque touffe se retrouve par sa place');
+  const spot = { x: 0, y: -45 };
+  assert.ok(count(run(n, 0.5, on(spot)), 'eclot') === 0, 'la lumière pressée n’ouvre rien');
+  assert.ok(count(run(n, 1.5, on(spot)), 'eclot') >= 5);
+  assert.ok(bedAt(n, spot).open);
+  run(n, 20);
+  assert.ok(bedAt(n, spot).open, 'elle ne fane pas');
+});
+
+test('floraison : les racines gardent les sillons et referment les sables mouvants', () => {
+  const n = quiet('floraison');
+  assert.ok(n.mires.length >= 2);
+  const m = n.mires[0];
+  const lone = n.mires.length;
+  assert.equal(count(run(n, 4, on(m)), 'racines'), 1);
+  assert.equal(n.mires.length, lone - 1);
+  const open = n.beds.find((o) => o.open);
+  const bare = n.beds.find((o) => !o.open && o.grow === 0);
+  n.tracks = [open, bare].map((o, i) => ({ id: 900 + i, from: 0, fake: false, pts: [{ x: o.x, y: o.y, t: 1 }] }));
+  run(n, 30);
+  assert.deepEqual(n.tracks.map((t) => t.id), [900], 'seul reste le sillon en fleurs');
+});
+
+test('floraison : un navire rapporte un bouquet, et le désert entier une fête', () => {
+  const n = quiet('floraison');
+  for (const o of n.beds) if (o.y > 8 && Math.abs(o.x) < 25) Object.assign(o, { open: true, grow: 1 });
+  n.mires = [];
+  const s = ship(n, { x: 0, y: 48, h: -Math.PI / 2, guide: 60 });
+  const events = run(n, 9);
+  assert.equal(s.state === 'sail', false);
+  const e = events.find((k) => k.type === 'bouquet');
+  assert.ok(e && e.flowers >= 3 && e.points > 0);
+  for (const o of n.beds.slice(0, Math.ceil(n.beds.length * GARDEN))) Object.assign(o, { open: true, grow: 1 });
+  n.opened = Math.ceil(n.beds.length * GARDEN);
+  const late = run(n, 3);
+  assert.equal(count(late, 'jardin'), 1, 'une seule fois');
+});
+
+test('cerfs-volants : éclairé, il attrape le navire le plus proche et le ramène', () => {
+  const n = quiet('cerfs');
+  assert.ok(n.kites.length >= 4 && n.kites.length <= KITES);
+  const k = n.kites[0];
+  run(n, 4);
+  assert.equal(count(run(n, 1, on(k)), 'envol'), 0, 'personne à tirer, il reste à son mât');
+  const away = Math.atan2(k.post.y, k.post.x);
+  const s = ship(n, { x: k.post.x + Math.cos(away) * 8, y: k.post.y + Math.sin(away) * 8, h: away });
+  const events = run(n, 1.2, on(k));
+  assert.equal(count(events, 'envol'), 1);
+  const late = run(n, 25);
+  assert.equal(count(events.concat(late), 'hale'), 1);
+  assert.notEqual(s.state, 'sail', 'rentré sans autre lumière');
+  assert.equal(n.saved, 1);
+  assert.equal(k.state, 'libre', 'il a retrouvé son mât');
+});
+
+test('cerfs-volants : un coup d’aile casse la ficelle', () => {
+  const n = quiet('cerfs');
+  run(n, 5);
+  const k = n.kites[0];
+  const s = ship(n, { x: k.x + 6, y: k.y, h: 0 });
+  run(n, 1, on(k));
+  run(n, 0.6);
+  assert.equal(k.state, 'tire');
+  s.alt = 0.05;
+  assert.equal(count(run(n, 0.1), 'ficelle'), 1);
+  assert.equal(k.ship, 0);
 });
 
 test('une grande nuit se joue aussi à deux, et sur tous les écrans', () => {

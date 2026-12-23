@@ -1,6 +1,7 @@
 // Les grandes nuits : une fois par partie, la mer fait quelque chose d'unique. `n` est la nuit en cours.
 // Leur nom, leur texte et leur ciel sont dans WEATHER (seas.js), comme une météo.
 import { makeRng, mixSeed } from './rng.js';
+import { NATIVES } from './natives.js';
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
 
 // La cinquième nuit, puis une nuit sur cinq dans la veille sans fin, entre deux maîtres.
@@ -210,15 +211,19 @@ const convoi = {
   },
 };
 
-export const SPECIALS = { plancton, lampions, souveraine, baleines, encre, convoi };
+export const SPECIALS = { plancton, lampions, souveraine, baleines, encre, convoi, ...NATIVES };
 export const SPECIAL_IDS = Object.keys(SPECIALS);
 
-// Pas de plancton là où il n'y a pas d'eau.
-export const specialsOf = (land) => SPECIAL_IDS.filter((id) => !(land && id === 'plancton'));
+// Le désert et les nuages ont la leur. Pas de plancton là où il n'y a pas d'eau.
+export const NATIVE = { sable: 'floraison', ciel: 'cerfs' };
+export const specialsOf = (sea) => SPECIAL_IDS.filter((id) => (id in NATIVES ? id === NATIVE[sea] : !(id === 'plancton' && NATIVE[sea])));
 
-// Celle d'une nuit donnée, ou null. Toutes passent avant qu'une seule revienne.
-export function specialFor(seed, night, salt = 0, land = false) {
+// Celle d'une nuit donnée, ou null. Toutes passent avant qu'une seule revienne ; celle du pays ouvre souvent la marche.
+export function specialFor(seed, night, salt = 0, sea = 'cap') {
   if (!isGreat(night)) return null;
-  const order = makeRng(mixSeed(seed ^ salt, 0x6a1a)).shuffle(specialsOf(land));
+  const rand = makeRng(mixSeed(seed ^ salt, 0x6a1a));
+  let order = rand.shuffle(specialsOf(sea));
+  const own = NATIVE[sea];
+  if (own && rand() < 0.4) order = [own, ...order.filter((id) => id !== own)];
   return order[(night / 5 - 1) % order.length];
 }

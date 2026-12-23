@@ -52,7 +52,9 @@ export const FEATS = [
   { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
   { id: 'vague', icon: 'baleines', name: 'Merci, grande dame', text: 'Fais pousser quatre navires par la vague d’une baleine.' },
-  { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les six grandes nuits.' },
+  { id: 'grandes', icon: 'plancton', name: 'Nuits blanches', text: 'Tiens les huit grandes nuits.' },
+  { id: 'jardin', icon: 'floraison', name: 'La main verte', text: 'La nuit où il a plu, fais fleurir presque tout le désert.' },
+  { id: 'envolee', icon: 'cerfs', name: 'Une belle envolée', text: 'Fais tirer trois navires à la fois par des cerfs-volants.' },
   { id: 'rush', icon: 'girouette', name: 'La girouette d’or', text: 'Vaincs les cinq maîtres de la Grande Veille.' },
   { id: 'eclair', icon: 'girouette', name: 'Avant le premier café', text: 'Termine la Grande Veille en moins de six minutes.' },
   { id: 'tournee', icon: 'allume', name: 'Du fil doré', text: 'Mène une Tournée jusqu’au bout.' },
@@ -111,6 +113,8 @@ export class Tracker {
     else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
     else if (e.type === 'cloche' && e.heard >= 3) won.push('volee');
     else if (e.type === 'feu-artifice') won.push('lampions');
+    else if (e.type === 'jardin') won.push('jardin');
+    else if (e.type === 'hale' && e.pulling >= 3) won.push('envolee');
     else if (e.type === 'survol' && ++this.hops >= 10) won.push('mouton');
     else if (e.type === 'colonne' && ++this.lifts >= 5) won.push('ascenseur');
     else if (e.type === 'caravane' && ++this.followers >= 5) won.push('caravane');

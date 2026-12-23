@@ -1378,6 +1378,9 @@ const ODD_SAYS = {
   plongeuse: () => 'Sidonie plonge',
   corde: () => 'Encore un peu !',
   coffre: () => 'Le coffre !',
+  bouquet: (e) => `Un bouquet ! +${e.points}`,
+  jardin: (e) => `Le désert est en fleurs ! +${e.points}`,
+  ficelle: () => 'La ficelle casse',
   griffe: () => 'Attrapé !',
 };
 
