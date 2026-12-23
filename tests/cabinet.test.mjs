@@ -15,8 +15,8 @@ test('le cabinet a une pièce pour chaque navire, chaque bête et chaque maître
   const all = new Set(ids(PIECES));
   assert.equal(all.size, PIECES.length);
   for (const id of [...Object.keys(SHIPS), ...Object.keys(MONSTERS), ...Object.keys(BOSSES)]) assert.ok(all.has(id), id);
-  // Les dangers posés sur la mer y sont aussi. « altitude » est une règle, pas une chose.
-  for (const sea of SEA_IDS) for (const n of SEAS[sea].nights) for (const h of hazards(n, SEAS[sea])) assert.ok(all.has(h) || h === 'altitude', h);
+  // Les dangers posés sur la mer y sont aussi. « altitude » et « sillon » sont des règles, pas des choses.
+  for (const sea of SEA_IDS) for (const n of SEAS[sea].nights) for (const h of hazards(n, SEAS[sea])) assert.ok(all.has(h) || ['altitude', 'sillon'].includes(h), h);
 });
 
 test('chaque pièce a sa vitrine, sa mer, une note courte et des poses nommées', () => {

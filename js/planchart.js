@@ -275,6 +275,21 @@ const MARKS = {
       c.stroke();
     }
   },
+  mire(c, d) {
+    // Des cercles qui se resserrent, et un chapeau
+    disc(c, d, `${WARM}30`);
+    c.strokeStyle = '#a8672f';
+    for (const [k, dash] of [[0.96, [14, 9]], [0.68, [9, 8]], [0.4, [6, 7]]]) {
+      c.lineWidth = 4.5;
+      c.setLineDash(dash);
+      c.beginPath();
+      c.arc(0, 0, d * k, 0, TAU);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    shape(c, [[-13, 5], [-9, -9], [9, -9], [13, 5]], '#8a4a38', 3);
+    shape(c, [[-24, 5], [24, 5], [20, 11], [-20, 11]], '#c8603a', 3);
+  },
   arrivee(c, d, rand, { deg }) {
     c.rotate(((deg + 180) * Math.PI) / 180);
     shape(c, [[-26, -13], [8, -13], [8, -31], [48, 0], [8, 31], [8, 13], [-26, 13]], TEAL, 3.4);

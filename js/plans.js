@@ -5,6 +5,7 @@ import { SEAS, SEA_IDS, WEATHER } from './seas.js';
 import { ISLAND_R, clamp, dist } from './space.js';
 import { addBell, addRoof } from './tides.js';
 import { addVent } from './sky.js';
+import { MIRE_R, addMire } from './dunes.js';
 import { TURNS } from './turns.js';
 import { DUELS, edgeAt } from './trials.js';
 import { TOWER_Y, fireSpots } from './bosses.js';
@@ -25,19 +26,21 @@ export const PIECES = {
   toit: { name: 'Toit d’Ys', most: 14, sizes: [3.2, 3.9, 4.6], seas: ['ys'] },
   cloche: { name: 'Cloche', most: 3, sizes: [2.5], seas: ['ys'] },
   colonne: { name: 'Colonne d’air', most: 4, sizes: [4], seas: ['ciel'] },
+  mire: { name: 'Sables mouvants', most: 5, sizes: [MIRE_R], seas: ['sable'] },
   arrivee: { name: 'Arrivée', most: 8, sizes: [3], edge: true }, // d'où viennent les navires
 };
 export const KINDS = Object.keys(PIECES);
-// Dans la Mer de nuages, un récif est un pic.
-export const nameOf = (kind, sea) => (sea === 'ciel' && kind === 'recif' ? 'Pic' : sea === 'ciel' && kind === 'balise' ? 'Pic balisé' : PIECES[kind].name);
+// Dans la Mer de nuages, un récif est un pic ; dans la Mer de sable, un rocher.
+const LOCAL = { ciel: { recif: 'Pic', balise: 'Pic balisé' }, sable: { recif: 'Rocher', balise: 'Rocher balisé' } };
+export const nameOf = (kind, sea) => LOCAL[sea]?.[kind] ?? PIECES[kind].name;
 export const piecesFor = (sea) => KINDS.filter((k) => PIECES[k].seas?.includes(sea) ?? true);
 
 // Les monstres qu'on peut inviter dans une mer : ceux qui y vivent, plus les voyageurs.
 const ROAMERS = ['ombre', 'feu', 'kraken', 'phalene', 'pie', 'pirate', 'meduse', 'fantome'];
 export function foesFor(sea) {
-  const { nights, extra, always, air } = SEAS[sea];
+  const { nights, extra, always, air, dry } = SEAS[sea];
   const own = [always, ...nights.flatMap((n) => Object.keys(n.foes)), ...extra];
-  return [...new Set([...own, ...(air ? ['pie'] : ROAMERS)])];
+  return [...new Set([...own, ...(air ? ['pie'] : dry ? ['ombre', 'pie', 'fantome'] : ROAMERS)])];
 }
 export const FOE_MOST = 6;
 export const skiesFor = (sea) => ['calme', ...SEAS[sea].weather, SEAS[sea].bossWeather].filter((id, i, all) => all.indexOf(id) === i);
@@ -117,6 +120,7 @@ function place(n, plan) {
     else if (kind === 'tourbillon') n.pools.push({ id: n.nextId++, ...p, r, spin: n.rand.sign() });
     else if (kind === 'cloche') addBell(n, p);
     else if (kind === 'colonne') addVent(n, p);
+    else if (kind === 'mire') addMire(n, p, r);
     else if (kind === 'porte') n.gates.push({ ...p, pair: pair++ >> 1 });
   }
   if (n.gates.length % 2) n.gates.pop(); // une porte seule ne mène nulle part
@@ -150,7 +154,7 @@ export function trialFrom(plan) {
   const pace = PACES[plan.pace];
   const fleet = FLEETS[plan.fleet];
   const types = { ...(nights[fleet.night - 1]?.types ?? endless.types) };
-  if (fleet.big) for (const k of ['cargo', 'paquebot', 'briseglace', 'jonque', 'thonier', 'dirigeable', 'palace']) if (types[k]) types[k] *= fleet.big;
+  if (fleet.big) for (const k of ['cargo', 'paquebot', 'briseglace', 'jonque', 'thonier', 'dirigeable', 'palace', 'roulotte', 'serail']) if (types[k]) types[k] *= fleet.big;
   const sky = WEATHER[plan.sky];
   const more = sky.foes ?? 1;
   const foes = Object.fromEntries(Object.entries(plan.foes).map(([k, v]) => [k, Math.ceil(v * more)]));
@@ -228,6 +232,7 @@ export function drawLots(sea, size, rand = Math.random) {
   if (most.ice) put('iceberg', 2 + Math.floor(rand() * 3), 6);
   if (most.pools) put('tourbillon', 1, 10);
   if (most.vents) put('colonne', 1 + Math.floor(rand() * 2), 8);
+  if (most.mires) put('mire', 1 + Math.floor(rand() * 2), 9);
   if (most.bells) put('cloche', 1, 8);
   if (most.gates) put('porte', 2, 14);
   const foes = foesFor(sea);
@@ -240,7 +245,7 @@ export function drawLots(sea, size, rand = Math.random) {
   return readPlan(plan);
 }
 
-// --- Six mers toutes faites, une par mer, pour jouer sans dessiner ou pour partir de là ------------
+// --- Sept mers toutes faites, une par mer, pour jouer sans dessiner ou pour partir de là ------------
 
 const SQUARE = { hw: 54.3, hh: 54.3 };
 const at = (kind, x, y, size = 0) => [kind, ...noteOf(kind, x, y, SQUARE, sizeOf([kind, 0, 0, size])), size];
@@ -264,4 +269,5 @@ export const MODELS = [
     pieces: [at('porte', -30, -36), at('porte', -24, 30), at('porte', 30, -36), at('porte', 24, 30), ...[-48, -36, 36, 48].map((x, i) => at('recif', x, i % 2 ? -4 : 2, 1)), ['arrivee', 245, 100, 0], ['arrivee', 270, 100, 0], ['arrivee', 295, 100, 0]],
   },
   { name: 'Les Cheminées', sea: 'ciel', sky: 'calme', ships: 10, pace: 0, fleet: 1, foes: { pie: 2 }, seed: 11, pieces: [...[45, 135, 225, 315].map((deg) => ['colonne', deg, 42, 0]), ...turn(8, (k, i) => ['recif', 360 * k + 22, 60, i % 3])] },
+  { name: 'Les Quatre Marmites', sea: 'sable', sky: 'rosee', ships: 11, pace: 1, fleet: 1, foes: { scorpion: 2, mirage: 2 }, seed: 17, pieces: [...[35, 145, 215, 325].map((deg) => ['mire', deg, 55, 0]), ...turn(6, (k, i) => ['recif', (360 * k + 270) % 360, i % 2 ? 30 : 78, i % 3])] },
 ].map(readPlan);

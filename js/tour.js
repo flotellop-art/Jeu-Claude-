@@ -100,8 +100,8 @@ export function chart(seed, seas) {
   }
   const names = { phare: rand.shuffle(LIGHTHOUSES), port: rand.shuffle(PORTS), epave: rand.shuffle(WRECKS) };
   const specials = rand.shuffle(specialsOf(false));
-  const great = (air) => {
-    const id = specials.find((k) => specialsOf(air).includes(k));
+  const great = (land) => {
+    const id = specials.find((k) => specialsOf(land).includes(k));
     specials.push(...specials.splice(specials.indexOf(id), 1));
     return id;
   };
@@ -111,7 +111,7 @@ export function chart(seed, seas) {
     s.name = s.kind === 'voile' ? 'Une voile à l’horizon' : s.kind === 'lueur' ? 'Une lueur sur l’eau' : names[night ? 'phare' : s.kind === 'escale' ? 'port' : 'epave'].pop();
     if (!night) continue;
     s.level = LEVELS[s.row - 1];
-    s.weather = s.row === 1 ? 'calme' : s.kind === 'grande' ? great(SEAS[s.sea].air) : rand.pick(SEAS[s.sea].weather);
+    s.weather = s.row === 1 ? 'calme' : s.kind === 'grande' ? great(SEAS[s.sea].air || SEAS[s.sea].dry) : rand.pick(SEAS[s.sea].weather);
     s.coat = rand.pick(coats).id;
   }
   const col = rand.int(0, cols.length - 1);

@@ -55,7 +55,7 @@ const DETOURS = {
 // Un joueur voit les tourbillons et passe à côté.
 function around(n, s, t) {
   const h = Math.atan2(t.y - s.y, t.x - s.x);
-  for (const p of n.pools) {
+  for (const p of n.pools.concat(n.mires.map((o) => ({ ...o, r: o.r * 1.25 })))) {
     const f = (p.x - s.x) * Math.cos(h) + (p.y - s.y) * Math.sin(h);
     const lat = (p.x - s.x) * Math.sin(h) - (p.y - s.y) * Math.cos(h);
     if (f < -2 || f > Math.min(26, dist(s, t)) || Math.abs(lat) > p.r * 0.8) continue;
@@ -135,6 +135,9 @@ function choose(n, skill, taken) {
     // Un navire qui redescend passe avant ceux qui volent encore bien.
     if (s.mail) u -= 1.5;
     if (s.air && !s.lit) u = Math.min(u, 2.5 + (s.air.glide ? 9 : s.alt * 6) - s.fog);
+    // Un navire qui suit de vraies traces se débrouille.
+    if (s.track && !s.fooled && s.danger > 3) u += 9;
+    if (s.stuck) u = 1;
     if (s.held) {
       const f = n.foes.find((k) => k.id === s.held);
       tasks.push({ on: f, u: 1.5, go: () => (f && !f.dead ? f : null) });
@@ -177,7 +180,7 @@ function choose(n, skill, taken) {
       continue;
     }
     const near = Math.min(...n.ships.filter((s) => s.state === 'sail' && !s.ghost).map((s) => dist(s, f)), 99);
-    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' || f.type === 'ermite' ? near / 5 : f.type === 'nimbe' ? (f.over ? 1.8 : near / 5 + 1) : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
+    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'scorpion' || f.type === 'givre' || f.type === 'ermite' ? near / 5 : f.type === 'nimbe' ? (f.over ? 1.8 : near / 5 + 1) : f.type === 'mirage' ? 2.5 + near / 9 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
     tasks.push({ on: f, u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
   for (const o of n.stars) if (n.flash < n.mods.flashMax || n.trial?.goal) tasks.push({ on: o, u: 6, go: () => (o.t > 0 ? o : null) });
@@ -194,6 +197,12 @@ function choose(n, skill, taken) {
   if (m?.type === 'ermitage' && m.state === 'leve') tasks.push({ on: m, u: 0.4 + (1 - skill) * 0.8, go: () => (m.state === 'leve' || m.state === 'stun' ? m : null) });
   // Regarder Barbe-d'Orage quand il charge son éclair : il se le prend.
   if (m?.type === 'nuee' && m.state === 'charge') tasks.push({ on: m, u: 0.3 + (1 - skill) * 0.9, go: () => (m.state === 'charge' || m.state === 'stun' ? m : null) });
+  // Mille-Anneaux : dans les yeux quand il ouvre la gueule, sinon sur la queue.
+  if (m?.type === 'ver' && m.state !== 'dead' && m.state !== 'fouit' && m.tail) {
+    if (m.state === 'gueule') tasks.push({ on: m, u: 0.5 + (1 - skill) * 0.8, go: () => (m.state === 'gueule' ? m : null) });
+    const seen = Math.abs(m.tail.x) < n.hw && Math.abs(m.tail.y) < n.hh;
+    if (seen) tasks.push({ on: m, u: (m.state === 'noue' ? 1 : 2.6) + (1 - skill), go: () => (['dead', 'gueule', 'fouit'].includes(m.state) ? null : m.tail) });
+  }
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.
     const away = (f) => Math.abs(Math.atan2(Math.sin(Math.atan2(f.y - m.y, f.x - m.x) - m.a), Math.cos(Math.atan2(f.y - m.y, f.x - m.x) - m.a)));

@@ -44,7 +44,7 @@ test('la Mer de nuages s’ouvre après le Bout du monde, et vient après l’hi
   const seas = Object.fromEntries(SEA_IDS.map((id) => [id, { won: 0 }]));
   assert.ok(!isOpen('ciel', seas));
   assert.ok(isOpen('ciel', { ...seas, bout: { won: 1 } }));
-  assert.deepEqual(TALE_SEAS, SEA_IDS.filter((id) => id !== 'ciel'));
+  assert.deepEqual(TALE_SEAS, SEA_IDS.filter((id) => !['ciel', 'sable'].includes(id)));
   assert.equal(complete({}).seas.ciel.won, 0);
 });
 

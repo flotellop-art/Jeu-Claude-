@@ -11,6 +11,7 @@ import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
+import { behind, carve, follow, makeMires, mireLeft, stepMire, stepTracks } from './dunes.js';
 import { planSurprise, stepSurprise } from './surprises.js';
 import { planErrand, stepErrand } from './errands.js';
 import { makeTurn, setSky, skyLevels, stepTurn } from './turns.js';
@@ -98,6 +99,8 @@ export class Night {
     this.gates = []; // portes d'étoiles, par paires
     this.bells = []; // cloches d'Ys, sur leurs bouées
     this.vents = []; // colonnes d'air chaud, au-dessus des nuages
+    this.mires = []; // sables mouvants
+    this.tracks = []; // sillons creusés dans le sable
     this.tide = this.plan.tide ? makeTide(this.plan, mods) : null;
     // Les fois suivantes, les brasiers gardent les braises de la dernière.
     this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh, night > LAST_NIGHT ? 0.6 : 0) : [];
@@ -107,6 +110,7 @@ export class Night {
     this.makeReefs(this.plan.roofs + this.plan.reefs);
     if (this.plan.bells) makeBells(this, this.plan.bells);
     if (this.plan.vents) makeVents(this, this.plan.vents);
+    if (this.plan.mires) makeMires(this, this.plan.mires);
     this.makeGates(this.plan.gates);
     this.makeIce(this.plan.ice);
     this.queueShips();
@@ -279,6 +283,7 @@ export class Night {
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: this.homing && type !== 'canot' ? HOMING : 0, tow: false,
       air: this.plan.air && type !== 'fantome' && type !== 'canot' ? spec.air ?? {} : null, alt: 1, fog: 0, heat: 0, wet: 0, over: false, // altitude, et secondes passées sur les nuages
+      track: 0, leader: 0, fooled: false, stuck: false, mire: 0, // sillon suivi, celui qui l'a creusé, et sables mouvants
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
       order: q.order ?? 0, sent: 0, ahead: q.train && !q.head ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
       ...q.with,
@@ -358,7 +363,8 @@ export class Night {
     stepEcho(this, dt);
     this.solid = this.rocks();
     this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
-    this.hazards = this.ahead.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
+    this.hazards = this.ahead.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })), this.mires.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.8 })));
+    if (this.plan.dry) stepTracks(this, dt);
     stepSurprise(this, dt);
     stepErrand(this, dt);
     if (this.mods.lamps) stepLamps(this, dt);
@@ -834,6 +840,7 @@ export class Night {
     else s.alert = Math.max(0, s.alert - dt);
     if (s.frozen > 0 && this.stepFrozen(s, dt, seen && this.recall <= 0)) return;
     if (s.air && stepAir(this, s, dt, s.lit || (seen && this.recall <= 0))) return;
+    if (this.mires.length && s.entered && !s.raft && stepMire(this, s, dt)) return;
     s.numb = Math.max(0, s.numb - dt);
     s.lost = Math.max(0, s.lost - dt);
     // La lumière rend sa lanterne à un navire volé.
@@ -850,7 +857,9 @@ export class Night {
     const outside = Math.abs(s.x) > this.hw - 1 || Math.abs(s.y) > this.hh - 1;
 
     let want = null;
-    const trail = !s.lit && s.entered && !s.raft ? this.special?.lead?.(this, s) ?? null : null;
+    let trail = !s.lit && s.entered && !s.raft ? this.special?.lead?.(this, s) ?? null : null;
+    if (trail === null && this.plan.dry && s.entered && !s.raft && !s.lit && !s.tow && this.recall <= 0) trail = follow(this, s);
+    else s.track = 0;
     let turn = s.turn;
     let v0 = 1;
     let lured = false;
@@ -870,7 +879,9 @@ export class Night {
       if (d > 1.8) want = Math.atan2(b.y - s.y, b.x - s.x);
     } else if (trail !== null) {
       want = trail;
-      s.alert = Math.max(s.alert, 0.3);
+      // Celui qui a creusé le sillon connaissait le chemin. Un mirage, lui, ne prévient pas.
+      if (s.track && s.fooled) lured = true;
+      else s.alert = Math.max(s.alert, 0.3);
     } else if ((this.recall > 0 && !s.raft) || (s.guide > 0 && s.entered)) {
       want = this.homeward(s);
     } else if (s.entered && outside) {
@@ -906,6 +917,8 @@ export class Night {
     if (s.held || s.frozen > 0) v = 0;
     if (s.numb > 0) v *= 0.15;
     if (s.fog > 0) v *= 0.55;
+    if (s.stuck) v *= s.lit ? 0.72 : 0.4;
+    if (s.track) v = behind(this, s, v * (this.mods.silk ? 1.3 : 1));
     if (s.tow) v = Math.max(v, TOW_SPEED);
     s.v += (v - s.v) * Math.min(1, dt * 3);
     const drift = s.held ? 0 : 1;
@@ -926,6 +939,8 @@ export class Night {
     }
     s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
     if (s.air) s.danger = Math.min(s.danger, airLeft(this, s));
+    if (s.stuck) s.danger = Math.min(s.danger, mireLeft(this, s));
+    if (this.plan.dry && s.lit && s.entered && !s.raft) carve(this, s);
     if (!s.lit) s.fear = s.danger;
     else if (s.fear < CLOSE_CALL && s.danger > 3 && !s.close && !s.raft) this.closeCall(s);
 
@@ -1046,6 +1061,12 @@ export class Night {
     this.score += points;
     this.flash = Math.min(this.mods.flashMax, this.flash + 0.2 * this.mods.recharge);
     this.emit('port', { id: s.id, x: s.x, y: s.y, points, combo: this.combo, kind: s.type });
+    // Rentré tout seul, dans les traces d'un autre.
+    if (s.track && !s.lit) {
+      const more = Math.round((60 * this.scoreMul) / 10) * 10;
+      this.score += more;
+      this.emit('caravane', { id: s.id, x: s.x, y: s.y, points: more });
+    }
     if (this.mods.updraft) updraft(this);
     if (this.mods.insure && this.combo % this.mods.insure === 0) insure(this, s);
   }

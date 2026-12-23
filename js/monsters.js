@@ -2,6 +2,7 @@
 // `spawn` renvoie null quand aucun endroit ne convient. `burns: false` : la lumière ne le blesse pas.
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
 import { aloft, knock } from './sky.js';
+import { along, carve, nearestPoint, wipe } from './dunes.js';
 
 const outward = (p) => Math.atan2(-p.y, -p.x);
 
@@ -530,4 +531,96 @@ const tonnerre = {
   },
 };
 
-export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre };
+// --- La Mer de sable -------------------------------------------------------------
+
+// Le scorpion court sur les sillons, bien plus vite que les navires. Hors des traces, il peine.
+const scorpion = {
+  points: 70,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 1, r: 2, run: false, trail: 0 };
+  },
+  step(n, f, dt) {
+    const prey = nearestPrey(n, f, 14);
+    const close = prey && dist(prey, f) < 11;
+    const spot = close ? null : nearestPoint(n, f, 5, { keep: f.trail });
+    const track = spot && along(f, spot);
+    const was = f.run;
+    f.run = track !== null && track !== undefined;
+    f.trail = f.run ? spot.track.id : 0;
+    if (f.run && !was) n.emit('trotte', { x: f.x, y: f.y, id: f.id });
+    const want = f.run ? track : prey ? toward(f, prey) : outward(f) + 1.4;
+    f.h = steer(f.h, want + (f.run ? 0 : Math.sin(f.age * 2.1) * 0.3), (f.run ? 5 : 2.6) * dt);
+    go(f, f.h, (f.run ? 10.5 : 4.7 + Math.min(n.night, 14) * 0.15) * (f.lit ? 0.2 : 1), dt);
+    offIsland(f, 4);
+    if (!prey || dist(prey, f) >= prey.r + 1.9) return;
+    if (prey.bite === 0) n.emit('morsure', { x: prey.x, y: prey.y, id: prey.id, kind: 'scorpion' });
+    prey.bite += dt * 1.4;
+    if (prey.bite <= 2.1) return;
+    n.sink(prey, 'scorpion');
+    f.hp = 0.6;
+  },
+};
+
+// Le djinn, une colonne de sable qui danse : il efface les sillons et fait tourner les navires en bourrique.
+const djinn = {
+  points: 100, reach: 3.4,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 1.7, r: 2.8, rest: 0, swept: 0, turn: n.rand.sign() };
+  },
+  step(n, f, dt) {
+    f.rest = Math.max(0, f.rest - dt);
+    f.swept = Math.max(0, f.swept - dt);
+    // Une trace bien nette l'agace. Sinon, il erre autour de l'île.
+    const spot = nearestPoint(n, f, 42, { real: true });
+    const ring = Math.min(n.hw, n.hh) * 0.72;
+    const a = Math.atan2(f.y, f.x) + 0.5 * f.turn;
+    const goal = spot ? spot.track.pts[spot.i] : { x: Math.cos(a) * ring, y: Math.sin(a) * ring };
+    f.h = steer(f.h, toward(f, goal) + Math.sin(f.age * 1.6 + f.id) * 0.7, 2.4 * dt);
+    go(f, f.h, f.lit ? 1.6 : 6.4, dt);
+    offIsland(f, 5);
+    if (wipe(n, f, 4.2) && f.swept <= 0) {
+      f.swept = 3;
+      n.emit('efface', { x: f.x, y: f.y, id: f.id });
+    }
+    if (f.rest > 0) return;
+    const s = n.ships.find((k) => n.prey(k) && k.entered && !k.tow && dist(k, f) < f.r + k.r * 0.7);
+    if (!s) return;
+    f.rest = 4;
+    s.numb = 1.3;
+    s.bump = 1;
+    s.h = wrap(s.h + n.rand.sign() * n.rand.range(1.3, 2.6));
+    n.emit('tournoie', { x: s.x, y: s.y, id: s.id });
+  },
+};
+
+// Le mirage a l'air d'un navire et creuse un vrai sillon, droit sur un écueil. La lumière le dissipe, et sa trace avec.
+export const MIRAGES = ['felouque', 'char', 'roulotte'];
+const mirage = {
+  points: 60, reach: 2.6,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    const rocks = n.reefs.filter((r) => dist(r, PORT) > 16 && dist(r, from) > 24);
+    if (!rocks.length) return null;
+    return { ...from, h: outward(from), hp: 0.5, r: 2.2, goal: n.rand.pick(rocks).id, look: n.rand.pick(MIRAGES), v: 5.4 };
+  },
+  end(n, f) {
+    n.tracks = n.tracks.filter((t) => t.from !== f.id);
+  },
+  step(n, f, dt) {
+    const rock = n.reefs.find((r) => r.id === f.goal);
+    if (!rock || dist(rock, f) < rock.r + 1.6) {
+      f.dead = true;
+      n.emit('evapore', { x: f.x, y: f.y, id: f.id });
+      return;
+    }
+    const far = clamp((dist(rock, f) - 14) / 20, 0, 1);
+    f.h = steer(f.h, toward(f, rock) + Math.sin(f.age * 0.55 + f.id) * 0.8 * far, 1.4 * dt);
+    go(f, f.h, 5.4, dt);
+    offIsland(f, 9);
+    carve(n, f, true);
+  },
+};
+
+export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre, scorpion, djinn, mirage };

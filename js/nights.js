@@ -21,6 +21,11 @@ export const SHIPS = {
   avion: { name: 'Aéroplane', speed: 7.6, turn: 1.6, r: 2.0, points: 180, hull: 0, air: { glide: true } },
   dirigeable: { name: 'Dirigeable', speed: 4.4, turn: 0.95, r: 2.9, points: 260, hull: 1, air: { sag: 0.085, rise: 0.6 } },
   palace: { name: 'Palace volant', speed: 5.3, turn: 0.85, r: 3.3, points: 420, hull: 0, air: { sag: 0.1, rise: 0.6 } },
+  // La Mer de sable
+  felouque: { name: 'Felouque', speed: 5.2, turn: 1.6, r: 1.9, points: 120, hull: 0 },
+  char: { name: 'Char à voile', speed: 7.4, turn: 1.9, r: 1.8, points: 180, hull: 0 },
+  roulotte: { name: 'Roulotte', speed: 4.2, turn: 1.0, r: 2.8, points: 260, hull: 1 },
+  serail: { name: 'Caravansérail', speed: 5.2, turn: 0.85, r: 3.3, points: 420, hull: 0 },
   // Une grande nuit
   souveraine: { name: 'La Souveraine', speed: 4.7, turn: 0.75, r: 4.6, points: 1500, hull: 2 },
   // Le dernier soir de l'histoire
@@ -31,10 +36,10 @@ export const SHIPS = {
 
 // La météo est tirée au hasard, sans jamais répéter celle de la veille.
 export function weatherFor(seed, night, sea = 'cap') {
-  const { weather, bossWeather, salt, air } = SEAS[sea];
+  const { weather, bossWeather, salt, air, dry } = SEAS[sea];
   if (night <= 2) return 'calme';
   if (night === LAST_NIGHT) return bossWeather;
-  const special = specialFor(seed, night, salt, air);
+  const special = specialFor(seed, night, salt, air || dry);
   if (special) return special;
   const rand = makeRng(mixSeed(seed ^ salt, 900));
   let today = 'calme';
@@ -54,7 +59,7 @@ export const DUO = { ships: 1.4, gap: 0.7, cap: 2, foes: 1.5, boss: 1.2 };
 
 // `twist` : ce qu'un marché conclu à l'aube change à la nuit. La Tournée y impose aussi sa météo.
 export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
-  const { nights, salt, always, extra, endless, boss, stars = false, tide = false, air = false } = SEAS[sea];
+  const { nights, salt, always, extra, endless, boss, stars = false, tide = false, air = false, dry = false } = SEAS[sea];
   const weather = twist?.calm ? 'calme' : twist?.weather ?? weatherFor(seed, night, sea);
   const sky = WEATHER[weather];
   let plan;
@@ -72,7 +77,7 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
       reefs: Math.min(endless.reefs + Math.floor(k / 2), endless.reefs + 4),
       foes: { [always]: 3 + Math.floor(k / 2) },
     };
-    plan.types[air ? 'palace' : 'paquebot'] += k * 0.15;
+    plan.types[air ? 'palace' : dry ? 'serail' : 'paquebot'] += k * 0.15;
     if (plan.ice) plan.ice = Math.min(plan.ice + Math.floor(k / 3), 7);
     if (plan.bombs) plan.bombs = Math.max(plan.bombs - k * 0.3, 4.5);
     for (const foe of rand.shuffle(extra).slice(0, 2 + (k > 3 ? 1 : 0))) {
@@ -92,15 +97,16 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   }
   if (sky.ice) plan.ice = (plan.ice ?? 0) + sky.ice;
   if (sky.bombs && plan.bombs) plan.bombs *= sky.bombs;
+  if (sky.haze) plan.foes.mirage = (plan.foes.mirage ?? 0) + sky.haze;
   const more = (sky.foes ?? 1) * (twist?.foes ?? 1) * (duo ? DUO.foes : 1);
   if (more > 1) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * more);
   if (twist?.wake) {
-    const beast = air ? 'nimbe' : 'kraken';
+    const beast = air ? 'nimbe' : dry ? 'djinn' : 'kraken';
     plan.foes[beast] = (plan.foes[beast] ?? 0) + twist.wake;
   }
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
   // Un temps imposé ne tourne pas, une grande nuit et un combat non plus.
   const turn = special || plan.boss || twist?.calm || twist?.weather ? null : turnFor(seed ^ salt, night, sea, weather, weatherFor(seed, night + 1, sea));
-  return { sea, night, weather, special, sky, turn, salt, stars, tide, air, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, vents: 0, ...plan };
+  return { sea, night, weather, special, sky, turn, salt, stars, tide, air, dry, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, vents: 0, mires: 0, ...plan };
 }

@@ -159,6 +159,7 @@ export const ISLES = {
   ys: { base: ['#584a50', '#8d7670', '#b8a096'], top: ['#64804e', '#83a05c'], stones: ['#5f5056', '#927b74', '#c0a89c'], bands: [CREAM, '#256f6c'], roof: '#46566a', cap: ['#174a48', '#2a7f7a', '#236b67'], pier: ['#8d7c78', '#9d8b85', '#bba89f'], dock: ['#8f6c4c', '#b5905f'] },
   bout: { base: ['#4a4562', '#6f6a8a', '#9b96b6'], top: ['#b3b0cc', '#cfccdf'], stones: ['#524d6c', '#7f7a9a', '#b8b4cf'], bands: [CREAM, '#4d3f92'], roof: '#39346a', cap: ['#8f6d30', '#e6b64e', '#c99a3c'], pier: ['#57443c', '#6a5446', '#8d715a'], dock: ['#5f4a3e', '#8d715a'] },
   ciel: { base: ['#4a5470', '#747f9a', '#9ea8bc'], top: ['#6f9560', '#8ab06e'], stones: ['#56607c', '#8893ac', '#eef2f8'], bands: [CREAM, '#e08a2e'], roof: '#8a4a34', cap: ['#8a3f1c', '#e08a2e', '#c97426'], pier: ['#7c859c', '#8b94aa', '#c3cad8'], dock: ['#9a7048', '#c79a62'] },
+  sable: { base: ['#6e4038', '#a8603f', '#cf8a58'], top: ['#d49a5c', '#e6b878'], stones: ['#7a4638', '#b86c48', '#e0a066'], bands: [CREAM, '#2a8a90'], roof: '#c8603a', cap: ['#1d5a62', '#2f8f94', '#27787e'], pier: ['#9a7050', '#b08660', '#d0a878'], dock: ['#8f6a48', '#b98a5b'] },
 };
 
 function bush(b, x, z, r, rand, [low, mid, top] = ['#4f7350', '#5f8757', '#76a063']) {
@@ -277,6 +278,21 @@ function tower(b, y0, h, R, bands, coat) {
           }
         });
       }
+    }
+    return undefined;
+  }
+  if (draw === 'zellige') {
+    // Un treillis de losanges, une étoile à huit branches dans chacun, et une frise en haut et en bas.
+    skin(24, 24, (k, i) => (k < 2 || k > 21 ? colors[(i + k) % 2 ? 1 : 2] : (i + k) % 6 === 0 || (i - k + 24) % 6 === 0 ? colors[1] : shade(colors[0], 0.94 + ((k * 5 + i * 3) % 4) * 0.03)));
+    for (let k = 0; k < 6; k++) for (let i = 0; i < 4; i++) {
+      const [t, a] = [(3.5 + k * 3) / 24, ((i * 6 + (k % 2) * 3 + 0.5) / 24) * TAU];
+      b.place([Math.cos(a) * (R(t) + 0.04), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * (R(t) + 0.04)], a, () => {
+        const s = 0.78 * (R(t) / R(0));
+        const color = colors[k % 2 ? 3 : 2];
+        b.quad([0.05, 0, -s], [0.05, s, 0], [0.05, 0, s], [0.05, -s, 0], color, 0.15);
+        const q = s * 0.71;
+        b.quad([0.07, -q, -q], [0.07, q, -q], [0.07, q, q], [0.07, -q, q], shade(color, 1.12), 0.15);
+      });
     }
     return undefined;
   }
@@ -761,4 +777,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6] };

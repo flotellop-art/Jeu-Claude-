@@ -143,7 +143,7 @@ test('les pigeons mettent chaque navire en route, les pétards vident la mer', (
   for (const sea of SEA_IDS) {
     const [plain, bang] = [nightPlan(3, 4, sea), nightPlan(3, 4, sea, DEALS.petard.night)];
     assert.equal(bang.reefs, Math.max(0, plain.reefs - 4));
-    const beast = plain.air ? 'nimbe' : 'kraken';
+    const beast = plain.air ? 'nimbe' : plain.dry ? 'djinn' : 'kraken';
     assert.equal(bang.foes[beast], (plain.foes[beast] ?? 0) + 3);
   }
 });

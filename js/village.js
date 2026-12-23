@@ -1,6 +1,7 @@
 // Le village : chaque navire ramené au port fait grandir l'île de sa mer.
 // Rien ici ne touche aux règles, tout est pour l'œil.
 import { Builder, TAU, shade } from './models.js';
+import * as O from './oasis.js';
 import { makeRng } from './rng.js';
 
 const CREAM = '#f3ead6';
@@ -70,6 +71,14 @@ export const VILLAGE = {
     { name: 'Le refuge', text: 'Fondue, couvertures, et un lit pour qui n’ose pas redescendre.', at: SIDE, draw: refuge, smoke: [1.15, 6.0, -0.3] },
     { name: 'Le téléphérique', text: 'Il mène à la vallée. Personne n’en est encore revenu, tant on y mange bien.', at: WEST, draw: cableStation, moving: cableCar },
     { name: 'L’aire des aigles', text: 'Deux œufs, trois brindilles d’avance, et une vieille lentille pour se regarder.', at: NORTH, draw: aerie, moving: eagles },
+  ],
+  sable: [
+    { name: 'Le puits', text: 'Quarante brasses de corde. L’eau est si loin qu’on l’entend réfléchir.', at: FRONT, draw: O.well, moving: O.bucket },
+    { name: 'Le marché aux épices', text: 'On y vend du vent en bocal, des routes d’occasion et un safran très honnête.', at: PORT, draw: O.bazaar },
+    { name: 'La noria', text: 'Elle a tourné à vide pendant mille ans. Par politesse.', at: BACK, draw: O.noriaBase, moving: O.noriaWheel },
+    { name: 'Le hammam', text: 'Vapeur, menthe et commérages. Les capitaines en ressortent plus légers d’un secret.', at: SIDE, draw: O.hammam, smoke: [-1.5, 3.6, -0.05] },
+    { name: 'Le grand sablier', text: 'On le retourne à chaque naissance. Il n’a jamais eu le temps de finir.', at: WEST, draw: O.hourglass },
+    { name: 'L’atelier de tapis', text: 'Ils ne volent que si on a l’air de ne pas y croire.', at: NORTH, draw: O.loom, moving: O.carpets },
   ],
 };
 

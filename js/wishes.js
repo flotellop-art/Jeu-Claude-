@@ -2,7 +2,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { SHIPS } from './nights.js';
 
-const PLURAL = { barque: 'barques', voilier: 'voiliers', cargo: 'cargos', paquebot: 'paquebots', briseglace: 'brise-glaces', pirogue: 'pirogues', jonque: 'jonques', thonier: 'thoniers', ballon: 'ballons', avion: 'aéroplanes', dirigeable: 'dirigeables', palace: 'palaces' };
+const PLURAL = { barque: 'barques', voilier: 'voiliers', cargo: 'cargos', paquebot: 'paquebots', briseglace: 'brise-glaces', pirogue: 'pirogues', jonque: 'jonques', thonier: 'thoniers', ballon: 'ballons', avion: 'aéroplanes', dirigeable: 'dirigeables', palace: 'palaces', felouque: 'felouques', char: 'chars à voile', roulotte: 'roulottes', serail: 'caravansérails' };
 const words = (k) => ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'][k] ?? String(k);
 const PAIR = 1.6; // secondes entre deux arrivées jumelles
 

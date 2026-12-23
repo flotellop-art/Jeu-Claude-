@@ -28,6 +28,9 @@ export const FEATS = [
   { id: 'tonnerre', icon: 'tonnerre', name: 'Plumé', text: 'Chasse un oiseau-tonnerre.' },
   { id: 'ascenseur', icon: 'colonne', name: 'Sans les mains', text: 'Fais remonter cinq navires par l’air chaud en une nuit.' },
   { id: 'nuee', icon: 'nuee', name: 'Après la pluie', text: 'Dans la Mer de nuages, vaincs Barbe-d’Orage.' },
+  { id: 'caravane', icon: 'sillon', name: 'À la queue leu leu', text: 'Dans la Mer de sable, fais rentrer cinq navires dans le sillon des autres en une nuit.' },
+  { id: 'mirage', icon: 'mirage', name: 'Trop beau pour être vrai', text: 'Dissipe un mirage.' },
+  { id: 'ver', icon: 'ver', name: 'Marée montante', text: 'Dans la Mer de sable, vaincs Mille-Anneaux.' },
   { id: 'grandfrais', icon: 'vent', name: 'Pied marin', text: 'Vaincs un maître par vent de force 3.' },
   { id: 'ouragan', icon: 'vent', name: 'Œil du cyclone', text: 'Vaincs un maître par vent de force 6.' },
   { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois premières mers.' },
@@ -35,7 +38,7 @@ export const FEATS = [
   { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },
   { id: 'cadeaux', icon: 'cadeau', name: 'Tournée de Noël', text: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.' },
   { id: 'merveille', icon: 'rose', name: 'Faites l’une pour l’autre', text: 'Réunis deux améliorations en une merveille.' },
-  { id: 'merveilles', icon: 'constellation', name: 'Sept, plus cinq', text: 'Découvre les douze merveilles.' },
+  { id: 'merveilles', icon: 'constellation', name: 'Treize à la douzaine', text: 'Découvre les treize merveilles.' },
   { id: 'cabinet', icon: 'eye', name: 'Vitrine pleine', text: 'Réunis quarante pièces dans le cabinet de curiosités.' },
   { id: 'visiteurs', icon: 'maison', name: 'Porte ouverte', text: 'Reçois les neuf visiteurs de l’aube.' },
   { id: 'pari', icon: 'medaille', name: 'Registre impeccable', text: 'Gagne le pari de l’inspecteur.' },
@@ -44,7 +47,7 @@ export const FEATS = [
   { id: 'duo', icon: 'mirror', name: 'À quatre mains', text: 'À deux, tenez trois nuits.' },
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
-  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 108 étoiles des épreuves.' },
+  { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 126 étoiles des épreuves.' },
   { id: 'cartographe', icon: 'map', name: 'Cartographe', text: 'Dans l’atelier, traverse une mer que tu as dessinée.' },
   { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
@@ -84,6 +87,7 @@ export class Tracker {
     this.crates = 0;
     this.hops = 0;
     this.lifts = 0;
+    this.followers = 0;
   }
   see(e) {
     const n = this.night;
@@ -109,10 +113,11 @@ export class Tracker {
     else if (e.type === 'feu-artifice') won.push('lampions');
     else if (e.type === 'survol' && ++this.hops >= 10) won.push('mouton');
     else if (e.type === 'colonne' && ++this.lifts >= 5) won.push('ascenseur');
+    else if (e.type === 'caravane' && ++this.followers >= 5) won.push('caravane');
     else if (e.type === 'vague' && e.pushed >= 4) won.push('vague');
     else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
     else if (e.type === 'brule') {
-      if (['kraken', 'fantome', 'narval', 'pirate', 'sirene', 'tonnerre'].includes(e.kind)) won.push(e.kind);
+      if (['kraken', 'fantome', 'narval', 'pirate', 'sirene', 'tonnerre', 'mirage'].includes(e.kind)) won.push(e.kind);
       if (e.kind === 'pirate' && ++this.pirates >= 4) won.push('pirates');
       if (e.kind === 'pie' && e.loot && ++this.stolen >= 3) won.push('voleuse');
       if (e.kind === 'phalene' && n.flashTime > 2 && ++this.moths >= 3) won.push('phalenes');

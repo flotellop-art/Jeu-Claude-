@@ -72,5 +72,17 @@ export const LETTERS = {
       ['À qui gardera la lampe', 'Il me reste deux mille adresses et le vent est bon. Je te laisse le phare, l’huile et les aigles, qui ont leurs habitudes. S’il souffle trop fort, éclaire-le jusqu’à ce qu’il pleuve. Il râlera. Ensuite, regarde bien entre les gouttes : il y a toujours un arc-en-ciel, et toujours un bout pour toi.'],
     ],
   },
+  sable: {
+    title: 'Lettres d’Idir',
+    list: [
+      ['Au phare, le premier matin', 'Je m’appelle Idir et je garde un phare au bord de la mer. Enfin, je le gardais. Ce matin, j’ai ouvert les volets : plus d’eau. Des dunes jusqu’à l’horizon, et trois barques posées dessus, très étonnées. J’ai noté dans le registre : « Marée basse. »'],
+      ['Au phare, un an après', 'Toujours marée basse. Les pêcheurs ont fini par mettre des roues à leurs bateaux. Au début, on riait. Maintenant, ils portent du sel de l’autre côté et reviennent la nuit, quand le sable est frais. Alors j’allume. Un navire reste un navire.'],
+      ['Près du phare, au printemps', 'J’ai creusé un puits. À quarante mètres, j’ai trouvé un peu d’eau salée, et une petite anguille. Elle avait manqué le départ. Je lui ai descendu une lampe au bout d’une corde, pour qu’elle ne reste pas toute seule dans le noir.'],
+      ['Sur la margelle, dix ans plus tard', 'Elle a grandi. Le soir, nous comptons ses anneaux, elle au fond et moi en haut. Nous en sommes à trois cents. L’eau, elle, baisse. J’ai beau lui répéter que la mer va revenir, je vois bien qu’elle regarde le fond.'],
+      ['Au phare, l’année des vents', 'Le puits est sec et la margelle en morceaux. Elle est partie sous le sable avec la dernière source enroulée au milieu d’elle, comme on protège une bougie. Depuis, elle avale tout ce qui roule. Elle croit qu’on vient la lui boire.'],
+      ['Au phare, une nuit sans lune', 'Je lui ai parlé, de loin. Quand j’éclaire ses yeux, elle se détourne. Je crois qu’elle a honte. C’est par l’autre bout qu’il faut la prendre, là où elle rougeoie encore un peu. Un anneau après l’autre, elle se rappelle qu’elle n’est pas méchante.'],
+      ['À qui gardera la lampe', 'Je suis trop vieux pour défaire mille nœuds. Toi, prends ton temps. Quand elle ouvrira le dernier, la source sortira du sable et il poussera quelque chose autour. Ce ne sera pas la mer. Ce sera un début. Dans le registre, tu pourras écrire : « Marée montante. »'],
+    ],
+  },
 };
 export const letterCount = Object.values(LETTERS).reduce((n, s) => n + s.list.length, 0);

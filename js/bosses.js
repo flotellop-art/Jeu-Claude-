@@ -528,4 +528,154 @@ const nuee = {
   },
 };
 
-export const BOSSES = { leviathan, baleine, tortue, tour, ermitage, nuee };
+// --- Mille-Anneaux : on le détourne par la tête, on le brûle par la queue ------------------
+
+export const RING_GAP = 3.1; // distance entre deux anneaux
+export const GULP_R = 5.4; // rayon de sa bouchée
+const TAIL = 1.7; // secondes de lumière pour lui prendre un anneau
+const SHY = 0.28; // secondes de lumière dans les yeux qui le font reculer
+const PATH = 0.5; // distance entre deux points de sa route
+// Où se trouve son anneau `i`, compté depuis la tête.
+export function ringAt(m, i) {
+  const k = (i * RING_GAP) / PATH;
+  const p = m.trail[Math.min(m.trail.length - 1, Math.floor(k))] ?? m;
+  const q = m.trail[Math.min(m.trail.length - 1, Math.floor(k) + 1)] ?? p;
+  const f = k - Math.floor(k);
+  return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f };
+}
+export const tailOf = (m) => ringAt(m, m.hp);
+
+const ver = {
+  hp: 12, r: 2.8,
+  spawn: (n) => ({ ...n.edgePoint(12), t: 5, state: 'rampe', trail: [], shy: 0, dazzle: 0, burnt: 0, under: 0, orbit: n.rand.sign(), tail: null }),
+  step(n, m, dt) {
+    if (m.state === 'dead') return;
+    m.shy = Math.max(0, m.shy - dt);
+    const fast = (m.rage ? 9.6 : 8) * (m.state === 'fouit' ? 1.35 : 1);
+    // La lumière dans les yeux : il détourne la tête, et sa proie est sauve.
+    m.under += ((m.state === 'fouit' ? 1 : 0) - m.under) * Math.min(1, dt * 3);
+    m.dazzle = m.lit && m.state !== 'noue' && m.state !== 'fouit' ? m.dazzle + dt : Math.max(0, m.dazzle - dt * 2);
+    if (m.dazzle > SHY && m.shy <= 0 && m.state !== 'bond') this.balk(n, m);
+    if (m.state === 'rampe' || m.state === 'fouit') {
+      const prey = this.prey(n, m);
+      const ring = Math.min(n.hw, n.hh) * 0.86;
+      const a = Math.atan2(m.y, m.x) + 0.6 * m.orbit;
+      const far = m.shy > 0 || m.state === 'fouit' || !prey;
+      const goal = far ? { x: Math.cos(a) * ring, y: Math.sin(a) * ring } : prey;
+      let want = toward(m, goal) + Math.sin(n.time * 1.9) * 0.42;
+      // L'île se contourne.
+      const d = Math.hypot(m.x, m.y);
+      if (d < ISLAND_R + 9) want = Math.atan2(m.y, m.x) + 0.9 * m.orbit;
+      m.h = steer(m.h, want, 2.1 * dt);
+      go(m, fast, dt);
+      const inside = Math.abs(m.x) < n.hw && Math.abs(m.y) < n.hh;
+      if (m.t <= 0 && prey && !far && inside && dist(prey, m) < 19) {
+        [m.state, m.t] = ['gueule', m.rage ? 1.3 : 1.65];
+        const lead = m.t + 0.3;
+        m.aim = { x: prey.x + Math.cos(prey.h) * prey.v * lead, y: prey.y + Math.sin(prey.h) * prey.v * lead };
+        n.emit('gueule', { x: m.x, y: m.y });
+      }
+    } else if (m.state === 'gueule') {
+      m.h = steer(m.h, toward(m, m.aim), 5 * dt);
+      go(m, 1.6, dt);
+      if (m.t <= 0) {
+        [m.state, m.t] = ['bond', 0.42];
+        m.leap = Math.max(4, dist(m, m.aim)) / 0.42;
+        n.emit('bond', { x: m.x, y: m.y });
+      }
+    } else if (m.state === 'bond') {
+      go(m, m.leap, dt);
+      if (m.t <= 0) {
+        n.emit('gobe', { x: m.x, y: m.y });
+        for (const s of n.ships) if (n.prey(s) && dist(s, m) < GULP_R + s.r * 0.4) n.strike(s, m, 'ver');
+        this.crawl(n, m);
+      }
+    } else if (m.state === 'noue' && m.t <= 0) this.crawl(n, m);
+    if (m.state === 'fouit' && m.t <= 0) {
+      this.crawl(n, m);
+      n.emit('ressort', { x: m.x, y: m.y });
+    }
+    // Sa route se mesure en distance : les anneaux gardent leur écart.
+    if (!m.trail.length) for (let i = 0; i < 90; i++) m.trail.push({ x: m.x - Math.cos(m.h) * i * PATH, y: m.y - Math.sin(m.h) * i * PATH });
+    while (dist(m.trail[0], m) > PATH) {
+      const p = m.trail[0];
+      const k = PATH / dist(p, m);
+      m.trail.unshift({ x: p.x + (m.x - p.x) * k, y: p.y + (m.y - p.y) * k });
+    }
+    if (m.trail.length > 120) m.trail.length = 120;
+    this.scorch(n, m, dt);
+    this.jostle(n, m);
+  },
+  // Le navire le plus proche. Ceux que la lumière protège l'intéressent moins.
+  prey(n, m) {
+    let best = null;
+    let score = 1e9;
+    for (const s of n.ships) {
+      if (!n.prey(s) || !s.entered) continue;
+      const d = dist(s, m) + (s.lit ? 20 : 0);
+      if (d < score) [score, best] = [d, s];
+    }
+    return best;
+  },
+  crawl(n, m) {
+    m.state = 'rampe';
+    m.t = m.rage ? n.rand.range(2.2, 3.4) : n.rand.range(3.4, 5);
+    m.orbit = n.rand.sign();
+    call(n, m, 'scorpion', 2);
+  },
+  balk(n, m) {
+    m.shy = 2.6;
+    m.dazzle = 0;
+    if (m.state === 'gueule') this.crawl(n, m);
+    m.t = Math.max(m.t, 2.6);
+    n.emit('recule', { x: m.x, y: m.y });
+  },
+  // Son dernier anneau rougeoie : c'est par là qu'il se consume.
+  scorch(n, m, dt) {
+    m.tail = tailOf(m);
+    m.tailLit = m.state !== 'fouit' && n.inLight(m.tail, 2.4);
+    m.burnt = m.tailLit ? m.burnt + dt * n.burn : Math.max(0, m.burnt - dt * 0.25);
+    if (m.burnt < TAIL) return;
+    m.burnt = 0;
+    n.emit('anneau', { x: m.tail.x, y: m.tail.y, left: m.hp - 1 });
+    hurt(n, m, 1);
+    if (m.state === 'dead') return;
+    if (m.state === 'noue' || m.state === 'bond') return;
+    // Touché, il s'enfonce et ressort plus loin. Tous les trois anneaux, il s'emmêle et reste sur place : c'est le moment.
+    if ((m.maxHp - m.hp) % 3 === 0) {
+      [m.state, m.t] = ['noue', 4];
+      n.emit('noue', { x: m.x, y: m.y });
+    } else {
+      [m.state, m.t] = ['fouit', m.rage ? 4 : 4.8];
+      n.emit('fouit', { x: m.x, y: m.y });
+    }
+  },
+  // Ses flancs écartent les navires sans les briser.
+  jostle(n, m) {
+    if (m.under > 0.5) return;
+    for (const s of n.ships) {
+      if (!n.prey(s) || s.tow || s.held) continue;
+      for (let i = 1; i <= m.hp; i++) {
+        const p = ringAt(m, i);
+        const d = dist(p, s);
+        const min = 1.9 + s.r * 0.7;
+        if (d >= min || d === 0) continue;
+        s.x += ((s.x - p.x) / d) * (min - d);
+        s.y += ((s.y - p.y) / d) * (min - d);
+        s.h = steer(s.h, toward(p, s), 0.12);
+        if (s.bump <= 0) {
+          s.bump = 0.6;
+          n.emit('heurt', { x: s.x, y: s.y });
+        }
+        break;
+      }
+    }
+  },
+  flash(n, m) {
+    if (m.state === 'fouit' || m.state === 'noue') return;
+    this.balk(n, m);
+    m.burnt += 0.6;
+  },
+};
+
+export const BOSSES = { leviathan, baleine, tortue, tour, ermitage, nuee, ver };

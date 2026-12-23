@@ -15,7 +15,7 @@ const off = { x: 0, y: 0, held: false, flash: false };
 const on = (o) => ({ x: o.x, y: o.y, held: true, flash: false });
 const seedFor = (id, sea = 'cap') => {
   let seed = 1;
-  while (specialFor(seed, 5, SEAS[sea].salt, SEAS[sea].air) !== id) seed++;
+  while (specialFor(seed, 5, SEAS[sea].salt, SEAS[sea].air || SEAS[sea].dry) !== id) seed++;
   return seed;
 };
 const make = (id, over = {}) => new Night({ seed: seedFor(id, over.sea), night: 5, sea: 'cap', mods: modsFrom([]), lives: MAX_LIVES, bounds: boundsFor(0.56), ...over });

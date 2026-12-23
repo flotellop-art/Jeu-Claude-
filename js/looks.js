@@ -59,7 +59,19 @@ export const PALETTES = {
   },
 };
 
-export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93] };
+// La Mer de sable, à part : une nuit de braise froide, violette dans les creux, rose sur les crêtes.
+PALETTES.sable = {
+  calme: { deep: '#24183e', mid: '#775158', lit: '#ffc878', foam: '#ffe6c2', ambient: '#604a72', moon: '#d9bfe6', top: '#120f38', horizon: '#94566e' },
+  simoun: { deep: '#3a2936', mid: '#785947', lit: '#f2c188', foam: '#ffe2bc', ambient: '#6e5458', moon: '#cfae9c', top: '#3a2a38', horizon: '#b07c60' },
+  sirocco: { deep: '#321634', mid: '#824c42', lit: '#ffc070', foam: '#ffe4c4', ambient: '#6c4458', moon: '#f0b494', top: '#1c0f34', horizon: '#c86a50' },
+  rosee: { deep: '#112441', mid: '#506369', lit: '#ffe0a0', foam: '#eefaf0', ambient: '#476478', moon: '#b8e0e0', top: '#0a1a38', horizon: '#6f9aa0' },
+  fournaise: { deep: '#40162d', mid: '#904c38', lit: '#ffd07c', foam: '#ffe8c0', ambient: '#7c4448', moon: '#ffae84', top: '#2a0e2c', horizon: '#e8744a' },
+  rousse: { deep: '#34111f', mid: '#79372e', lit: '#ffb466', foam: '#ffe0c8', ambient: '#6c3540', moon: '#f08e6c', top: '#220a1c', horizon: '#b44c3c' },
+  sel: { deep: '#2d305d', mid: '#8a7f90', lit: '#fff0cc', foam: '#ffffff', ambient: '#746f9c', moon: '#eee8ff', top: '#181c50', horizon: '#a89ac8' },
+  khamsin: { deep: '#26162d', mid: '#65413c', lit: '#ffc27c', foam: '#ffe4c4', ambient: '#5c404c', moon: '#c49a98', top: '#180d24', horizon: '#8c4a40' },
+};
+
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93], sable: [0.80, 0.62, 0.48] };
 
 // Une grande nuit teinte les couleurs de la mer où elle tombe : [couleur, force].
 const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34] };

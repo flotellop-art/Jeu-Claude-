@@ -1,8 +1,9 @@
-// L'image des imprévus (surprises.js) : canard, dauphins, oies, voiles de régate, contrebandier, fanion de l'invité.
+// L'image des imprévus (surprises.js) : canard, dauphins, oies, fennecs, voiles de régate, contrebandier, fanion de l'invité.
 // Les commissions sont dans errandview.js ; le dormeur, le sous-marin et l'orchestre dans drifters.js. `w` est le monde (scene.js).
 import { Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
+import { fennec, trailer } from './desert.js';
 import { CREAM, DANGER, FOAM, GOLD, WARM } from './fx.js';
 import { GUEST_TIME, SPIS } from './surprises.js';
 import { ERRAND_FX, drawErrand } from './errandview.js';
@@ -186,15 +187,24 @@ const DRAW = {
   dauphins(w, n, o, dt) {
     const t = w.time;
     const air = w.cloud.value > 0;
+    const dry = w.sand.value > 0;
     const white = w.seaId === 'glace';
     for (const d of o.list) {
-      const k = air ? part(w, `d${d.id}`, 'oie', gooseModel, { defines: { WING: 1 }, flap: 7 + d.id * 0.3, base: 1.9 }) : part(w, `d${d.id}`, white ? 'beluga' : 'dauphin', () => dolphinModel(white), { base: 1.7 });
+      const k = dry ? part(w, `d${d.id}`, 'fennec', fennec, { base: 1.8 }) : air ? part(w, `d${d.id}`, 'oie', gooseModel, { defines: { WING: 1 }, flap: 7 + d.id * 0.3, base: 1.9 }) : part(w, `d${d.id}`, white ? 'beluga' : 'dauphin', () => dolphinModel(white), { base: 1.7 });
       const m = k.mesh;
       m.rotation.order = 'YXZ';
       if (air) {
         m.position.set(d.x, 8.5 + Math.sin(t * 1.3 + d.id) * 0.6, d.y);
         m.rotation.set(0, -d.h, 0);
         m.scale.setScalar(1.15);
+      } else if (dry) {
+        // Au galop : un petit bond à chaque foulée, et la poussière derrière.
+        const stride = (t * 1.9 + d.id * 0.31) * Math.PI;
+        const hop = Math.abs(Math.sin(stride));
+        m.position.set(d.x, waveAt(d.x, d.y, t) + 0.25 + hop * 1.1, d.y);
+        m.rotation.set(0, -d.h, Math.cos(stride) * Math.sign(Math.sin(stride)) * 0.32);
+        m.scale.setScalar(1.3);
+        w.drawWake({ ...d, state: 'sail' }, k, dt);
       } else {
         // Un bond toutes les deux secondes, chacun son tour.
         const beat = (t * 0.55 + d.id * 0.23) % 1;
@@ -218,7 +228,8 @@ const DRAW = {
   regate(w, n, o, dt) {
     const t = w.time;
     for (const b of o.list) {
-      const k = part(w, `r${b.spi}`, `regate-${b.spi}`, () => racerModel(SPIS[b.spi][1]), { base: 1.7 });
+      const race = () => racerModel(SPIS[b.spi][1]);
+      const k = w.sand.value ? part(w, `r${b.spi}`, `course-${b.spi}`, () => trailer(race(), 1.5, 1.35, 0.6), { base: 1.7 }) : part(w, `r${b.spi}`, `regate-${b.spi}`, race, { base: 1.7 });
       const y = w.pose(k.mesh, { ...b, held: 0 });
       k.mesh.rotation.x += 0.16 + b.gust * 0.2 + Math.sin(t * 1.6 + b.id) * 0.05; // elles gîtent
       k.mesh.scale.setScalar(1.12);
@@ -231,7 +242,7 @@ const DRAW = {
 
   contrebandier(w, n, o, dt) {
     const t = w.time;
-    const k = part(w, 'contrebandier', 'contrebandier', smugglerModel, { base: 1.35 });
+    const k = w.sand.value ? part(w, 'contrebandier', 'contrebandier-roues', () => trailer(smugglerModel(), 2.1, 1.5, 0.8), { base: 1.35 }) : part(w, 'contrebandier', 'contrebandier', smugglerModel, { base: 1.35 });
     const y = w.pose(k.mesh, { ...o, held: 0 });
     w.drawWake({ ...o, state: 'sail' }, k, dt);
     if (o.caught) {
@@ -263,7 +274,7 @@ const DRAW = {
   },
 };
 // Hauteur de la couronne au-dessus de chaque navire.
-const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, briseglace: 8, pirogue: 6, jonque: 9.6, thonier: 10.4, souveraine: 14, ballon: 9, avion: 5, dirigeable: 7.5, palace: 9.5 }, { get: (o, k) => o[k] ?? 9 });
+const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, briseglace: 8, pirogue: 6, jonque: 9.6, thonier: 10.4, souveraine: 14, ballon: 9, avion: 5, dirigeable: 7.5, palace: 9.5, felouque: 11.5, char: 11, roulotte: 9.5, serail: 12.5 }, { get: (o, k) => o[k] ?? 9 });
 
 export function drawOdd(w, night, dt) {
   for (const o of w.odd.values()) o.used = false;

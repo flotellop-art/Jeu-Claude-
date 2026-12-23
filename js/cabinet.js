@@ -8,6 +8,9 @@ import { modsFrom } from './upgrades.js';
 import { boundsFor } from './space.js';
 import { addBell, addRoof } from './tides.js';
 import { addVent } from './sky.js';
+import { addMire } from './dunes.js';
+import { tailOf } from './bosses.js';
+import { MIRAGES } from './monsters.js';
 
 // La ronde que font les nageurs, à l'est de l'île. Les autres se tiennent en son point de départ :
 // de là, on a le phare derrière la pièce et le soleil dans le dos.
@@ -59,6 +62,10 @@ const NAVIRES = [
   ship('avion', 'ciel', [11, 8, 4.8], 'De la toile, du fil de fer et une hélice. Le plus rapide du ciel, et le seul qui plane.', flying('avion')),
   ship('dirigeable', 'ciel', [14, 12, 6.8], 'Une baleine avec un moteur. Il monte lentement, tourne lentement, et arrive content.', flying('dirigeable')),
   ship('palace', 'ciel', [18, 14, 7], 'Quarante chambres, un piano, et la meilleure vue du monde. Il faut juste éviter de l’approcher de trop près.', flying('palace')),
+  ship('felouque', 'sable', [12, 14, 5], 'Une voile, quatre roues et un vieux cousin à la barre. Elle n’a jamais vu la mer, et elle en parle très bien.'),
+  ship('char', 'sable', [12, 13, 4.6], 'Trois roues, une voile, et personne pour freiner. Le plus rapide des dunes, surtout dans les descentes.'),
+  ship('roulotte', 'sable', [12, 11, 3.8], 'On y vend des casseroles, on y lit l’avenir, et on y dort à neuf. Elle ne s’arrête que pour le thé.'),
+  ship('serail', 'sable', [18, 15, 5.4], 'Une auberge qui en avait assez d’attendre les clients. Alors elle a fait monter des roues, et elle va les chercher.'),
 ];
 
 // --- Les bêtes ---------------------------------------------------------------------
@@ -144,6 +151,21 @@ const BETES = [
     { name: 'Il vise', set: (f, t) => Object.assign(f, { state: 'vise', t: 1.35 * (1 - cycle(t, 1.6)) }) },
     { name: 'Il pique', v: 20, cue: () => ({ type: 'pique' }), set: (f) => (f.state = 'pique') },
   ], { state: 'plane', turn: 1, t: 1 }),
+  beast('scorpion', 'sable', 'Scorpion', [10, 1.8], 'Il suit les traces au pas de course, persuadé que quelqu’un l’attend au bout. Personne ne l’attend.', [
+    { name: 'Il fouille le sable', v: 2.5, set: (f) => (f.run = false) },
+    { name: 'Il trotte', v: 9, cue: () => ({ type: 'trotte' }), set: (f) => (f.run = true) },
+    lit('Dans la lumière', fades, 1),
+  ], { run: false, trail: 0 }),
+  beast('djinn', 'sable', 'Djinn', [13, 5.2], 'Un tourbillon qui a de la conversation. Il efface tes traces pour que tu restes écouter la suite.', [
+    { name: 'Il danse', v: 3 },
+    { name: 'Il balaie les traces', v: 6, cue: () => ({ type: 'efface' }) },
+    lit('Dans la lumière', fades, 1),
+  ], { rest: 0, swept: 0, turn: 1 }),
+  beast('mirage', 'sable', 'Mirage', [12, 4.8], 'Il ressemble à un navire, il roule comme un navire, et il n’y a personne dedans. Ni dehors, d’ailleurs.', [
+    { name: 'Il fait semblant', v: 5, set: (f) => (f.look = 'felouque') },
+    { name: 'Il change d’avis', v: 4, set: (f, t) => (f.look = MIRAGES[Math.floor(t / 1.8) % MIRAGES.length]) },
+    lit('Dans la lumière', fades, 2),
+  ], { look: 'felouque', goal: 0, v: 5 }),
 ];
 
 // --- Les maîtres -------------------------------------------------------------------
@@ -154,8 +176,8 @@ const master = (id, sea, name, [wide, eye, tall = wide * 0.8], note, poses, more
 });
 const dazed = (more) => ({ name: 'Sonné', cue: () => ({ type: 'blesse' }), set: (b, t) => Object.assign(b, { state: 'stun', lit: t % 5 > 3.4, ...more }) });
 // Sa trace le suit : pour un serpent posé d'un coup sur la ronde, il faut l'inventer.
-const coil = () => Array.from({ length: 50 }, (_, i) => {
-  const a = START - (i + 1) / RING.r;
+const coil = (gap = 1, count = 50) => Array.from({ length: count }, (_, i) => {
+  const a = START - ((i + 1) * gap) / RING.r;
   return { x: RING.x + Math.cos(a) * RING.r, y: RING.y + Math.sin(a) * RING.r };
 });
 
@@ -197,6 +219,12 @@ const MAITRES = [
     { name: 'Il souffle', cue: () => ({ type: 'bourrasque' }), set: (b) => Object.assign(b, { state: 'souffle', look: 1.3 }) },
     dazed(),
   ], { look: 1.3 }),
+  master('ver', 'sable', 'Mille-Anneaux', [27, 2.6], 'Une anguille qui a manqué la dernière marée. Elle a gardé un peu d’eau pour elle, et beaucoup de rancune.', [
+    { name: 'Il rampe', v: 8, set: (b) => Object.assign(b, { state: 'rampe', under: 0, tail: tailOf(b), tailLit: false }) },
+    { name: 'Il ouvre la gueule', v: 1, cue: () => ({ type: 'gueule' }), set: (b, t) => Object.assign(b, { state: 'gueule', t: 1.65 * (1 - cycle(t, 2)), aim: { x: b.x + Math.cos(b.h) * 14, y: b.y + Math.sin(b.h) * 14 }, tail: tailOf(b), under: 0 }) },
+    { name: 'Son dernier anneau luit', v: 3, set: (b, t) => Object.assign(b, { state: 'rampe', under: 0, tail: tailOf(b), tailLit: true, burnt: 1.6 * swell(t, 4) }) },
+    { name: 'Il s’enfonce', v: 9, cue: () => ({ type: 'fouit' }), set: (b, t) => Object.assign(b, { state: 'fouit', under: swell(t, 6), tail: tailOf(b), tailLit: false }) },
+  ], { trail: coil(0.5, 110), gap: 0.5, shy: 0, dazzle: 0, burnt: 0, under: 0 }),
 ];
 
 // --- Les choses --------------------------------------------------------------------
@@ -228,6 +256,7 @@ const CHOSES = [
   thing('dauphin', 'cap', 'Dauphin', [7.6, 1.5], 'Il connaît le chenal mieux que les pilotes, et il ne se fait payer qu’en compliments.', passing('dauphins', SWIMMER), swims('Il')),
   thing('beluga', 'glace', 'Béluga', [7.6, 1.5], 'Il sourit tout le temps. Les pêcheurs trouvent ça suspect, les enfants non.', passing('dauphins', SWIMMER), swims('Il')),
   thing('oie', 'ciel', 'Oie sauvage', [13, 8.6], 'Elle vole depuis le Nord sans carte, sans phare et sans poser de questions. Elle juge un peu les autres.', passing('dauphins', SWIMMER), swims('Elle')),
+  thing('fennec', 'sable', 'Fennec', [8, 1.6], 'Il entend un navire à dix lieues et une boîte de sardines à vingt. Il raccompagne surtout les secondes.', passing('dauphins', SWIMMER), swims('Il')),
   thing('regate', 'cap', 'Voile de régate', [9, 3.4, 10], 'Deux équipiers, trois mètres de coque et un grand spi. Ils ne savent pas où est l’arrivée, mais ils y vont vite.', passing('regate', { id: 0, spi: 0, v: 5, r: 1.5, held: 0, gust: 0, seen: false }), [
     { name: 'Au large', v: 5, set: (o) => (o.gust = 0) }, { name: 'Dans le vent', v: 9, set: (o) => (o.gust = 1) }, { name: 'Les cinq spis', v: 4, set: (o, t) => Object.assign(o, { gust: 0.3, spi: Math.floor(t / 1.6) % 5 }) },
   ]),
@@ -265,11 +294,12 @@ const CHOSES = [
     { name: 'Elle flotte' }, { name: 'Tu la repêches', cue: () => ({ type: 'etoile' }), set: (o, t) => (o.held = cycle(t, 1.6)) },
   ]),
   thing('colonne', 'ciel', 'Air chaud', [14, 4], 'Une montagne qui ronfle. Son souffle porte les navires, même quand ta lumière est ailleurs.', (n) => (addVent(n, HOME), n.vents[0])),
+  thing('mire', 'sable', 'Sables mouvants', [19, 0], 'Ça a l’air solide. C’est tout le bien qu’on peut en dire. Marche à côté, et ne demande pas à qui est le chapeau.', (n) => (addMire(n, HOME), n.mires[0])),
 ];
 
 export const ROOMS = { navires: 'Navires', betes: 'Bêtes', maitres: 'Maîtres', choses: 'Choses de la mer' };
 // Ce qui est à plat se regarde de plus haut.
-const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5 };
+const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5, mire: 0.7 };
 export const PIECES = [...NAVIRES, ...BETES, ...MAITRES, ...CHOSES];
 export const pieceOf = (id) => PIECES.find((p) => p.id === id);
 
@@ -279,7 +309,7 @@ const ELSEWHERE = {
   souveraine: (d) => !!d.fleet['La Souveraine'],
   remorqueur: (d) => !!d.wonders.vaillant,
   traineau: (d) => !!d.seen.traineau,
-  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
+  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
   bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
 };
 export function met(piece, data, all = false) {
@@ -304,7 +334,7 @@ export class Stage {
   constructor(piece) {
     this.piece = piece;
     const night = new Night({ seed: 4, night: 1, sea: piece.sea, mods: modsFrom([], 'rosalie'), lives: 3, bounds: boundsFor(1.7) });
-    for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'queue', 'foeQueue']) night[k].length = 0;
+    for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'mires', 'tracks', 'queue', 'foeQueue']) night[k].length = 0;
     Object.assign(night, { boss: null, bottle: null, sleigh: null, odd: null, tug: null });
     if (night.tide) Object.assign(night.tide, { level: piece.room === 'maitres' ? 0 : 1, phase: 'haute' });
     if (piece.id === 'feu') night.addReef(HOME.x, HOME.y, 3.6).seen = 1;
@@ -350,8 +380,8 @@ export class Stage {
       if ('v' in item) item.v = v;
       if (item.trail && v) {
         const last = item.trail[0];
-        if (Math.hypot(last.x - item.x, last.y - item.y) > 1) item.trail.unshift({ x: item.x, y: item.y });
-        item.trail.length = Math.min(item.trail.length, 60);
+        if (Math.hypot(last.x - item.x, last.y - item.y) > (item.gap ?? 1)) item.trail.unshift({ x: item.x, y: item.y });
+        item.trail.length = Math.min(item.trail.length, 120);
       }
     }
     if ('age' in item) item.age = Math.max(9, item.age + dt);

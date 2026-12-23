@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-7eba8cdda50c';
+const CACHE = 'le-phare-d59849382fc3';
 const FILES = [
   './',
   'index.html',
@@ -22,8 +22,10 @@ const FILES = [
   'js/captions.js',
   'js/creatures.js',
   'js/decor.js',
+  'js/desert.js',
   'js/drifters.js',
   'js/drowned.js',
+  'js/dunes.js',
   'js/epilogue.js',
   'js/errands.js',
   'js/errandview.js',
@@ -49,6 +51,7 @@ const FILES = [
   'js/nightlog.js',
   'js/nights.js',
   'js/noel.js',
+  'js/oasis.js',
   'js/oddities.js',
   'js/offline.js',
   'js/paint.js',
@@ -61,6 +64,7 @@ const FILES = [
   'js/reel.js',
   'js/rng.js',
   'js/rush.js',
+  'js/sandview.js',
   'js/save.js',
   'js/scene.js',
   'js/seachart.js',

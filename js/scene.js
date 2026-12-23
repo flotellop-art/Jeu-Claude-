@@ -10,6 +10,8 @@ import * as B from './beasts.js';
 import * as Y from './drowned.js';
 import * as H from './heights.js';
 import { airModel, airTug, drawStrike, handleSky, hover, poseAir, syncVents, trailAir } from './aloft.js';
+import * as D from './desert.js';
+import { DUST, blowDust, burst, drawMired, drawTracks, handleSand, kickDust, sandModel, sandTug, stirMires } from './sandview.js';
 import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { syncFriends } from './sleepers.js';
@@ -40,10 +42,10 @@ const CALM = new Color('#3b3a86');
 const MORNING = new Color(1, 0.62, 0.42); // le bas du ciel au petit jour, dans `SKY_FRAG`
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
-const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks } };
+const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks }, sable: { make: D.mesas, fog: 0.8 } };
 const GATES = [SKY, PINK];
 // Un peu plus de clarté sur l'île quand on la visite de nuit.
-const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25, ciel: 0.3 };
+const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25, ciel: 0.3, sable: 0.45 };
 
 // La lumière du phare, plus dorée à deux pour se distinguer de la bleue.
 const GOLD_BEAM = [1, 0.8, 0.46];
@@ -98,6 +100,7 @@ export class World {
     this.palNow = {};
     for (const k in this.pal) this.palNow[k] = hex(this.pal[k]);
     this.cloud = { value: 0 }; // 1 au-dessus des nuages
+    this.sand = { value: 0 }; // 1 dans la Mer de sable
     this.cosmos = { value: 0 }; // 1 au bout du monde : étoiles dans l'eau, voie lactée, mer qui tombe
     this.buildSky();
     this.buildSea();
@@ -204,7 +207,7 @@ export class World {
     g.setIndex(new BufferAttribute(idx, 1));
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
-      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uTide: { value: new Vector2(0, 0) },
+      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uSand: this.sand, uTide: { value: new Vector2(0, 0) },
       uTrail: { value: this.fieldTex }, uPlankton: { value: 0 },
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
@@ -737,6 +740,8 @@ export class World {
       this.far.scale.setScalar(far?.size ?? 1);
       this.cosmos.value = sea === 'bout' ? 1 : 0;
       this.cloud.value = sea === 'ciel' ? 1 : 0;
+      this.sand.value = sea === 'sable' ? 1 : 0;
+      S.ground.sand = sea === 'sable';
       this.skyMat.uniforms.uMoonDisc.value.set(...(sea === 'bout' ? [-0.29, 0.232, -0.928] : [0.34, 0.33, -0.88]));
       this.dropShips();
       this.soft.list.length = this.glow.list.length = 0; // la fumée du volcan ne suit pas sur la banquise
@@ -807,8 +812,8 @@ export class World {
       const h = (speed > 0 ? 0 : Math.PI) - yaw;
       return { id, type, x: along * Math.cos(yaw) - far * Math.sin(yaw), y: -along * Math.sin(yaw) - far * Math.cos(yaw), h, r: 2, v: Math.abs(speed), state: 'dock', bump: 0, bite: 0, held: 0 };
     };
-    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'], ys: ['barque', 'thonier'], bout: ['barque', 'cargo'], ciel: ['ballon', 'dirigeable'] }[this.seaId];
-    const [fast, large] = this.cloud.value ? ['avion', 'palace'] : ['voilier', 'paquebot'];
+    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'], ys: ['barque', 'thonier'], bout: ['barque', 'cargo'], ciel: ['ballon', 'dirigeable'], sable: ['felouque', 'roulotte'] }[this.seaId];
+    const [fast, large] = { ciel: ['avion', 'palace'], sable: ['char', 'serail'] }[this.seaId] ?? ['voilier', 'paquebot'];
     return { ships: [pass(-1, fast, 30, 2.4, 70), pass(-2, large, 105, -3, 150), pass(-3, near, 52, -2, 60), pass(-4, big, 78, 2.2, 160)] };
   }
 
@@ -844,8 +849,8 @@ export class World {
         const lamp = r.buoy && night.mods.lamps;
         const make = () => (r.roof ? Y.roof(r.r, r.shape, r.buoy ? M.perch(r.r, lamp) : null)
           : night.plan.air ? H.crag(r.r, r.shape, r.low, r.buoy ? (b, top) => M.signal(b, top, r.r, true, lamp) : null)
-            : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp));
-        const mesh = new Mesh(make(), this.objMat({ base: r.roof ? 0.8 : night.plan.air ? 0.95 : 0.62 }));
+            : night.plan.dry ? D.rock(r.r, r.shape, r.buoy, lamp) : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp));
+        const mesh = new Mesh(make(), this.objMat({ base: r.roof ? 0.8 : night.plan.air ? 0.95 : night.plan.dry ? 0.8 : 0.62 }));
         mesh.position.set(r.x, 0, r.y);
         this.scene.add(mesh);
         this.reefs.set(r.id, { mesh, own: true, rise: r.born > 0 ? 0 : 1 });
@@ -855,7 +860,7 @@ export class World {
       if (i < S.MOST.reefs - 1) this.seaU.uSeen.value[i] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
-      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : 0.74) * (1 - r.seen);
+      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : 0.74) * (1 - r.seen);
       if (r.roof) this.tideRoof(r, night.tide);
     });
     this.seaU.uSeen.value[S.MOST.reefs - 1] = 0.3; // la côte de l'île : on la voit toujours un peu
@@ -986,7 +991,8 @@ export class World {
     const t = this.time;
     this.seaU.uPools.value.forEach((v, i) => {
       const p = night.pools[i];
-      v.set(p?.x ?? 0, p?.y ?? 0, p?.r ?? 0, p?.spin ?? 1);
+      const mire = night.mires[i - night.pools.length];
+      v.set((p ?? mire)?.x ?? 0, (p ?? mire)?.y ?? 0, (p ?? mire)?.r ?? 0, mire ? 2 : p?.spin ?? 1);
       if (!p || Math.random() > dt * 16) return;
       const a = t * 1.7 * p.spin + Math.random() * 6.28;
       const d = p.r * (0.35 + Math.random() * 0.55);
@@ -1093,7 +1099,7 @@ export class World {
   // Pose un bateau sur la houle.
   pose(mesh, s, sink = 0) {
     const t = this.time;
-    const y = waveAt(s.x, s.y, t) * 0.8;
+    const y = waveAt(s.x, s.y, t) * (this.sand.value ? 1 : 0.8);
     const f = 2.2;
     const c = Math.cos(s.h);
     const n = Math.sin(s.h);
@@ -1139,7 +1145,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
+        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
@@ -1162,7 +1168,10 @@ export class World {
       u.uHide.value += (Math.max(s.dark && !s.lit ? 0.7 : 0, 0.92 * (1 - clear)) - u.uHide.value) * Math.min(1, dt * (ink ? 12 : 5));
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
       if (this.cloud.value) trailAir(this, s, o, y, dt);
-      else this.drawWake(s, o, dt, clear);
+      else {
+        this.drawWake(s, o, dt, clear);
+        if (this.sand.value) drawMired(this, mesh, s);
+      }
       if (clear < 0.4) continue;
       if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen && !s.dark && !s.lost) this.drawCourse(s);
       if (s.guide > 0 && !s.lit && s.state === 'sail') {
@@ -1203,6 +1212,7 @@ export class World {
   }
 
   drawWake(s, o, dt, force = 1) {
+    if (this.sand.value) return kickDust(this, s, dt);
     o.next -= dt;
     if (o.next <= 0 && s.v > 0.6 && s.state !== 'sink') {
       o.next = 0.16;
@@ -1271,19 +1281,20 @@ export class World {
       return;
     }
     const air = this.cloud.value > 0;
-    if (this.tug && this.tug.air !== air) {
+    const kind = air ? 'air-' : this.sand.value ? 'sable-' : '';
+    if (this.tug && this.tug.kind !== kind) {
       this.drop(this.tug);
       this.tug = null;
     }
     if (!this.tug) {
-      this.tug = { air, mesh: new Mesh(air ? this.model('air-remorqueur', airTug) : this.model('remorqueur', M.tug), this.objMat({ base: 1.5 })), wake: [], next: 0 };
+      this.tug = { kind, mesh: new Mesh(this.model(`${kind}remorqueur`, { 'air-': airTug, 'sable-': sandTug }[kind] ?? M.tug), this.objMat({ base: 1.5 })), wake: [], next: 0 };
       this.scene.add(this.tug.mesh);
     }
     const o = this.tug;
     const t = this.time;
     o.mesh.visible = true;
     const y = air ? hover(this, o.mesh, g) : this.pose(o.mesh, g);
-    if (!air) this.drawWake(g, o, dt);
+    if (!air) this.drawWake({ ...g, state: 'sail' }, o, dt);
     const [c, n] = [Math.cos(g.h), Math.sin(g.h)];
     this.glow.put(g.x + c * 0.6, y + 4.6, g.y + n * 0.6, 3.4 + Math.sin(t * 6) * 0.2, GOLD, 0.95);
     this.addSeaGlow(g.x + c * 2, g.y + n * 2, 8, 0.5, GOLD);
@@ -1428,6 +1439,7 @@ export class World {
       for (let i = 0; i < n * 0.6; i++) this.puff(x + (Math.random() - 0.5) * power * 0.7, z + (Math.random() - 0.5) * power * 0.7, 0.8 + power * 0.08);
       return;
     }
+    if (this.sand.value) return burst(this, x, z, Math.ceil(n * 0.8), power);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = power * (0.3 + Math.random() * 0.7);
@@ -1439,10 +1451,10 @@ export class World {
     this.glow.add({ x: x + Math.cos(a), y, z: z + Math.sin(a), vx: Math.cos(a) * 3, vz: Math.sin(a) * 3, vy: 4 + Math.random() * 4, size: 0.9, grow: -0.8, life: 0.7, color, alpha: 1 });
   }
   puff(x, z, size) {
-    this.soft.add({ x, y: 0.8, z, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 1.4 + Math.random() * 1.6, size: size * (0.7 + Math.random() * 0.6), grow: 1.6, life: 1.5, color: [0.84, 0.87, 1], alpha: 0.42 });
+    this.soft.add({ x, y: 0.8, z, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 1.4 + Math.random() * 1.6, size: size * (0.7 + Math.random() * 0.6), grow: 1.6, life: 1.5, color: this.sand.value ? DUST : [0.84, 0.87, 1], alpha: 0.42 });
   }
   bubble(x, z) {
-    if (this.cloud.value) return this.puff(x + (Math.random() - 0.5) * 3, z + (Math.random() - 0.5) * 3, 0.9);
+    if (this.cloud.value || this.sand.value) return this.puff(x + (Math.random() - 0.5) * 3, z + (Math.random() - 0.5) * 3, 0.9);
     this.soft.add({ x: x + (Math.random() - 0.5) * 3, y: 0.35, z: z + (Math.random() - 0.5) * 3, size: 0.3, grow: 1.5, life: 0.8, color: FOAM, alpha: 0.7, kind: 2 });
   }
   shards(x, z, n) {
@@ -1459,7 +1471,7 @@ export class World {
     const gala = GALAS[night?.plan.special];
     for (const e of events) {
       gala?.handle?.(this, this.gala, e);
-      if (handleSky(this, e)) continue;
+      if (handleSky(this, e) || (this.sand.value && handleSand(this, e))) continue;
       ODD_FX[e.type]?.(this, e);
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
@@ -1701,6 +1713,11 @@ export class World {
       this.syncTug(night, dt);
       this.syncIce(night, dt);
       this.syncPools(night, dt);
+      if (night.plan.dry) {
+        drawTracks(this, night);
+        stirMires(this, night, dt);
+        blowDust(this, night.plan.sky.dust ?? 0, dt);
+      }
       this.syncBombs(night, dt);
       this.syncStars(night, dt);
       this.syncGates(night);

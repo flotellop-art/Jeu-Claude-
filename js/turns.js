@@ -11,6 +11,7 @@ export const TURNS = {
   ys: ['calme', 'bruine', 'courant', 'luisante'],
   bout: ['voie', 'eclipse', 'courant', 'comete'],
   ciel: ['calme', 'coton', 'grandfroid', 'altitude', 'claire'],
+  sable: ['calme', 'simoun', 'sirocco', 'rosee', 'sel'],
 };
 const CHANCE = 0.55;
 const FIRST = 4; // jamais avant cette nuit

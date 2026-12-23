@@ -111,7 +111,7 @@ test('elle s’ouvre au premier maître vaincu et ne passe que par des mers ouve
   assert.equal(tourOpen(seas), false);
   seas.glace.won = 1;
   assert.equal(tourOpen(seas), true);
-  assert.deepEqual(tourSeas(seas), SEA_IDS.filter((id) => !['bout', 'ciel'].includes(id)), 'le Bout du monde et les nuages attendent encore');
+  assert.deepEqual(tourSeas(seas), SEA_IDS.filter((id) => !['bout', 'ciel', 'sable'].includes(id)), 'le Bout du monde, les nuages et les sables attendent encore');
 });
 
 test('on part avec une trouvaille, puis on suit les routes', () => {

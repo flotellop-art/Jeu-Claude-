@@ -79,7 +79,7 @@ test('les modèles se jouent tels quels sur tous les écrans', () => {
     assert.equal(lack(model), '');
     for (const aspect of [TALL, FLAT]) {
       const n = open(model, aspect);
-      const drawn = n.reefs.length + n.ice.length + n.gates.length + n.bells.length + n.vents.length;
+      const drawn = n.reefs.length + n.ice.length + n.gates.length + n.bells.length + n.vents.length + n.mires.length;
       const wanted = model.pieces.filter(([kind]) => kind !== 'arrivee').length;
       assert.equal(drawn, wanted, model.name);
       const won = [1, 2, 3].filter((seed) => play(model, aspect, seed).over === 'aube').length;

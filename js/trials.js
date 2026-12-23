@@ -1,9 +1,10 @@
-// Les épreuves : trente-six missions courtes, chacune avec sa règle et trois étoiles à gagner.
+// Les épreuves : quarante-deux missions courtes, chacune avec sa règle et trois étoiles à gagner.
 // Une épreuve se rejoue à l'identique : même mer, mêmes arrivées, même hasard.
 import { SEAS, WEATHER, gates } from './seas.js';
 import { nightPlan } from './nights.js';
 import { addBell, addRoof } from './tides.js';
 import { addVent } from './sky.js';
+import { addMire } from './dunes.js';
 
 export const PENALTY = 15; // secondes ajoutées par naufrage dans les épreuves au temps
 export const DUEL_STARS = 8; // étoiles à gagner dans une mer pour y défier son maître
@@ -212,6 +213,36 @@ const LIST = {
       fleet: () => fleet('avion', every(3.6, 14), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180, -45, -135, 10, -90]),
     },
   ],
+  sable: [
+    {
+      id: 'premier', name: 'Le premier de cordée', text: 'Quinze secondes d’huile pour six navires. Mène le premier : les autres suivront ses traces.', by: 'lanternes',
+      oil: 15, reefs: 4, sky: { clear: true, track: 1.7 }, fleet: () => fleet('felouque', every(3.4, 6), [-90, -84, -96, -88, -80, -100]),
+    },
+    {
+      id: 'trompeloeil', name: 'Trompe-l’œil', text: 'Des mirages plein le désert. Dissipes-en huit, sans perdre les vrais navires.', by: 'temps', best: [23, 31], limit: 150,
+      goal: { event: 'brule', kind: 'mirage', count: 8, label: 'mirages' }, reefs: 9, sky: { clear: true }, waves: () => waves('mirage', every(2.4, 30, 0.5)),
+      fleet: () => fleet('felouque', every(6, 24), every(77, 24, -90)), cap: 3,
+    },
+    {
+      id: 'gue-sec', name: 'Pas de côté', text: 'Des sables mouvants tout autour du port. Il reste des passages, étroits.', by: 'lanternes',
+      sky: { clear: true }, place: (n) => {
+        for (const [r, count, from] of [[29, 7, 115.7], [51, 10, 72]]) for (let i = 0; i < count; i++) {
+          const p = polar(from + (360 / count) * i, r);
+          if (Math.abs(p.x) < n.hw - 4 && Math.abs(p.y) < n.hh - 4) addMire(n, p);
+        }
+      },
+      fleet: () => fleet(['felouque', 'char'], every(4.6, 12), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180, -45, -135]),
+    },
+    {
+      id: 'ronde', name: 'La ronde des djinns', text: 'Ils effacent tout et font tourner les navires. Garde-les loin de la piste.', by: 'lanternes',
+      reefs: 6, waves: () => waves('djinn', [0.5, 0.5, 9, 18, 27, 36, 45]), fleet: () => fleet(['felouque', 'roulotte'], every(5.2, 11), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180, -45]),
+    },
+    {
+      id: 'caravane', name: 'La caravane passe', text: 'Dix navires doivent rentrer sans ta lumière, dans les traces d’un autre.', by: 'temps', best: [70, 95], limit: 180,
+      goal: { event: 'caravane', count: 10, label: 'par les traces' }, reefs: 5, sky: { clear: true, track: 1.4 },
+      fleet: () => fleet('felouque', every(2.6, 60), Array.from({ length: 60 }, (_, i) => [-90, 180, 0][Math.floor(i / 5) % 3] + (i % 5) * 7 - 14)), cap: 7,
+    },
+  ],
 };
 
 export const DUELS = {
@@ -220,9 +251,10 @@ export const DUELS = {
   feu: { best: [66, 88], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'ancre'] },
   ys: { best: [78, 105], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'almanach'] },
   ciel: { best: [80, 105], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'bruleur'] },
+  sable: { best: [54, 72], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'soc'] },
   bout: { best: [85, 110], owned: ['lentille', 'lentille', 'meche', 'coque', 'vigie', 'filet'] },
 };
-const MASTERS = { cap: 'Léviathan', glace: 'Baleine blanche', feu: 'Tortue-volcan', ys: 'Ermite d’Ys', bout: 'Phare noir', ciel: 'Barbe-d’Orage' };
+const MASTERS = { cap: 'Léviathan', glace: 'Baleine blanche', feu: 'Tortue-volcan', ys: 'Ermite d’Ys', bout: 'Phare noir', ciel: 'Barbe-d’Orage', sable: 'Mille-Anneaux' };
 
 export const TRIALS = Object.keys(LIST).flatMap((sea, k) => [
   ...LIST[sea],
@@ -235,9 +267,9 @@ export const TOP_STARS = TRIALS.length * 3;
 // Le programme de la mer, au format d'une nuit ordinaire.
 export function trialPlan(t) {
   if (t.duel && !t.drawn) return nightPlan(t.seed, 7, t.sea);
-  const { salt, stars = false, tide = false, air = false } = SEAS[t.sea];
+  const { salt, stars = false, tide = false, air = false, dry = false } = SEAS[t.sea];
   const sky = { ...WEATHER.calme, ...t.sky };
-  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, tide, air, roofs: 0, bells: 0, vents: 0, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {}, ...t.plan };
+  return { sea: t.sea, night: 4, weather: 'calme', sky, salt, stars, tide, air, dry, roofs: 0, bells: 0, vents: 0, mires: 0, ice: t.ice ?? 0, pools: 0, gates: 0, bombs: t.bombs ?? 0, reefs: t.reefs ?? 0, ships: 0, gap: 5, cap: t.cap ?? 99, types: {}, foes: {}, ...t.plan };
 }
 
 // Le temps retenu : celui de la montre, plus la peine de chaque naufrage.

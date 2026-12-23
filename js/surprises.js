@@ -54,7 +54,7 @@ function sail(n, o, want, turn, dt) {
 // Il suit la lumière. Ce qu'il touche s'en souvient : les navires prennent la route du port, les monstres s'en vont.
 
 const canard = {
-  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel'],
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel', 'sable'],
   start(n) {
     const { side, y } = lane(n);
     n.emit('canard', { x: -side * n.hw, y });
@@ -111,10 +111,10 @@ function squeak(n, o) {
 }
 
 // --- Les dauphins ------------------------------------------------------------------------
-// Éclairé, chacun quitte la bande et raccompagne le navire le plus proche. Au-dessus des nuages, ce sont des oies.
+// Éclairé, chacun quitte la bande et raccompagne le navire le plus proche. Au-dessus des nuages, ce sont des oies ; dans le sable, des fennecs.
 
 const dauphins = {
-  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel'],
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel', 'sable'],
   start(n) {
     const { side, y } = lane(n);
     n.emit('dauphins', { x: -side * n.hw, y });
@@ -169,7 +169,7 @@ function join(n, o, d) {
 
 export const SPIS = [['rouge', '#e8503a'], ['jaune', '#f2c33c'], ['vert', '#45b07c'], ['bleu', '#3f8fd0'], ['rose', '#e87aa8']];
 const regate = {
-  seas: ['cap', 'feu', 'ys'],
+  seas: ['cap', 'feu', 'ys', 'sable'],
   start(n) {
     const { fun } = n;
     const { side, y } = lane(n);
@@ -212,7 +212,7 @@ const regate = {
 // Tous feux éteints, il fuit la lumière. Rattrapé, il jette sa cargaison par-dessus bord.
 
 const contrebandier = {
-  seas: ['cap', 'glace', 'feu', 'ys', 'bout'],
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'sable'],
   start(n) {
     const { side, y } = lane(n);
     n.emit('contrebandier', { x: -side * n.hw, y });
@@ -257,7 +257,7 @@ const contrebandier = {
 // Le prochain navire porte un fanion doré : à bord, quelqu'un d'important, et de pressé.
 
 const invite = {
-  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel'],
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel', 'sable'],
   start: () => ({ ship: null }),
   step(n, o, dt) {
     if (!o.ship) {
@@ -289,7 +289,7 @@ const invite = {
 // Un pêcheur dérive dans son lit. Lui, il ne faut surtout pas l'éclairer : son sommeil est contagieux.
 
 const dormeur = {
-  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel'],
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel', 'sable'],
   start(n) {
     const { side, y } = lane(n);
     n.emit('dormeur', { x: -side * n.hw, y });
@@ -396,7 +396,7 @@ function hide(n, o) {
 // Une barge et ses musiciens, qui ne jouent que s'ils voient leur partition. Tous ceux qui les entendent trouvent le port.
 
 const orchestre = {
-  seas: ['cap', 'glace', 'feu', 'ys', 'bout'],
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'sable'],
   start(n) {
     const { side, y } = lane(n);
     n.emit('orchestre', { x: -side * n.hw, y });
@@ -441,9 +441,14 @@ const SAYS = {
 const LOCAL = {
   glace: { dauphins: ['Des bélugas ! Éclaire-les : chacun raccompagnera un navire.', 'Les bélugas repassent.'] },
   ciel: { dauphins: ['Des oies sauvages ! Éclaire-les : chacune raccompagnera un navire.', 'Les oies repassent.'] },
+  sable: {
+    dauphins: ['Des fennecs ! Éclaire-les : chacun raccompagnera un navire.', 'Les fennecs repassent.'],
+    regate: ['Une course de chars à voile ! Salue les cinq voiles avant qu’elles sortent.', 'Les chars à voile repassent : cinq voiles à saluer.'],
+    orchestre: ['Un orchestre s’est perdu dans les dunes. Éclaire sa partition : sa musique guide les navires.', 'L’orchestre repasse, et il attend ta lumière.'],
+  },
 };
 // Ce qui passe vraiment, selon la mer : c'est aussi le nom de sa pièce au cabinet.
-const KIN = { glace: 'beluga', ciel: 'oie' };
+const KIN = { glace: 'beluga', ciel: 'oie', sable: 'fennec' };
 export const kindOf = (id, sea) => (id === 'dauphins' ? KIN[sea] ?? 'dauphin' : id);
 
 export const sayOf = (id, sea, again) => (LOCAL[sea]?.[id] ?? SAYS[id])[again ? 1 : 0];

@@ -1,6 +1,6 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
 import { nextBox } from './gamepad.js';
-import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, balloonSvg, chevronSvg } from './icons.js';
+import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, balloonSvg, chevronSvg, wheelsSvg } from './icons.js';
 import { SEAS, SEA_IDS, WEATHER, beaten, gates, hazards, isOpen, needed } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
@@ -134,7 +134,7 @@ export class UI {
     this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
@@ -276,7 +276,7 @@ export class UI {
       if (!s.entered && out) {
         const x = Math.max(pad, Math.min(world.w - pad, p.x));
         const y = Math.max(world.insets.top + 14, Math.min(world.h - pad, p.y));
-        this.mark(`a${s.id}`, 'arrive', s.air ? balloonSvg : arrowSvg, x, y);
+        this.mark(`a${s.id}`, 'arrive', s.air ? balloonSvg : night.plan.dry ? wheelsSvg : arrowSvg, x, y);
       } else if (s.danger < 2.6 && !s.lit) {
         const q = world.project(s.x, s.y, 7);
         this.mark(`d${s.id}`, 'alerte', '<i>!</i>', q.x, q.y - (s.order ? 48 : 18));
@@ -863,7 +863,7 @@ export class UI {
   // Le cabinet de curiosités : tout ce que l'on a croisé en mer, rangé par vitrine.
   // `thumbs` : les vignettes déjà prises ; les autres arrivent une à une.
   cabinet(list, thumbs, at) {
-    const icon = (p) => (p.room === 'navires' && !ICONS[p.id] ? (SEAS[p.sea].air ? ICONS.colonne : ICONS.navire) : ICONS[p.id] ?? ICONS.lettre);
+    const icon = (p) => (p.room === 'navires' && !ICONS[p.id] ? (SEAS[p.sea].air ? ICONS.colonne : SEAS[p.sea].dry ? ICONS.sillon : ICONS.navire) : ICONS[p.id] ?? ICONS.lettre);
     const card = (p) => (list.includes(p)
       ? `<li><button data-do="piece" data-arg="${p.id}"><i id="vue-${p.id}">${thumbs.has(p.id) ? '' : icon(p)}</i><b>${p.name}</b></button></li>`
       : `<li class="ferme">${ICONS.mystere}<small>${SEAS[p.sea].name}</small></li>`);

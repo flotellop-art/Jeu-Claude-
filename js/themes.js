@@ -1,4 +1,4 @@
-// La musique des six mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
+// La musique des sept mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
 // `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
@@ -151,7 +151,31 @@ const ciel = {
   ],
 };
 
-export const THEMES = { cap, glace, feu, ys, bout, ciel, route };
+const Dh = [38, [57, 62, 66]];
+const Eb = [39, [58, 63, 67]];
+const Gh = [43, [58, 62, 67]];
+const Cm = [36, [55, 60, 63]];
+const Bh = [46, [58, 62, 65]];
+
+// La Mer de sable : oud, ney et darbouka, en ré hijaz. L'aube rend toutes ses notes au majeur.
+const sable = {
+  beats: 4, bright: minor([3, 5, 10, 0]),
+  bpm: { titre: 104, nuit: 90, boss: 142, aube: 104, gagne: 116, perdu: 56 },
+  chords: [Dh, Dh, Eb, Dh, Gh, Gh, Cm, Dh, Gh, Bh, Cm, Dh, Eb, Dh, Eb, Dh],
+  boss: [Dh, Dh, Eb, Eb, Gh, Gh, Eb, Dh],
+  tune: [
+    [[0, 1.5, 69], [1.5, 0.5, 70], [2, 1, 69], [3, 1, 67]], [[0, 1, 66], [1, 0.5, 67], [1.5, 0.5, 69], [2, 2, 66]],
+    [[0, 1.5, 67], [1.5, 0.5, 66], [2, 1, 63], [3, 1, 66]], [[0, 3, 62], [3, 1, 66]],
+    [[0, 1.5, 70], [1.5, 0.5, 72], [2, 1, 70], [3, 1, 69]], [[0, 1, 67], [1, 0.5, 69], [1.5, 0.5, 70], [2, 2, 67]],
+    [[0, 1, 67], [1, 0.5, 66], [1.5, 0.5, 67], [2, 1, 63], [3, 1, 60]], [[0, 4, 62]],
+    [[0, 1.5, 74], [1.5, 0.5, 75], [2, 1, 74], [3, 1, 72]], [[0, 1, 70], [1, 0.5, 72], [1.5, 0.5, 74], [2, 2, 70]],
+    [[0, 1, 72], [1, 0.5, 70], [1.5, 0.5, 69], [2, 1, 70], [3, 1, 67]], [[0, 3, 69], [3, 1, 70]],
+    [[0, 1, 70], [1, 0.5, 69], [1.5, 0.5, 67], [2, 1, 70], [3, 1, 67]], [[0, 1, 69], [1, 0.5, 67], [1.5, 0.5, 66], [2, 1, 69], [3, 1, 66]],
+    [[0, 1, 67], [1, 0.5, 66], [1.5, 0.5, 63], [2, 1, 66], [3, 1, 63]], [[0, 4, 62]],
+  ],
+};
+
+export const THEMES = { cap, glace, feu, ys, bout, ciel, sable, route };
 
 // Ce que joue chaque moment de la partie.
 export const SCENES = {

@@ -1,6 +1,6 @@
 // Les monstres et les dangers : leur nom, et ce qu'il faut en savoir.
 // Les maîtres, avec leur article.
-export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage' };
+export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage', ver: 'Mille-Anneaux' };
 
 // `seas` : les mers où il se montre.
 export const FOES = {
@@ -35,4 +35,10 @@ export const FOES = {
   nimbe: { name: 'Nimbes', text: 'Ils suivent un navire et lui pleuvent dessus : trempé, il ne monte plus. Dissipe-les vite.' },
   tonnerre: { name: 'Oiseaux-tonnerre', text: 'Un trait rouge annonce leur piqué. Éclaire-les avant, sinon le navire retombe sur les nuages.' },
   nuee: { name: 'Barbe-d’Orage', text: 'Son éclair tombe sur ta lumière. Pointe-la sur lui au bon moment : il se foudroie, et tu peux le brûler.' },
+  sillon: { name: 'Sillons', text: 'Éclairé, un navire trace un sillon. Dans le noir, les autres le suivent, jusqu’à ce que le vent l’efface.' },
+  mire: { name: 'Sables mouvants', text: 'Un navire y ralentit, puis s’enfonce. Garde la lumière dessus le temps qu’il en sorte.' },
+  scorpion: { name: 'Scorpions', text: 'Ils courent le long des sillons, droit sur les navires. Éclaire-les avant qu’ils arrivent au bout.' },
+  djinn: { name: 'Djinns', text: 'Ils effacent les sillons et font tourner les navires comme des toupies. Dissipe-les vite.' },
+  mirage: { name: 'Mirages', text: 'Un faux navire, dont le sillon bleuté mène aux rochers. Éclaire-le : il s’évapore, et sa trace avec lui.' },
+  ver: { name: 'Mille-Anneaux', text: 'La lumière dans les yeux, il se détourne. Pour le vaincre, brûle son dernier anneau, celui qui rougeoie.' },
 };
