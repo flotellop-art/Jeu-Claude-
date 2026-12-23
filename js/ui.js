@@ -17,6 +17,7 @@ import { VILLAGE, GOALS, builtFor } from './village.js';
 import { ISLES } from './models.js';
 import { COATS, LIGHTS, coatOf, earned, lampOf, progress, swatch } from './paint.js';
 import { MAX_LIVES } from './sim.js';
+import { GUEST_TIME } from './surprises.js';
 import { FOES, MASTERS } from './bestiary.js';
 import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
@@ -241,6 +242,13 @@ export class UI {
     const pad = 22;
     for (const s of night.ships) {
       if (s.state !== 'sail' || s.ghost) continue;
+      if (s.guest > 0) {
+        // L'invité : sa patience, autour de sa couronne.
+        const q = world.project(s.x, s.y, 9);
+        const m = this.mark(`g${s.id}`, 'canot invite', ICONS.couronne, Math.max(pad, Math.min(world.w - pad, q.x)), Math.max(world.insets.top + 14, Math.min(world.h - pad, q.y - 24)));
+        m.style.setProperty('--reste', Math.round((s.guest / GUEST_TIME) * 40) / 40);
+        m.classList.toggle('presse', s.guest < 8);
+      }
       if (s.raft) {
         const q = world.project(s.x, s.y, 5);
         const m = this.mark(`c${s.id}`, 'canot', ICONS.ring, q.x, q.y - 22);

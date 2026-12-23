@@ -131,6 +131,7 @@ button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }
 .arrive svg { width: 100%; height: 100%; animation: bat .6s infinite alternate; }
 .canot { width: 34px; height: 34px; margin: -17px; border-radius: 50%; padding: 5px; background: radial-gradient(circle, #0c2a36 0 54%, #0000 56%), conic-gradient(var(--creme) calc(var(--reste, 1) * 360deg), #ffffff33 0); }
 .canot svg { width: 100%; height: 100%; }
+.canot.invite { background: radial-gradient(circle, #0c2a36 0 54%, #0000 56%), conic-gradient(var(--lampe) calc(var(--reste, 1) * 360deg), #ffffff33 0); }
 .canot.presse { background: radial-gradient(circle, #0c2a36 0 54%, #0000 56%), conic-gradient(var(--corail) calc(var(--reste, 1) * 360deg), #ffffff33 0); }
 .canot.presse svg { animation: bat .35s infinite alternate; }
 /* À l'entrée du port, dans l'ordre. */

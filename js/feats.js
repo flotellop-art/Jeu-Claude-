@@ -55,6 +55,10 @@ export const FEATS = [
   { id: 'coffres', icon: 'epave', name: 'Fond de cale', text: 'Trouve les douze trouvailles de la Tournée.' },
   { id: 'rencontres', icon: 'lueur', name: 'Drôles de gens, la nuit', text: 'Fais les huit rencontres de la Tournée.' },
   { id: 'retour', icon: 'bougie', name: 'Laisse la lampe allumée', text: 'Vis la nuit du retour.' },
+  { id: 'canard', icon: 'canard', name: 'Coin', text: 'Mène le canard géant jusqu’au port.' },
+  { id: 'douane', icon: 'contrebandier', name: 'Rien à déclarer', text: 'Coince le contrebandier et repêche ses trois ballots.' },
+  { id: 'regate', icon: 'regate', name: 'Haie d’honneur', text: 'Salue les cinq voiles d’une régate.' },
+  { id: 'imprevus', icon: 'couronne', name: 'Tout était prévu', text: 'Croise les cinq imprévus de la nuit.' },
   { id: 'photo', icon: 'eye', name: 'Ne bougeons plus', text: 'Prends une photo au milieu d’une nuit.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
@@ -72,6 +76,7 @@ export class Tracker {
     this.stars = 0;
     this.gates = 0;
     this.gifts = 0;
+    this.crates = 0;
     this.hops = 0;
     this.lifts = 0;
   }
@@ -88,6 +93,9 @@ export class Tracker {
     else if (e.type === 'degel' && ++this.thawed >= 3) won.push('degel');
     else if (e.type === 'etoile' && ++this.stars >= 3) won.push('voeux');
     else if (e.type === 'cadeau' && ++this.gifts >= 3) won.push('cadeaux');
+    else if (e.type === 'ballot' && ++this.crates >= 3) won.push('douane');
+    else if (e.type === 'adopte') won.push('canard');
+    else if (e.type === 'regatiers') won.push('regate');
     else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
     else if (e.type === 'cloche' && e.heard >= 3) won.push('volee');
     else if (e.type === 'feu-artifice') won.push('lampions');

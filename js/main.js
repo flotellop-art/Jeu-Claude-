@@ -5,6 +5,7 @@ import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
 import { SPECIAL_IDS } from './specials.js';
+import { SURPRISES, SURPRISE_IDS, kindOf, sayOf, surpriseFor } from './surprises.js';
 import { copy, dayAfter, mark, shareText } from './share.js';
 import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
@@ -125,6 +126,9 @@ function mods() {
 const moreLetters = (sea) => (saved().letters[sea] ?? 0) < LETTERS[sea].list.length;
 
 // Ce qui ouvre toute nuit, d'une partie comme d'une épreuve.
+// L'imprévu de la nuit. Le défi du jour est le même pour tous : il ne regarde pas ce que tu as déjà vu.
+const surprise = (seed, night) => surpriseFor(seed, night, run.sea, run.day ? null : saved().seen);
+
 function openSea(more) {
   world.dawnGoal = 0;
   world.resize();
@@ -275,7 +279,7 @@ function beginNight() {
   save();
   // La toute première partie laisse venir les choses une à une : ni bouteille ni traîneau la première nuit, pas de vœu la deuxième.
   const rookie = saved().totals.runs <= 1 && !run.day && !run.duo;
-  openSea({ letter: moreLetters(run.sea) && !(rookie && run.night === 1), noel: world.noel && !run.day && !(rookie && run.night === 1), twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns() });
+  openSea({ letter: moreLetters(run.sea) && !(rookie && run.night === 1), noel: world.noel && !run.day && !(rookie && run.night === 1), odd: rookie && run.night < 3 ? null : surprise(run.seed, run.night), twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns() });
   curtain({ wishless: rookie && run.night < 3, wind: run.night === 1 && run.force ? `${windName(run.force)}.</b> ${WINDS[run.force - 1].text}` : '' });
   if (run.duo && run.night === 1) lesson = 9;
   else lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
@@ -424,7 +428,7 @@ function beginStop() {
   world.setSea(run.sea);
   canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 900);
   if (has(run, 'casquette')) run.flash = mods().flashMax;
-  openSea({ seed: stopSeed(run), letter: moreLetters(run.sea), noel: world.noel, twist: windTwist(tourTwist(twistOf(run), run), run.force), maxLives: lanterns() });
+  openSea({ seed: stopSeed(run), letter: moreLetters(run.sea), noel: world.noel, odd: surprise(stopSeed(run), Math.max(2, run.night)), twist: windTwist(tourTwist(twistOf(run), run), run.force), maxLives: lanterns() });
   night.place = master ? undefined : stop.name;
   lesson = 0;
   curtain({ place: master ? MASTERS[stop.boss] : stop.name, wind: stop.kind === 'gros' ? 'Gros temps.</b> Plus de monstres, plus de navires, et ils filent.' : '' });
@@ -1284,7 +1288,7 @@ function react(events) {
     haptics.feel(e.type);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
-    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
+    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'ballot' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       // Une épreuve ne compte pas les points.
       if (run.tale) continue;
@@ -1320,6 +1324,11 @@ function react(events) {
     } else if (e.type === 'traineau') {
       if (!saved().seen.traineau) ui.hint('Des grelots ? Garde la lumière sur le traîneau : il lâchera ses cadeaux.', 6500);
       saved().seen.traineau = true;
+    } else if (SURPRISES[e.type]) meet(e.type);
+    else if (ODD_SAYS[e.type]) {
+      const p = world.project(e.x, e.y, 8);
+      ui.float(ODD_SAYS[e.type](e), p.x, p.y);
+      if (e.type === 'audience') earnToken('Invité ravi');
     } else if (e.type === 'lettre') {
       const i = saved().letters[night.plan.sea] ?? 0;
       saved().letters[night.plan.sea] = i + 1;
@@ -1351,12 +1360,35 @@ function followWish(e) {
   if (!over && wish.count === before) return;
   ui.wish(wish);
   if (wish.state !== 'exauce' || !over) return;
-  run.tokens = (run.tokens ?? 0) + 1;
   saved().totals.wishes = (saved().totals.wishes ?? 0) + 1;
   if (saved().totals.wishes >= 10) unlockFeat('voeuport');
-  ui.toast({ icon: 'jeton', name: 'Un jeton pour changer les cartes', label: 'Vœu exaucé' });
+  earnToken('Vœu exaucé');
+}
+function earnToken(label) {
+  run.tokens = (run.tokens ?? 0) + 1;
+  ui.toast({ icon: 'jeton', name: 'Un jeton pour changer les cartes', label });
   sound.play('jeton');
 }
+
+// Un imprévu se montre.
+function meet(id) {
+  const { seen } = saved();
+  ui.hint(sayOf(id, run.sea, seen[id]), seen[id] ? 3200 : 7000);
+  seen[id] = seen[kindOf(id, run.sea)] = true;
+  if (SURPRISE_IDS.every((k) => seen[k])) unlockFeat('imprevus');
+}
+const ODD_SAYS = {
+  coin: () => 'Coin !',
+  adopte: (e) => `Adopté ! +${e.points}`,
+  pschitt: () => 'Pschitt…',
+  salut: (e) => `${e.count} sur ${e.of}`,
+  regatiers: (e) => `Toutes saluées ! +${e.points}`,
+  arrivee: (e) => `Le spi ${e.color} gagne`,
+  pris: (e) => `Coincé ! +${e.points}`,
+  file: () => 'Il a filé',
+  audience: (e) => `Pile à l’heure ! +${e.points}`,
+  impatient: () => 'Trop tard, il boude',
+};
 
 const nameOf = (name) => hullName(name, saved().fleet[name]?.lost);
 

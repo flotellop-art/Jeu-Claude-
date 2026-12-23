@@ -23,6 +23,7 @@ import { LAMP_R } from './wonders.js';
 import { SONG_R } from './tides.js';
 import { visible } from './specials.js';
 import { GALAS, PLANKTON } from './galas.js';
+import { ODD_FX, crateModel, drawOdd } from './oddities.js';
 import { decorModel, bulbs, lightOf, sleighModel, giftModel, TREE } from './noel.js';
 
 const { shared, waveAt } = S;
@@ -77,6 +78,7 @@ export class World {
     this.vents = new Map();
     this.gifts = new Map();
     this.sleigh = null;
+    this.odd = new Map(); // les morceaux d'un imprévu
     this.foes = new Map();
     this.boss = null;
     this.friends = new Map(); // maîtres apprivoisés, dans la dernière nuit puis sur l'accueil
@@ -665,7 +667,7 @@ export class World {
       live.add(g.id);
       let m = this.gifts.get(g.id);
       if (!m) {
-        m = { mesh: new Mesh(this.model(`cadeau-${g.kind}`, () => giftModel(g.kind)), this.objMat({ base: 1.9 })) };
+        m = { mesh: new Mesh(this.model(`cadeau-${g.kind}`, () => (g.kind === 'caisse' ? crateModel() : giftModel(g.kind))), this.objMat({ base: 1.9 })) };
         this.scene.add(m.mesh);
         this.gifts.set(g.id, m);
       }
@@ -764,7 +766,7 @@ export class World {
   }
 
   clear() {
-    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs, this.stars, this.gates, this.bells, this.vents, this.gifts]) {
+    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs, this.stars, this.gates, this.bells, this.vents, this.gifts, this.odd]) {
       for (const o of map.values()) this.drop(o);
       map.clear();
     }
@@ -1426,6 +1428,7 @@ export class World {
     for (const e of events) {
       gala?.handle?.(this, this.gala, e);
       if (handleSky(this, e)) continue;
+      ODD_FX[e.type]?.(this, e);
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
         for (let i = 0; i < 16; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
@@ -1670,6 +1673,7 @@ export class World {
       GALAS[night.plan.special]?.draw?.(this, night, this.gala, dt);
       this.syncBottle(night, dt);
       this.syncSleigh(night, dt);
+      drawOdd(this, night, dt);
       this.syncFoes(night, dt);
       this.syncBoss(night, dt);
     } else {

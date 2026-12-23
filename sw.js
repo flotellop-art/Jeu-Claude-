@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-538acb4bfebc';
+const CACHE = 'le-phare-d0bcfe5684e2';
 const FILES = [
   './',
   'index.html',
@@ -36,6 +36,7 @@ const FILES = [
   'js/monsters.js',
   'js/nights.js',
   'js/noel.js',
+  'js/oddities.js',
   'js/offline.js',
   'js/paint.js',
   'js/photo.js',
@@ -54,6 +55,7 @@ const FILES = [
   'js/sleepers.js',
   'js/space.js',
   'js/specials.js',
+  'js/surprises.js',
   'js/text.js',
   'js/themes.js',
   'js/tides.js',

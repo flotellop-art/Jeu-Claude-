@@ -10,6 +10,7 @@ import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
+import { planSurprise, stepSurprise } from './surprises.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -25,7 +26,7 @@ const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, trial = null, tale = false, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = false, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
     this.plan = tale ? talePlan() : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.tally = 0; // ce que l'épreuve demande de compter
@@ -119,6 +120,7 @@ export class Night {
     this.gifts = [];
     this.joy = makeRng(mixSeed(seed ^ 0x2412, night));
     this.sleighAt = noel && !this.plan.boss ? this.joy.range(15, 32) : Infinity;
+    planSurprise(this, seed, odd);
     this.placeBeam();
   }
 
@@ -350,6 +352,7 @@ export class Night {
     this.solid = this.rocks();
     this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
     this.hazards = this.ahead.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
+    stepSurprise(this, dt);
     if (this.mods.lamps) stepLamps(this, dt);
     if (this.tug) stepTug(this, dt);
     for (const ship of this.ships) this.stepShip(ship, dt);
@@ -708,7 +711,7 @@ export class Night {
       this.flash = Math.min(this.mods.flashMax, this.flash + 0.25);
       const points = Math.round(((90 + this.night * 10) * this.scoreMul) / 10) * 10;
       this.score += points;
-      this.emit('cadeau', { x: g.x, y: g.y, points });
+      this.emit(g.kind === 'caisse' ? 'ballot' : 'cadeau', { x: g.x, y: g.y, points });
     }
     this.gifts = this.gifts.filter((g) => g.t > 0);
   }

@@ -676,6 +676,86 @@ export class Sound {
 
   // --- Effets ------------------------------------------------------------------
 
+  // Un jouet en caoutchouc qu'on presse, puis qu'on lâche.
+  squeak(t, f, v) {
+    this.tone('triangle', f, t, 0.012, v, 0.09, this.sfx, 1.7);
+    this.tone('square', f * 1.6, t + 0.1, 0.01, v * 0.35, 0.13, this.sfx, 0.55);
+    this.tone('triangle', f * 1.7, t + 0.1, 0.01, v, 0.15, this.sfx, 0.5);
+    this.hiss(t, 0.01, v * 0.4, 0.2, 'bandpass', f * 2.4, 2.5, 0.7);
+  }
+  // Cuivres de poche : [note, début, durée].
+  fanfare(t, notes, v) {
+    for (const [m, at, d] of notes) {
+      this.horn(hz(m), t + at, d, v);
+      this.horn(hz(m) * 1.004, t + at + 0.01, d, v * 0.6);
+    }
+  }
+  // Les imprévus de la nuit. Renvoie vrai si l'événement en était un.
+  oddEvent(e, t, night) {
+    const air = !!night?.plan.air;
+    switch (e.type) {
+      case 'canard': for (const [at, f] of [[0, 620], [0.5, 700], [0.85, 780]]) this.squeak(t + at, f, 0.09); break;
+      case 'coin': this.squeak(t, 700 * rnd(0.92, 1.1), 0.13); break;
+      case 'adopte':
+        for (let i = 0; i < 4; i++) this.squeak(t + i * 0.16, 620 * Math.pow(1.122, i * 2), 0.09);
+        [74, 79, 83, 86, 91].forEach((m, i) => this.bell(m, t + 0.6 + i * 0.09, 0.09));
+        break;
+      case 'pschitt':
+        this.hiss(t, 0.03, 0.22, 2.1, 'bandpass', 900, 1.6, 2.6);
+        for (let i = 0; i < 26; i++) this.tone('sawtooth', 150 + i * 5 + rnd(-12, 12), t + i * 0.08, 0.004, 0.05, 0.06, this.sfx, 0.8);
+        break;
+      case 'dauphins':
+        if (air) for (let i = 0; i < 7; i++) this.horn([349, 392, 330][i % 3] * rnd(0.97, 1.03), t + i * 0.26 + rnd(0, 0.06), 0.02, 0.05);
+        else for (let i = 0; i < 6; i++) {
+          const at = t + i * 0.21 + rnd(0, 0.05);
+          this.tone('sine', rnd(1700, 2300), at, 0.03, 0.06, 0.13, this.sfx, i % 2 ? 1.8 : 0.62);
+        }
+        break;
+      case 'escorte':
+        if (air) this.horn(440, t, 0.03, 0.05);
+        else {
+          this.tone('sine', 1500, t, 0.03, 0.08, 0.16, this.sfx, 2.1);
+          this.tone('sine', 3000, t + 0.2, 0.02, 0.06, 0.14, this.sfx, 0.6);
+          for (let i = 0; i < 9; i++) this.hiss(t + 0.36 + i * 0.022, 0.001, 0.07, 0.01, 'highpass', 5200, 0.8);
+        }
+        [79, 86].forEach((m, i) => this.bell(m, t + 0.1 + i * 0.1, 0.05));
+        break;
+      case 'regate':
+        for (let i = 0; i < 5; i++) this.hiss(t + i * 0.13, 0.01, 0.12, 0.09, 'bandpass', 700 + i * 90, 1.4, 0.6);
+        this.fanfare(t + 0.15, [[62, 0, 0.04], [67, 0.16, 0.04], [71, 0.32, 0.04], [74, 0.48, 0.22]], 0.035);
+        break;
+      case 'salut': this.bell([74, 76, 79, 81, 86][e.count - 1], t, 0.09); break;
+      case 'regatiers': [74, 79, 83, 86, 91, 95].forEach((m, i) => this.bell(m, t + 0.14 + i * 0.075, 0.08)); break;
+      case 'arrivee':
+        this.hiss(t, 0.001, 0.3, 0.22, 'lowpass', 2400, 0.7, 0.2);
+        this.tone('sine', 130, t, 0.002, 0.25, 0.2, this.sfx, 0.4);
+        break;
+      case 'contrebandier':
+        [[45, 0], [46, 0.24], [45, 0.48], [46, 0.72], [45, 0.96], [52, 1.12], [51, 1.28]].forEach(([m, at]) => {
+          this.tone('triangle', hz(m), t + at, 0.004, 0.2, 0.17);
+          this.tone('sine', hz(m + 12), t + at, 0.003, 0.08, 0.1);
+        });
+        break;
+      case 'pris':
+        // Un coup de sifflet à roulette
+        for (let i = 0; i < 16; i++) this.tone('sine', i % 2 ? 2350 : 2620, t + i * 0.028, 0.004, 0.09, 0.03);
+        for (let i = 0; i < 3; i++) this.tone('sine', 190 - i * 20, t + 0.55 + i * 0.13, 0.003, 0.2, 0.12, this.sfx, 0.55);
+        break;
+      case 'ballot':
+        this.tone('triangle', 210, t, 0.002, 0.24, 0.1, this.sfx, 0.6);
+        [71, 76, 79].forEach((m, i) => this.bell(m, t + 0.07 + i * 0.07, 0.07));
+        break;
+      case 'file': [58, 57, 56, 51].forEach((m, i) => this.tone('triangle', hz(m), t + i * 0.13, 0.004, 0.13, 0.15)); break;
+      case 'invite': this.fanfare(t, [[67, 0, 0.03], [67, 0.14, 0.03], [67, 0.28, 0.03], [72, 0.44, 0.2], [71, 0.8, 0.04], [74, 0.96, 0.34]], 0.045); break;
+      case 'audience':
+        this.fanfare(t, [[72, 0, 0.05], [76, 0.16, 0.05], [79, 0.32, 0.36]], 0.045);
+        [84, 88, 91, 96].forEach((m, i) => this.bell(m, t + 0.34 + i * 0.08, 0.07));
+        break;
+      case 'impatient': this.fanfare(t, [[63, 0, 0.12], [62, 0.3, 0.12], [61, 0.6, 0.12], [60, 0.9, 0.5]], 0.035); break;
+      default: return false;
+    }
+    return true;
+  }
   // Grelots au trot : `n` foulées de quatre coups.
   sleighBells(t, n, v) {
     for (let i = 0; i < n * 4; i++) {
@@ -794,6 +874,7 @@ export class Sound {
   event(e, night) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    if (this.oddEvent(e, t, night)) return;
     const scale = [74, 77, 79, 81, 84, 86, 89, 91];
     switch (e.type) {
       case 'port': {

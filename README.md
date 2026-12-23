@@ -27,6 +27,8 @@ Chaque nuit, le port fait un vœu : ramener tous les voiliers, garder son pouvoi
 
 Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'algues, un inspecteur… Chacun propose un marché, avec un gain et un prix, à prendre ou à laisser.
 
+Au milieu de certaines nuits, un imprévu passe : un canard géant à mener au port, des dauphins qui raccompagnent les navires, une régate à saluer, un contrebandier à coincer, un invité pressé. L'ignorer ne coûte rien.
+
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les quarante-deux lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
 
 Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses retours et ses naufrages ; au troisième retour, son capitaine laisse un mot.
@@ -49,7 +51,7 @@ Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un d
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
-Le carnet ouvre aussi le cabinet de curiosités : les quarante-huit navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
+Le carnet ouvre aussi le cabinet de curiosités : les cinquante-quatre navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
 
@@ -101,6 +103,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
+- `js/surprises.js`, `js/oddities.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
 - `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.
 - `js/save.js`, `js/transfer.js` : la partie enregistrée, et le code qui l'emporte ailleurs.

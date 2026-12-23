@@ -1,5 +1,6 @@
 // Le mode photo : la nuit s'arrête, la caméra quitte le ciel, et l'on tire une image de la mer.
 import { pieceOf } from './cabinet.js';
+import { kindOf } from './surprises.js';
 
 // Chaque teinte est une matrice de couleurs, la même pour l'aperçu et pour l'image : trois lignes de
 // quatre nombres (rouge, vert, bleu, décalage).
@@ -34,8 +35,11 @@ export function subjects(night, nameOf = () => '') {
     return p && { name: name || p.name, x: o.x, z: o.y, wide: p.wide * 1.25, tall: p.tall * 1.25, eye: p.eye };
   };
   const inside = (o) => Math.abs(o.x) < night.hw + 4 && Math.abs(o.y) < night.hh + 4;
+  const { odd } = night;
+  const passing = !odd || odd.type === 'invite' ? [] : (odd.list ?? [odd]).map((o) => ({ type: kindOf(odd.type, night.plan.sea), x: o.x, y: o.y }));
   const seen = [
     night.boss && night.boss.state !== 'dead' && near(night.boss),
+    ...passing.filter(inside).map((o) => near(o)),
     ...night.foes.filter(inside).map((f) => near(f)),
     ...night.ships.filter((s) => inside(s) && s.state !== 'sink').map((s) => near(s, nameOf(s))),
   ].filter(Boolean);

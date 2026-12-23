@@ -203,6 +203,15 @@ const MAITRES = [
 
 const thing = (id, sea, name, [wide, eye, tall = wide * 0.8], note, put, poses = [{ name: '' }]) => ({ id, room: 'choses', sea, name, note, wide, tall, eye, put, poses });
 
+// Un imprévu qui passe, seul en scène : l'objet lui-même, ou le premier de sa bande.
+const passing = (type, more) => (n) => {
+  const one = { ...HOME, h: 0, ...more };
+  n.odd = more.id === undefined ? Object.assign(one, { type }) : { type, list: [one] };
+  return one;
+};
+const SWIMMER = { id: 0, v: 6, r: 1.2, state: 'nage', held: 0 };
+const swims = (who) => [{ name: `${who} passe`, v: 6, shot: 2.2 }, { name: `${who} accompagne`, v: 4, cue: () => ({ type: 'escorte' }), set: (o) => (o.state = 'escorte') }];
+
 const CHOSES = [
   thing('bouteille', 'cap', 'Bouteille à la mer', [7, 1], 'Quelqu’un écrit, quelqu’un lit. Entre les deux, il y a la mer, et maintenant il y a toi.', (n) => (n.bottle = { ...HOME, t: 30, held: 0 }), [
     { name: 'Elle flotte' }, { name: 'Tu la repêches', cue: () => ({ type: 'lettre' }), set: (o, t) => (o.held = 0.9 * cycle(t, 1.6)) },
@@ -212,6 +221,18 @@ const CHOSES = [
   ]),
   thing('traineau', 'cap', 'Le traîneau', [16, 5.4], 'Il passe une fois l’an, toujours très vite. Il perd des paquets. On n’a jamais prouvé que c’était un accident.', (n) => (n.sleigh = { ...HOME, side: 1 }), [
     { name: 'Il file', cue: () => ({ type: 'traineau' }) },
+  ]),
+  thing('canard', 'cap', 'Le canard géant', [15, 3.6, 13], 'Il a rompu ses amarres un soir de kermesse. Depuis, il navigue. On lui a proposé un équipage, il a dit « coin ».', passing('canard', { v: 0, r: 3.4, t: 20, squeak: 0 }), [
+    { name: 'Il flotte', v: 2.4 }, { name: 'Il couine', every: [1.7, (o) => ({ type: 'coin', x: o.x, y: o.y })], cue: () => ({ type: 'coin' }), set: (o, t) => (o.squeak = Math.max(0, 0.7 - (t % 1.7))) },
+  ]),
+  thing('dauphin', 'cap', 'Dauphin', [7.6, 1.5], 'Il connaît le chenal mieux que les pilotes, et il ne se fait payer qu’en compliments.', passing('dauphins', SWIMMER), swims('Il')),
+  thing('beluga', 'glace', 'Béluga', [7.6, 1.5], 'Il sourit tout le temps. Les pêcheurs trouvent ça suspect, les enfants non.', passing('dauphins', SWIMMER), swims('Il')),
+  thing('oie', 'ciel', 'Oie sauvage', [13, 8.6], 'Elle vole depuis le Nord sans carte, sans phare et sans poser de questions. Elle juge un peu les autres.', passing('dauphins', SWIMMER), swims('Elle')),
+  thing('regate', 'cap', 'Voile de régate', [9, 3.4, 10], 'Deux équipiers, trois mètres de coque et un grand spi. Ils ne savent pas où est l’arrivée, mais ils y vont vite.', passing('regate', { id: 0, spi: 0, v: 5, r: 1.5, held: 0, gust: 0, seen: false }), [
+    { name: 'Au large', v: 5, set: (o) => (o.gust = 0) }, { name: 'Dans le vent', v: 9, set: (o) => (o.gust = 1) }, { name: 'Les cinq spis', v: 4, set: (o, t) => Object.assign(o, { gust: 0.3, spi: Math.floor(t / 1.6) % 5 }) },
+  ]),
+  thing('contrebandier', 'cap', 'Le contrebandier', [11, 1.8, 8], 'Il transporte des choses, d’un endroit à un autre, pour quelqu’un. C’est tout ce qu’il dira.', passing('contrebandier', { v: 8, r: 1.8, held: 0, t: 20, caught: false }), [
+    { name: 'Tous feux éteints', v: 8, set: (o) => (o.caught = false) }, { name: 'Coincé', cue: () => ({ type: 'pris' }), set: (o) => (o.caught = true) },
   ]),
   thing('iceberg', 'glace', 'Iceberg', [12, 2.6], 'Neuf dixièmes sous l’eau. Le dernier dixième suffit largement.', (n) => Object.assign(n.addIce(HOME, 4.2, 0), { vx: 0, vy: 0, seen: 1 }), [
     { name: 'Il dérive', set: (o) => (o.r = 4.2) }, { name: 'Il fond', set: (o, t) => Object.assign(o, { lit: true, r: 4.2 - 2.2 * swell(t, 6) }) },
@@ -246,6 +267,7 @@ const ELSEWHERE = {
   souveraine: (d) => !!d.fleet['La Souveraine'],
   remorqueur: (d) => !!d.wonders.vaillant,
   traineau: (d) => !!d.seen.traineau,
+  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'regate', 'contrebandier'].map((id) => [id, (d) => !!d.seen[id]])),
   bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
 };
 export function met(piece, data, all = false) {
@@ -255,7 +277,7 @@ export function met(piece, data, all = false) {
   if (data.seas[piece.sea].won > 0 || data.seen[piece.id]) return true;
   return piece.room === 'navires' && FLEET.some((s) => s.type === piece.id && data.fleet[s.name]);
 }
-export const FULL = 40; // pièces à réunir pour l'exploit : le traîneau ne passe qu'à Noël
+export const FULL = 40; // pièces à réunir pour l'exploit : le traîneau ne passe qu'à Noël, et les imprévus quand ils veulent
 export const collected = (data, all) => PIECES.filter((p) => met(p, data, all));
 
 // Le registre d'un type de navire : combien de retours, combien de naufrages.
@@ -271,7 +293,7 @@ export class Stage {
     this.piece = piece;
     const night = new Night({ seed: 4, night: 1, sea: piece.sea, mods: modsFrom([], 'rosalie'), lives: 3, bounds: boundsFor(1.7) });
     for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'queue', 'foeQueue']) night[k].length = 0;
-    Object.assign(night, { boss: null, bottle: null, sleigh: null, tug: null });
+    Object.assign(night, { boss: null, bottle: null, sleigh: null, odd: null, tug: null });
     if (night.tide) Object.assign(night.tide, { level: piece.room === 'maitres' ? 0 : 1, phase: 'haute' });
     if (piece.id === 'feu') night.addReef(HOME.x, HOME.y, 3.6).seen = 1;
     if (piece.id === 'murene') addRoof(night, HOME.x, HOME.y, 4.2).seen = 1;

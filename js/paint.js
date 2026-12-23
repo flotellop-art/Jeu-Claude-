@@ -28,6 +28,7 @@ export const COATS = [
   { id: 'or', name: 'Vieil or', text: 'Astiqué chaque matin par Mathurin, qui ne laisse le chiffon à personne.', need: 'rush', how: 'Vaincs les cinq maîtres de la Grande Veille.', draw: 'anneaux', rows: 7, shine: 0.3, colors: ['#f0c45c', '#cc9436'], cap: ['#7d531c', '#f2cd72', '#d9a441'] },
   { id: 'cardinale', name: 'Cardinale', text: 'Noir et jaune, comme les bouées d’Ursule. La brume le respecte.', need: 'tournee', how: 'Mène une Tournée jusqu’au bout.', draw: 'anneaux', rows: 5, colors: ['#ffc93c', '#262a33'], cap: ['#1b1f27', '#262a33', '#ffc93c'] },
   { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
+  { id: 'canard', name: 'Canard de bain', text: 'Il flotte très bien. Personne n’a demandé pourquoi un phare devait flotter.', need: 'canard', how: 'Mène le canard géant jusqu’au port.', draw: 'uni', colors: ['#ffc62e', '#f2702c'], cap: ['#c24f18', '#f2702c', '#ffd95c'] },
   { id: 'beautemps', name: 'Beau temps', text: 'Un bout de ciel bleu qu’on garde pour les jours de brume.', need: 'nuee', how: 'Dans la Mer de nuages, fais pleuvoir Barbe-d’Orage.', draw: 'nuages', colors: ['#bfe3f2', '#4f9fd0', '#ffffff'], cap: ['#2f6fa0', '#fff6e2', '#f2b53c'] },
 ];
 
