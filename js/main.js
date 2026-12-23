@@ -16,6 +16,9 @@ import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './r
 import { MEETING_IDS } from './meetings.js';
 import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
 import { nightPlan } from './nights.js';
+import { NightLog } from './nightlog.js';
+import { NightChart, showTime } from './nightchart.js';
+import { keeperOf } from './postcard.js';
 import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
 import { SEA_IDS, FIRST_SEAS, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
@@ -61,6 +64,7 @@ let tuner = null;
 let tracker = null;
 let wish = null; // vœu du port pour cette nuit
 let newFeats = []; // exploits débloqués cette nuit
+let log = null; // le journal de la dernière nuit jouée, dont on tire la carte
 let crews = new Map(); // navires de la nuit : id, vers { name, read }
 let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
@@ -131,6 +135,7 @@ function openSea(more) {
   world.setPaint(run.tour ? { ...saved().paint, coat: stopOf(run).coat } : saved().paint);
   night = new Night({ ...run, mods: mods(), bounds: boundsFor(world.playAspect()), ...more });
   world.beginNight(night);
+  log = new NightLog(night);
   tracker = null;
   wish = null;
   newFeats = [];
@@ -481,7 +486,7 @@ function raise() {
   return { sea: run.sea, i: after - 1 };
 }
 
-const showEnd = (args) => ui.end((ending = { ...args, trail: run.trail, streak: saved().daily.streak }));
+const showEnd = (args) => ui.end((ending = { ...args, chart: !!log?.beats, trail: run.trail, streak: saved().daily.streak }));
 
 function noteDaily(data) {
   const { day, streak = 1 } = data.daily;
@@ -507,8 +512,21 @@ function showDawn() {
   const picks = run.tour ? tourOffer(run, lanterns()) : offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra ? ((run.dawn.of ?? 2) - run.dawn.extra) * 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, lanterns(), run.sea, run.duo, not);
   shown = picks.map((u) => u.id);
   ui.dawn({
-    ...run.dawn, tour: !!run.tour, night: run.night, sea: run.sea, keeper: run.keeper,
+    ...run.dawn, chart: !!log?.beats, tour: !!run.tour, night: run.night, sea: run.sea, keeper: run.keeper,
     picks, tokens: run.tokens ?? 0, feats: newFeats, owned: run.owned,
+  });
+}
+
+// La carte de la nuit qui vient de finir.
+async function showChart() {
+  if (!log?.beats) return;
+  const past = log.close((id) => crews.get(id)?.name);
+  const title = run.tour ? 'La Tournée' : run.day ? `Défi du jour, nuit ${run.night}` : `Nuit ${run.night}`;
+  const chart = await new NightChart(past, { title, ratio: Math.min(1, (Math.min(700, innerWidth) * Math.min(2, devicePixelRatio)) / 1400) }).ready();
+  ui.nightChart(chart, showTime(past), async () => {
+    const full = (await new NightChart(past, { title }).ready()).draw(1);
+    const keep = await keeperOf(full, 'nuit-au-phare.jpg').catch(() => null);
+    return keep && Promise.resolve(keep()).then(() => true, () => false);
   });
 }
 
@@ -680,6 +698,7 @@ const strolls = makeStrolls({
 });
 
 const actions = {
+  'carte-nuit': showChart,
   ...strolls.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
@@ -1277,7 +1296,9 @@ export function advance(dt) {
         input.flash = input.mate.flash = false;
       }
     }
-    react(night.takeEvents());
+    const events = night.takeEvents();
+    log.step(night, dt, events);
+    react(events);
     readHulls();
     teach();
     ui.updateHud(night, run.score, run.rush && run);

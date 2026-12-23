@@ -118,9 +118,8 @@ export async function drawCard(photo, { sea, saved, keeper, day }) {
 }
 
 // Garde la carte sur l'appareil, par le moyen que la page autorise. Renvoie la fonction, ou null s'il n'y en a pas.
-export async function keeperOf(canvas) {
+export async function keeperOf(canvas, filename = 'le-phare.jpg') {
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.92));
-  const filename = 'le-phare.jpg';
   if (globalThis.claude?.use) {
     const downloads = await Promise.race([claude.use('downloads'), new Promise((ok) => setTimeout(ok, 4000, null))]);
     return downloads && (() => downloads.save({ filename, data: blob }));

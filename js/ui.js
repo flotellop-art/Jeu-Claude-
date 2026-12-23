@@ -621,6 +621,42 @@ export class UI {
     });
   }
 
+  // La carte de la nuit se dessine sous les yeux, puis reste. `chart` : voir `nightchart.js` ; `keep` donne le moyen de la garder.
+  nightChart(chart, seconds, keep) {
+    const d = this.sheet('<button class="gros">Enregistrer</button><button class="fin">Revoir la nuit</button>');
+    d.classList.add('carte-postale', 'carte-nuit');
+    d.classList.toggle('couchee', chart.w > chart.h);
+    d.setAttribute('aria-label', 'La carte de la nuit');
+    d.prepend(chart.canvas);
+    chart.canvas.setAttribute('role', 'img');
+    chart.canvas.setAttribute('aria-label', `La route des navires. ${chart.log.home} rentrés, ${chart.log.lost} perdus.`);
+    let start = 0;
+    const show = (now) => {
+      if (!d.isConnected) return;
+      start ||= now;
+      const k = Math.min(1, (now - start) / 1000 / seconds);
+      chart.draw(k);
+      if (k < 1) requestAnimationFrame(show);
+    };
+    const again = () => {
+      if (start === 0 || chart.now === 1) requestAnimationFrame(show);
+      start = 0;
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      chart.draw(1);
+      start = 1;
+    } else again();
+    const [save, replay] = d.querySelectorAll('button');
+    replay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      again();
+    });
+    save.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (await keep()) save.textContent = 'C’est fait';
+    });
+  }
+
   letters(data) {
     const got = Object.values(data.letters).reduce((n, v) => n + v, 0);
     const part = (sea) => {
@@ -716,10 +752,10 @@ export class UI {
       <div class="pile"><button class="gros" data-do="rush">Recommencer la Veille</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
   }
 
-  dawn({ tour, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
+  dawn({ chart, tour, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
     this.show('panneau jour', `<section class="carte">
       ${forge ? `<header><h2>${forge === 'mer' ? 'À fond de cale' : 'L’atelier du port'}</h2></header>` : kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${mended ? '<header><p>Pas un naufrage : le pot de calfat a rallumé une lanterne.</p></header>' : ''}${this.raised(built)}${this.found(letter)}`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div>${chart ? `<button data-do="carte-nuit"><b>${ICONS.map}</b><span>carte de la nuit</span></button>` : ''}</div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${mended ? '<header><p>Pas un naufrage : le pot de calfat a rallumé une lanterne.</p></header>' : ''}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${['deux', 'trois', 'quatre'][of - 2]} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : tour ? 'Choisis une amélioration pour la suite.' : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       ${this.cards(picks, owned)}
@@ -828,7 +864,7 @@ export class UI {
     else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
   }
 
-  end({ tale, opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
+  end({ chart, tale, opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
     const again = duo ? 'duo-jouer' : 'nouvelle';
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
@@ -846,6 +882,7 @@ export class UI {
       ${this.ownedList(owned)}
       <div class="pile">
         ${won ? `${tale ? `<button class="gros" data-do="conte">${TALE.name}</button>` : ''}<button class="${tale ? 'fin' : 'gros'}" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
+        ${chart ? '<button class="fin" data-do="carte-nuit">La carte de la nuit</button>' : ''}
         ${day || record ? '<button class="fin" data-do="copier">Copier mon score</button>' : ''}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
