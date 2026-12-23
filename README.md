@@ -89,7 +89,7 @@ En pleine nuit, la pause ouvre un mode photo : la mer s'arrête, la caméra tour
 
 ![Une photo prise dans la Mer de nuages](docs/photo.jpg)
 
-La partie reste dans le navigateur. Pour la continuer sur un autre appareil, « Changer d'appareil », dans les réglages, la met dans un code à copier d'un côté et à coller de l'autre.
+La partie reste dans le navigateur. Ouvert dans Claude, le jeu la fait suivre tout seul d'un appareil à l'autre : elle est rangée dans un document que seul le joueur peut lire. Partout ailleurs, pour la continuer sur un autre appareil, « Changer d'appareil », dans les réglages, la met dans un code à copier d'un côté et à coller de l'autre.
 
 Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes. « Sons écrits » affiche ce qu'on entend en bas de l'écran, avec une flèche qui montre d'où ça vient : on peut jouer sans le son.
 
