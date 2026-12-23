@@ -8,6 +8,7 @@ import { BOSSES, SWEPT, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
 import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
+import { FAMILLE, familyPlan } from './family.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
@@ -32,9 +33,12 @@ const HOMING = 6; // secondes de route faites seul, quand les pigeons sont pass�
 const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
+// Les deux dernières nuits de l'histoire ont leur plan et leur règle.
+const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE] };
+
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = false, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = tale ? talePlan() : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = tale ? STORIES[tale][0]() : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.tally = 0; // ce que l'épreuve demande de compter
     this.oil = trial?.oil ?? Infinity; // secondes de lumière
@@ -128,7 +132,7 @@ export class Night {
     this.queueFoes();
     if (trial) this.stage(trial);
     this.out = 0; // lampe éteinte, dans la dernière nuit de l'histoire
-    this.special = tale ? RETOUR : SPECIALS[this.plan.special] ?? null; // la règle d'une grande nuit
+    this.special = tale ? STORIES[tale][1] : SPECIALS[this.plan.special] ?? null; // la règle d'une grande nuit
     this.prize = false; // deux cartes à l'aube
     this.special?.setup?.(this);
     // Une bouteille par nuit, tant qu'il reste des lettres. Son hasard est à part : il ne change pas la nuit.

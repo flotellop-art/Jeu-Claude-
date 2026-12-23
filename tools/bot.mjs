@@ -407,6 +407,36 @@ export function playTour({ seed, skill, keeper = 'rosalie', aspect = 0.5, seas =
 }
 
 // Joue la nuit du retour : mène les navires au port et les maîtres à leur place, puis touche les veilleurs.
+// Mène chaque maître à sa marque, puis calme ceux qui gigotent. `lag` : secondes avant de réagir.
+export function makeFamilyBot(lag = 0) {
+  let light = { x: 0, y: 40, held: false };
+  let next = 0;
+  const seen = new Map();
+  return (n) => {
+    if (n.time < next) return light;
+    next = n.time + 0.1;
+    const { act } = n.tale;
+    if (act === 'douze') {
+      const m = n.friends.find((o) => o.type === 'minuit');
+      return (light = { held: true, x: m.x, y: m.y });
+    }
+    if (act === 'pose') {
+      const itchy = n.friends.filter((m) => m.itch > 0).sort((a, b) => a.itch - b.itch);
+      for (const m of itchy) if (!seen.has(m.id)) seen.set(m.id, n.time);
+      const m = itchy.find((o) => n.time - seen.get(o.id) >= lag);
+      return (light = m ? { held: true, x: m.x, y: m.y } : { ...light, held: false });
+    }
+    const m = n.friends.find((o) => o.state === 'attend') ?? n.friends.find((o) => o.state === 'vient' && Math.abs(o.x) < n.hw && Math.abs(o.y) < n.hh);
+    if (!m) return (light = { ...light, held: false });
+    const h = n.safeHeading(m, Math.atan2(m.berth.y - m.y, m.berth.x - m.x), 20, [{ x: 0, y: 0, r: 16 }]);
+    const [c, s] = [Math.cos(h) * 6, Math.sin(h) * 6];
+    if (m.type === 'nuee') light = { held: true, x: m.x - c, y: m.y - s };
+    else if (m.type === 'narcisse') light = { held: true, x: -(m.x + c), y: m.y + s };
+    else light = { held: true, x: m.x + c, y: m.y + s };
+    return light;
+  };
+}
+
 export function makeTaleBot() {
   let light = { x: 0, y: 40, held: false };
   let next = 0;

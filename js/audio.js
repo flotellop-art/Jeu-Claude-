@@ -272,10 +272,10 @@ export class Sound {
     this.tone('sine', hz(m) * 1.003, t, 0.05, v * 0.5, d * 1.2, this.music);
   }
   // Marimba : une attaque de bois, vite éteinte
-  wood(m, t, v) {
-    this.tone('sine', hz(m), t, 0.003, v, 0.42, this.music);
-    this.tone('sine', hz(m) * 3.98, t, 0.002, v * 0.3, 0.09, this.music);
-    this.hiss(t, 0.001, v * 0.14, 0.02, 'bandpass', 2200, 0.8, 0, this.music);
+  wood(m, t, v, to = this.music) {
+    this.tone('sine', hz(m), t, 0.003, v, 0.42, to);
+    this.tone('sine', hz(m) * 3.98, t, 0.002, v * 0.3, 0.09, to);
+    this.hiss(t, 0.001, v * 0.14, 0.02, 'bandpass', 2200, 0.8, 0, to);
   }
   // Archets graves, pour les combats de glace
   bow(m, t, dur, v) {
@@ -1349,6 +1349,7 @@ export class Sound {
         else if (e.who === 'baleine') this.whale(t, 0.16);
         else if (e.who === 'ver') this.roar(t, 58, 1.6, 0.14);
         else if (e.who === 'narcisse') this.swan(t, 0.1);
+        else if (e.who === 'nuee') this.thunder(t + 0.2, 0.12);
         else if (e.who === 'minuit') [0, 0.5, 1, 1.5].forEach((d, i) => this.tollBell([67, 63, 65, 58][i], t + d, 0.06, this.sfx));
         else if (e.who === 'tortue') this.tone('sine', 62, t, 0.4, 0.3, 2, this.sfx, 0.7);
         else [0, 1.1, 2.2].forEach((d) => this.tollBell(43, t + d, 0.06, this.sfx));
@@ -1372,6 +1373,58 @@ export class Sound {
         this.choir([m > 78 ? m - 12 : m], t, 2.6, 0.12);
         break;
       }
+      // La photo de famille
+      case 'marque': {
+        // Chacun sa note : à huit, l'accord est complet
+        const m = [62, 66, 69, 74, 78, 81, 86, 90][e.placed - 1];
+        this.wood(m - 12, t, 0.2, this.sfx);
+        this.bell(m, t + 0.05, 0.13);
+        this.bell(m + 7, t + 0.17, 0.05);
+        break;
+      }
+      case 'plonge':
+        this.hiss(t, 0.02, 0.28, 0.5, 'bandpass', 900, 0.8, 0.3);
+        this.tone('sine', 260, t + 0.05, 0.01, 0.2, 0.4, this.sfx, 0.35);
+        break;
+      case 'cran-minuit':
+        this.wood(62, t, 0.4, this.sfx);
+        this.bell(74, t + 0.03, 0.05);
+        this.tone('sine', 150, t, 0.002, 0.3, 0.18, this.sfx, 0.6);
+        break;
+      case 'seconde':
+        // Le ressort du retardateur ; les trois dernières se comptent à voix haute
+        this.wood(e.left % 2 ? 79 : 74, t, 0.3, this.sfx);
+        if (e.left <= 3) this.tone('triangle', 880, t, 0.003, 0.3, 0.25);
+        break;
+      case 'gigote': [0, 0.13, 0.26, 0.39].forEach((d, i) => this.tone('triangle', [390, 520, 415, 555][i], t + d, 0.008, 0.2, 0.1, this.sfx, 1.25)); break;
+      case 'sage': this.fanfare(t, [[74, 0, 0.05], [69, 0.13, 0.16]], 0.022); break;
+      case 'bouge':
+        this.tone('triangle', 440, t, 0.01, 0.2, 0.5, this.sfx, 0.4);
+        this.fanfare(t + 0.05, [[60, 0, 0.12], [54, 0.2, 0.4]], 0.035);
+        break;
+      case 'declic':
+        // Le rideau de l'appareil, et la poudre du flash
+        this.tick(t, 0.6, true, this.sfx);
+        this.tick(t + 0.09, 0.6, false, this.sfx);
+        this.tone('sine', 120, t + 0.03, 0.003, 0.4, 0.3, this.sfx, 0.4);
+        this.hiss(t + 0.03, 0.004, 0.3, 1.1, 'bandpass', 1700, 0.5, 0.35);
+        break;
+      case 'coup':
+        this.tollBell(50, t, 0.12, this.sfx);
+        this.bell([74, 78, 81, 86][(e.n - 1) % 4], t + 0.02, 0.05);
+        this.hiss(t + 0.22, 0.003, 0.09, 0.6, 'bandpass', 2100, 0.5, 0.4);
+        break;
+      case 'an':
+        // Tout le port sonne la nouvelle année
+        for (const [f, d] of [[98, 0], [131, 0.18], [165, 0.3], [196, 0.42]]) this.horn(f, t + d, 1.9, 0.024);
+        this.choir([62, 66, 69, 74], t + 0.4, 4.5, 0.12);
+        [74, 78, 81, 86, 90, 93, 98].forEach((m, i) => this.bell(m, t + 0.5 + i * 0.11, 0.08));
+        for (let i = 0; i < 13; i++) {
+          const at = t + 1 + i * 0.5 + rnd(0, 0.25);
+          this.tone('sine', 84, at, 0.003, 0.22, 0.45, this.sfx, 0.5);
+          this.hiss(at, 0.003, 0.1, 0.7, 'bandpass', 2100, 0.5, 0.4);
+        }
+        break;
       // La Mer de nuages
       case 'enfonce':
         // Le ballon se dégonfle.

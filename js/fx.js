@@ -137,3 +137,4 @@ export const LAVA = arr('#ff7a2e');
 export const PINK = arr('#ff8fd0');
 export const GOLD = arr('#ffd76a');
 export const SKY = arr('#7fc8ff');
+export const AMBER = arr('#ff9a3c');

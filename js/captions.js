@@ -86,6 +86,9 @@ const WORDS = {
   miaou: [2, 'Miaou'], griffe: [1, 'Trois coups de griffe'],
   // La nuit du retour
   ami: [2, (e) => MASTERS[e.who]], couche: [1, 'Il se couche'], dodo: [1, 'Une berceuse'], minuit: [2, 'Les cloches de minuit'], panne: [3, 'La lampe s’éteint'], veilleur: [2, 'Un feu répond, et un chœur'],
+  // La photo de famille
+  marque: [2, 'Une note de plus'], 'cran-minuit': [1, 'Tac : une minute de plus'], seconde: [1, 'Le retardateur cliquette'], gigote: [3, 'Quelqu’un gigote'], sage: [1, 'Il ne bouge plus'], plonge: [1, 'Plouf : il plonge'],
+  bouge: [2, 'Raté : il a bougé'], declic: [3, 'Clic ! Et la poudre fait pouf'], coup: [1, 'Un coup de minuit'], an: [3, 'Tout le port sonne'],
   // Le pouvoir
   eclat: [1, (e) => (e.icon in POWERS ? POWERS[e.icon] : 'Le grand éclat')], harpon: [2, 'Le harpon part'], refus: [1, 'Pas encore prêt'],
 };

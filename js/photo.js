@@ -53,6 +53,30 @@ export function subjects(night, nameOf = () => '') {
 // Le format suit l'écran : haut sur un téléphone debout, large ailleurs.
 export const sizeFor = (w, h) => (h > w * 1.1 ? [1080, 1350] : [1600, 900]);
 
+// La photo de famille : tirée sur papier, avec sa marge et sa légende au crayon.
+export async function mount(photo, caption) {
+  await Promise.all([document.fonts?.load('54px Limelight'), document.fonts?.load('30px Jost')]);
+  const { width: w, height: h } = photo;
+  const edge = Math.round(Math.min(w, h) * 0.045);
+  const print = document.createElement('canvas');
+  [print.width, print.height] = [w + edge * 2, h + edge * 2 + 110];
+  const c = print.getContext('2d');
+  c.fillStyle = '#f8f0dc';
+  c.fillRect(0, 0, print.width, print.height);
+  c.drawImage(photo, edge, edge);
+  c.strokeStyle = '#3a2a1c55';
+  c.lineWidth = 2;
+  c.strokeRect(edge, edge, w, h);
+  c.fillStyle = '#3a2a1c';
+  c.textBaseline = 'middle';
+  c.font = '50px Limelight, serif';
+  c.fillText(caption, edge, h + edge * 1.5 + 55);
+  c.textAlign = 'right';
+  c.font = '32px Jost, sans-serif';
+  c.fillText('Le Phare', w + edge, h + edge * 1.5 + 55);
+  return print;
+}
+
 // Teinte le tirage et le signe, en bas à droite.
 export async function develop(photo, tint, caption) {
   await Promise.all([document.fonts?.load('40px Limelight'), document.fonts?.load('26px Jost')]);

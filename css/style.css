@@ -356,6 +356,12 @@ button.gardien:hover { background: #fff; }
 .lettre p { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 .lettre i { display: block; margin: 16px 0 14px; font-style: normal; font-size: 15px; opacity: .7; }
 .lettre .fin { width: 100%; }
+.polaroid { position: fixed; z-index: 5; left: 50%; top: 46%; width: min(300px, 62vw, 62vh); margin: 0; padding: 0; translate: -50% -50%; rotate: -3deg; box-shadow: 0 14px 50px #000a; animation: tirage 5.2s both; pointer-events: none; }
+.polaroid img { display: block; width: 100%; height: auto; }
+@keyframes tirage { 0%, 9% { opacity: 0; translate: -50% -20%; scale: .7; filter: brightness(3) contrast(.3); } 22% { opacity: 1; translate: -50% -50%; scale: 1; } 45% { filter: none; } 90% { opacity: 1; translate: -50% -50%; } 100% { opacity: 0; translate: -50% -90%; } }
+.cadre { display: grid; justify-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 18px; font-weight: 600; }
+.cadre img { display: block; width: auto; max-width: min(340px, 86%); max-height: 56dvh; height: auto; rotate: -1.5deg; box-shadow: 0 8px 30px #0008; }
+.bougeurs { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; text-align: center; font-size: 17px; }
 .carte-postale { display: grid; gap: 10px; justify-items: stretch; width: min(400px, calc(100vw - 32px)); padding: 12px; background: #0c2a36; color: var(--creme); }
 .carte-postale img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 190px); margin: 0 auto; border-radius: 3px; box-shadow: 0 6px 24px #0008; }
 .carte-postale i { margin: 0; text-align: center; opacity: .85; }
@@ -396,9 +402,10 @@ p.ferme { text-align: center; opacity: .75; }
 .rond { flex: none; width: 44px; height: 44px; padding: 11px; border: 0; border-radius: 50%; background: #fff3d91f; }
 .rond:disabled { opacity: .3; }
 .nommer { flex: 1; padding: 3px 6px; border: 0; background: none; text-align: left; line-height: 1.2; }
-.nommer b, .nommer span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nommer b { font: 400 19px/1.15 Limelight, serif; }
-.nommer span { font-size: 14px; opacity: .85; }
+.nommer b, .nommer span { overflow: hidden; }
+.nommer b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 400 18px/1.1 Limelight, serif; }
+@media (max-width: 360px) { .nommer b { font-size: 15px; } .sauts button:not([aria-label]) { padding: 0 8px; } }
+.nommer span { display: block; font-size: 14px; opacity: .85; text-overflow: ellipsis; white-space: nowrap; }
 .atelier .gros { flex: none; min-height: 44px; padding: 6px 20px; font-size: 18px; }
 .planche { display: grid; place-items: center; min-height: 0; }
 .planche canvas { position: static; border-radius: 3px; box-shadow: 0 6px 24px #0008; }
@@ -632,6 +639,10 @@ label.regle.ferme { opacity: .6; }
   #annonce .danger p { font-size: 16px; }
   .danger b { font-size: 18px; }
   #annonce .passe { margin-top: 10px; }
+}
+/* Sur un téléphone couché, l'histoire tient sur une ligne, tout en bas : elle ne cache personne. */
+@media (max-height: 480px) and (min-width: 620px) {
+  .conte #conseil { bottom: calc(6px + var(--bas)); max-width: 94vw; padding: 7px 18px; font-size: 16px; border-radius: 4px 14px 4px 14px; }
 }
 @media (max-height: 340px) {
   .titre h1 { font-size: 44px; }

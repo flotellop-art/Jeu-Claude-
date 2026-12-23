@@ -180,7 +180,7 @@ export function makeStrolls(app) {
     },
     declic: async () => {
       const [w, h] = sizeFor(app.world.w, app.world.h);
-      const place = app.run.tale ? '24 décembre' : app.night.trial ? app.night.trial.name : `nuit ${app.night.night}`;
+      const place = app.run.tale ? (app.run.tale === 'famille' ? '31 décembre' : '24 décembre') : app.night.trial ? app.night.trial.name : `nuit ${app.night.night}`;
       const shot = await print(app.world.photo(w, h), lens.tint, `${SEAS[app.run.sea].name}, ${place}`);
       app.ui.postcard(shot.toDataURL('image/jpeg', 0.92), await keeperOf(shot).catch(() => null), { alt: 'Ta photo', w, h });
       app.unlockFeat('photo');

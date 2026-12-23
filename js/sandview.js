@@ -7,7 +7,7 @@ import { shipModels, tug } from './models.js';
 import { MIRE_TIME } from './dunes.js';
 import { GULP_R, ringAt } from './bosses.js';
 import { waveAt } from './shaders.js';
-import { WARM, DANGER, CREAM, GOLD, SKY, VIOLET, arr } from './fx.js';
+import { AMBER, WARM, DANGER, CREAM, GOLD, SKY, VIOLET, arr } from './fx.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const some = (rate, dt) => Math.random() < rate * dt;
@@ -18,7 +18,6 @@ const SHADOW = [0.1, 0.04, 0.09];
 const GROOVE = [0.13, 0.06, 0.09];
 const TRAIL = arr('#ffcf7a');
 const FALSE = arr('#8fa8ff'); // le sillon d'un mirage tire sur le bleu
-const AMBER = arr('#ff9a3c');
 const WATER = arr('#4fb8d8');
 
 export function sandModel(w, s) {
@@ -249,7 +248,7 @@ export const VER = {
       w.puff(p.x + spread(3), p.y + spread(3), 0.8);
     }
     if (b.state === 'noue') w.dizzy(b.x, head.position.y + 4.5, b.y);
-    if (b.state === 'gueule') {
+    if (b.state === 'gueule' && !w.candid) {
       const k = 1 - clamp01(b.t / 1.65);
       const y = waveAt(b.aim.x, b.aim.y, t) + 0.6;
       w.glow.put(b.aim.x, y, b.aim.y, GULP_R * 1.1, DANGER, 0.7 + 0.3 * Math.sin(t * (9 + 18 * k)), 2);

@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-fc5d06396317';
+const CACHE = 'le-phare-0f0a5c7747e0';
 const FILES = [
   './',
   'index.html',
@@ -34,6 +34,8 @@ const FILES = [
   'js/epilogue.js',
   'js/errands.js',
   'js/errandview.js',
+  'js/family.js',
+  'js/familyview.js',
   'js/feasts.js',
   'js/feats.js',
   'js/festive.js',

@@ -69,6 +69,8 @@ export const FEATS = [
   { id: 'coffres', icon: 'epave', name: 'Fond de cale', text: 'Trouve les douze trouvailles de la Tournée.' },
   { id: 'rencontres', icon: 'lueur', name: 'Drôles de gens, la nuit', text: 'Fais les douze rencontres de la Tournée.' },
   { id: 'retour', icon: 'bougie', name: 'Laisse la lampe allumée', text: 'Vis la nuit du retour.' },
+  { id: 'famille', icon: 'famille', name: 'Tous sur la photo', text: 'Réunis les huit maîtres pour la photo de famille.' },
+  { id: 'immobiles', icon: 'famille', name: 'Personne n’a bougé', text: 'Prends une photo de famille où tout le monde se tient.' },
   { id: 'canard', icon: 'canard', name: 'Coin', text: 'Mène le canard géant jusqu’au port.' },
   { id: 'douane', icon: 'contrebandier', name: 'Rien à déclarer', text: 'Coince le contrebandier et repêche ses trois ballots.' },
   { id: 'regate', icon: 'regate', name: 'Haie d’honneur', text: 'Salue les cinq voiles d’une régate.' },

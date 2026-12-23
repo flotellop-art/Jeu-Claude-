@@ -4,20 +4,39 @@ import { Group } from '../vendor/three.min.js';
 import { BOSS_VIEWS } from './creatures.js';
 import { leviathanHead, turtleModel, whaleModel } from './beasts.js';
 import { BERTH_R } from './epilogue.js';
+import { TAU } from './space.js';
 import { waveAt } from './shaders.js';
-import { CREAM, FOAM, GOLD, ICE, LAVA, WARM, WISP } from './fx.js';
+import { AMBER, CREAM, FOAM, GOLD, ICE, LAVA, SKY, VIOLET, WARM, WISP } from './fx.js';
 
 const spread = (k) => (Math.random() - 0.5) * k;
 const some = (rate, dt) => Math.random() < rate * dt;
 // La couleur et la hauteur de la lumière que chacun rend.
-const GIFT = { leviathan: [WISP, 3], baleine: [ICE, 6], tortue: [LAVA, 8], ermitage: [GOLD, 12] };
+export const GIFT = { leviathan: [WISP, 3], baleine: [ICE, 6], tortue: [LAVA, 8], ermitage: [GOLD, 12], nuee: [SKY, 9], ver: [AMBER, 3], narcisse: [VIOLET, 5], minuit: [GOLD, 11] };
 
-// Chaque maître garde la forme de son combat, dans son état le plus calme.
-const LOOK = {
-  leviathan: () => 'swim',
-  tortue: () => 'swim',
-  baleine: (m) => (m.lit || m.state === 'couche' || m.state === 'dort' ? 'float' : 'dive'),
-  ermitage: (m) => (m.state === 'dort' || (m.state === 'couche' && m.t > 1.2) ? 'coquille' : m.v > 2.4 ? 'marche' : 'attend'),
+// L'heure sur le cadran de Minuit, en minutes après onze heures.
+const SOUTH = Math.PI / 2;
+export const handsAt = (min) => [min / 60, (11 + min / 60) / 12].map((k) => ({ a: k * TAU - SOUTH, reach: 0, lit: false, strain: 0, run: 0 }));
+const now = (d = new Date()) => d.getHours() * 60 + d.getMinutes() - 11 * 60;
+export const RINGS = 9; // les anneaux de Mille-Anneaux qui tiennent près du phare
+
+// Chaque maître garde la forme de son combat, dans son état le plus calme. `m` : lui ; renvoie ce que son image doit savoir.
+export const CALM = {
+  leviathan: () => ({ state: 'swim' }),
+  tortue: () => ({ state: 'swim' }),
+  baleine: (m) => ({ state: m.lit || m.state === 'couche' || m.state === 'pose' || m.state === 'dort' ? 'float' : 'dive' }),
+  ermitage: (m) => ({ state: m.state === 'dort' || (m.state === 'couche' && m.t > 1.2) ? 'coquille' : m.v > 2.4 ? 'marche' : 'attend' }),
+  nuee: () => ({ state: 'derive', look: SOUTH, hp: 1, maxHp: 1, rage: false }),
+  ver: () => ({ state: 'rampe', hp: RINGS, maxHp: RINGS, burnt: 0, tailLit: false, shy: 0, dazzle: 0, under: 0 }),
+  // Sa compagne est toujours à côté de lui. Au repos, ils se tournent un peu l'un vers l'autre.
+  narcisse(m) {
+    const rest = m.state === 'pose' || m.state === 'dort';
+    const a = m.h - SOUTH;
+    const [c, s] = [Math.cos(a) * 4.6, Math.sin(a) * 4.6];
+    const lean = rest ? 0.35 : 0;
+    return { state: 'glisse', x: m.x - c, y: m.y - s, h: m.h - lean, wing: 0, up: 0, burnt: 0, dazzle: 0, both: false, image: { x: m.x + c, y: m.y + s, h: m.h + lean, lit: false } };
+  },
+  // Il a fini de compter les nuits : il donne l'heure qu'il est.
+  minuit: () => ({ state: 'marche', open: 0, hands: handsAt(now()), waves: [], way: 1, rage: false, chime: 9, dazzle: 0 }),
 };
 
 // Les yeux se ferment quand il dort. La Baleine, apprivoisée, n'a plus l'œil rouge.
@@ -28,7 +47,7 @@ export function drawFriend(w, o, m, dt) {
   // Il grelotte tant qu'il a froid.
   const cold = 1 - m.warm;
   const shiver = cold > 0.1 ? Math.sin(t * 46) * 0.07 * cold : 0;
-  BOSS_VIEWS[m.type].draw(w, o, { ...m, x: m.x + shiver, aim: m, deep: m.type === 'ermitage' && m.state === 'vient' }, dt);
+  BOSS_VIEWS[m.type].draw(w, o, { ...m, x: m.x + shiver, aim: m.aim ?? m, deep: m.type === 'ermitage' && m.state === 'vient' }, dt);
   const [color, high] = GIFT[m.type];
   const shut = m.sleep >= 1 && !m.glow;
   if (HEADS[m.type]) o.parts[0].geometry = w.model(`doux-${m.type}-${shut}`, () => HEADS[m.type](shut));
@@ -50,15 +69,17 @@ export function drawFriend(w, o, m, dt) {
 function shrunk(w, m, k) {
   const near = (v, c) => c + (v - c) * k;
   const inner = (p) => ({ ...p, x: near(p.x, m.x), y: p.y * k, z: near(p.z, m.y), size: p.size * k });
+  const small = (layer) => ({ put: (x, y, z, r, ...rest) => layer.put(near(x, m.x), y * k, near(z, m.y), r * k, ...rest), add: (p) => layer.add(inner(p)) });
   return Object.assign(Object.create(w), {
-    glow: { put: (x, y, z, r, ...rest) => w.glow.put(near(x, m.x), y * k, near(z, m.y), r * k, ...rest), add: (p) => w.glow.add(inner(p)) },
-    soft: { add: (p) => w.soft.add(inner(p)) },
+    glow: small(w.glow),
+    soft: small(w.soft),
     addSeaGlow: (x, z, r, a, col) => w.addSeaGlow(near(x, m.x), near(z, m.y), r * k, a, col),
+    star: (x, y, z, r, ...rest) => w.star(near(x, m.x), y * k, near(z, m.y), r * k, ...rest),
   });
 }
 
-// Pose et retire les maîtres d'une liste : ceux de la nuit, ou le dormeur de l'accueil.
-export function syncFriends(w, list, dt) {
+// Pose et retire les maîtres d'une liste : ceux de la nuit, ou le dormeur de l'accueil. `dress` : ce que chacun montre.
+export function syncFriends(w, list, dt, dress = (m) => CALM[m.type](m)) {
   const live = new Set();
   for (const m of list) {
     live.add(m.id);
@@ -76,7 +97,8 @@ export function syncFriends(w, list, dt) {
       }
     }
     o.sink += (0 - o.sink) * Math.min(1, dt * 1.4);
-    drawFriend(o.w ?? w, o, { ...m, state: LOOK[m.type](m) }, dt);
+    drawFriend(o.w ?? w, o, { ...m, ...dress(m, o) }, dt);
+    if (o.parts.length > o.root.children.length) o.root.add(...o.parts.slice(o.root.children.length)); // les anneaux nés en route
   }
   for (const [id, o] of w.friends) if (!live.has(id)) {
     w.scene.remove(o.root);
@@ -85,7 +107,7 @@ export function syncFriends(w, list, dt) {
 }
 
 // Le cercle où il doit dormir, tant qu'il n'y est pas.
-function drawBerth(w, m) {
+export function drawBerth(w, m) {
   const t = w.time;
   const { x, y } = m.berth;
   const pulse = (t * 0.5) % 1;

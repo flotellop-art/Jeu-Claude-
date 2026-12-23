@@ -7,6 +7,7 @@ import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
 import { DUEL_STARS, PENALTY, TOP_STARS, clock, duelOpen, starsIn, starsNow, trialsOf } from './trials.js';
 import { TALE, taleOpen } from './epilogue.js';
+import { FAMILY, familyOpen } from './family.js';
 import { RUSH, RUSH_KIT, rushOpen } from './rush.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
 import { NATIVE, SPECIAL_IDS } from './specials.js';
@@ -132,10 +133,10 @@ export class UI {
 
   // `rush` : la Grande Veille en cours, qui compte le temps et pas les points.
   updateHud(n, score, rush) {
-    this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
+    this.set('nuit-nom', n.tale ? this.story.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? this.taleTime(n.tale) : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
@@ -201,11 +202,14 @@ export class UI {
 
   // Les phrases de la dernière nuit, l'une après l'autre. `i` : la première ou la seconde d'un maître.
   tell(key, i) {
-    this.lines.push(i === undefined ? TALE[key] : TALE[key][i]);
+    // Pour la photo, un conseil n'attend pas derrière les petites remarques.
+    const aside = this.story === FAMILY && i === 1;
+    if (this.story === FAMILY && !aside) this.lines = this.lines.filter((l) => !l.aside);
+    this.lines.push({ text: i === undefined ? this.story[key] : this.story[key][i], aside });
     if (!this.telling) this.nextLine();
   }
   nextLine() {
-    const text = this.lines.shift();
+    const text = this.lines.shift()?.text;
     this.telling = !!text;
     if (!text) return;
     const ms = 1800 + text.length * (this.lines.length ? 34 : 52);
@@ -213,14 +217,22 @@ export class UI {
     this.lineTimer = setTimeout(() => this.nextLine(), ms + 260);
   }
   // Cette nuit-là, ni lanternes, ni points, ni pouvoir.
-  taleHud(on) {
+  taleHud(on, which) {
+    this.story = which === 'famille' ? FAMILY : TALE;
     document.body.classList.toggle('conte', on);
     clearTimeout(this.lineTimer);
     [this.lines, this.telling] = [[], false];
   }
+  // L'heure de l'histoire, sous son titre.
+  taleTime({ act, placed, left }) {
+    return {
+      retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre',
+      place: `31 décembre, ${placed} sur 8`, pret: 'souriez', pose: plural(Math.ceil(left), 'seconde', 'secondes'), clic: 'clic', douze: 'minuit moins une', an: '1er janvier',
+    }[act];
+  }
   taleIntro() {
     this.introAt = performance.now();
-    this.announce(TALE.name, TALE.text, 6200, true);
+    this.announce(this.story.name, this.story.text, 6200, true);
     return 6200;
   }
 
@@ -377,7 +389,7 @@ export class UI {
     const [a, b] = ['header', 'nav'].map((tag) => this.screen.querySelector(tag)?.getBoundingClientRect());
     return a && b && b.top > a.bottom && b.width > innerWidth / 2 ? (a.bottom + b.top) / 2 : null;
   }
-  title({ sea, seas, daily, totals, tale, tour }, day, daySea, dayKeeper, motto) {
+  title({ sea, seas, daily, totals, tale, family, tour }, day, daySea, dayKeeper, motto) {
     const known = totals.runs > 0 || gates.open;
     const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
@@ -398,7 +410,7 @@ export class UI {
         </div>
         ${guards.length ? `<button class="gros" data-do="mer-suivante" data-arg="${guards[0]}">D’abord, ${SEAS[guards[0]].to}</button>` : run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
-        ${taleOpen(seas) && !tale ? `<button class="fin conte" data-do="conte">${ICONS.bougie}<span><b>${TALE.name}</b>Un dernier soir au Cap</span></button>` : ''}
+        ${taleOpen(seas) && !tale ? `<button class="fin conte" data-do="conte">${ICONS.bougie}<span><b>${TALE.name}</b>Un dernier soir au Cap</span></button>` : familyOpen(seas) && !family.won ? `<button class="fin conte" data-do="famille">${ICONS.famille}<span><b>${FAMILY.name}</b>Ils sont tous venus</span></button>` : ''}
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${tourOpen(seas) ? `<button class="fin" data-do="${tour.run ? 'reprendre-tournee' : 'tournee'}">${tour.run ? 'Reprendre la Tournée' : 'La Tournée'}</button>` : ''}
@@ -511,7 +523,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
       <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
-      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
+      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}${familyOpen(data.seas) ? `<button class="fin" data-do="famille">${ICONS.famille}${FAMILY.name}</button>` : ''}</div>
       ${got && got < feats.length ? `<nav class="sauts" aria-label="Exploits">${[['tous', 'Tous'], ['faits', `Réussis (${got})`], ['restants', `À faire (${feats.length - got})`]].map(([id, name]) => `<button data-do="exploits" data-arg="${id}" aria-pressed="${id === sort}">${name}</button>`).join('')}</nav>` : ''}
       <ul class="guide" id="exploits">${feats.filter((f) => sort === 'tous' || !!data.feats[f.id] === (sort === 'faits')).map((f) => `<li class="${data.feats[f.id] || sort === 'restants' ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
@@ -970,13 +982,34 @@ export class UI {
       <div class="pile"><button class="gros" data-do="titre">Laisser la lampe allumée</button><button class="fin" data-do="conte">Revivre cette nuit</button></div></section>`);
   }
 
+  // La photo sort de l'appareil et reste un instant à l'écran.
+  polaroid(src) {
+    const p = document.createElement('figure');
+    p.className = 'polaroid';
+    p.innerHTML = `<img src="${src}" alt="">`;
+    document.body.append(p);
+    setTimeout(() => p.remove(), 5200);
+  }
+  // `words` : ceux qui ont bougé, dits un par un. `keep` garde la photo sur l'appareil.
+  familyEnd({ src, words, keep, feats }) {
+    const [date, ...lines] = FAMILY.letter;
+    const signed = lines.pop();
+    this.show('panneau jour', `<section class="carte etroite epilogue">
+      ${src ? `<button class="cadre" data-do="tirage" aria-label="Voir la photo en grand"><img src="${src}" alt="La photo de famille : huit maîtres autour du phare"><span>${words.length ? `${8 - words.length} sur 8 n’ont pas bougé` : 'Personne n’a bougé'}</span></button>` : ''}
+      ${words.length ? `<ul class="bougeurs">${words.map((w) => `<li>${w}</li>`).join('')}</ul>` : ''}
+      <article class="lettre"><h3>${date}</h3>${lines.map((p) => `<p>${p}</p>`).join('')}<p class="signe">${signed}</p></article>
+      ${this.feats(feats)}
+      <header><p>« Le Phare », neuf mers, une lampe.<br>Bonne année.</p></header>
+      <div class="pile">${keep ? '<button class="gros" data-do="tirage">Garder la photo</button>' : ''}<button class="${keep ? 'fin' : 'gros'}" data-do="titre">Laisser la lampe allumée</button><button class="fin" data-do="famille">Refaire la photo</button></div></section>`);
+  }
+
   copied(ok, text) {
     const b = this.screen.querySelector('[data-do="copier"]');
     if (ok && b) b.textContent = 'Copié';
     else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
   }
 
-  end({ chart, tale, opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
+  end({ chart, tale, family, opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
     const again = duo ? 'duo-jouer' : 'nouvelle';
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
@@ -993,7 +1026,7 @@ export class UI {
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}
       <div class="pile">
-        ${won ? `${tale ? `<button class="gros" data-do="conte">${TALE.name}</button>` : ''}<button class="${tale ? 'fin' : 'gros'}" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
+        ${won ? `${tale ? `<button class="gros" data-do="conte">${TALE.name}</button>` : family ? `<button class="gros" data-do="famille">${FAMILY.name}</button>` : ''}<button class="${tale || family ? 'fin' : 'gros'}" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
         ${chart ? '<button class="fin" data-do="carte-nuit">Revoir la nuit</button>' : ''}
         ${day || record ? '<button class="fin" data-do="copier">Copier mon score</button>' : ''}
         <button class="fin" data-do="titre">Retour à l’accueil</button>

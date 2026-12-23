@@ -74,6 +74,10 @@ La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se so
 
 Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
 
+Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décembre, pour « La photo de famille ». Chacun se mène à sa façon : la Tortue garde son élan, Narcisse ne suit que le reflet de la lumière, Barbe-d'Orage recule devant elle, Minuit avance d'un cran par seconde. Puis Odilon règle le retardateur, et il faut calmer ceux qui gigotent. La photo, ratée ou parfaite, se garde.
+
+![La photo de famille](docs/famille.jpg)
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
@@ -138,6 +142,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/rush.js` : la Grande Veille.
 - `js/tour.js`, `js/meetings.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
+- `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.

@@ -12,6 +12,9 @@ import { seeWish, wishFor } from './wishes.js';
 import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { taleEarned, taleOpen } from './epilogue.js';
+import { MOVED, familyEarned, familyOpen } from './family.js';
+import { settleDown } from './familyview.js';
+import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
 import { MEETING_IDS } from './meetings.js';
 import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
@@ -275,23 +278,51 @@ function finishStage() {
   world.clear();
 }
 
-// La nuit du retour, quand les cinq maîtres sont vaincus. Rien ne s'y perd, donc rien ne s'y garde.
-function beginTale() {
-  if (!taleOpen(saved().seas)) return;
-  run = { tale: true, seed: 24, sea: 'cap', keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
+// La nuit du retour, quand les cinq maîtres sont vaincus, et la photo de famille, quand les neuf le sont.
+// Rien ne s'y perd, donc rien ne s'y garde.
+function beginTale(which = 'retour') {
+  if (!(which === 'famille' ? familyOpen : taleOpen)(saved().seas)) return;
+  snapshot = null;
+  run = { tale: which, seed: which === 'famille' ? Date.now() % 100000 : 24, sea: 'cap', keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
   world.setSea(run.sea);
   canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 1400);
-  openSea({ tale: true });
-  ui.taleHud(true);
+  openSea();
+  ui.taleHud(true, which);
   lesson = 0;
   wait = Math.min(6, ui.taleIntro() / 1000 - 0.8);
   sound.scene('nuit', run.sea, { ...night.plan.sky, gala: 'retour' });
 }
 
+
+// Le déclic : la même mer, vue du quai, sans les repères du jeu.
+let snapshot = null; // la photo de cette nuit : { src, canvas, words }
+function takeFamily(still) {
+  const tall = world.h > world.w;
+  const [w, h] = tall ? [1200, 1200] : [1600, 1000];
+  settleDown(world);
+  const photo = world.portrait(night, w, h, { x: 0, z: 1, eye: 6, wide: tall ? 92 : 116, tall: 50 }, { yaw: 0, elev: tall ? 0.5 : 0.42 });
+  const words = night.tale.moved.map((type) => MOVED[type]);
+  const mine = (snapshot = { words });
+  mount(photo, '31 décembre').then((canvas) => {
+    Object.assign(mine, { canvas, src: canvas.toDataURL('image/jpeg', 0.9) });
+    ui.polaroid(mine.src);
+  });
+  const book = saved().family;
+  book.best = Math.max(book.best, still);
+  if (still === 8) unlockFeat('immobiles');
+}
+
 function finishTale() {
   const data = saved();
-  data.tale += 1;
-  unlockFeat('retour');
+  world.visit = null;
+  world.candid = false;
+  if (run.tale === 'famille') {
+    data.family.won += 1;
+    unlockFeat('famille');
+  } else {
+    data.tale += 1;
+    unlockFeat('retour');
+  }
   findPaints();
   save();
   mode = 'fin';
@@ -302,9 +333,15 @@ function finishTale() {
   world.dawnGoal = 1;
   night = null;
   world.clear();
-  world.nap = 'tous';
+  world.nap = saved().tale || saved().family.won ? 'tous' : '';
+  world.kin = saved().family.won > 0;
   // Le temps de regarder tout le monde dormir au petit jour.
   morning = 5;
+}
+
+async function showFamily({ feats }) {
+  const keep = snapshot?.canvas && (await keeperOf(snapshot.canvas, 'photo-de-famille.jpg').catch(() => null));
+  ui.familyEnd({ src: snapshot?.src, words: snapshot?.words ?? [], keep, feats });
 }
 
 function beginNight() {
@@ -398,7 +435,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    showEnd({ won: true, tale: taleEarned(data.seas) && !data.tale, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: true, tale: taleEarned(data.seas) && !data.tale, family: familyEarned(data.seas) && !data.family.won, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   if (run.duo && run.night >= 3) unlockFeat('duo');
@@ -664,7 +701,8 @@ function toTitle() {
   world.setPaint(saved().paint);
   world.setSea(saved().sea);
   world.fleet = saved().seas.bout.won > 0;
-  world.nap = saved().tale ? 'maître' : '';
+  world.nap = saved().tale || saved().family.won ? 'maître' : '';
+  world.kin = saved().family.won > 0;
   ui.taleHud(false);
   world.vane = saved().rush.won > 0;
   world.viewGoal = 0;
@@ -818,6 +856,8 @@ const actions = {
   },
   veille: () => pick('veille'),
   conte: () => beginTale(),
+  famille: () => beginTale('famille'),
+  tirage: async () => snapshot?.src && ui.postcard(snapshot.src, await keeperOf(snapshot.canvas, 'photo-de-famille.jpg').catch(() => null), { alt: 'La photo de famille', w: snapshot.canvas.width, h: snapshot.canvas.height }),
   rush: () => pick('rush'),
   'reprendre-rush': () => {
     run = structuredClone(saved().rush.run);
@@ -939,7 +979,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.tale ? beginTale() : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -1369,7 +1409,17 @@ function react(events) {
     } else if (e.type === 'conte') {
       ui.tell(e.key, e.i);
       if (e.key === 'route') sound.scene('gagne', run.sea);
-    } else if (e.type === 'panne') sound.scene('noir', run.sea);
+    } else if (e.type === 'marque') {
+      const p = world.project(e.x, e.y, 8);
+      ui.float(`${e.placed} sur ${e.of}`, p.x, p.y);
+    } else if (e.type === 'declic') takeFamily(e.still);
+    else if (e.type === 'an') {
+      // La caméra descend sur le quai, pour voir tout le monde sous le feu d'artifice.
+      world.candid = true;
+      world.startShow(() => ({ x: 0, z: 0, eye: 19, wide: world.h > world.w ? 78 : 128, tall: 62 }), { yaw: 0, elev: 0.2 }, true);
+      world.visit.bare = true;
+    }
+    else if (e.type === 'panne') sound.scene('noir', run.sea);
     else if (e.type === 'veilleur') {
       const p = world.project(e.x, e.y, 8);
       ui.float(`${e.lit} sur ${e.of}`, p.x, p.y);
@@ -1504,7 +1554,7 @@ export function advance(dt) {
       if (endWait <= 0) (run.trial ? finishTrial : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
     }
   }
-  if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) ui.taleEnd({ data: saved(), feats: newFeats });
+  if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) (run.tale === 'famille' ? showFamily : ui.taleEnd.bind(ui))({ data: saved(), feats: newFeats });
   strolls.step(dt);
   film.step(dt);
   if (strolls.still || mode === 'atelier') return;

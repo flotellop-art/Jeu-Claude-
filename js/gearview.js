@@ -19,7 +19,7 @@ const RED = arr('#ff5a4a');
 const BLUE = arr('#6aa8ff');
 
 // Un arc posé sur l'eau, de l'angle a0 à a1.
-function arc(w, x, z, r, a0, a1, wide, color, a, y = 0.55) {
+export function arc(w, x, z, r, a0, a1, wide, color, a, y = 0.55) {
   const n = Math.max(2, Math.ceil((Math.abs(a1 - a0) / TAU) * 22));
   const at = (i, d) => { const t = a0 + ((a1 - a0) * i) / n; return [x + Math.cos(t) * d, y, z + Math.sin(t) * d]; };
   for (let i = 0; i < n; i++) w.ribbons.quad(at(i, r - wide), at(i, r + wide), at(i + 1, r + wide), at(i + 1, r - wide), color, a, a, -5, -5);

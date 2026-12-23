@@ -11,7 +11,7 @@ import { makeTaleBot } from '../tools/bot.mjs';
 
 const ASPECTS = [0.42, 0.5, 0.75, 1, 1.6, 2.2];
 const off = { x: 0, y: 0, held: false, flash: false };
-const make = (aspect = 0.5, over = {}) => new Night({ seed: 24, night: 7, sea: 'cap', keeper: 'rosalie', mods: modsFrom([], KEEPERS.rosalie), lives: MAX_LIVES, tale: true, bounds: boundsFor(aspect), ...over });
+const make = (aspect = 0.5, over = {}) => new Night({ seed: 24, night: 7, sea: 'cap', keeper: 'rosalie', mods: modsFrom([], KEEPERS.rosalie), lives: MAX_LIVES, tale: 'retour', bounds: boundsFor(aspect), ...over });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // Joue jusqu'à la fin, ou jusqu'à ce que `until` soit vrai.
 function play(n, input, { seconds = 420, until = () => false, watch = () => {} } = {}) {

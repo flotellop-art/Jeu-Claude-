@@ -97,6 +97,7 @@ export class World {
     this.boss = null;
     this.friends = new Map(); // maîtres apprivoisés, dans la dernière nuit puis sur l'accueil
     this.nap = ''; // qui dort près de l'île sur l'accueil : personne, le 'maître' de la mer, ou 'tous'
+    this.kin = false; // les huit maîtres ont posé ensemble : les derniers venus dorment là aussi
     this.sleepers = { key: '', list: [] };
     this.geo = {};
     this.gala = { parts: [] }; // ce que montre une grande nuit
@@ -541,6 +542,26 @@ export class World {
     this.updateCamera(0);
     this.render();
     return out;
+  }
+  // Un tirage de la nuit en cours, cadré exprès : `frame` et `look` comme pour `startShow`.
+  portrait(night, w, h, frame, look) {
+    this.candid = true;
+    // La lampe éclaire derrière tout le monde : devant, elle ferait une tache.
+    const { x, y } = night.beam;
+    Object.assign(night.beam, { x: 0, y: -night.hh * 0.8 });
+    this.update(night, 0);
+    this.startShow(() => frame, look, true);
+    Object.assign(this.visitCam, look);
+    const falls = this.rain.visible;
+    this.rain.visible = false; // un flocon devant l'objectif gâcherait tout
+    const shot = this.photo(w, h);
+    this.rain.visible = falls;
+    this.visit = null;
+    this.visiting = 0;
+    this.candid = false;
+    Object.assign(night.beam, { x, y });
+    this.update(night, 0);
+    return shot;
   }
   // Une vignette carrée de la pièce en scène, dans un coin de l'image. Le menu la cache pendant ce temps.
   thumb(size) {
@@ -1479,7 +1500,7 @@ export class World {
   handle(events, night) {
     const gala = GALAS[night?.plan.special];
     for (const e of events) {
-      gala?.handle?.(this, this.gala, e);
+      gala?.handle?.(this, this.gala, e, night);
       if (handleSky(this, e) || (this.sand.value && handleSand(this, e)) || (this.glass.value && handleGlass(this, e)) || (this.gears.value && handleGears(this, e, night))) continue;
       ODD_FX[e.type]?.(this, e);
       if (e.type === 'port') {
@@ -1761,9 +1782,9 @@ export class World {
       shared.uFlare.value.w = 0;
       if (!this.reefs.size) this.syncShips(this.parade(), dt);
       const wide = this.camera.aspect > 1;
-      const key = this.nap && `${this.nap}-${this.seaId}-${wide}`;
+      const key = this.nap && `${this.nap}-${this.kin}-${this.seaId}-${wide}`;
       if (key !== this.sleepers.key) {
-        this.sleepers = { key, list: this.nap ? napping(this.nap === 'tous' ? 'tous' : this.seaId, wide) : [] };
+        this.sleepers = { key, list: this.nap ? napping(this.nap === 'tous' ? 'tous' : this.seaId, wide, this.kin) : [] };
         syncFriends(this, [], 0);
       }
       syncFriends(this, this.sleepers.list, dt);

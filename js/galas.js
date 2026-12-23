@@ -8,6 +8,7 @@ import { CANDLE, GLOW_R, LEAP, TRAIL_TIME } from './specials.js';
 import { bal } from './ball.js';
 import { manege } from './carousel.js';
 import { cerfs, floraison } from './nativeview.js';
+import { famille } from './familyview.js';
 import { retour } from './sleepers.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -112,12 +113,13 @@ function overIsland() {
   const a = Math.random() * TAU;
   return [Math.cos(a) * 24 * Math.random(), 24 + Math.random() * 12, Math.sin(a) * 20 * Math.random()];
 }
-export function firework(w, color = BURSTS[(Math.random() * BURSTS.length) | 0], [x, y, z] = overIsland()) {
-  w.glow.add({ x, y, z, size: 9, grow: -14, life: 0.5, color: CREAM, alpha: 0.9 });
-  for (let i = 0; i < 24; i++) {
+// `k` : sa taille ; à 1, celle d'un lampion qui éclate.
+export function firework(w, color = BURSTS[(Math.random() * BURSTS.length) | 0], [x, y, z] = overIsland(), k = 1) {
+  w.glow.add({ x, y, z, size: 9 * k, grow: -14 * k, life: 0.5, color: CREAM, alpha: 0.9 });
+  for (let i = 0; i < 24 * k; i++) {
     const [u, v] = [Math.random() * TAU, Math.acos(2 * Math.random() - 1)];
-    const speed = 11 + Math.random() * 3;
-    w.glow.add({ x, y, z, vx: Math.sin(v) * Math.cos(u) * speed, vy: Math.cos(v) * speed + 2, vz: Math.sin(v) * Math.sin(u) * speed, grav: 7, drag: 1.1, size: 1.5, grow: -0.5, life: 1.5, color: i % 4 ? color : CREAM, alpha: 1 });
+    const speed = (11 + Math.random() * 3) * k;
+    w.glow.add({ x, y, z, vx: Math.sin(v) * Math.cos(u) * speed, vy: Math.cos(v) * speed + 2, vz: Math.sin(v) * Math.sin(u) * speed, grav: 7, drag: 1.1, size: 1.5 * k, grow: -0.5 * k, life: 1.2 + 0.3 * k, color: i % 4 ? color : CREAM, alpha: 1 });
   }
 }
 
@@ -227,4 +229,4 @@ const convoi = {
   },
 };
 
-export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, manege, retour };
+export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, manege, retour, famille };

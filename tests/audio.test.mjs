@@ -45,7 +45,7 @@ test('chaque événement sonne sans rien casser, dans l’eau comme dans l’air
       const before = ctx.notes;
       for (const more of [...kinds.map((kind) => ({ kind, who: kind })), ...icons.map((icon) => ({ icon }))]) {
         ctx.currentTime += 1;
-        sound.event({ type, x: 20, combo: 3, count: 2, i: 4, lit: 1, id: 4, own: true, result: 'aube', perfect: true, ...more }, { plan, fires: [{ on: true }], ships: [], foes: [] });
+        sound.event({ type, x: 20, combo: 3, count: 2, i: 4, lit: 1, placed: 1, left: 2, n: 1, id: 4, own: true, result: 'aube', perfect: true, ...more }, { plan, fires: [{ on: true }], ships: [], foes: [] });
       }
       assert.ok(ctx.notes > before, `${type} est muet`);
     }

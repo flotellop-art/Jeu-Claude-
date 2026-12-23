@@ -852,7 +852,8 @@ void main() {
   // Lune
   vec3 m = normalize(uMoonDisc);
   float md = length(d - m);
-  col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn);
+  float seam = mix(smoothstep(0.0, 0.14, h), 1.0, uCosmos); // au ras de l'eau, le ciel prend la couleur de la brume : pas de couture
+  col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn) * seam;
   float big = length(uMoonDisc); // la longueur de sa direction donne sa taille
   float disc = 1.0 - smoothstep(0.058, 0.061, md / big);
   vec3 crater = vec3(0.90 + 0.10 * sin(d.x * 160.0 / big) * sin(d.y * 130.0 / big + 1.0));
@@ -879,7 +880,7 @@ void main() {
   }
   // Nuages en bandes
   float band = sin(d.x * 9.0 + sin(d.y * 26.0) * 1.6 + uTime * 0.03) * sin(d.y * 42.0 + d.x * 5.0);
-  col = mix(col, uHorizon * 1.12, smoothstep(0.35, 0.8, band) * 0.35 * (1.0 - smoothstep(0.10, 0.42, h)));
+  col = mix(col, uHorizon * 1.12, smoothstep(0.35, 0.8, band) * 0.35 * seam * (1.0 - smoothstep(0.10, 0.42, h)));
   col = mix(col, mix(vec3(1.0, 0.62, 0.42), vec3(0.55, 0.72, 0.80), pow(h, 0.5)), uDawn);
   gl_FragColor = vec4(col, 1.0);
 }`;

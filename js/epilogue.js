@@ -77,27 +77,49 @@ export function coilAt(c, k) {
   return { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r };
 }
 
+// Ceux qui ont une longue queue se souviennent de leur route : [écart entre deux points, nombre de points].
+const TRAILS = { leviathan: [0.9, 62], ver: [0.5, 90] };
+
 // Un maître endormi, prêt à dessiner : pour l'accueil, où il garde l'île.
 export function asleep(type, x, y, h) {
   const m = { id: `dort-${type}`, type, x, y, h, state: 'dort', warm: 1, sleep: 1, v: 0, lit: false, glow: false };
-  if (type === 'leviathan') rollUp(m, { x, y, h });
+  if (TRAILS[type]) rollUp(m, { x, y, h });
   return m;
 }
 function rollUp(m, berth) {
-  m.trail = Array.from({ length: 60 }, (_, i) => coilAt(berth, 1 - i / 59));
+  const [gap, most] = TRAILS[m.type];
+  m.trail = [coilAt(berth, 1)];
+  for (let k = 1; k >= 0 && m.trail.length < most; k -= 0.002) {
+    const p = coilAt(berth, k);
+    if (dist(p, m.trail.at(-1)) >= gap) m.trail.push(p);
+  }
   Object.assign(m, m.trail[0]);
   m.h = toward(m.trail[1], m.trail[0]);
 }
 
 // Qui dort où, vu de l'accueil : [u, v, cap, taille]. `u` va vers la droite de l'image, `v` vers la caméra (tournée de 0,42 radian).
-const NAPS = { leviathan: [5.6, 21, 0.4, 0.42], baleine: [6.4, 23.5, 2.5, 0.42], tortue: [5.8, 21, 2.4, 0.42], ermitage: [7.2, 20, 2.2, 0.36] };
-const ALL = { leviathan: [7, 17, 0.4, 0.55], baleine: [-7.5, 15, 0.5, 0.65], tortue: [17, -40, 2.6, 1], ermitage: [-17, -34, 0.9, 1] };
+const NAPS = {
+  leviathan: [5.6, 21, 0.4, 0.42], baleine: [6.4, 23.5, 2.5, 0.42], tortue: [5.8, 21, 2.4, 0.42], ermitage: [7.2, 20, 2.2, 0.36],
+  nuee: [6.2, 21, 1.6, 0.4], ver: [5.8, 21, 1.2, 0.42], narcisse: [6, 21, 1.6, 0.42], minuit: [7, 19, 1.6, 0.36],
+};
+const ALL = {
+  leviathan: [7, 17, 0.4, 0.55], baleine: [-7.5, 15, 0.5, 0.65], tortue: [17, -40, 2.6, 1], ermitage: [-17, -34, 0.9, 1],
+  nuee: [-9.5, -70, 1.6, 1.2], ver: [5, 27, 1.2, 0.36], narcisse: [-3.6, 30, 1.6, 0.36], minuit: [11, -66, 1.6, 1.2],
+};
 // En largeur, l'île est à droite : ils ont toute la mer à gauche.
-const WIDE_NAPS = { leviathan: [-17, 10, 0.4, 0.6], baleine: [-17, 10, 0.4, 0.6], tortue: [-17, 10, 0.6, 0.6], ermitage: [-18, 8, 0.7, 0.5] };
-const WIDE_ALL = { leviathan: [-33, -4, 0.4, 0.9], baleine: [-19, 9, 0.4, 0.8], tortue: [17, -40, 2.6, 1], ermitage: [-17, -34, 0.9, 1] };
-export function napping(sea, wide = false) {
+const WIDE_NAPS = {
+  leviathan: [-17, 10, 0.4, 0.6], baleine: [-17, 10, 0.4, 0.6], tortue: [-17, 10, 0.6, 0.6], ermitage: [-18, 8, 0.7, 0.5],
+  nuee: [-17, 8, 1.4, 0.6], ver: [-17, 10, 1.2, 0.6], narcisse: [-17, 9, 1.4, 0.7], minuit: [-18, 7, 1.4, 0.55],
+};
+const WIDE_ALL = {
+  leviathan: [-33, -4, 0.4, 0.9], baleine: [-19, 9, 0.4, 0.8], tortue: [17, -40, 2.6, 1], ermitage: [-17, -34, 0.9, 1],
+  nuee: [-62, -30, 1.4, 1.2], ver: [-8.5, -24, 1.2, 0.7], narcisse: [-34, 14, 1.4, 0.8], minuit: [-44, -34, 1.4, 1.1],
+};
+// Les quatre premiers sont apprivoisés dès la nuit du retour, les quatre derniers après la photo de famille (`kin`).
+const FIRST = ['leviathan', 'baleine', 'tortue', 'ermitage'];
+export function napping(sea, wide = false, kin = false) {
   const spots = sea === 'tous' ? (wide ? WIDE_ALL : ALL) : wide ? WIDE_NAPS : NAPS;
-  const types = sea === 'tous' ? Object.keys(ALL) : [SEAS[sea].boss].filter((type) => NAPS[type]);
+  const types = (sea === 'tous' ? Object.keys(ALL) : [SEAS[sea].boss]).filter((type) => NAPS[type] && (kin || FIRST.includes(type)));
   const [c, s] = [Math.cos(0.42), Math.sin(0.42)];
   return types.map((type) => {
     const [u, v, h, size] = spots[type];
@@ -246,7 +268,8 @@ export function stepPost(n, s, dt) {
   s.y += Math.sin(s.h) * s.v * dt;
 }
 
-function edge(n, deg) {
+// Le point du large d'où l'on vient quand on arrive de ce côté.
+export function edge(n, deg) {
   const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
   const r = Math.min((n.hw + 8) / Math.max(1e-6, Math.abs(c)), (n.hh + 8) / Math.max(1e-6, Math.abs(s)));
   return { x: c * r, y: s * r };
@@ -293,26 +316,26 @@ function stepFriend(n, m, dt) {
   n.emit('couche', { x: berth.x, y: berth.y, who: m.type });
 }
 
-function advance(m, dt) {
+export function advance(m, dt) {
   m.x += Math.cos(m.h) * m.v * dt;
   m.y += Math.sin(m.h) * m.v * dt;
   mark(m);
 }
 function mark(m) {
-  if (m.type !== 'leviathan') return;
+  if (!TRAILS[m.type]) return;
+  const [gap, most] = TRAILS[m.type];
   const last = m.trail[0];
-  if (last && dist(last, m) < 0.9) return;
+  if (last && dist(last, m) < gap) return;
   m.trail.unshift({ x: m.x, y: m.y });
-  m.trail.length = Math.min(m.trail.length, 62);
+  m.trail.length = Math.min(m.trail.length, most);
 }
 
-// Il se couche dans son cercle : le Léviathan s'enroule, les autres se posent.
-function settle(n, m, dt) {
+// Il prend sa place : ceux qui ont une longue queue s'enroulent, les autres se posent. Renvoie l'avancement, de 0 à 1.
+export function curl(m, dt) {
   const { berth } = m;
-  const long = m.type === 'leviathan' ? 7 : 2.6;
-  const k = Math.min(1, m.t / long);
-  m.warm = Math.min(1, m.warm + dt);
-  if (m.type === 'leviathan') {
+  const long = !!TRAILS[m.type];
+  const k = Math.min(1, m.t / (long ? 7 : 2.6));
+  if (long) {
     const to = coilAt(berth, k);
     const pull = Math.min(1, m.t * 1.5) ** 2;
     const from = { x: m.x, y: m.y };
@@ -325,6 +348,12 @@ function settle(n, m, dt) {
     m.y += (berth.y - m.y) * Math.min(1, dt * 1.6);
     m.h = steer(m.h, berth.h, 0.9 * dt);
   }
+  return k;
+}
+
+function settle(n, m, dt) {
+  const k = curl(m, dt);
+  m.warm = Math.min(1, m.warm + dt);
   m.sleep = clamp((k - 0.5) * 2, 0, 1);
   if (k < 1) return;
   m.state = 'dort';
