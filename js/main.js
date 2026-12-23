@@ -4,7 +4,7 @@ import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { modsFrom, offer, byId } from './upgrades.js';
-import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, LAST_NIGHT } from './seas.js';
+import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
@@ -100,7 +100,7 @@ function beginNight() {
   ui.hud(true);
   ui.updateHud(night, run.score);
   const { plan } = night;
-  const threats = Object.keys(plan.foes).concat(plan.boss || [], plan.ice ? 'iceberg' : [], plan.pools ? 'tourbillon' : [], plan.bombs ? 'lave' : []);
+  const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan.stars));
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
   wait = Math.min(5.5, ui.nightIntro(night, fresh) / 1000 - 0.8);
@@ -145,6 +145,7 @@ function finishNight() {
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     top.won += 1;
+    world.fleet = run.sea === 'bout';
     if (FIRST_SEAS.every((id) => data.seas[id].won)) unlockFeat('trois');
     if (best) top.best = run.score;
     top.run = null;
@@ -153,7 +154,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    ui.end({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, next: SEA_IDS.find((id) => !data.seas[id].won), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    ui.end({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   meetKeepers();
@@ -200,6 +201,7 @@ function toTitle() {
   night = null;
   world.clear();
   world.setSea(saved().sea);
+  world.fleet = saved().seas.bout.won > 0;
   world.viewGoal = 0;
   world.dawnGoal = 0;
   ui.quiet();
@@ -232,8 +234,9 @@ const free = () => KEEPER_IDS.filter((id) => unlocked(id, saved()));
 // Choix du gardien, dès qu'il y en a plusieurs.
 let picking = '';
 function pick(kind) {
-  picking = kind;
   const data = saved();
+  if (!isOpen(data.sea, data.seas)) return;
+  picking = kind;
   if (!unlocked(data.keeper, data)) data.keeper = 'rosalie';
   if (free().length < 2) return actions.garder(data.keeper);
   mode = 'titre';
@@ -476,11 +479,11 @@ function readInput(dt) {
 // --- Événements de la nuit ---------------------------------------------------------
 
 function react(events) {
-  world.handle(events);
+  world.handle(events, night);
   for (const e of events) {
     sound.event(e, night);
     for (const id of tracker.see(e)) unlockFeat(id);
-    if (e.type === 'port' || e.type === 'brule') {
+    if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile') {
       const p = world.project(e.x, e.y, 6);
       ui.float(`+${e.points}`, p.x, p.y);
     } else if (e.type === 'perdu') {
@@ -510,7 +513,7 @@ function react(events) {
     }
   }
 }
-const CAUSES = { fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates' };
+const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
   saved().feats[id] = today();

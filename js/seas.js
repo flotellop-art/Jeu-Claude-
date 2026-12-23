@@ -58,7 +58,8 @@ export const SEAS = {
     name: 'Le Bout du monde', level: 'Pour finir l’histoire', salt: 0xb0d7, boss: 'tour', bossWeather: 'eclipse',
     // Elle s'ouvre quand ces mers sont gagnées. Ici, ce sont des étoiles qui tombent, pas de la lave.
     after: ['cap', 'glace', 'feu'], stars: true,
-    text: 'La mer s’arrête au bord des étoiles. Les navires perdus y cherchent un port.', to: 'le Bout du monde',
+    text: 'La mer s’arrête au bord des étoiles. Des navires perdus y cherchent un port.', to: 'le Bout du monde',
+    first: 'Leurs fanaux sont verts : ici, ce ne sont pas des ennemis.',
     victory: 'La tour noire est tombée. Au bord du monde, trois cents feux verts virent de bord. Ils rentrent.',
     weather: ['voie', 'filante', 'eclipse', 'courant', 'silence', 'comete'],
     nights: [
@@ -76,6 +77,8 @@ export const SEAS = {
 };
 
 export const SEA_IDS = Object.keys(SEAS);
+// Les dangers propres à une nuit, en dehors des monstres.
+export const hazards = (n, stars) => [n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
 export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
 export const isOpen = (id, seas) => (SEAS[id].after ?? []).every((k) => seas[k].won);
 

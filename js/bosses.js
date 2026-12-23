@@ -265,6 +265,7 @@ const tortue = {
 // --- Le Phare noir : il ne donne pas de lumière, il en prend -----------------------------
 // Quatre brasiers l'entourent. Allumés tous ensemble, ils le fendent.
 
+export const TOWER_Y = 12; // distance au bord haut
 export const DARK_HALF = 0.14; // demi-ouverture du faisceau noir
 // Sur un écran haut, ils se resserrent vers la tour : le faisceau noir ne doit pas les balayer tous d'un coup.
 export function fireSpots(hw, hh) {
@@ -274,7 +275,7 @@ export function fireSpots(hw, hh) {
 
 const tour = {
   hp: 16, r: 5,
-  spawn: (n) => ({ x: 0, y: -n.hh + 9, state: 'watch', t: 4, a: Math.PI / 2, goal: { x: 0, y: 0 }, blind: 4 }),
+  spawn: (n) => ({ x: 0, y: -n.hh + TOWER_Y, state: 'watch', t: 4, a: Math.PI / 2, goal: { x: 0, y: 0 }, blind: 4 }),
   // Le point est-il dans le faisceau noir ?
   shades: (m, o) => m.state === 'watch' && m.blind <= 0 && Math.abs(wrap(toward(m, o) - m.a)) < DARK_HALF,
   step(n, m, dt) {

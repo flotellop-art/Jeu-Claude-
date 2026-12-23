@@ -17,7 +17,11 @@ export const FEATS = [
   { id: 'pirate', icon: 'pirate', name: 'Naufrageur', text: 'Attire un pirate sur un récif.' },
   { id: 'pirates', icon: 'pirate', name: 'Cimetière à pirates', text: 'Coule quatre pirates en une nuit.' },
   { id: 'tortue', icon: 'tortue', name: 'Volcan éteint', text: 'Dans l’Archipel de feu, vaincs la Tortue-volcan.' },
-  { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois mers.' },
+  { id: 'voleuse', icon: 'pie', name: 'Rends ça', text: 'Reprends leur butin à trois pies en une nuit.' },
+  { id: 'voeux', icon: 'etoile', name: 'Trois vœux', text: 'Repêche trois étoiles en une nuit.' },
+  { id: 'porte', icon: 'porte', name: 'Raccourci', text: 'Fais passer cinq navires par des portes d’étoiles en une nuit.' },
+  { id: 'tour', icon: 'tour', name: 'Dix minutes', text: 'Au Bout du monde, abats le Phare noir.' },
+  { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois premières mers.' },
   { id: 'courrier', icon: 'lettre', name: 'Courrier en retard', text: 'Repêche les sept lettres d’une mer.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
@@ -31,6 +35,9 @@ export class Tracker {
     this.moths = 0;
     this.thawed = 0;
     this.pirates = 0;
+    this.stolen = 0;
+    this.stars = 0;
+    this.gates = 0;
   }
   see(e) {
     const n = this.night;
@@ -42,10 +49,13 @@ export class Tracker {
     } else if (e.type === 'rescape') won.push('canot');
     else if (e.type === 'fonte') won.push('fonte');
     else if (e.type === 'degel' && ++this.thawed >= 3) won.push('degel');
+    else if (e.type === 'etoile' && ++this.stars >= 3) won.push('voeux');
+    else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
     else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
     else if (e.type === 'brule') {
       if (['kraken', 'fantome', 'narval', 'pirate'].includes(e.kind)) won.push(e.kind);
       if (e.kind === 'pirate' && ++this.pirates >= 4) won.push('pirates');
+      if (e.kind === 'pie' && e.loot && ++this.stolen >= 3) won.push('voleuse');
       if (e.kind === 'phalene' && n.flashTime > 2 && ++this.moths >= 3) won.push('phalenes');
     } else if (e.type === 'victoire') {
       won.push(e.kind);

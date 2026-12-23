@@ -1,8 +1,8 @@
 // L'image des monstres et des maîtres des mers. `w` est le monde (scene.js), `o` ce qu'il garde pour chacun.
-import { Mesh, Group } from '../vendor/three.min.js';
+import { Mesh, Group, ShaderMaterial, Vector3, Vector4, Color, DoubleSide } from '../vendor/three.min.js';
 import * as B from './beasts.js';
-import { waveAt } from './shaders.js';
-import { BREACH_R } from './bosses.js';
+import { waveAt, shared, BEAM_VERT, BEAM_FRAG } from './shaders.js';
+import { BREACH_R, DARK_HALF } from './bosses.js';
 import { WARM, DANGER, WISP, VIOLET, ICE, LAVA, PINK, CREAM, FOAM, arr } from './fx.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -10,6 +10,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const some = (rate, dt) => Math.random() < rate * dt;
 const spread = (k) => (Math.random() - 0.5) * k;
 const SHADOW = [0.01, 0.03, 0.06];
+const INKY = [0.02, 0.012, 0.06];
+const INKY2 = [0.09, 0.05, 0.2];
 
 export const FOE_VIEWS = {
   ombre: {
@@ -154,6 +156,49 @@ export const FOE_VIEWS = {
 // Un disque sombre posé sur l'eau : une masse qui nage dessous.
 const under = (w, x, z, r, a) => w.soft.put(x, 0.55, z, r, SHADOW, a, 3);
 
+// Une nappe d'encre : des volutes sombres bordées de mauve.
+FOE_VIEWS.oubli = {
+  make: () => new Group(),
+  draw(w, o, f, dt) {
+    const t = w.time;
+    const k = clamp01(f.age * 1.2);
+    const lobe = (a, d, r, col, alpha) => w.soft.put(f.x + Math.cos(a) * d, 1.6 + r * 0.1, f.y + Math.sin(a) * d, r, col, alpha * k, 3);
+    lobe(0, 0, f.r * 0.95, INKY, 0.75);
+    for (let i = 0; i < 8; i++) {
+      // Des volutes inégales qui tournent, pour ne pas ressembler à un anneau.
+      const a = (i / 8) * 6.28 + t * 0.35 + f.id;
+      const swell = 0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.3);
+      lobe(a, f.r * (0.62 + 0.16 * swell), f.r * (0.34 + 0.14 * swell), i % 2 ? INKY : INKY2, 0.62);
+      const b = a - 0.5;
+      const d = f.r * (0.55 + 0.42 * ((t * 0.16 + i * 0.37) % 1));
+      w.glow.put(f.x + Math.cos(b) * d, 2.4, f.y + Math.sin(b) * d, 1.2 + swell * 1.4, VIOLET, 0.5 * k);
+    }
+    w.addSeaGlow(f.x, f.y, f.r * 1.5, 0.35 * k, VIOLET);
+    if (some(f.lit ? 40 : 7, dt)) {
+      const a = Math.random() * 6.28;
+      w.soft.add({ x: f.x + Math.cos(a) * f.r * 0.8, y: 2, z: f.y + Math.sin(a) * f.r * 0.8, vx: Math.cos(a) * 2, vz: Math.sin(a) * 2, vy: 2, size: 1.6, grow: f.lit ? 2.6 : 1, life: 1.4, color: INKY2, alpha: 0.5 });
+    }
+  },
+};
+
+FOE_VIEWS.pie = {
+  make: (w) => new Mesh(w.model('pie', B.magpieModel), w.objMat({ defines: { WING: 1 }, base: 1.9, flap: 9 })),
+  draw(w, o, f, dt) {
+    const y = 5.2 + Math.sin(w.time * 3 + f.id) * 0.6;
+    o.mesh.position.set(f.x, y, f.y);
+    o.mesh.rotation.order = 'YXZ';
+    o.mesh.rotation.set(0, -f.h, 0.08);
+    o.mesh.scale.setScalar(1.55);
+    w.soft.put(f.x + 0.6, 0.6, f.y + 1.2, 2, SHADOW, 0.4, 3);
+    if (!f.loot) return w.glow.put(f.x, y, f.y, 3.2, VIOLET, 0.35);
+    // Elle emporte la lanterne : c'est elle qu'on voit de loin.
+    const [c, s] = [Math.cos(f.h), Math.sin(f.h)];
+    w.glow.put(f.x + c * 3, y - 0.8, f.y + s * 3, 5 + Math.sin(w.time * 12) * 0.5, WARM, 1);
+    w.addSeaGlow(f.x, f.y, 9, 0.6, WARM);
+    if (some(20, dt)) w.spark(f.x + c * 3, y - 1, f.y + s * 3, WARM);
+  },
+};
+
 export const BOSS_VIEWS = {
   leviathan: {
     make(w) {
@@ -272,6 +317,69 @@ export const BOSS_VIEWS = {
       // Cercle autour du cratère : c'est le moment de le brûler.
       if (open && b.state === 'erupt') w.glow.put(b.x, 0.8, b.y, 8.6 + Math.sin(t * 8) * 0.5, WARM, 0.75, 2);
       if (b.state === 'stun') w.dizzy(b.x, 9, b.y);
+    },
+  },
+
+  tour: {
+    make(w) {
+      const parts = [new Mesh(w.model('tour', B.darkTower), w.objMat({ base: 1.5 }))];
+      for (let i = 0; i < 4; i++) parts.push(new Mesh(w.model('brasier', B.brazier), w.objMat({ base: 1.3 })));
+      // Le même faisceau que le nôtre, en noir.
+      const cone = new Mesh(w.beam1.geometry, new ShaderMaterial({
+        uniforms: { uLamp: { value: new Vector3() }, uAim: { value: new Vector4() }, uBeamCol: { value: new Color(0.05, 0.02, 0.13) }, uTime: shared.uTime, uStrength: { value: 2 } },
+        vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
+      }));
+      cone.frustumCulled = false;
+      cone.renderOrder = 7;
+      return [...parts, cone];
+    },
+    draw(w, o, b, dt, night) {
+      const t = w.time;
+      const [m, ...rest] = o.parts;
+      const cone = rest.pop();
+      const down = o.sink * 24;
+      const crack = b.state === 'stun';
+      m.position.set(b.x + (crack || b.state === 'dead' ? Math.sin(t * 40) * 0.15 : 0), -down, b.y);
+      m.rotation.set(b.state === 'dead' ? o.sink * 0.35 : 0, 0.3, b.state === 'dead' ? o.sink * 0.5 : 0);
+      m.scale.setScalar(1.05);
+      m.material.uniforms.uHurt.value = crack ? 0.25 + (b.lit ? 0.35 + 0.2 * Math.sin(t * 30) : 0) : 0;
+      m.material.uniforms.uSeen1.value = 0.5;
+      const eye = crack ? 0.3 : 1;
+      if (b.state !== 'dead') {
+        w.glow.put(b.x, 17.6, b.y, 7 + Math.sin(t * 4) * 0.6, VIOLET, 0.95 * eye);
+        w.glow.put(b.x, 17.6, b.y, 2.6, PINK, 0.8 * eye);
+        w.addSeaGlow(b.x, b.y, 17, 0.6 * eye, VIOLET);
+      }
+      if (crack) w.dizzy(b.x, 19, b.y);
+      // Le faisceau noir s'éteint quand la tour est aveuglée ou fendue.
+      o.dark = (o.dark ?? 0) + ((b.state === 'watch' && b.blind <= 0 ? 1 : 0) - (o.dark ?? 0)) * Math.min(1, dt * 5);
+      const [c, s] = [Math.cos(b.a), Math.sin(b.a)];
+      const far = 170;
+      cone.visible = o.dark > 0.02;
+      cone.material.uniforms.uLamp.value.set(b.x, 17.6, b.y);
+      cone.material.uniforms.uAim.value.set(b.x + c * 95, b.y + s * 95, 95 * DARK_HALF, o.dark);
+      if (o.dark > 0.02) {
+        const at = (d, k) => [b.x + c * d - s * d * k, 1, b.y + s * d + c * d * k];
+        for (const [k, a] of [[DARK_HALF * 1.05, 0.5], [DARK_HALF * 0.8, 0.5]]) w.ribbons.quad(at(5, -k), at(5, k), at(far, k), at(far, -k), INKY, a * o.dark, a * o.dark, -5, -5);
+        for (const k of [-DARK_HALF, DARK_HALF]) w.ribbons.quad(at(5, k * 0.97), at(5, k * 1.03), at(far, k * 1.01), at(far, k * 0.99), VIOLET, 0.8 * o.dark, 0.5 * o.dark, -5, -5);
+      }
+      rest.forEach((p, i) => {
+        const f = night.fires[i];
+        const y = -down * 0.4;
+        p.position.set(f.x, y, f.y);
+        p.material.uniforms.uSeen1.value = 0.9;
+        p.visible = o.sink < 0.95;
+        if (b.state === 'dead') return;
+        const k = f.on ? 1 : f.burn * 0.55;
+        // Un cercle se referme à mesure que le brasier prend.
+        if (!f.on) w.glow.put(f.x, 0.9, f.y, 4.6, CREAM, 0.35 + 0.25 * Math.sin(t * 4 + i), 2);
+        if (!f.on && f.burn > 0.03) w.glow.put(f.x, 0.9, f.y, 4.6 * f.burn, WARM, 0.8, 2);
+        if (k < 0.04) return;
+        w.glow.put(f.x, y + 4.8, f.y, (6 + Math.sin(t * 13 + i) * 0.8) * k, LAVA, 0.95);
+        w.glow.put(f.x, y + 4.2, f.y, 2.6 * k, CREAM, 0.95);
+        w.addSeaGlow(f.x, f.y, 15 * k, 0.9 * k, WARM);
+        if (some(26 * k, dt)) w.glow.add({ x: f.x + spread(1.6), y: y + 4, z: f.y + spread(1.6), vy: 6 + Math.random() * 4, vx: spread(1.5), size: 1.5 * k, grow: -1, life: 0.8, color: Math.random() < 0.6 ? LAVA : WARM, alpha: 0.95 });
+      });
     },
   },
 };

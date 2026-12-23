@@ -3,7 +3,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
-import { BOSSES, fireSpots } from './bosses.js';
+import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -120,7 +120,7 @@ export class Night {
       if (y > 0 && Math.abs(x) < 9 + r && y < 34) continue;
       if (this.reefs.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + gap - 4)) continue;
       if (this.pools.some((o) => dist(o, { x, y }) < o.r * 0.75 + r)) continue;
-      if (this.fires.some((o) => dist(o, { x, y }) < 9 + r) || (this.fires.length && Math.hypot(x, y + this.hh - 9) < 16)) continue;
+      if (this.fires.some((o) => dist(o, { x, y }) < 9 + r) || (this.fires.length && Math.hypot(x, y + this.hh - TOWER_Y) < 16)) continue;
       this.addReef(x, y, r);
     }
     const marked = rand.shuffle(this.reefs).slice(0, this.mods.buoys);
@@ -919,7 +919,7 @@ export class Night {
     this.score += gain;
     this.kills++;
     f.dead = true;
-    this.emit('brule', { kind, x: f.x, y: f.y, points: gain, id: f.id });
+    this.emit('brule', { kind, x: f.x, y: f.y, points: gain, id: f.id, loot: f.loot });
   }
 
   stepFoe(f, dt) {

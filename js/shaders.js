@@ -65,7 +65,7 @@ export function waveAt(x, y, t) {
 
 export const SEA_VERT = /* glsl */ `
 varying vec3 vW;
-uniform float uTime;
+uniform float uTime, uCosmos;
 uniform vec4 uPools[3];
 ${WAVE}
 void main() {
@@ -80,6 +80,8 @@ void main() {
     float k = max(0.0, 1.0 - length(w.xz - uPools[i].xy) / max(uPools[i].z, 0.01));
     w.y -= k * k * 4.2;
   }
+  // Au bout du monde, la mer passe le bord et tombe.
+  w.y -= uCosmos * pow(max(0.0, length(w.xz) - 176.0 - 9.0 * sin(atan(w.z, w.x) * 9.0)), 1.25) * 0.9;
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -91,7 +93,7 @@ uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b :
 uniform vec2 uFieldSize;
 uniform float uSeen[20];
 uniform vec3 uDeep, uMid, uLit, uFoam;
-uniform float uGlint;
+uniform float uGlint, uCosmos;
 uniform vec4 uGlows[10];       // x, z, rayon, intensité des fanaux
 uniform vec3 uGlowCols[10];
 uniform vec4 uIce[8];          // x, z, rayon, éclairé
@@ -118,6 +120,19 @@ void main() {
   // Reflets de lune
   vec3 R = reflect(-uMoonDir, N);
   col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn);
+
+  if (uCosmos > 0.01) {
+    // Les étoiles se reflètent dans l'eau, et un voile clair borde la chute.
+    vec2 g = vW.xz * 0.36 + N.xz * 0.9;
+    vec2 cell = floor(g);
+    float s = fract(sin(dot(cell, vec2(41.7, 289.3))) * 9358.5453);
+    vec2 off = 0.25 + 0.5 * vec2(fract(s * 17.3), fract(s * 71.9));
+    float star = step(0.8, s) * (1.0 - smoothstep(0.03, 0.05 + 0.11 * fract(s * 31.0), length(fract(g) - off))) * (0.45 + 0.55 * sin(uTime * 1.4 + s * 700.0));
+    float haze = 0.5 + 0.5 * sin(vW.x * 0.032 + vW.z * 0.05 + 1.3 * sin(vW.x * 0.021 - vW.z * 0.017));
+    vec3 sky = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.66), step(0.93, s)) * max(star, 0.0) * 0.8 + vec3(0.10, 0.06, 0.20) * haze * haze * 0.8;
+    float rim = smoothstep(150.0, 182.0, length(vW.xz));
+    col += (sky + uFoam * rim * 0.4) * uCosmos * (1.0 - uDawn);
+  }
 
   // Icebergs : ils bougent, leur ombre et leur écume se calculent ici.
   float frost = 99.0;
@@ -360,7 +375,7 @@ varying float vDash;
 ${LIGHT}
 void main() {
   if (vDash >= 0.0 && fract(vDash - uTime * 0.55) > 0.52) discard;
-  float L = vDash >= 0.0 ? 1.0 : 0.30 + 0.9 * max(max(beamAt(vW.xz), uFlash), uDawn);
+  float L = vDash >= 0.0 || vDash < -4.0 ? 1.0 : 0.30 + 0.9 * max(max(beamAt(vW.xz), uFlash), uDawn);
   gl_FragColor = vec4(vTint.rgb, vTint.a * min(L, 1.0));
 }`;
 
@@ -450,11 +465,18 @@ export const SKY_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vD;
 uniform vec3 uTop, uHorizon, uMoonDir, uMoonDisc, uSunCol;
-uniform float uTime, uDawn, uAurora;
+uniform float uTime, uDawn, uAurora, uCosmos;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float cloud(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 void main() {
   vec3 d = normalize(vD);
-  float h = clamp(d.y, 0.0, 1.0);
+  // Au bout du monde, le ciel continue sous l'horizon.
+  float h = mix(clamp(d.y, 0.0, 1.0), abs(d.y), step(0.5, uCosmos));
   vec3 col = mix(uHorizon, uTop, pow(h, 0.55));
   // Étoiles
   vec2 sp = vec2(atan(d.z, d.x) * 34.0, d.y * 46.0);
@@ -462,15 +484,27 @@ void main() {
   float s = hash(vec3(cell, 1.0));
   vec2 off = 0.25 + 0.5 * vec2(hash(vec3(cell, 2.0)), hash(vec3(cell, 3.0)));
   vec2 sd = (fract(sp) - off) * vec2(sqrt(max(0.05, 1.0 - d.y * d.y)) * 1.35, 1.0);
-  float star = step(0.80, s) * (1.0 - smoothstep(0.02, 0.05 + 0.09 * fract(s * 31.0), length(sd))) * (0.55 + 0.45 * sin(uTime * 1.6 + s * 900.0));
-  col += vec3(0.9, 0.95, 1.0) * star * smoothstep(0.05, 0.35, h) * (1.0 - uDawn);
+  float star = step(0.80 - 0.22 * uCosmos, s) * (1.0 - smoothstep(0.02, 0.05 + 0.09 * fract(s * 31.0), length(sd))) * (0.55 + 0.45 * sin(uTime * 1.6 + s * 900.0));
+  col += vec3(0.9, 0.95, 1.0) * star * smoothstep(0.05, mix(0.35, 0.1, uCosmos), h) * (1.0 - uDawn);
+  // Voie lactée
+  if (uCosmos > 0.01) {
+    float b = dot(d, normalize(vec3(0.73, -0.39, -0.52))) + 0.10 * (cloud(d * 5.0) - 0.5);
+    float n = cloud(d * 7.0) * 0.55 + cloud(d * 17.0) * 0.3 + cloud(d * 41.0) * 0.15;
+    float way = exp(-b * b * 26.0);
+    float dust = smoothstep(0.42, 0.68, cloud(d * 9.0 + 4.0) * 0.6 + n * 0.4) * exp(-b * b * 90.0);
+    vec3 tint = mix(vec3(0.42, 0.30, 0.85), vec3(1.0, 0.78, 0.66), clamp(way * 1.5 - 0.5 + n * 0.3, 0.0, 1.0));
+    col += tint * way * smoothstep(0.22, 0.85, n) * (1.0 - 0.75 * dust) * 0.62 * uCosmos * (1.0 - uDawn);
+  }
   // Lune
   vec3 m = normalize(uMoonDisc);
   float md = length(d - m);
   col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn);
   float disc = 1.0 - smoothstep(0.058, 0.061, md);
   float crater = 0.90 + 0.10 * sin(d.x * 160.0) * sin(d.y * 130.0 + 1.0);
-  col = mix(col, vec3(0.98, 0.95, 0.84) * crater, disc * (1.0 - uDawn));
+  col = mix(col, vec3(0.98, 0.95, 0.84) * crater * (1.0 - 0.96 * uCosmos), disc * (1.0 - uDawn));
+  // Là-bas, la lune est noire et couronnée.
+  float ray = 0.75 + 0.25 * sin(atan(d.y - m.y, d.x - m.x) * 11.0 + sin(uTime * 0.2) * 2.0);
+  col += vec3(1.0, 0.90, 0.80) * uCosmos * (1.0 - disc) * (exp(-(md - 0.06) * 85.0) * 0.8 + exp(-(md - 0.06) * 16.0) * 0.2 * ray) * (1.0 - uDawn);
   // Aurore : des voiles verts et mauves qui ondulent.
   if (uAurora > 0.01) {
     float x = atan(d.x, -d.z);

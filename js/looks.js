@@ -27,7 +27,16 @@ export const PALETTES = {
     braise: { deep: '#331018', mid: '#702a2a', lit: '#ee8a5e', foam: '#ffe6d0', ambient: '#613236', moon: '#ff8f6a', top: '#240a14', horizon: '#ac3c30' },
     nacre: { deep: '#28285a', mid: '#665ca0', lit: '#c4e4e6', foam: '#ffffff', ambient: '#665a8c', moon: '#e0c8f0', top: '#1c1744', horizon: '#ae84ac' },
   },
+  bout: {
+    calme: { deep: '#0d0b2e', mid: '#262159', lit: '#8fb6ea', foam: '#f3efff', ambient: '#3c3668', moon: '#a99be0', top: '#06051c', horizon: '#3a2f78' },
+    voie: { deep: '#141040', mid: '#352c78', lit: '#a7c4f4', foam: '#ffffff', ambient: '#4a4280', moon: '#c4b4f4', top: '#0a0828', horizon: '#54409a' },
+    filante: { deep: '#0b1236', mid: '#223064', lit: '#96c6ea', foam: '#fdf6e6', ambient: '#38406e', moon: '#a8b0e4', top: '#050a22', horizon: '#36488a' },
+    eclipse: { deep: '#0a0818', mid: '#241a3c', lit: '#b0a4d8', foam: '#efe6f6', ambient: '#352c50', moon: '#8a76b0', top: '#040310', horizon: '#5a2c5c' },
+    courant: { deep: '#081a40', mid: '#164478', lit: '#84cdea', foam: '#eefaff', ambient: '#2c4470', moon: '#90b4e8', top: '#040c26', horizon: '#285a98' },
+    silence: { deep: '#141530', mid: '#30335a', lit: '#aebce0', foam: '#f2f2fc', ambient: '#454a70', moon: '#b0b4dc', top: '#0c0d22', horizon: '#56588a' },
+    comete: { deep: '#061c30', mid: '#14485c', lit: '#86dcd8', foam: '#ecfffb', ambient: '#2a4e60', moon: '#88d0d4', top: '#030e1e', horizon: '#227080' },
+  },
 };
 
-export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38] };
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], bout: [0.46, 0.43, 0.66] };
 export const paletteFor = (sea, weather) => PALETTES[sea][weather] ?? PALETTES[sea].calme;

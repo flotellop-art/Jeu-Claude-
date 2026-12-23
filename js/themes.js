@@ -1,4 +1,4 @@
-// La musique des trois mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
+// La musique des quatre mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
 // `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
@@ -66,7 +66,28 @@ const feu = {
   ],
 };
 
-export const THEMES = { cap, glace, feu };
+const Bm = [35, [59, 62, 66]];
+const GM = [43, [59, 62, 67]];
+const DM = [38, [57, 62, 66]];
+const AM = [45, [57, 61, 64]];
+const Em3 = [40, [59, 64, 67]];
+const Fs7 = [42, [58, 61, 64]];
+
+// Le Bout du monde : harpe et chœur. L'air reprend les trois premières notes de la valse du Cap, comme un souvenir.
+const bout = {
+  beats: 3, bright: minor([2, 7, 9]),
+  bpm: { titre: 84, nuit: 72, boss: 152, aube: 84, gagne: 94, perdu: 52 },
+  chords: [Bm, GM, DM, AM, Em3, Bm, GM, Fs7, GM, DM, Em3, Bm, GM, AM, Fs7, Bm],
+  boss: [Bm, Bm, GM, GM, Em3, Em3, Fs7, Fs7],
+  tune: [
+    [[0, 1.5, 66], [1.5, 0.5, 71], [2, 1, 73]], [[0, 2, 74], [2, 1, 73]], [[0, 1.5, 73], [1.5, 0.5, 71], [2, 1, 69]], [[0, 2, 69], [2, 1, 64]],
+    [[0, 1.5, 76], [1.5, 0.5, 74], [2, 1, 71]], [[0, 2, 74], [2, 1, 66]], [[0, 1, 67], [1, 1, 71], [2, 1, 74]], [[0, 3, 73]],
+    [[0, 1.5, 74], [1.5, 0.5, 76], [2, 1, 74]], [[0, 2, 78], [2, 1, 74]], [[0, 1.5, 76], [1.5, 0.5, 74], [2, 1, 71]], [[0, 3, 74]],
+    [[0, 1, 71], [1, 1, 73], [2, 1, 74]], [[0, 1.5, 76], [1.5, 0.5, 79], [2, 1, 78]], [[0, 1, 76], [1, 1, 73], [2, 1, 70]], [[0, 3, 71]],
+  ],
+};
+
+export const THEMES = { cap, glace, feu, bout };
 
 // Ce que joue chaque moment de la partie.
 export const SCENES = {

@@ -155,10 +155,28 @@ const ISLES = {
   cap: { base: ['#4d4a50', '#6d6867', '#857d76'], top: ['#6f8a58', '#7d9a60'], stones: ['#55525a', '#736d6e', '#8d857f'], bands: [CREAM, RED], roof: '#4b5a72', cap: ['#8d2f2c', RED, '#c23a33'], pier: ['#8b8580', '#979089', '#a9a29a'], dock: ['#9a7048', '#b98a5b'] },
   glace: { base: ['#3c5570', '#6f8fa8', '#a9c4d4'], top: ['#e2eef4', '#f4fafc'], stones: ['#4f6d88', '#8fb0c6', '#e6f2f7'], bands: ['#f4f8fb', '#2f6fa8'], roof: '#eef6fa', cap: ['#1d3f66', '#2f6fa8', '#28598c'], pier: ['#7f96a6', '#8ea5b4', '#e9f3f7'], dock: ['#7b6656', '#dfeaf0'] },
   feu: { base: ['#221d2b', '#332a38', '#453642'], top: ['#4c6a3a', '#5f8243'], stones: ['#241f2d', '#3a303f', '#524049'], bands: ['#ffe2ae', '#2a2433'], roof: '#c79a52', cap: ['#8a3a1c', '#e8743b', '#c9572a'], pier: ['#4a3f4c', '#574a56', '#6d5c64'], dock: ['#a87842', '#cf9c5a'] },
+  bout: { base: ['#4a4562', '#6f6a8a', '#9b96b6'], top: ['#b3b0cc', '#cfccdf'], stones: ['#524d6c', '#7f7a9a', '#b8b4cf'], bands: [CREAM, '#4d3f92'], roof: '#39346a', cap: ['#8f6d30', '#e6b64e', '#c99a3c'], pier: ['#57443c', '#6a5446', '#8d715a'], dock: ['#5f4a3e', '#8d715a'] },
 };
 
-function bush(b, x, z, r, rand) {
-  b.lathe(x, z, [{ y: 2.7, r, color: '#4f7350' }, { y: 3.3 + r * 0.5, r: r * 0.85, color: '#5f8757' }, { y: 3.4 + r, r: r * 0.25, color: '#76a063' }], 6, { noise: 0.15, rand });
+function bush(b, x, z, r, rand, [low, mid, top] = ['#4f7350', '#5f8757', '#76a063']) {
+  b.lathe(x, z, [{ y: 2.7, r, color: low }, { y: 3.3 + r * 0.5, r: r * 0.85, color: mid }, { y: 3.4 + r, r: r * 0.25, color: top }], 6, { noise: 0.15, rand });
+}
+// Un arbre d'argent dont les fleurs luisent.
+function silverTree(b, x, z, r, rand) {
+  b.pole(x, 2.6, z, 1.2 + r, 0.12, '#6a6488');
+  b.lathe(x, z, [{ y: 3.4 + r * 0.6, r: r * 0.7, color: '#8f8ab4' }, { y: 4 + r, r: r * 1.35, color: '#b4b0d4' }, { y: 4.4 + r * 2, r: r * 0.4, color: '#dcd9f2' }], 7, { noise: 0.18, rand });
+  for (let i = 0; i < 4; i++) {
+    const a = rand.range(0, TAU);
+    b.box(x + Math.cos(a) * r * 1.2, 3.9 + r * rand.range(0.6, 1.4), z + Math.sin(a) * r * 1.2, 0.2, 0.2, 0.2, i % 2 ? '#fff0b8' : '#a8e6ff', { glow: 1 });
+  }
+}
+// Une épave échouée : la coque nue et ses membrures.
+function wreck(b, x, z, turn, len) {
+  b.place([x, -0.55, z], turn, () => {
+    b.hull(len, len * 0.34, -0.6, 1.0, { side: '#4d3f45', stripe: '#6b5850', bottom: '#33293a', floor: '#241d2c', sheer: 0.9, rail: 0.1 });
+    for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) b.box((i * len) / 7, 0.9, s * len * 0.13, 0.22, 1.5 - Math.abs(i) * 0.2, 0.22, '#7a6557', { top: 0.6 });
+    b.pole(-len * 0.1, 0.8, 0, 3.2, 0.13, '#6b5442');
+  });
 }
 function fir(b, x, z, r) {
   b.pole(x, 2.4, z, 1.4, 0.13, '#5a4636');
@@ -225,6 +243,7 @@ export function island(sea = 'cap') {
     const r = rand.range(0.45, 0.9);
     if (sea === 'cap' || (sea === 'feu' && i % 2)) bush(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
     else if (sea === 'glace') fir(b, Math.cos(a) * d, Math.sin(a) * d, r);
+    else if (sea === 'bout') silverTree(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
     else palm(b, Math.cos(a) * d, Math.sin(a) * d, r, rand);
   }
   // Maison du gardien
@@ -280,6 +299,7 @@ export function island(sea = 'cap') {
     const c = s < 0 ? '#ff5a4a' : '#57e08a';
     b.lathe(s * 6.0, 19.2, [{ y: 1.4, r: 0.62, color: CREAM }, { y: 3.4, r: 0.42, color: c, glow: 1 }, { y: 4.1, r: 0.4, color: s < 0 ? RED : '#2e8a58' }, { y: 4.5, r: 0.1, color: '#2f3a43' }], 7);
   }
+  if (sea === 'bout') for (const [x, z, a, len] of [[-10.6, 11.6, 0.9, 7.4], [10.4, 12.2, -1.1, 8.2], [12.2, 5.2, 0.35, 5.6]]) wreck(b, x, z, a, len);
   // Quai de bois et cabane
   b.box(0, 0.6, 9.6, 7.6, 0.35, 2.2, look.dock[0], { topColor: look.dock[1] });
   for (const x of [-3.4, -1.1, 1.1, 3.4]) b.pole(x, -1.5, 10.5, 2.7, 0.16, '#6f4e33');
@@ -296,6 +316,7 @@ const REEFS = {
   cap: { tones: ['#6a6a78', '#6f6670', '#5f6b74'], foot: '#3b4348', weed: '#4a5f55', tip: 1 },
   glace: { tones: ['#5d7088', '#64788c', '#566a80'], foot: '#2f4256', weed: '#4c6a7c', tip: 1.5 },
   feu: { tones: ['#4a3a44', '#51404a', '#43363f'], foot: '#241c28', weed: '#3a3a34', tip: 1 },
+  bout: { tones: ['#4d486c', '#565074', '#454062'], foot: '#231f38', weed: '#3b3858', tip: 1.35 },
 };
 
 export function reef(r, shape, buoy, sea = 'cap') {

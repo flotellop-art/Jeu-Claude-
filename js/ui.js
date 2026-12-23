@@ -1,6 +1,6 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
 import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
-import { SEAS, SEA_IDS, WEATHER } from './seas.js';
+import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
 import { byId } from './upgrades.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
@@ -35,15 +35,20 @@ export const FOES = {
   lave: { name: 'Bombes de lave', text: 'Un cercle rouge montre où elles tombent. Fais virer les navires à temps.' },
   pirate: { name: 'Pirates', text: 'La lumière les aveugle : ils foncent dessus. Mène-les droit sur un récif.' },
   meduse: { name: 'Méduses', text: 'Ne les éclaire pas : elles se chargent, puis éteignent le phare un instant.' },
+  porte: { name: 'Portes d’étoiles', text: 'Un navire qui entre dans l’une ressort par l’autre, sans changer de cap.' },
+  etoile: { name: 'Étoiles filantes', text: 'Écarte les navires du cercle rouge. Puis éclaire l’étoile tombée : elle recharge ton pouvoir.' },
+  pie: { name: 'Pies de nuit', text: 'Elles volent les lanternes. Brûle la voleuse, ou éclaire le navire resté dans le noir.' },
+  oubli: { name: 'Oublis', text: 'Dans leurs nappes noires, un navire perd son cap. Garde la lumière dessus pour les dissiper.' },
   leviathan: { name: 'Léviathan', text: 'Il fonce sur ta lumière. Attire-le contre les récifs, puis brûle-le quand il est sonné.' },
   baleine: { name: 'Baleine blanche', text: 'Elle suit ta lumière sous l’eau. Fais-la surgir sous un iceberg, puis brûle-la.' },
   tortue: { name: 'Tortue-volcan', text: 'Brûle son cratère quand il s’ouvre, ou envoie des pirates contre sa carapace.' },
+  tour: { name: 'Phare noir', text: 'Allume ensemble les quatre brasiers pour le fendre, puis brûle-le. Son faisceau noir les souffle.' },
 };
 
 // Les dangers d'une mer, dans l'ordre où on les rencontre.
 function foesOf(sea) {
-  const { nights, extra, boss } = SEAS[sea];
-  const met = nights.flatMap((n) => [n.ice ? 'iceberg' : [], n.pools ? 'tourbillon' : [], n.bombs ? 'lave' : [], ...Object.keys(n.foes)].flat());
+  const { nights, extra, boss, stars } = SEAS[sea];
+  const met = nights.flatMap((n) => [...hazards(n, stars), ...Object.keys(n.foes)]);
   return [...new Set([...met, ...extra, boss])];
 }
 
@@ -99,7 +104,7 @@ export class UI {
   updateHud(n, score) {
     this.set('nuit-nom', n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
     const left = n.remaining;
-    this.set('nuit-reste', n.plan.boss ? 'Vaincs la bête' : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    this.set('nuit-reste', n.plan.boss ? (n.plan.boss === 'tour' ? 'Abats la tour' : 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     this.set('score-val', fmt(score + n.score));
     this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
     if (this.last.lives !== n.lives) {
@@ -236,7 +241,9 @@ export class UI {
   title({ sea, seas, daily, totals }, day, daySea, dayKeeper) {
     const known = totals.runs > 0;
     const { run, best, night, won } = seas[sea];
-    const { name, level, text } = SEAS[sea];
+    const { name, level, text, after = [] } = SEAS[sea];
+    // Une mer fermée montre ce qui la garde, et mène au prochain maître.
+    const guards = isOpen(sea, seas) ? [] : after.filter((id) => !seas[id].won);
     const record = best ? `Record : ${fmt(best)} points, nuit ${night}` : '';
     const arrow = (step, label) => `<button class="fleche" data-do="mer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
     this.show('titre', `
@@ -244,15 +251,15 @@ export class UI {
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}
-          <div aria-live="polite"><b>${name}</b><span>${won ? 'Maître vaincu' : level}</span>
+          <div aria-live="polite"><b>${name}</b><span>${won ? 'Maître vaincu' : guards.length ? `Maîtres vaincus : ${after.length - guards.length} sur ${after.length}` : level}</span>
             <i>${SEA_IDS.map((id) => `<u class="${id === sea ? 'ici' : ''}${seas[id].won ? ' gagnee' : ''}"></u>`).join('')}</i></div>
           ${arrow(1, 'Mer suivante')}
           <p>${text}</p>
         </div>
-        ${run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
+        ${guards.length ? `<button class="gros" data-do="mer-suivante" data-arg="${guards[0]}">D’abord, ${SEAS[guards[0]].to}</button>` : run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
         <div class="deux">
-          ${run ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
+          ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
           ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
@@ -273,7 +280,7 @@ export class UI {
   nightIntro(night, fresh) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
-    if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text}`);
+    if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
     if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
     this.introAt = performance.now();
@@ -408,7 +415,7 @@ export class UI {
       <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}` : ''}</p></header>
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
-      ${this.voice(keeper, VOICES[keeper][won ? 'victoire' : 'fin'])}
+      ${this.voice(keeper, VOICES[keeper][won ? (sea === 'bout' ? 'bout' : 'victoire') : 'fin'])}
       ${this.found(letter)}
       ${this.feats(feats)}
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}

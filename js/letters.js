@@ -36,5 +36,17 @@ export const LETTERS = {
       ['Le même soir', 'Je ne viendrai pas vous chercher, Madame Élise. Je crois que vous avez allumé quelque chose, là-bas, et qu’il ne faut pas vous déranger. Mais ce soir, j’ai regardé vers l’ouest, très loin. Et j’ai vu un grain de riz.'],
     ],
   },
+  bout: {
+    title: 'Dernières lettres d’Élise',
+    list: [
+      ['Sans date', 'La mer s’arrête ici. Elle passe un bord et tombe sans bruit dans les étoiles. Il n’y a ni vent, ni matin. J’ai trouvé un rocher et j’y ai posé la lentille. Il me restait une allumette. Je l’ai grattée.'],
+      ['Sans date', 'Ils sont venus. Un, puis dix, puis je n’ai plus compté. Des navires de tous les siècles, avec leurs fanaux verts. Ils tournaient sans oser s’approcher. Je leur construis une jetée avec les épaves. Ils me passent les planches.'],
+      ['Sans date', 'Une tour est sortie de l’eau, en face. Noire, et haute comme la mienne. Elle ne donne pas de lumière, elle en prend. Quand elle se tourne vers moi, j’oublie ton visage pendant quelques secondes. Puis il revient.'],
+      ['Sans date', 'J’ai compris ce qu’est la tour. C’est moi. Ce sont mes dix minutes, Corbin. Elles sont restées là, debout, toutes ces années. Chaque nuit, j’allume des feux autour d’elle. Chaque nuit, elle les souffle. Je recommence.'],
+      ['Sans date', 'Un vieux capitaine m’a demandé si j’étais une héroïne. J’ai ri. Une lampe n’a pas besoin d’un héros. Elle a besoin de quelqu’un, tous les soirs.'],
+      ['Sans date', 'Ton navire est entré au port cette nuit, vert comme je l’avais vu dans la glace. Le chat a sauté le premier. Nous avons parlé jusqu’au matin. Il n’y a pas de matin, ici. Nous avons parlé longtemps, alors.'],
+      ['À qui lira', 'Quand la tour noire tombera, les navires perdus pourront rentrer. Je ne suis pas pressée : je ne suis plus seule. Mais il faut quelqu’un au Cap, et là-bas, et partout. La clé est sous la troisième marche. La lampe est propre. À toi.'],
+    ],
+  },
 };
 export const letterCount = Object.values(LETTERS).reduce((n, s) => n + s.list.length, 0);

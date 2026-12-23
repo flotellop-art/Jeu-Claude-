@@ -135,3 +135,5 @@ export const VIOLET = arr('#8a5cff');
 export const ICE = arr('#a9ecff');
 export const LAVA = arr('#ff7a2e');
 export const PINK = arr('#ff8fd0');
+export const GOLD = arr('#ffd76a');
+export const SKY = arr('#7fc8ff');

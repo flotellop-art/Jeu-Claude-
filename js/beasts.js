@@ -364,3 +364,106 @@ export function iceCliffs() {
   }
   return b.build();
 }
+
+// --- Le Bout du monde ----------------------------------------------------------------
+
+export function magpieModel() {
+  // Une pie : dos noir, ventre blanc, longue queue bleue.
+  const b = new Builder();
+  b.loft([
+    { x: -1.3, y: 0.05, h: 0.12, w: 0.14, color: '#1b1b30' }, { x: -0.7, h: 0.4, w: 0.42, color: '#1b1b30' }, { x: 0.35, h: 0.5, w: 0.5, color: '#23233c' },
+    { x: 1.0, y: 0.18, h: 0.38, w: 0.36, color: '#1b1b30' }, { x: 1.45, y: 0.22, h: 0.16, w: 0.16, color: '#1b1b30' },
+  ], 7, { belly: '#f4f1fb' });
+  b.tri([1.4, 0.34, 0.12], [1.4, 0.34, -0.12], [2.05, 0.14, 0], '#f2c14e');
+  b.tri([1.4, 0.1, -0.12], [1.4, 0.1, 0.12], [2.05, 0.14, 0], '#d9a23c');
+  for (const s of [-1, 1]) {
+    b.box(1.12, 0.3, s * 0.32, 0.16, 0.16, 0.08, '#fff6d8', { glow: 1 });
+    b.tri([-1.1, 0.12, s * 0.1], [-1.2, 0.1, s * 0.42], [-3.3, 0.16, s * 0.16], '#3f6fd0');
+    b.tri([-1.1, 0.12, 0], [-1.1, 0.12, s * 0.1], [-3.3, 0.16, s * 0.16], '#5a8cf0');
+    const w = (k) => [k, 0];
+    b.tri([0.7, 0.2, s * 0.3], [0.35, 0.2, s * 1.7], [-0.7, 0.2, s * 0.3], '#f4f1fb', 0, [w(0), w(0.8), w(0)]);
+    b.tri([0.35, 0.21, s * 1.7], [0.0, 0.21, s * 2.7], [-0.75, 0.21, s * 1.3], '#4a78dc', 0, [w(0.8), w(1.2), w(0.7)]);
+    b.tri([0.35, 0.2, s * 1.7], [-0.75, 0.2, s * 1.3], [-0.7, 0.2, s * 0.3], '#23233c', 0, [w(0.8), w(0.7), w(0)]);
+  }
+  return b.build();
+}
+
+export function starModel() {
+  const b = new Builder();
+  const at = (i) => {
+    const a = (i / 10) * TAU;
+    const r = i % 2 ? 0.55 : 1.3;
+    return [Math.cos(a) * r, 0, Math.sin(a) * r];
+  };
+  for (let i = 0; i < 10; i++) for (const y of [0.45, -0.45]) b.tri(at(i), at((i + 1) % 10), [0, y, 0], i % 2 ? '#ffe9a8' : '#ffd15c', 0.85);
+  return b.build();
+}
+
+// Les pierres d'une porte d'étoiles, en cercle au-dessus de l'eau.
+export function gateModel() {
+  const b = new Builder();
+  const rand = makeRng(12);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU;
+    b.place([Math.cos(a) * 4.3, 0.5 + (i % 3) * 0.18, Math.sin(a) * 4.3], a, () => {
+      b.lathe(0, 0, [{ y: -0.7, r: 0.12, color: '#5d5784' }, { y: 0, r: 0.62, color: '#8a84b4' }, { y: 0.8, r: 0.5, color: '#c4c0e4' }, { y: 1.3, r: 0.1, color: '#efeaff' }], 5, { noise: 0.2, rand });
+      b.box(-0.62, 0.05, 0, 0.1, 0.5, 0.3, '#fff4d0', { glow: 1 });
+    });
+  }
+  return b.build();
+}
+
+export function darkTower() {
+  // Le reflet noir du phare : la même silhouette, tordue et couronnée d'épines.
+  const b = new Builder();
+  const rand = makeRng(21);
+  b.lathe(0, 0, [{ y: -2.5, r: 6.4, color: '#0d0a18' }, { y: 0.6, r: 5.2, color: '#171226' }, { y: 2.4, r: 3.9, color: '#211a34' }, { y: 3.4, r: 2.9, color: '#2b2242' }], 11, { noise: 0.16, rand });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + 0.2;
+    const d = 4.3 + (i % 2);
+    shard(b, [Math.cos(a) * d, -0.6, Math.sin(a) * d], [Math.cos(a) * 1.6, 3.4 + (i % 3), Math.sin(a) * 1.6], 0.75, i % 2 ? '#1c1530' : '#2a2044');
+  }
+  const rings = [];
+  for (let i = 0; i <= 6; i++) rings.push({ y: 3 + i * 2, r: 2.5 - i * 0.17 + (i % 2) * 0.22, color: i % 2 ? '#1a1430' : '#3a2c5e' });
+  b.lathe(0, 0, rings, 9, { turn: 0.2 });
+  for (const [y, a] of [[6, 1.3], [9.4, 1.9], [12.4, 1.2]]) b.place([Math.cos(a) * 2.25, y, Math.sin(a) * 2.25], a, () => b.box(0, 0, 0, 0.2, 1.1, 0.35, '#b98aff', { glow: 1 }));
+  b.lathe(0, 0, [{ y: 14.9, r: 1.6, color: '#120e20' }, { y: 15.4, r: 2.9, color: '#2b2242' }, { y: 15.7, r: 2.7, color: '#382c56' }], 9);
+  b.lathe(0, 0, [{ y: 15.7, r: 1.35, color: '#6a3cff', glow: 1 }, { y: 16.8, r: 1.6, color: '#c79bff', glow: 1 }, { y: 18, r: 1.2, color: '#120e20' }], 8);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU;
+    shard(b, [Math.cos(a) * 1.9, 15.6, Math.sin(a) * 1.9], [Math.cos(a) * 1.5, 5.4 + (i % 2) * 1.2, Math.sin(a) * 1.5], 0.42, i % 2 ? '#241b3c' : '#382c56');
+  }
+  return b.build();
+}
+
+export function brazier() {
+  const b = new Builder();
+  const rand = makeRng(17);
+  b.lathe(0, 0, [{ y: -2, r: 3.1, color: '#3a3552' }, { y: 0.4, r: 2.5, color: '#6d678c' }, { y: 1.1, r: 1.5, color: '#9b96b6' }], 8, { noise: 0.14, rand });
+  b.lathe(0, 0, [{ y: 1, r: 0.75, color: '#6d5a3a' }, { y: 2.2, r: 0.6, color: '#8f7440' }, { y: 3.2, r: 1.7, color: '#c99a3c' }, { y: 3.5, r: 1.6, color: '#3a2a2a' }, { y: 3.3, r: 0.4, color: '#241c28' }], 8);
+  return b.build();
+}
+
+// Des rochers en suspens au-delà du bord, avec des épaves dessus.
+export function worldEdge() {
+  const b = new Builder();
+  const rand = makeRng(15);
+  for (let i = 0; i < 17; i++) {
+    const a = -2.75 + (i / 17) * 4.6 + rand.range(-0.08, 0.08);
+    const d = rand.range(205, 330);
+    const r = rand.range(6, 17);
+    const y = rand.range(-6, 52);
+    b.place([Math.cos(a - 0.9) * d, y, Math.sin(a - 0.9) * d], a, () => {
+      b.lathe(0, 0, [
+        { y: -r * 1.9, r: r * 0.08, color: '#1d1938' }, { y: -r * 0.9, r: r * 0.5, color: '#2a2550' }, { y: 0, r, color: '#48427a' }, { y: r * 0.16, r: r * 0.86, color: '#7a74ae' }, { y: r * 0.24, r: r * 0.3, color: '#9c96cc' },
+      ], 8, { noise: 0.16, rand });
+      if (i % 3 === 0) b.place([0, r * 0.2, 0], 0.6, () => {
+        b.hull(r * 1.2, r * 0.42, 0, r * 0.3, { side: '#3b3358', stripe: '#574c7a', bottom: '#241f3c', floor: '#2f2848' });
+        b.pole(r * 0.05, r * 0.3, 0, r * 0.9, r * 0.02, '#574c7a');
+        b.box(r * 0.4, r * 0.55, 0, r * 0.07, r * 0.09, r * 0.07, '#7dffc8', { glow: 1 });
+      });
+      else if (i % 3 === 1) shard(b, [0, 0, 0], [r * 0.1, r * 1.3, 0], r * 0.22, '#8f86c8', 0.15);
+    });
+  }
+  return b.build();
+}
