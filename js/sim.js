@@ -238,7 +238,7 @@ export class Night {
     if (input.flash) this.fireFlash();
     this.flashTime = Math.max(0, this.flashTime - dt);
     this.stepWeather(dt);
-    this.stepSpawns();
+    this.stepSpawns(dt);
     this.stepReefs(dt);
     for (const ship of this.ships) this.stepShip(ship, dt);
     this.bumpShips();
@@ -315,7 +315,7 @@ export class Night {
     this.emit('foudre', { x: this.rand.range(-this.hw, this.hw), y: this.rand.range(-this.hh, this.hh), gust });
   }
 
-  stepSpawns() {
+  stepSpawns(dt) {
     const active = this.ships.filter((s) => this.prey(s)).length;
     if (this.queue.length && !(this.boss && this.boss.state === 'dead')) {
       // Une mer vide fait venir le navire suivant sans attendre.
@@ -325,7 +325,7 @@ export class Night {
       }
       if (this.queue[0].at <= this.time) {
         if (active < this.plan.cap) this.spawnShip(this.queue.shift().type);
-        else for (const q of this.queue) q.at += STEP;
+        else for (const q of this.queue) q.at += dt;
       }
     }
     while (this.foeQueue.length && this.foeQueue[0].at <= this.time) this.spawnFoe(this.foeQueue.shift().type);
@@ -798,8 +798,9 @@ export class Night {
     } else if (m.state === 'dead') {
       go(2);
     }
-    m.trail.unshift({ x: m.x, y: m.y });
-    if (m.trail.length > 420) m.trail.length = 420;
+    // La trace se mesure en distance : le corps garde sa longueur même quand il s'arrête.
+    if (!m.trail.length || dist(m.trail[0], m) > 0.3) m.trail.unshift({ x: m.x, y: m.y });
+    if (m.trail.length > 300) m.trail.length = 300;
   }
 
   bossSwim(m) {

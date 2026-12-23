@@ -766,21 +766,22 @@ export class World {
     }
     // Les anneaux suivent la trace de la tête, à espacement constant.
     let seg = 1;
-    let acc = 0;
-    let prev = b.trail[0] ?? b;
-    for (let i = 1; i < b.trail.length && seg < parts.length; i++) {
-      const p = b.trail[i];
-      acc += Math.hypot(p.x - prev.x, p.y - prev.y);
-      if (acc >= (seg === 1 ? 3.4 : 2.7)) {
-        acc = 0;
+    let need = 3.4;
+    let prev = b;
+    for (const p of b.trail) {
+      const d = Math.hypot(p.x - prev.x, p.y - prev.y);
+      let along = need;
+      while (along <= d && seg < parts.length) {
         const m = parts[seg];
         const k = 1.3 * (1 - Math.pow(seg / parts.length, 2) * 0.76);
         m.visible = true;
-        m.position.set(p.x, Math.sin(seg * 0.95 - t * 2.4) * 1.7 - 0.7 - down, p.y);
+        m.position.set(lerp(prev.x, p.x, along / d), Math.sin(seg * 0.95 - t * 2.4) * 1.7 - 0.7 - down, lerp(prev.y, p.y, along / d));
         m.rotation.y = -Math.atan2(prev.y - p.y, prev.x - p.x);
         m.scale.setScalar(k);
         seg++;
+        along += 2.7;
       }
+      need = along - d;
       prev = p;
     }
     for (; seg < parts.length; seg++) parts[seg].visible = false;

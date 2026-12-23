@@ -299,7 +299,7 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
+  end({ won, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? 'Le Léviathan est vaincu et la côte est sûre.' : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
@@ -307,6 +307,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
       ${this.feats(feats)}
+      ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}
       <div class="pile">
         ${won ? '<button class="gros" data-do="continuer">Continuer la veille</button><button class="fin" data-do="nouvelle">Nouvelle partie</button>' : `<button class="gros" data-do="${day ? 'defi' : 'nouvelle'}">Rallumer le phare</button>`}
@@ -355,7 +356,9 @@ export class UI {
   }
 
   settings(settings) {
-    this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>${this.toggles(settings)}
+    this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>
+      <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label></div>
+      ${this.toggles(settings)}
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
     this.bindToggles();
   }

@@ -21,7 +21,6 @@ let run = null; // partie en cours
 let night = null;
 let mode = 'titre'; // titre, nuit, pause, aube, fin
 let back = 'titre'; // écran où revenir depuis l'aide
-let acc = 0;
 let wait = 0; // attente avant la nuit, le temps de lire l'annonce
 let endWait = 0;
 let lesson = 0;
@@ -53,19 +52,25 @@ function newWatch() {
   showDawn();
 }
 
+// En mer tranquille, le temps ralentit mais la lentille garde sa vitesse, et les points comptent moitié moins.
+function mods() {
+  const m = modsFrom(run.owned);
+  if (saved().settings.tranquille) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
+  return m;
+}
+
 function beginNight() {
   run.dawn = null;
   saved().run = structuredClone(run);
   save();
   world.dawnGoal = 0;
   world.resize();
-  night = new Night({ ...run, mods: modsFrom(run.owned), bounds: boundsFor(world.playAspect()) });
+  night = new Night({ ...run, mods: mods(), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
   newFeats = [];
   world.viewGoal = 1;
   mode = 'nuit';
-  acc = 0;
   endWait = 0;
   input.flash = false;
   ui.hide();
@@ -105,7 +110,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu');
-    ui.end({ won: false, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    ui.end({ won: false, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
@@ -385,7 +390,7 @@ function react(events) {
       ui.float(`+${e.points}`, Math.max(40, Math.min(world.w - 40, p.x)), p.y);
     } else if (e.type === 'perdu') {
       const p = world.project(e.x, e.y, 6);
-      ui.float(e.cause === 'fantome' ? 'Le fantôme éteint une lanterne' : 'Naufrage', clampX(p.x), p.y, 'rouge');
+      ui.float(e.cause === 'fantome' ? 'Le fantôme éteint une lanterne' : 'Naufrage', clampX(p.x), p.y + 44, 'rouge'); // sous le repère du canot
       navigator.vibrate?.(120);
     } else if (e.type === 'canot' && !saved().seen.canot) {
       saved().seen.canot = true;
@@ -421,10 +426,11 @@ export function advance(dt) {
       night.moveBeam(dt, input);
       input.flash = false;
     } else {
-      acc += dt;
-      while (acc >= STEP) {
-        acc -= STEP;
-        night.step(STEP, input);
+      // Un pas par image au plus : le mouvement reste lisse à 60, 90 ou 120 images par seconde.
+      const time = dt * (saved().settings.tranquille ? 0.72 : 1);
+      const steps = Math.max(1, Math.ceil(time / STEP - 0.01));
+      for (let i = 0; i < steps; i++) {
+        night.step(time / steps, input);
         input.flash = false;
       }
     }
