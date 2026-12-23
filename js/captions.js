@@ -89,11 +89,13 @@ const WORDS = {
   // La photo de famille
   marque: [2, 'Une note de plus'], 'cran-minuit': [1, 'Tac : une minute de plus'], seconde: [1, 'Le retardateur cliquette'], gigote: [3, 'Quelqu’un gigote'], sage: [1, 'Il ne bouge plus'], plonge: [1, 'Plouf : il plonge'],
   bouge: [2, 'Raté : il a bougé'], declic: [3, 'Clic ! Et la poudre fait pouf'], coup: [1, 'Un coup de minuit'], an: [3, 'Tout le port sonne'],
+  // La Veillée
+  reverence: [2, 'Les navires applaudissent'],
   // Le pouvoir
   eclat: [1, (e) => (e.icon in POWERS ? POWERS[e.icon] : 'Le grand éclat')], harpon: [2, 'Le harpon part'], refus: [1, 'Pas encore prêt'],
 };
 // Trop menus ou déjà écrits en grand à l'écran.
-export const UNSAID = ['plancton', 'eclot', 'toit', 'fin'];
+export const UNSAID = ['plancton', 'eclot', 'toit', 'fin', 'compte', 'mesure', 'chante'];
 
 export function captionOf(e, night) {
   const [rank, words] = WORDS[e.type] ?? [0, null];

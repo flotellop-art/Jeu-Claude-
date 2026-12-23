@@ -12,7 +12,7 @@ import {
 import { PlanChart, stamp } from './planchart.js';
 import { SeaChart, chartSize } from './seachart.js';
 import { copy } from './share.js';
-import { stars } from './ui.js';
+import { stars } from './stars.js';
 import { pack, unpack } from './transfer.js';
 import { save, saved } from './save.js';
 import { lower, plural, typo } from './text.js';

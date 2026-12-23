@@ -98,7 +98,7 @@ PALETTES.meca = {
 export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93], sable: [0.80, 0.62, 0.48], miroir: [0.74, 0.76, 0.90], meca: [0.80, 0.76, 0.70] };
 
 // Une grande nuit teinte les couleurs de la mer où elle tombe : [couleur, force].
-const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34], floraison: ['#352a80', 0.34], cerfs: ['#5a4aa0', 0.3], bal: ['#4a1f5c', 0.4], manege: ['#6a2450', 0.36] };
+const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34], floraison: ['#352a80', 0.34], cerfs: ['#5a4aa0', 0.3], bal: ['#4a1f5c', 0.4], manege: ['#6a2450', 0.36], veillee: ['#2a1a5c', 0.44] };
 const TINTED = ['deep', 'mid', 'ambient', 'moon', 'top', 'horizon'];
 const mixHex = (a, b, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 

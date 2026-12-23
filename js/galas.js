@@ -10,6 +10,7 @@ import { manege } from './carousel.js';
 import { cerfs, floraison } from './nativeview.js';
 import { famille } from './familyview.js';
 import { retour } from './sleepers.js';
+import { veillee } from './veilleeview.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const spread = (k) => (Math.random() - 0.5) * k;
@@ -20,14 +21,15 @@ export const PLANKTON = arr('#5ff0dc');
 const PAPERS = ['#e8503a', '#f0a53c', '#d8588c', '#5a9ad8'];
 
 // Un lampion de papier sur son flotteur, éteint ou allumé.
-function lampionModel(color, lit) {
+// `lids` : ses deux cercles de bois. `dim` : la clarté du papier éteint.
+export function lampionModel(color, lit, dim = 0.55, lids = '#2c2320') {
   const b = new Builder();
-  const paper = lit ? color : shade(color, 0.55);
+  const paper = lit ? color : shade(color, dim);
   b.lathe(0, 0, [{ y: -0.5, r: 1.5, color: '#7a5a3c' }, { y: 0.35, r: 1.7, color: '#a07a50' }, { y: 0.4, r: 0.8, color: '#a07a50' }], 9);
   b.glow = lit ? 0.85 : 0;
   b.lathe(0, 0, [{ y: 0.7, r: 0.85, color: paper }, { y: 1.3, r: 1.35, color: paper }, { y: 2.3, r: 1.5, color: paper }, { y: 3.2, r: 1.25, color: paper }, { y: 3.7, r: 0.75, color: paper }], 10);
   b.glow = 0;
-  for (const y of [0.62, 3.66]) b.lathe(0, 0, [{ y, r: 0.92, color: '#2c2320' }, { y: y + 0.18, r: 0.92, color: '#2c2320' }], 10);
+  for (const y of [0.62, 3.66]) b.lathe(0, 0, [{ y, r: 0.92, color: lids }, { y: y + 0.18, r: 0.92, color: lids }], 10);
   // Les cercles de bambou
   for (const [y, r] of [[1.3, 1.38], [1.8, 1.47], [2.3, 1.53], [2.8, 1.42]]) b.lathe(0, 0, [{ y: y - 0.04, r, color: lit ? '#ffe2a8' : '#5a4636' }, { y: y + 0.04, r, color: lit ? '#ffe2a8' : '#5a4636' }], 10, { cap: false });
   b.pole(0, 3.8, 0, 0.7, 0.07, '#2c2320');
@@ -229,4 +231,4 @@ const convoi = {
   },
 };
 
-export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, manege, retour, famille };
+export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, manege, retour, famille, veillee };

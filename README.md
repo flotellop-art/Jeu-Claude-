@@ -78,6 +78,10 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 
 ![La photo de famille](docs/famille.jpg)
 
+« La Veillée » transforme la mer en instrument. Douze airs connus, au moins un par mer, d'« Au clair de la lune » au « Galop infernal » : chaque note a sa lanterne, rangée du grave à l'aigu autour de l'île, et un feu follet saute de l'une à l'autre en touchant chacune pile sur le temps. Pose la lumière avec lui et la note sonne, portée par un orchestre synthétisé. Deux allures, trois étoiles par air, rien à perdre. À la fin, chaque note jouée s'envole en lanterne céleste. Au clavier, les flèches gauche et droite font glisser la lumière d'une lanterne à l'autre.
+
+![La Veillée : trois airs, et leur salut](docs/veillee.jpg)
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
@@ -143,6 +147,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/tour.js`, `js/meetings.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
+- `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.

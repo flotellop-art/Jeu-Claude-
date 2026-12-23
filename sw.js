@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-0f0a5c7747e0';
+const CACHE = 'le-phare-977ce9c5f884';
 const FILES = [
   './',
   'index.html',
@@ -69,6 +69,7 @@ const FILES = [
   'js/oasis.js',
   'js/oddities.js',
   'js/offline.js',
+  'js/orchestra.js',
   'js/paint.js',
   'js/pavilions.js',
   'js/photo.js',
@@ -90,8 +91,10 @@ const FILES = [
   'js/sim.js',
   'js/sky.js',
   'js/sleepers.js',
+  'js/songs.js',
   'js/space.js',
   'js/specials.js',
+  'js/stars.js',
   'js/strolls.js',
   'js/surprises.js',
   'js/text.js',
@@ -105,6 +108,9 @@ const FILES = [
   'js/turns.js',
   'js/ui.js',
   'js/upgrades.js',
+  'js/veillee.js',
+  'js/veilleeui.js',
+  'js/veilleeview.js',
   'js/vignettes.js',
   'js/village.js',
   'js/visitors.js',

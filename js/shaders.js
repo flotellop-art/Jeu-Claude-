@@ -668,7 +668,7 @@ export const PART_VERT = /* glsl */ `
 attribute vec2 corner;
 attribute vec4 center;         // position, taille
 attribute vec4 tint;
-attribute float kind;          // 0 halo, 1 goutte, 2 anneau posé sur l'eau, 3 disque posé sur l'eau
+attribute float kind;          // 0 halo, 1 goutte, 2 anneau posé sur l'eau, 3 disque posé sur l'eau, 4 lanterne céleste
 uniform float uFlip;
 varying vec2 vC;
 varying vec4 vTint;
@@ -678,7 +678,7 @@ void main() {
   vTint = tint;
   vKind = kind;
   vec4 p;
-  if (kind > 1.5) p = viewMatrix * vec4(center.xyz + vec3(corner.x, 0.0, corner.y) * (uFlip < 0.0 ? 0.0 : center.w), 1.0);
+  if (kind > 1.5 && kind < 3.5) p = viewMatrix * vec4(center.xyz + vec3(corner.x, 0.0, corner.y) * (uFlip < 0.0 ? 0.0 : center.w), 1.0);
   else {
     p = viewMatrix * vec4(center.x, center.y * uFlip, center.z, 1.0);
     p.xy += corner * center.w;
@@ -699,7 +699,11 @@ varying float vKind;
 void main() {
   float d = length(vC);
   float a;
-  if (vKind > 2.5) a = 1.0 - smoothstep(0.45, 1.0, d);
+  if (vKind > 3.5) {
+    // Une lanterne céleste : un sac de papier, plus clair près de sa flamme
+    float w = mix(0.34, 0.58, smoothstep(-0.9, 0.2, vC.y)) * sqrt(max(0.0, 1.0 - pow(max(0.0, vC.y - 0.15) / 0.75, 2.0)));
+    a = (1.0 - smoothstep(w - 0.07, w + 0.01, abs(vC.x))) * smoothstep(-0.86, -0.8, vC.y) * (0.72 - 0.4 * vC.y);
+  } else if (vKind > 2.5) a = 1.0 - smoothstep(0.45, 1.0, d);
   else if (vKind > 1.5) a = smoothstep(0.62, 0.82, d) * (1.0 - smoothstep(0.88, 1.0, d));
   else if (vKind > 0.5) a = 1.0 - smoothstep(0.55, 0.95, d);
   else { a = max(0.0, 1.0 - d); a = a * a * (0.55 + 0.45 * a); }

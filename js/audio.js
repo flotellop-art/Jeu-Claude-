@@ -1,4 +1,5 @@
 // Sons et musique, entièrement synthétisés. Aucun fichier audio.
+import { playBow, playLantern, playMeasure } from './orchestra.js';
 import { THEMES, SCENES } from './themes.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -415,6 +416,7 @@ export class Sound {
   // --- Partition -------------------------------------------------------------
 
   playBar(t) {
+    if (this.sceneName === 'chant') return 1; // la Veillée a son orchestre
     if (this.sceneName === 'noir') return this.play_noir(t, this.bar++);
     const s = SCENES[this.sceneName] ?? SCENES.nuit;
     const song = THEMES[this.sea];
@@ -1425,6 +1427,11 @@ export class Sound {
           this.hiss(at, 0.003, 0.1, 0.7, 'bandpass', 2100, 0.5, 0.4);
         }
         break;
+      // La Veillée
+      case 'compte': this.wood(e.i ? 79 : 86, t + e.wait, 0.13); break;
+      case 'mesure': playMeasure(this, e, t); break;
+      case 'chante': playLantern(this, e, t); break;
+      case 'reverence': playBow(this, e, t); break;
       // La Mer de nuages
       case 'enfonce':
         // Le ballon se dégonfle.

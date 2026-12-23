@@ -9,6 +9,7 @@ import { KEEPERS, SLOW } from './keepers.js';
 import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { FAMILLE, familyPlan } from './family.js';
+import { VEILLEE, veilleePlan } from './veillee.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
@@ -33,13 +34,14 @@ const HOMING = 6; // secondes de route faites seul, quand les pigeons sont pass�
 const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
-// Les deux dernières nuits de l'histoire ont leur plan et leur règle.
-const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE] };
+// Les nuits où rien ne se perd : leur programme, puis leurs règles.
+const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE] };
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = tale ? STORIES[tale][0]() : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = tale ? STORIES[tale][0](concert) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
+    this.concert = concert; // l'air de la Veillée, et son allure
     this.tally = 0; // ce que l'épreuve demande de compter
     this.oil = trial?.oil ?? Infinity; // secondes de lumière
     this.wick = 1; // flamme de la chandelle

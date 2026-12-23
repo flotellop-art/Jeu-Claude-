@@ -10,6 +10,7 @@ import { airLeft } from '../js/sky.js';
 import { tipOf } from '../js/bosses.js';
 import { flip } from '../js/mirror.js';
 import { makeRng } from '../js/rng.js';
+import { wisp } from '../js/veillee.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -406,7 +407,6 @@ export function playTour({ seed, skill, keeper = 'rosalie', aspect = 0.5, seas =
   }
 }
 
-// Joue la nuit du retour : mène les navires au port et les maîtres à leur place, puis touche les veilleurs.
 // Mène chaque maître à sa marque, puis calme ceux qui gigotent. `lag` : secondes avant de réagir.
 export function makeFamilyBot(lag = 0) {
   let light = { x: 0, y: 40, held: false };
@@ -437,6 +437,7 @@ export function makeFamilyBot(lag = 0) {
   };
 }
 
+// Joue la nuit du retour : mène les navires au port et les maîtres à leur place, puis touche les veilleurs.
 export function makeTaleBot() {
   let light = { x: 0, y: 40, held: false };
   let next = 0;
@@ -458,5 +459,17 @@ export function makeTaleBot() {
     else if (friend) light = lead(friend, friend.berth);
     else light = { ...light, held: false };
     return light;
+  };
+}
+
+// Suit le feu follet avec un peu de retard, et tremble un peu.
+export function makeSongBot({ lag = 0.1, shake = 0 } = {}) {
+  const seen = [];
+  return (n) => {
+    const p = wisp(n);
+    seen.push({ t: n.time, x: p.x, y: p.y });
+    while (seen.length > 1 && seen[1].t <= n.time - lag) seen.shift();
+    const wave = (k) => Math.sin(n.time * 3.1 * k + k) * shake;
+    return { x: seen[0].x + wave(1), y: seen[0].y + wave(1.37), held: true, flash: false };
   };
 }

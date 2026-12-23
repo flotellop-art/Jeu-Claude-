@@ -11,8 +11,10 @@ import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
 import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
-import { taleEarned, taleOpen } from './epilogue.js';
-import { MOVED, familyEarned, familyOpen } from './family.js';
+import { TALE, taleEarned, taleOpen } from './epilogue.js';
+import { FAMILY, MOVED, familyEarned, familyOpen } from './family.js';
+import { SONGS, SONG_IDS } from './songs.js';
+import { LEVELS, gradeOf, logSong, slide } from './veillee.js';
 import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
@@ -135,6 +137,9 @@ function newWatch() {
   showDawn();
 }
 
+// La musique, elle, garde son allure.
+const unhurried = () => saved().settings.tranquille && !run.concert;
+
 // En mer tranquille, le temps ralentit mais la lentille garde sa vitesse, et les points comptent moitié moins.
 function mods() {
   const m = modsFrom(run.owned, KEEPERS[run.keeper]);
@@ -142,7 +147,7 @@ function mods() {
   if (run.tale) m.flashMax = 0; // pas de pouvoir, la dernière nuit : seulement la lumière
   twistOf(run)?.mods?.(m);
   windMods(m, run.force ?? 0);
-  if (saved().settings.tranquille) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
+  if (unhurried()) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
   return m;
 }
 
@@ -286,8 +291,8 @@ function beginTale(which = 'retour') {
   run = { tale: which, seed: which === 'famille' ? Date.now() % 100000 : 24, sea: 'cap', keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
   world.setSea(run.sea);
   canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 1400);
+  ui.taleHud(which === 'famille' ? FAMILY : TALE);
   openSea();
-  ui.taleHud(true, which);
   lesson = 0;
   wait = Math.min(6, ui.taleIntro() / 1000 - 0.8);
   sound.scene('nuit', run.sea, { ...night.plan.sky, gala: 'retour' });
@@ -312,6 +317,60 @@ function takeFamily(still) {
   if (still === 8) unlockFeat('immobiles');
 }
 
+// La Veillée : un air, une lanterne par note.
+function beginSong(song, level = saved().settings.allure) {
+  if (!SONGS[song] || !isOpen(SONGS[song].sea, saved().seas)) return;
+  const { sea, name, by, words } = SONGS[song];
+  const known = saved().seen.veillee;
+  run = { tale: 'chant', concert: { song, level }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
+  world.setSea(sea);
+  world.visit = null;
+  world.candid = false;
+  canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 900);
+  const rule = `Suis le feu follet : pose ta lumière sur la même lanterne que lui, en même temps que lui.${pointer.touch ? '' : '<br>À la souris, ou avec les flèches gauche et droite.'}`;
+  ui.taleHud({ name, text: known ? `${words}<br><i>${by}</i>` : rule });
+  openSea();
+  lesson = 0;
+  scolded = -9;
+  input.s = undefined; // la place de la lumière sur le clavier de lanternes
+  wait = Math.min(4.5, ui.taleIntro(known ? 3400 : 5200) / 1000 - 0.5);
+  sound.scene('chant', sea, night.plan.sky);
+}
+
+function finishSong() {
+  const { song: id, level } = run.concert;
+  const { tale, notes } = night;
+  const { songs, seen } = saved();
+  const best = songs[id]?.[`${level}Part`] ?? 0;
+  const stars = gradeOf(tale.share);
+  const record = logSong(songs, id, level, tale.share) && best > 0;
+  if (stars) unlockFeat('chandelle');
+  if (level === 'vif' && tale.best === notes.length) unlockFeat('unisson');
+  if (SONG_IDS.every((k) => songs[k]?.doux || songs[k]?.vif)) unlockFeat('repertoire');
+  seen.veillee = true;
+  findPaints();
+  save();
+  const next = SONG_IDS.slice(SONG_IDS.indexOf(id) + 1).find((k) => isOpen(SONGS[k].sea, saved().seas));
+  mode = 'fin';
+  world.visit = null;
+  world.candid = false;
+  world.viewGoal = 0;
+  ui.quiet();
+  ui.hud(false);
+  ui.taleHud();
+  sound.scene(stars ? 'gagne' : 'titre', run.sea);
+  ui.songEnd({ id, level, share: tale.share, stars, juste: tale.juste, presque: tale.presque, chain: tale.best, count: notes.length, record, best, next, feats: newFeats });
+  night = null;
+  world.clear();
+}
+
+// Tout le monde salue : la caméra descend au ras de l'eau, et l'air s'envole, note par note.
+function takeBow() {
+  world.candid = true;
+  world.startShow(() => ({ x: 0, z: 0, eye: 21, wide: world.h > world.w ? 78 : 128, tall: 64 }), { yaw: 0, elev: 0.17 }, true);
+  world.visit.bare = true;
+}
+
 function finishTale() {
   const data = saved();
   world.visit = null;
@@ -328,7 +387,7 @@ function finishTale() {
   mode = 'fin';
   ui.quiet();
   ui.hud(false);
-  ui.taleHud(false);
+  ui.taleHud();
   world.viewGoal = 0;
   world.dawnGoal = 1;
   night = null;
@@ -703,7 +762,7 @@ function toTitle() {
   world.fleet = saved().seas.bout.won > 0;
   world.nap = saved().tale || saved().family.won ? 'maître' : '';
   world.kin = saved().family.won > 0;
-  ui.taleHud(false);
+  ui.taleHud();
   world.vane = saved().rush.won > 0;
   world.viewGoal = 0;
   world.dawnGoal = 0;
@@ -857,6 +916,22 @@ const actions = {
   veille: () => pick('veille'),
   conte: () => beginTale(),
   famille: () => beginTale('famille'),
+  veillee: () => {
+    if (mode !== 'titre') toTitle();
+    ui.songs(saved());
+  },
+  allure: (level) => {
+    if (LEVELS[level]) saved().settings.allure = level;
+    save();
+    ui.songs(saved());
+    ui.screen.classList.add('fixe');
+  },
+  air: (id) => beginSong(id),
+  'allure-vive': () => {
+    saved().settings.allure = 'vif';
+    save();
+    beginSong(run.concert.song, 'vif');
+  },
   tirage: async () => snapshot?.src && ui.postcard(snapshot.src, await keeperOf(snapshot.canvas, 'photo-de-famille.jpg').catch(() => null), { alt: 'La photo de famille', w: snapshot.canvas.width, h: snapshot.canvas.height }),
   rush: () => pick('rush'),
   'reprendre-rush': () => {
@@ -979,7 +1054,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -1032,7 +1107,7 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ tale: run.tale, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
+  ui.pause({ tale: run.tale, song: run.concert, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -1324,9 +1399,10 @@ function readInput(dt) {
     const [seat, light] = [seats[i], lights[i]];
     if (!seat.byKeys) {
       const p = world.pick(seat.x, seat.y);
-      [light.x, light.y] = [p.x, p.y];
+      Object.assign(light, { x: p.x, y: p.y, s: undefined });
       return;
     }
+    if (night.concert && !seat.tilted) return slide(night, light, Math.sign([...pointer.keys].reduce((n, k) => n + ARROWS[k][0], 0)), dt);
     for (const k of pointer.keys) {
       light.x += ARROWS[k][0] * 58 * dt;
       light.y += ARROWS[k][1] * 58 * dt;
@@ -1419,6 +1495,8 @@ function react(events) {
       world.startShow(() => ({ x: 0, z: 0, eye: 19, wide: world.h > world.w ? 78 : 128, tall: 62 }), { yaw: 0, elev: 0.2 }, true);
       world.visit.bare = true;
     }
+    else if (e.type === 'reverence') takeBow();
+    else if (e.type === 'chante') cheer(e);
     else if (e.type === 'panne') sound.scene('noir', run.sea);
     else if (e.type === 'veilleur') {
       const p = world.project(e.x, e.y, 8);
@@ -1427,6 +1505,17 @@ function react(events) {
       endWait = e.result === 'aube' ? 1.5 : 2.4;
       if (e.result === 'aube') world.dawnGoal = 1;
     }
+  }
+}
+
+// Les belles séries se disent, les notes en retard aussi, mais pas toutes.
+let scolded = -9;
+function cheer({ how, chain, x, y }) {
+  const p = world.project(x, y, 8);
+  if (chain && chain % 10 === 0) ui.float(`${chain} de suite`, p.x, p.y);
+  else if (how === 'presque' && night.time - scolded > 3) {
+    scolded = night.time;
+    ui.float('Un peu tard', p.x, p.y);
   }
 }
 
@@ -1531,7 +1620,7 @@ export function advance(dt) {
       input.flash = input.mate.flash = false;
     } else {
       // Un pas par image au plus : le mouvement reste lisse à 60, 90 ou 120 images par seconde.
-      const time = dt * (saved().settings.tranquille ? 0.72 : 1);
+      const time = dt * (unhurried() ? 0.72 : 1);
       const steps = Math.max(1, Math.ceil(time / STEP - 0.01));
       for (let i = 0; i < steps; i++) {
         reel.shoot(time / steps, input);
@@ -1551,7 +1640,7 @@ export function advance(dt) {
     ui.captions(captions, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) (run.trial ? finishTrial : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
+      if (endWait <= 0) (run.trial ? finishTrial : run.concert ? finishSong : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
     }
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) (run.tale === 'famille' ? showFamily : ui.taleEnd.bind(ui))({ data: saved(), feats: newFeats });
