@@ -12,6 +12,7 @@ const el = (tag, cls, html) => {
   return n;
 };
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+const many = (n, words) => (n < 2 ? words : words.replace(/(?= |$)/g, 's'));
 // Espaces insécables avant la ponctuation double et les pourcentages.
 const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
@@ -59,6 +60,7 @@ export class UI {
     $('hud').hidden = !show;
     $('btn-eclat').hidden = !show;
     if (!show) {
+      for (const f of $('reperes').querySelectorAll('.points')) f.remove();
       $('boss').hidden = true;
       this.clearMarks();
     }
@@ -189,19 +191,25 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
-  title({ run, best, bestNight, won }) {
+  title({ run, best, bestNight, won, daily, totals }, day) {
+    const known = totals.runs > 0;
     const record = best ? `Record : ${fmt(best)} points, nuit ${bestNight}` : '';
     this.show('titre', `
       <header><h1>Le Phare</h1><p>Guide les navires jusqu’au port, sept nuits de suite.</p></header>
       <nav>
-        ${run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night}</button><button class="fin" data-do="nouvelle">Nouvelle partie</button>`
+        ${run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
-        ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
+        <div class="deux">
+          ${run ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
+          ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
+          ${won ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
+        </div>
         <footer>
           <button class="lien" data-do="guide">Comment jouer</button>
+          ${known ? '<button class="lien" data-do="carnet">Carnet de bord</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
-        ${record ? `<p>${record}</p>` : ''}
+        ${record ? `<p>${record}${daily.day === day && daily.best ? `<br>Défi du jour : ${fmt(daily.best)} points` : ''}</p>` : ''}
       </nav>`);
   }
 
@@ -211,9 +219,31 @@ export class UI {
     const lines = [];
     if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
+    this.introAt = performance.now();
     const ms = 2400 + lines.join('').length * 26;
     this.announce(night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`, lines.join('<br>'), ms);
     return ms;
+  }
+
+  introAge() {
+    return (performance.now() - (this.introAt ?? 0)) / 1000;
+  }
+
+  toast(feat) {
+    const n = el('div', 'exploit', `${ICONS[feat.icon]}<p>Exploit<b>${feat.name}</b></p>`);
+    n.setAttribute('role', 'status');
+    document.body.append(n);
+    setTimeout(() => n.remove(), 3600);
+  }
+
+  log(data, feats) {
+    const t = data.totals;
+    const got = feats.filter((f) => data.feats[f.id]).length;
+    this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
+      <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
+      <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
+      <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
+      <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
 
   dawn({ night, saved, total, points, perfect, picks, owned, count }) {
@@ -240,27 +270,34 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, night, score, record, stats, owned }) {
+  end({ won, night, score, record, stats, owned, day, dayRecord, dayBest }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? 'Le Léviathan est vaincu et la côte est sûre.' : `La mer a gagné à la nuit ${night}.`;
-    this.show('panneau', `<section class="carte etroite">
-      <header><h2>${title}</h2><p>${text}</p></header>
-      <div class="chiffres"><div><b>${fmt(score)}</b><span>${record ? 'points, nouveau record' : 'points'}</span></div>
-      <div><b>${stats.saved}</b><span>navires sauvés</span></div><div><b>${stats.kills}</b><span>monstres chassés</span></div></div>
+    this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
+      <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}` : ''}</p></header>
+      <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
+      <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
       ${this.ownedList(owned)}
       <div class="pile">
-        ${won ? '<button class="gros" data-do="continuer">Continuer la veille</button><button class="fin" data-do="nouvelle">Nouvelle partie</button>' : '<button class="gros" data-do="nouvelle">Rallumer le phare</button>'}
+        ${won ? '<button class="gros" data-do="continuer">Continuer la veille</button><button class="fin" data-do="nouvelle">Nouvelle partie</button>' : `<button class="gros" data-do="${day ? 'defi' : 'nouvelle'}">Rallumer le phare</button>`}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
   }
 
-  pause({ settings, owned }) {
+  // L'écran de pause est-il celui qu'on voit ?
+  paused() {
+    return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
+  }
+
+  pause({ settings, owned, turned }) {
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
-      ${this.ownedList(owned)}
+      ${turned ? '<header><p>L’écran a tourné. Recommence cette nuit pour retrouver une mer à sa taille.</p></header>' : ''}
+      <div class="pile">${turned ? '<button class="gros" data-do="refaire-nuit">Recommencer la nuit</button>' : ''}
+      <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button></div>
       ${this.toggles(settings)}
-      <div class="pile"><button class="gros" data-do="continuer-nuit">Reprendre</button>
-      <button class="fin" data-do="guide">Comment jouer</button>
+      ${this.ownedList(owned)}
+      <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
       <button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }

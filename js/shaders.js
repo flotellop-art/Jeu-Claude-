@@ -183,8 +183,8 @@ export const OBJ_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vCol;
 varying float vGlow;
-uniform float uSeen1, uOpacity, uHurt, uBase;
-uniform vec3 uTint;
+uniform float uSeen1, uOpacity, uHurt, uBase, uHide;
+uniform vec3 uTint, uVeil;
 ${LIGHT}
 void main() {
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -196,6 +196,8 @@ void main() {
   float top = 0.5 + 0.5 * N.y;
   vec3 base = vCol * uTint;
   vec3 col = base * (uAmbient * (0.8 + 0.9 * top) + uMoonCol * max(dot(N, uMoonDir), 0.0) * 0.75) * uBase;
+  // Un récif que personne n'a éclairé se confond presque avec l'eau.
+  col = mix(col, uVeil * (0.72 + 0.5 * top), uHide);
   col += base * uBeamCol * L * dl * 1.12;
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
   col += uBeamCol * rim * L * 0.22;

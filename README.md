@@ -1,6 +1,8 @@
 # Le Phare
 
-Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tombe : dirige le faisceau du phare pour guider les navires entre les récifs jusqu'au port, et repousse ce qui rôde dans le noir. À chaque aube, choisis une amélioration. La septième nuit, le Léviathan arrive.
+Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tombe : dirige le faisceau du phare pour guider les navires entre les récifs jusqu'au port, et repousse ce qui rôde dans le noir. À chaque aube, choisis une amélioration. La septième nuit, le Léviathan arrive. Ensuite, la veille continue sans fin.
+
+Chaque jour, le « Défi du jour » donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
 
@@ -22,6 +24,7 @@ Ouvre ensuite http://localhost:8080.
 
 - `js/sim.js` : les règles d'une nuit, sans affichage, au pas fixe de 1/60 s.
 - `js/nights.js`, `js/upgrades.js` : contenu des nuits, météo, améliorations.
+- `js/feats.js` : exploits du carnet de bord.
 - `js/scene.js`, `js/shaders.js`, `js/models.js` : image 3D. Tous les modèles sont construits par le code.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
 - `js/audio.js` : sons et musique, synthétisés par le navigateur.
@@ -32,6 +35,7 @@ Ouvre ensuite http://localhost:8080.
 ```
 npm test        # règles du jeu
 npm run bots    # difficulté, mesurée par des joueurs automatiques
+node tools/upgrades.mjs    # effet de chaque amélioration
 ```
 
 ## Licences des éléments inclus

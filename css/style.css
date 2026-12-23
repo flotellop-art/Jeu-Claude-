@@ -57,7 +57,7 @@ svg { display: block; }
 #boss b { display: block; height: 100%; width: 100%; background: var(--corail); border-radius: 5px; transition: width .35s; }
 
 #btn-eclat {
-  --plein: 0; position: absolute; right: calc(16px + var(--droite)); bottom: calc(18px + var(--bas)); width: 76px; height: 76px; border: 0; border-radius: 50%; padding: 0;
+  --plein: 0; position: absolute; right: calc(16px + var(--droite)); bottom: calc(18px + var(--bas)); width: 68px; height: 68px; border: 0; border-radius: 50%; padding: 0;
   display: grid; place-items: center; color: var(--creme);
   background: radial-gradient(circle, #0c2a36 0 57%, #0000 58%), conic-gradient(var(--lampe) calc(var(--plein) * 360deg), #ffffff2b 0);
   transition: scale .15s;
@@ -77,6 +77,8 @@ svg { display: block; }
 
 #annonce { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; padding: 0 24px 16vh; text-shadow: 0 2px 18px #04141c; }
 #annonce.vu { opacity: 1; }
+/* Pas d'annonce ni de conseil derrière un écran ouvert. */
+#annonce:has(~ #ecran.vu), #conseil:has(~ #ecran.vu) { opacity: 0; transition: none; }
 #annonce h2 { font-size: clamp(44px, 13vw, 84px); }
 #annonce p { margin-top: 10px; font-size: 20px; line-height: 1.35; max-width: 26em; text-wrap: balance; }
 #annonce b { color: var(--lampe); font-weight: 600; }
@@ -104,6 +106,9 @@ svg { display: block; }
 .titre h1 { font-size: clamp(66px, 20vw, 148px); text-shadow: 0 4px 40px #04141c99; }
 .titre header p { margin-top: 12px; font-size: 20px; line-height: 1.3; max-width: 17em; text-shadow: 0 1px 12px #04141c; }
 .titre nav { display: grid; gap: 12px; width: min(330px, 100%); }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.deux:empty { display: none; }
+.deux .fin { padding: 8px 12px; }
 .titre footer { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 16px; margin-top: 4px; }
 
 .gros, .fin { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 10px 26px; border: 0; border-radius: 29px; font-weight: 600; font-size: 20px; line-height: 1.15; }
@@ -120,7 +125,7 @@ svg { display: block; }
 .carte > header { text-align: center; text-shadow: 0 2px 14px #04141c80; }
 .carte h2 { font-size: clamp(40px, 9vw, 62px); }
 .carte header p { margin-top: 10px; font-size: 19px; line-height: 1.35; text-wrap: balance; }
-.chiffres { display: flex; justify-content: center; gap: 10px 34px; flex-wrap: wrap; }
+.chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: center; align-items: start; gap: 10px 30px; }
 .chiffres div { text-align: center; line-height: 1.15; }
 .chiffres b { display: block; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chiffres span { font-size: 16px; }
@@ -150,10 +155,16 @@ svg { display: block; }
 .guide li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 9px 16px 9px 10px; border-radius: 16px; background: #0c2a36d9; font-size: 16px; line-height: 1.35; }
 .guide svg { width: 44px; height: 44px; }
 .guide b { font-weight: 600; color: var(--lampe); }
+.guide .verrou { opacity: .62; }
+.guide .verrou svg { filter: grayscale(1) brightness(.75); }
+.exploit { position: absolute; z-index: 5; left: 50%; top: calc(66px + var(--haut)); display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 10px; border-radius: 32px; background: var(--creme); color: var(--encre); pointer-events: none; white-space: nowrap; animation: exploit 3.6s both; }
+.exploit svg { width: 48px; height: 48px; padding: 7px; border-radius: 50%; background: var(--encre); }
+.exploit p { font-size: 15px; line-height: 1.2; }
+.exploit b { display: block; font-size: 19px; font-weight: 600; }
 .panne { position: absolute; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; background: var(--nuit); font-size: 19px; }
 
 @media (max-width: 620px) {
-  .chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+  .chiffres { grid-auto-columns: minmax(0, 1fr); gap: 8px; }
   .chiffres b { font-size: 27px; }
   .choix { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .choix button { grid-template: auto auto / 58px 1fr; justify-items: start; text-align: left; gap: 1px 14px; padding: 13px 16px 14px 14px; align-content: center; }
@@ -175,9 +186,10 @@ svg { display: block; }
   .choix svg { width: 38px; height: 38px; }
   #annonce { padding-bottom: 6vh; }
 }
+@keyframes exploit { 0% { transform: translate(-50%, -90px); } 10%, 88% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -20px); opacity: 0; } }
 @keyframes entre { from { opacity: 0; transform: translateY(22px); } }
 @keyframes monte { 0% { opacity: 0; margin-top: 8px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
 @keyframes bat { from { scale: .84; } to { scale: 1.08; } }
 @keyframes perd { 0%, 60% { scale: 1.5; opacity: 1; } }
 @keyframes pret { 50% { box-shadow: 0 0 0 9px #ffd58a33; } }
-@media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .points { animation: monte 1.4s forwards !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .points { animation: monte 1.4s forwards !important; } .exploit { animation: exploit 3.6s both !important; } }

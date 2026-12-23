@@ -55,7 +55,7 @@ export class Night {
     this.nextLightning = 6;
     this.scoreMul = mods.score * (this.plan.weather === 'rousse' ? 1.5 : 1);
     this.spotMul = this.plan.weather === 'brume' ? 0.86 : 1;
-    this.memory = this.plan.weather === 'brume' ? Math.min(mods.memory, mods.memory > 100 ? 600 : 4) : mods.memory;
+    this.memory = this.plan.weather === 'brume' ? mods.memory / 2 : mods.memory;
     const drift = this.rand.range(0, TAU);
     const push = this.plan.weather === 'courant' ? 1.25 : 0;
     // Les capitaines sont plus pressés de nuit en nuit.
@@ -112,7 +112,7 @@ export class Night {
   }
 
   addReef(x, y, r) {
-    const reef = { id: this.nextId++, x, y, r, seen: this.plan.weather === 'pleine' ? 1 : 0, buoy: false, shape: Math.floor(this.rand() * 1e6), born: this.time };
+    const reef = { id: this.nextId++, x, y, r, seen: this.plan.weather === 'pleine' || this.memory === Infinity ? 1 : 0, buoy: false, shape: Math.floor(this.rand() * 1e6), born: this.time };
     this.reefs.push(reef);
     return reef;
   }
@@ -254,7 +254,7 @@ export class Night {
     if (b.held) {
       const a = Math.atan2(input.y, input.x);
       const r = clamp(Math.hypot(input.x, input.y), 5, Math.hypot(this.hw, this.hh));
-      const maxA = 4.2 * this.mods.swing * dt;
+      const maxA = 3.0 * this.mods.swing * dt;
       b.a = wrap(b.a + clamp(wrap(a - b.a) * Math.min(1, dt * 14), -maxA, maxA));
       b.r += clamp((r - b.r) * Math.min(1, dt * 14), -150 * dt, 150 * dt);
     } else {

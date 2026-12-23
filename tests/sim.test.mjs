@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer, UPGRADES, BASE_MODS } from '../js/upgrades.js';
 import { nightPlan, weatherFor, LAST_NIGHT } from '../js/nights.js';
+import { FEATS, Tracker } from '../js/feats.js';
 import { makeBot, idle, playNight } from '../tools/bot.mjs';
 
 const make = (over = {}) => new Night({ seed: 1, night: 1, mods: modsFrom([]), lives: MAX_LIVES, bounds: boundsFor(0.56), ...over });
@@ -94,7 +95,7 @@ test('le kraken retient un navire, la lumière le libère', () => {
   Object.assign(k, { x: 24, y: -40, t: 0.1 });
   run(n, 1.2);
   assert.equal(s.held, k.id);
-  run(n, 2.5, () => ({ x: k.x, y: k.y, held: true, flash: false }));
+  run(n, 3.4, () => ({ x: k.x, y: k.y, held: true, flash: false }));
   assert.equal(s.held, 0);
   assert.equal(s.state, 'sail');
 });
@@ -182,4 +183,20 @@ test('un naufrage laisse un canot, et le ramener rend la lanterne', () => {
 
 test('chaque amélioration change un réglage', () => {
   for (const u of UPGRADES) if (!u.heal) assert.notDeepEqual(modsFrom([u.id]), BASE_MODS, u.id);
+});
+
+test('le carnet reconnaît les exploits d’une nuit', () => {
+  const n = quiet({ night: 5, lives: 1 });
+  const t = new Tracker(n);
+  assert.deepEqual(t.see({ type: 'port' }), ['port']);
+  n.combo = 15;
+  assert.ok(t.see({ type: 'port' }).includes('serie15'));
+  assert.deepEqual(t.see({ type: 'victoire' }), ['leviathan', 'lueur']);
+  assert.deepEqual(t.see({ type: 'fin', result: 'aube' }), ['parfaite', 'sobre']);
+  t.see({ type: 'eclat' });
+  n.flashTime = 2.3;
+  const moth = { type: 'brule', kind: 'phalene' };
+  assert.deepEqual([t.see(moth), t.see(moth), t.see(moth)].flat(), ['phalenes']);
+  assert.ok(!t.see({ type: 'fin', result: 'aube' }).includes('sobre'));
+  assert.equal(new Set(FEATS.map((f) => f.id)).size, FEATS.length);
 });

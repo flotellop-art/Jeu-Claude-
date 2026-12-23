@@ -204,6 +204,7 @@ export class World {
         ...shared,
         uSeen1: { value: 0 }, uOpacity: { value: opts.opacity ?? 1 }, uHurt: { value: 0 }, uBase: { value: opts.base ?? 1 },
         uTint: { value: new Color(1, 1, 1) }, uBend: { value: 0 }, uFlap: { value: opts.flap ?? 17 },
+        uHide: { value: 0 }, uVeil: { value: this.palNow.deep },
       },
       defines: opts.defines ?? {},
       vertexShader: S.OBJ_VERT, fragmentShader: S.OBJ_FRAG, side: DoubleSide,
@@ -567,7 +568,9 @@ export class World {
     }
     night.reefs.forEach((r, i) => {
       if (i < 19) this.seaU.uSeen.value[i] = r.seen;
-      this.reefs.get(r.id).mesh.material.uniforms.uSeen1.value = r.seen;
+      const u = this.reefs.get(r.id).mesh.material.uniforms;
+      u.uSeen1.value = r.seen;
+      u.uHide.value = r.buoy ? 0.3 : 0.74 * (1 - r.seen);
     });
     this.seaU.uSeen.value[19] = 0;
   }

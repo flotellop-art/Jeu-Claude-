@@ -1,11 +1,12 @@
 // Assemble le jeu : boucle, commandes, enchaînement des nuits.
-import { Night, STEP, boundsFor, MAX_LIVES } from './sim.js';
+import { Night, STEP, PORT, boundsFor, MAX_LIVES } from './sim.js';
 import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { modsFrom, offer, byId } from './upgrades.js';
 import { LAST_NIGHT } from './nights.js';
 import { load, save, saved } from './save.js';
+import { FEATS, Tracker } from './feats.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,11 +24,21 @@ let acc = 0;
 let wait = 0; // attente avant la nuit, le temps de lire l'annonce
 let endWait = 0;
 let lesson = 0;
+let pulse = 0;
+let tracker = null;
 
 // --- Partie ------------------------------------------------------------------
 
-function newRun(start = 1) {
-  run = { seed: (Math.random() * 2 ** 32) >>> 0, night: start, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: start > LAST_NIGHT };
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function newRun(start = 1, day = '') {
+  // Le défi du jour tire sa graine de la date : mêmes nuits et mêmes choix à chaque essai.
+  const seed = day ? Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
+  saved().totals.runs += 1;
+  run = { seed, day, night: start, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: start > LAST_NIGHT };
   beginNight();
 }
 
@@ -37,6 +48,7 @@ function beginNight() {
   world.resize();
   night = new Night({ ...run, mods: modsFrom(run.owned), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
+  tracker = new Tracker(night);
   world.viewGoal = 1;
   mode = 'nuit';
   acc = 0;
@@ -66,6 +78,11 @@ function finishNight() {
   ui.quiet();
   ui.hud(false);
   const data = saved();
+  data.totals.saved += night.saved;
+  data.totals.kills += night.kills;
+  data.totals.rescued += night.rescued;
+  const ended = night.over === 'naufrage' || run.night === LAST_NIGHT;
+  const dayRecord = !!run.day && ended && noteDaily(data);
   const record = run.score > data.best;
   if (night.over === 'naufrage') {
     if (record) [data.best, data.bestNight] = [run.score, run.night];
@@ -74,7 +91,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu');
-    ui.end({ won: false, night: run.night, score: run.score, record, stats: run.stats, owned: run.owned });
+    ui.end({ won: false, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
@@ -89,10 +106,17 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne');
-    ui.end({ won: true, night: run.night, score: run.score, record, stats: run.stats, owned: run.owned });
+    ui.end({ won: true, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, stats: run.stats, owned: run.owned });
     return;
   }
   showDawn();
+}
+
+function noteDaily(data) {
+  if (data.daily.day !== run.day) data.daily = { day: run.day, best: 0 };
+  if (run.score <= data.daily.best) return false;
+  data.daily.best = run.score;
+  return true;
 }
 
 function showDawn() {
@@ -125,7 +149,7 @@ function toTitle() {
   ui.quiet();
   ui.hud(false);
   sound.scene('titre');
-  ui.title(saved());
+  ui.title(saved(), today());
 }
 
 const actions = {
@@ -136,6 +160,12 @@ const actions = {
     else newRun();
   },
   veille: () => newRun(LAST_NIGHT + 1),
+  defi: () => newRun(1, today()),
+  carnet: () => {
+    back = mode;
+    ui.log(saved(), FEATS);
+  },
+  'refaire-nuit': () => actions.reprendre(),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   titre: () => toTitle(),
@@ -163,7 +193,15 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ settings: saved().settings, owned: run.owned });
+  ui.pause({ settings: saved().settings, owned: run.owned, turned: misfit() });
+}
+
+// L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
+function misfit() {
+  if (!night) return false;
+  const now = boundsFor(world.playAspect());
+  const ratio = now.w / now.h / (night.bounds.w / night.bounds.h);
+  return ratio > 1.6 || ratio < 0.62;
 }
 
 function togglePause() {
@@ -195,6 +233,11 @@ function teach() {
   if (ship) say(1, pointer.touch ? 'Pose le doigt juste devant le navire.' : 'Place la lumière juste devant le navire.');
   if (lesson === 1.5 && ship?.lit) lesson = 2;
   say(2, 'Il suit la lumière. Mène-le entre les feux rouge et vert du port.');
+  if (lesson === 2.5 && night.time > pulse) {
+    // Un anneau montre où aller.
+    pulse = night.time + 1.1;
+    world.ring(PORT.x, PORT.y, [1, 0.82, 0.5], 2, 6, 1);
+  }
   if (lesson === 2.5 && night.saved > 0) lesson = 3;
   if (lesson === 3) {
     ui.hint('Bravo ! Sans lumière, un navire garde son cap : oriente-le, puis occupe-toi du suivant.', 6000);
@@ -225,6 +268,11 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (e.button === 2) input.flash = true;
+  if (mode === 'nuit' && wait > 0.3 && ui.introAge() > 0.9) {
+    // Toucher la mer passe l'annonce.
+    wait = 0.3;
+    ui.quiet();
+  }
   pointer.id = e.pointerId;
   input.held = true;
   aim(e);
@@ -287,6 +335,7 @@ function react(events) {
   world.handle(events);
   for (const e of events) {
     sound.event(e, night);
+    for (const id of tracker.see(e)) unlockFeat(id);
     if (e.type === 'port' || e.type === 'brule') {
       const p = world.project(e.x, e.y, 6);
       ui.float(`+${e.points}`, Math.max(40, Math.min(world.w - 40, p.x)), p.y);
@@ -305,6 +354,13 @@ function react(events) {
       if (e.result === 'aube') world.dawnGoal = 1;
     }
   }
+}
+function unlockFeat(id) {
+  if (saved().feats[id]) return;
+  saved().feats[id] = today();
+  save();
+  ui.toast(FEATS.find((f) => f.id === id));
+  sound.play('exploit');
 }
 const clampX = (x) => Math.max(110, Math.min(world.w - 110, x));
 
@@ -372,6 +428,7 @@ function layout() {
   const safe = (k) => parseFloat(style.getPropertyValue(k)) || 0;
   world.insets = { top: 58 + safe('--haut'), bottom: 14 };
   world.resize();
+  if ((mode === 'nuit' && misfit()) || (mode === 'pause' && ui.paused())) showPause();
 }
 
 function start(carried) {

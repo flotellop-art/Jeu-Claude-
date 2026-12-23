@@ -373,6 +373,7 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (name === 'choix') [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * 0.07, 0.07));
+    else if (name === 'exploit') [81, 86, 90, 93].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.08, 0.06));
     else if (name === 'clic') this.tone('triangle', 520, t, 0.003, 0.1, 0.09);
   }
 
