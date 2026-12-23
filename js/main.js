@@ -26,6 +26,7 @@ let endWait = 0;
 let lesson = 0;
 let pulse = 0;
 let tracker = null;
+let newFeats = []; // exploits débloqués cette nuit
 
 // --- Partie ------------------------------------------------------------------
 
@@ -34,21 +35,32 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-function newRun(start = 1, day = '') {
+function newRun(night = 1, day = '') {
   // Le défi du jour tire sa graine de la date : mêmes nuits et mêmes choix à chaque essai.
   const seed = day ? Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
   saved().totals.runs += 1;
-  run = { seed, day, night: start, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: start > LAST_NIGHT };
-  beginNight();
+  run = { seed, day, night, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+}
+
+// La veille sans fin commence à l'aube de la dernière nuit, avec trois améliorations au choix.
+function newWatch() {
+  newRun(LAST_NIGHT);
+  run.won = true;
+  run.dawn = { kit: 3 };
+  world.dawnGoal = 1;
+  showDawn();
 }
 
 function beginNight() {
+  run.dawn = null;
   saved().run = structuredClone(run);
   save();
+  world.dawnGoal = 0;
   world.resize();
   night = new Night({ ...run, mods: modsFrom(run.owned), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
+  newFeats = [];
   world.viewGoal = 1;
   mode = 'nuit';
   acc = 0;
@@ -91,12 +103,13 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu');
-    ui.end({ won: false, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, stats: run.stats, owned: run.owned });
+    ui.end({ won: false, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
   }
   world.dawnGoal = 1;
+  run.dawn = { saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     data.won += 1;
@@ -106,7 +119,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne');
-    ui.end({ won: true, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, stats: run.stats, owned: run.owned });
+    ui.end({ won: true, night: run.night, score: run.score, record, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   showDawn();
@@ -122,10 +135,13 @@ function noteDaily(data) {
 function showDawn() {
   mode = 'aube';
   sound.scene('aube');
-  const picks = offer(run.seed, run.night, run.owned, run.lives, MAX_LIVES);
+  // La partie est gardée à l'aube aussi : la nuit gagnée n'est pas à refaire.
+  saved().run = structuredClone(run);
+  save();
+  const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, MAX_LIVES);
   ui.dawn({
-    night: run.night, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect,
-    picks, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
+    ...run.dawn, night: run.night,
+    picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
   });
 }
 
@@ -134,8 +150,13 @@ function choose(id) {
   if (byId[id].heal) run.lives = Math.min(MAX_LIVES, run.lives + byId[id].heal);
   else run.owned.push(id);
   if (id === 'huile') run.flash += 1;
-  run.night += 1;
   sound.play('choix');
+  if (run.dawn.kit > 1) {
+    run.dawn.kit -= 1;
+    showDawn();
+    return;
+  }
+  run.night += 1;
   beginNight();
 }
 
@@ -153,14 +174,23 @@ function toTitle() {
 }
 
 const actions = {
-  nouvelle: () => newRun(),
+  nouvelle: () => {
+    newRun();
+    beginNight();
+  },
   reprendre: () => {
     run = structuredClone(saved().run);
-    if (run) beginNight();
-    else newRun();
+    if (!run) return actions.nouvelle();
+    newFeats = [];
+    if (!run.dawn) return beginNight();
+    world.dawnGoal = 1;
+    showDawn();
   },
-  veille: () => newRun(LAST_NIGHT + 1),
-  defi: () => newRun(1, today()),
+  veille: () => newWatch(),
+  defi: () => {
+    newRun(1, today());
+    beginNight();
+  },
   carnet: () => {
     back = mode;
     ui.log(saved(), FEATS);
@@ -300,7 +330,13 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 addEventListener('keydown', (e) => {
   sound?.unlock();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
-  if (mode !== 'nuit') return;
+  if (mode !== 'nuit') {
+    // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
+    const target = mode === 'aube' ? ui.card(Number(e.key) - 1) : null;
+    if (target) target.click();
+    else if (e.code === 'Enter' && document.activeElement === document.body) ui.mainButton()?.click();
+    return;
+  }
   if (e.code === 'Space') {
     e.preventDefault();
     if (!e.repeat) input.flash = true;
@@ -359,7 +395,9 @@ function unlockFeat(id) {
   if (saved().feats[id]) return;
   saved().feats[id] = today();
   save();
-  ui.toast(FEATS.find((f) => f.id === id));
+  const feat = FEATS.find((f) => f.id === id);
+  newFeats.push(feat);
+  if (!night.over) ui.toast(feat);
   sound.play('exploit');
 }
 const clampX = (x) => Math.max(110, Math.min(world.w - 110, x));

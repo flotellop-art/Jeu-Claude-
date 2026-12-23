@@ -19,16 +19,16 @@ export const BASE_MODS = {
 };
 
 export const UPGRADES = [
-  { id: 'lentille', icon: 'lens', name: 'Grande lentille', text: 'Le rond de lumière est 18 % plus large.', max: 3, apply: (m) => (m.spot *= 1.18) },
-  { id: 'meche', icon: 'flame', name: 'Mèche ardente', text: 'La lumière brûle les monstres 60 % plus vite.', max: 3, apply: (m) => (m.burn *= 1.6) },
+  { id: 'lentille', icon: 'lens', name: 'Grande lentille', text: 'Le rond de lumière est 22 % plus large.', max: 3, apply: (m) => (m.spot *= 1.22) },
+  { id: 'meche', icon: 'flame', name: 'Mèche ardente', text: 'La lumière brûle les monstres 80 % plus vite.', max: 3, apply: (m) => (m.burn *= 1.8) },
   { id: 'roulement', icon: 'gear', name: 'Bain de mercure', text: 'La lentille pivote 50 % plus vite.', max: 2, apply: (m) => (m.swing *= 1.5) },
   { id: 'carte', icon: 'map', name: 'Carte marine', text: 'Tous les récifs restent visibles, du soir au matin.', max: 1, apply: (m) => (m.memory = Infinity) },
-  { id: 'corne', icon: 'horn', name: 'Corne de brume', text: 'Dans le noir, les navires avancent 25 % moins vite.', max: 2, apply: (m) => (m.darkSpeed *= 0.75) },
+  { id: 'corne', icon: 'horn', name: 'Corne de brume', text: 'Dans le noir, les navires avancent 30 % moins vite.', max: 2, apply: (m) => (m.darkSpeed *= 0.7) },
   { id: 'pilote', icon: 'wheel', name: 'Pilotes du port', text: 'Le port prend les navires en charge de plus loin.', max: 2, apply: (m) => (m.dock *= 1.45) },
   { id: 'huile', icon: 'flash', name: 'Réserve d’huile', text: 'Un éclat de plus en réserve, rempli tout de suite.', max: 2, apply: (m) => (m.flashMax += 1) },
   { id: 'coque', icon: 'shield', name: 'Coques doublées', text: 'Chaque navire résiste à un choc de plus.', max: 1, from: 3, apply: (m) => (m.hull += 1) },
   { id: 'canot', icon: 'ring', name: 'Canots à moteur', text: 'Les canots de naufragés vont deux fois plus vite et tiennent plus longtemps.', max: 1, apply: (m) => (m.raft = 2) },
-  { id: 'vigie', icon: 'eye', name: 'Vigies attentives', text: 'Un navire évite les récifs 3 secondes de plus après ton passage.', max: 2, apply: (m) => (m.alert += 3) },
+  { id: 'vigie', icon: 'eye', name: 'Vigies attentives', text: 'Un navire évite les récifs 4 secondes de plus après ton passage.', max: 2, apply: (m) => (m.alert += 4) },
   { id: 'miroir', icon: 'mirror', name: 'Lentille double', text: 'Un second faisceau, à l’opposé, brûle et révèle.', max: 1, from: 3, apply: (m) => (m.mirror = 1) },
   { id: 'bouee', icon: 'buoy', name: 'Bouées', text: 'Chaque nuit, trois récifs de plus sont balisés et évités.', max: 2, apply: (m) => (m.buoys += 3) },
   { id: 'voile', icon: 'sail', name: 'Vent portant', text: 'Les navires éclairés vont 35 % plus vite.', max: 2, apply: (m) => (m.litSpeed *= 1.35) },

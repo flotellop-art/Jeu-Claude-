@@ -19,6 +19,7 @@ Ouvre ensuite http://localhost:8080.
 | Diriger la lumière | glisser le doigt | souris, ou flèches |
 | Éclat | bouton éclair, ou deuxième doigt | Espace, ou clic droit |
 | Pause | bouton pause | Échap |
+| Choisir une amélioration | toucher la carte | clic, ou touches 1, 2, 3 |
 
 ## Organisation
 

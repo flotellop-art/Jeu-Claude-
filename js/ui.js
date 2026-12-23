@@ -31,6 +31,8 @@ export class UI {
     this.on = on;
     this.marks = new Map();
     this.last = {};
+    this.toasts = [];
+    this.floats = [];
     $('btn-pause').innerHTML = pauseSvg;
     $('btn-pause').addEventListener('click', () => on.pause());
     $('btn-eclat').innerHTML = `${flashSvg}<em hidden></em>`;
@@ -119,6 +121,8 @@ export class UI {
     this.announceTimer = setTimeout(() => a.classList.remove('vu'), ms);
   }
   quiet() {
+    this.toasts = [];
+    this.dropToast();
     $('annonce').classList.remove('vu');
     this.hint('');
   }
@@ -171,6 +175,11 @@ export class UI {
   }
 
   float(text, x, y, cls = '') {
+    // Deux gains au même endroit s'empilent au lieu de se recouvrir.
+    const now = performance.now();
+    this.floats = this.floats.filter((f) => f.until > now);
+    while (this.floats.some((f) => Math.abs(f.x - x) < 70 && Math.abs(f.y - y) < 26)) y += 28;
+    this.floats.push({ x, y, until: now + 900 });
     const n = el('div', `points ${cls}`);
     n.append(el('span'));
     n.firstChild.textContent = text;
@@ -197,7 +206,7 @@ export class UI {
     this.show('titre', `
       <header><h1>Le Phare</h1><p>Guide les navires jusqu’au port, sept nuits de suite.</p></header>
       <nav>
-        ${run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night}</button>`
+        ${run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
         <div class="deux">
           ${run ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
@@ -229,11 +238,30 @@ export class UI {
     return (performance.now() - (this.introAt ?? 0)) / 1000;
   }
 
+  // Un exploit à la fois ; ceux qui restent à montrer passent sur l'écran suivant.
   toast(feat) {
-    const n = el('div', 'exploit', `${ICONS[feat.icon]}<p>Exploit<b>${feat.name}</b></p>`);
+    if (feat) this.toasts.push(feat);
+    if (this.toastNode || !this.toasts.length) return;
+    const next = this.toasts.shift();
+    const n = el('div', 'exploit', `${ICONS[next.icon]}<p>Exploit<b>${next.name}</b></p>`);
     n.setAttribute('role', 'status');
-    document.body.append(n);
-    setTimeout(() => n.remove(), 3600);
+    $('boss').after(n);
+    this.toastNode = n;
+    this.toastTimer = setTimeout(() => {
+      this.dropToast();
+      this.toast();
+    }, 3600);
+  }
+
+  dropToast() {
+    clearTimeout(this.toastTimer);
+    this.toastNode?.remove();
+    this.toastNode = null;
+  }
+
+  feats(list) {
+    if (!list.length) return '';
+    return `<div class="possede gagnes"><p>${list.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué'}</p>${list.map((f) => `<span>${ICONS[f.icon]}${f.name}</span>`).join('')}</div>`;
   }
 
   log(data, feats) {
@@ -246,16 +274,17 @@ export class UI {
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
 
-  dawn({ night, saved, total, points, perfect, picks, owned, count }) {
+  dawn({ night, saved, total, points, perfect, kit, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       const tag = have ? `<em>Niveau ${have + 1}</em>` : '';
       return `<button data-do="choisir" data-arg="${u.id}">${ICONS[u.icon]}<b>${u.name}</b><span>${u.text}</span>${tag}</button>`;
     }).join('');
     this.show('panneau jour', `<section class="carte">
-      <header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>points cette nuit</span></div></div>
-      <header><p>Choisis une amélioration pour la nuit ${night + 1}.</p></header>
+      ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>`}
+      ${this.feats(feats)}
+      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
       ${this.ownedList(owned)}
     </section>`);
@@ -270,18 +299,27 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, night, score, record, stats, owned, day, dayRecord, dayBest }) {
+  end({ won, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? 'Le Léviathan est vaincu et la côte est sûre.' : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
       <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}` : ''}</p></header>
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
+      ${this.feats(feats)}
       ${this.ownedList(owned)}
       <div class="pile">
         ${won ? '<button class="gros" data-do="continuer">Continuer la veille</button><button class="fin" data-do="nouvelle">Nouvelle partie</button>' : `<button class="gros" data-do="${day ? 'defi' : 'nouvelle'}">Rallumer le phare</button>`}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
+  }
+
+  card(i) {
+    return this.screen.querySelectorAll('.choix button')[i];
+  }
+
+  mainButton() {
+    return this.screen.querySelector('.gros');
   }
 
   // L'écran de pause est-il celui qu'on voit ?

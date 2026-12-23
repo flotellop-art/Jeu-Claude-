@@ -142,6 +142,9 @@ svg { display: block; }
 .pile { display: grid; gap: 10px; justify-items: stretch; }
 .possede { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .possede span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px 3px 6px; border-radius: 16px; background: #0c2a36d9; font-size: 15px; }
+.gagnes p { width: 100%; text-align: center; font-size: 17px; }
+.gagnes span { background: var(--creme); color: var(--encre); font-weight: 600; }
+.gagnes svg { padding: 3px; border-radius: 50%; background: var(--encre); width: 26px; height: 26px; }
 .possede svg { width: 22px; height: 22px; }
 
 .regle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 4px 20px; border-radius: 24px; background: #0c2a36d9; }
@@ -158,6 +161,8 @@ svg { display: block; }
 .guide .verrou { opacity: .62; }
 .guide .verrou svg { filter: grayscale(1) brightness(.75); }
 .exploit { position: absolute; z-index: 5; left: 50%; top: calc(66px + var(--haut)); display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 10px; border-radius: 32px; background: var(--creme); color: var(--encre); pointer-events: none; white-space: nowrap; animation: exploit 3.6s both; }
+#boss:not([hidden]) + .exploit { top: calc(118px + var(--haut)); }
+.exploit:has(~ #ecran.vu) { visibility: hidden; }
 .exploit svg { width: 48px; height: 48px; padding: 7px; border-radius: 50%; background: var(--encre); }
 .exploit p { font-size: 15px; line-height: 1.2; }
 .exploit b { display: block; font-size: 19px; font-weight: 600; }
@@ -176,7 +181,9 @@ svg { display: block; }
   #ecran.titre { padding-top: calc(4vh + var(--haut)); }
   .titre h1 { font-size: 64px; }
   .titre header p { margin-top: 6px; font-size: 17px; }
-  .titre nav { grid-template-columns: 1fr 1fr; width: min(520px, 100%); }
+  .titre nav { grid-template-columns: 1fr 1fr; align-items: end; width: min(560px, 100%); }
+  .titre nav:has(.deux > :nth-child(2)) { grid-template-columns: 1fr; }
+  .titre nav .gros { width: min(300px, 100%); }
   .titre footer { grid-column: 1 / -1; }
   #conseil { bottom: calc(20px + var(--bas)); }
   .carte { gap: 10px; }
