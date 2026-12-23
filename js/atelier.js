@@ -149,7 +149,7 @@ export function makeAtelier(app) {
       <div class="geste"><p role="status"></p><button class="fin" data-do="plan-taille"></button><button class="fin" data-do="plan-oter">Ôter</button></div>
       <div class="casier"><button class="nuit" data-do="plan-regler">${ICONS.navire}<span>Navires et monstres</span></button>
         <div>${kinds.map((k) => `<button data-do="plan-outil" data-arg="${k}"><i></i><span>${nameOf(k, plan.sea)}</span></button>`).join('')}</div></div></section>`);
-    for (const b of app.ui.screen.querySelectorAll('[data-do="plan-outil"]')) b.firstChild.append(stamp(b.dataset.arg, 40));
+    for (const b of app.ui.screen.querySelectorAll('[data-do="plan-outil"]')) b.firstChild.append(stamp(b.dataset.arg, 40, plan.sea));
     fit();
     status();
   }

@@ -333,6 +333,26 @@ export class UI {
   measure() {
     this.screen.classList.toggle('long', this.screen.scrollHeight > this.screen.clientHeight + 8);
   }
+  // Une longue liste a ses raccourcis, qui restent en haut : `items` = [ancre, nom, dessin].
+  jumps(items) {
+    return items.length < 3 ? '' : `<nav class="sauts" aria-label="Aller à">${items.map(([id, name, icon]) => `<button data-do="aller" data-arg="${id}"${icon ? ` aria-label="${name}"` : ''}>${icon ?? name}</button>`).join('')}</nav>`;
+  }
+  jump(id, smooth) {
+    const to = $(id);
+    if (!to) return;
+    to.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  }
+  // Le raccourci de la partie que l'on a sous les yeux s'allume.
+  watchJumps() {
+    this.jumping?.disconnect();
+    const bar = this.screen.querySelector('.sauts');
+    if (!bar) return;
+    const button = (id) => bar.querySelector(`[data-arg="${id}"]`);
+    this.jumping = new IntersectionObserver((seen) => {
+      for (const { target, isIntersecting } of seen) button(target.id)?.toggleAttribute('aria-current', isIntersecting);
+    }, { root: this.screen, rootMargin: '-28% 0px -71%' });
+    for (const b of bar.children) this.jumping.observe($(b.dataset.arg));
+  }
   // Met l'écran de côté tel qu'il est, le temps d'autre chose. Renvoie de quoi le remettre.
   park() {
     const { className } = this.screen;
@@ -483,7 +503,8 @@ export class UI {
     return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met) + row(paints.length > 1 ? 'De nouvelles teintes, à essayer sur l’île' : 'Une nouvelle teinte, à essayer sur l’île', paints);
   }
 
-  log(data, feats) {
+  // `sort` : tous les exploits, ou seulement ceux qui restent à faire.
+  log(data, feats, sort = 'tous') {
     const t = data.totals;
     const got = feats.filter((f) => data.feats[f.id]).length;
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
@@ -491,7 +512,8 @@ export class UI {
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
       <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
       <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
-      <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
+      ${got && got < feats.length ? `<nav class="sauts" aria-label="Exploits">${[['tous', 'Tous'], ['faits', `Réussis (${got})`], ['restants', `À faire (${feats.length - got})`]].map(([id, name]) => `<button data-do="exploits" data-arg="${id}" aria-pressed="${id === sort}">${name}</button>`).join('')}</nav>` : ''}
+      <ul class="guide" id="exploits">${feats.filter((f) => sort === 'tous' || !!data.feats[f.id] === (sort === 'faits')).map((f) => `<li class="${data.feats[f.id] || sort === 'restants' ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
   }
 
@@ -511,9 +533,11 @@ export class UI {
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
       ${this.rushCard(rush, rushOpen(seas))}
+      ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}
       <div class="pile bas"><button class="gros" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
-    if (sea !== SEA_IDS[0]) $(`mer-${sea}`).scrollIntoView({ block: 'start' });
+    this.watchJumps();
+    if (sea !== SEA_IDS[0]) this.jump(`mer-${sea}`);
   }
 
   trialEnd({ trial, stars: n, value, lost, record, faster, best, next, late, feats }) {
@@ -880,9 +904,11 @@ export class UI {
       ? `<li><button data-do="piece" data-arg="${p.id}"><i id="vue-${p.id}">${thumbs.has(p.id) ? '' : icon(p)}</i><b>${p.name}</b></button></li>`
       : `<li class="ferme">${ICONS.mystere}<small>${SEAS[p.sea].name}</small></li>`);
     this.show('panneau plein', `<section class="carte"><header><h2>Cabinet de curiosités</h2><p>Tout ce que tu as croisé en mer, à regarder de près. ${plural(list.length, 'pièce', 'pièces')} sur ${PIECES.length}.</p></header>
-      ${Object.entries(ROOMS).map(([id, name]) => `<h3>${name}</h3><ul class="epreuves vitrine">${PIECES.filter((p) => p.room === id).map(card).join('')}</ul>`).join('')}
+      ${this.jumps(Object.entries(ROOMS).map(([id, name]) => [`salle-${id}`, name.split(' ')[0]]))}
+      ${Object.entries(ROOMS).map(([id, name]) => `<section id="salle-${id}"><h3>${name}</h3><ul class="epreuves vitrine">${PIECES.filter((p) => p.room === id).map(card).join('')}</ul></section>`).join('')}
       <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
     for (const p of list) if (thumbs.has(p.id)) this.thumb(p.id, thumbs.get(p.id));
+    this.watchJumps();
     if (at) $(`vue-${at}`).scrollIntoView({ block: 'center' }); // on revient où l'on était
   }
   thumb(id, canvas) {

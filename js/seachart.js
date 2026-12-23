@@ -1,5 +1,6 @@
 // Le papier des cartes marines du jeu : l'eau, l'île, les récifs, la rose des vents et le cadre gradué.
 // `nightchart.js` y trace la nuit passée, `atelier.js` une mer à inventer.
+import { RIMS } from './gears.js';
 import { ISLAND_R, PORT, TAU } from './space.js';
 
 export const PAPER = '#f5e9cb';
@@ -98,6 +99,7 @@ export class SeaChart {
     }
     c.setLineDash([]);
     c.globalAlpha = 1;
+    if (sea.id === 'meca') this.rims(c);
     this.soundings(c, rand, reefs);
     for (const r of reefs) this.reef(c, r, rand);
     // L'île, ses jetées et la larme du phare
@@ -153,10 +155,34 @@ export class SeaChart {
     c.globalAlpha = 1;
   }
 
+  // Les bords des grandes roues de la Mer mécanique : un cercle, et ses dents.
+  rims(c) {
+    const [cx, cy] = this.at(0, 0);
+    c.save();
+    c.strokeStyle = '#a8672f';
+    c.globalAlpha = 0.4;
+    for (const rim of RIMS.slice(0, -1)) {
+      const r = rim * this.k;
+      const tooth = (TAU * r) / Math.round((TAU * rim) / 3.2);
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, TAU);
+      c.stroke();
+      c.lineWidth = this.k * 0.7;
+      c.setLineDash([tooth * 0.5, tooth * 0.5]);
+      c.beginPath();
+      c.arc(cx, cy, r + this.k * 0.35, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    c.restore();
+  }
+
   // Un récif : son danger cerné de points, et des croix pour les têtes de roche.
   reef(c, { x, y, r }, rand) {
     const [px, py] = this.at(x, y);
     const d = Math.max(16, (r + 0.9) * this.k);
+    if (this.sea.id === 'meca') return cog(c, px, py, d, rand.range(0, TAU));
     c.beginPath();
     c.arc(px, py, d, 0, TAU);
     c.fillStyle = '#ffffff70';
@@ -236,6 +262,40 @@ export class SeaChart {
     run(x0, x1, (x, len) => [y0 - t, y1].forEach((y) => c.fillRect(x, y, len, t)));
     run(y0, y1, (y, len) => [x0 - t, x1].forEach((x) => c.fillRect(x, y, t, len)));
   }
+}
+
+// Un pignon vu du dessus.
+export function cog(c, x, y, r, turn = 0) {
+  const teeth = Math.max(8, Math.round(r / 4.2));
+  const step = TAU / teeth;
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.beginPath();
+  for (let i = 0; i < teeth; i++) for (const [at, far] of [[0, 0.84], [0.14, 1], [0.44, 1], [0.58, 0.84]]) c.lineTo(Math.cos((i + at) * step) * r * far, Math.sin((i + at) * step) * r * far);
+  c.closePath();
+  c.fillStyle = '#e9bd68';
+  c.fill();
+  c.strokeStyle = INK;
+  c.lineWidth = 2.6;
+  c.lineJoin = 'round';
+  c.setLineDash([]);
+  c.stroke();
+  c.beginPath();
+  c.arc(0, 0, r * 0.62, 0, TAU);
+  c.fillStyle = '#fff3d6';
+  c.fill();
+  c.stroke();
+  c.lineWidth = Math.max(3, r * 0.13);
+  c.strokeStyle = '#c98a3a';
+  c.beginPath();
+  for (let i = 0; i < 5; i++) c.moveTo(0, 0), c.lineTo(Math.cos((i / 5) * TAU) * r * 0.62, Math.sin((i / 5) * TAU) * r * 0.62);
+  c.stroke();
+  c.beginPath();
+  c.arc(0, 0, r * 0.2, 0, TAU);
+  c.fillStyle = INK;
+  c.fill();
+  c.restore();
 }
 
 export function cross(c, x, y, r) {

@@ -922,10 +922,19 @@ const actions = {
     if (run?.trial !== id) retry = false;
     beginTrial(id);
   },
+  aller: (id) => ui.jump(id, !calm.matches),
   carnet: () => {
     if (mode === 'cabinet') strolls.leaveStage();
     back = mode;
     ui.log(saved(), FEATS);
+  },
+  exploits: (sort) => {
+    const { screen } = ui;
+    const { scrollTop } = screen;
+    ui.log(saved(), FEATS, sort);
+    screen.classList.add('fixe'); // seule la liste change : rien d'autre ne bouge
+    const top = document.getElementById('exploits').getBoundingClientRect().top + screen.scrollTop - 76;
+    screen.scrollTop = Math.min(scrollTop, top);
   },
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),

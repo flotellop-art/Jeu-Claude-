@@ -1,6 +1,6 @@
 // Une mer dessinée, sur le papier des cartes marines : c'est la planche de l'atelier, et sa vignette en petit.
 import { LANE, allowed, reserved, sizeOf, spotOf } from './plans.js';
-import { EDGE, INK, PAPER, RED, SeaChart, VIOLET, cross } from './seachart.js';
+import { EDGE, INK, PAPER, RED, SeaChart, VIOLET, cog, cross } from './seachart.js';
 import { makeRng } from './rng.js';
 import { ISLAND_R, TAU } from './space.js';
 
@@ -65,7 +65,7 @@ export class PlanChart extends SeaChart {
       c.translate(x, y);
       if (i === picked) c.scale(1 + pop * 0.35, 1 + pop * 0.35);
       c.lineJoin = c.lineCap = 'round';
-      MARKS[kind](c, r * this.k, makeRng(i * 7 + 3), { deg, letter: 'ABCD'[pair >> 1], chart: this });
+      MARKS[kind](c, r * this.k, makeRng(i * 7 + 3), { deg, letter: 'ABCD'[pair >> 1], sea: plan.sea });
       c.restore();
       if (i !== picked) return;
       c.save();
@@ -127,14 +127,14 @@ export class PlanChart extends SeaChart {
 }
 
 // Un objet seul, pour la palette. `px` : sa taille à l'écran.
-export function stamp(kind, px) {
+export function stamp(kind, px, sea) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = Math.round(px * Math.min(3, devicePixelRatio));
   const c = canvas.getContext('2d');
   c.scale(canvas.width / 110, canvas.height / 110);
   c.translate(55, kind === 'balise' ? 62 : 55);
   c.lineJoin = c.lineCap = 'round';
-  MARKS[kind](c, { recif: 36, balise: 36, iceberg: 42, toit: 42 }[kind] ?? 48, makeRng(5), { deg: 180, letter: 'A' });
+  MARKS[kind](c, { recif: 36, balise: 36, iceberg: 42, toit: 42 }[kind] ?? 48, makeRng(5), { deg: 180, letter: 'A', sea });
   return canvas;
 }
 
@@ -161,8 +161,9 @@ const disc = (c, r, fill) => {
 
 // Chaque objet, dessiné autour de zéro. `d` : son rayon, en unités de dessin.
 const MARKS = {
-  recif(c, d, rand) {
+  recif(c, d, rand, { sea }) {
     const r = Math.max(18, d);
+    if (sea === 'meca') return cog(c, 0, 0, r, rand.range(0, TAU));
     disc(c, r, '#fff8e6e0');
     c.strokeStyle = INK;
     c.lineWidth = 3.4;

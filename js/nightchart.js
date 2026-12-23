@@ -2,7 +2,7 @@
 // Trait plein : la lumière guidait le navire. Pointillés : il naviguait dans le noir.
 import { makeRng } from './rng.js';
 import { BEAT, hourAt } from './nightlog.js';
-import { EDGE, INK, NAMES, PAPER, RED, SeaChart, VIOLET, cross } from './seachart.js';
+import { EDGE, INK, NAMES, PAPER, RED, SeaChart, VIOLET, cog, cross } from './seachart.js';
 import { ISLAND_R, TAU } from './space.js';
 
 const LINES = ['#1f6f78', '#2f5d9b', '#5b7f2b', '#a8631c', '#3b4a8f', '#187a5a'];
@@ -13,6 +13,7 @@ export class NightChart extends SeaChart {
     this.log = log;
     this.title = title;
     this.length = Math.max(1, log.beats - 1);
+    this.turning = log.wheels?.length > 0; // les pignons bougent : ils se dessinent avec les navires
   }
 
   // Attend les lettres, puis prépare le fond, qui ne bouge plus.
@@ -20,7 +21,7 @@ export class NightChart extends SeaChart {
     await SeaChart.fonts();
     const { log } = this;
     this.ground = this.sheet();
-    this.paintGround(this.ground.getContext('2d'), makeRng(log.beats * 31 + log.ships.length), { reefs: log.reefs });
+    this.paintGround(this.ground.getContext('2d'), makeRng(log.beats * 31 + log.ships.length), { reefs: this.turning ? [] : log.reefs });
     this.names = this.placeNames();
     return this;
   }
@@ -71,7 +72,7 @@ export class NightChart extends SeaChart {
     const taken = [];
     const free = (b) => b.x > EDGE + 6 && b.x + b.w < this.w - EDGE - 6 && b.y > EDGE + 6 && b.y + b.h < this.h - this.foot - EDGE - 6
       && !taken.some((o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
-    for (const r of [{ x: 0, y: 2, r: ISLAND_R }, { x: this.north[0], y: this.north[1], r: 7 }, ...this.log.reefs]) {
+    for (const r of [{ x: 0, y: 2, r: ISLAND_R }, { x: this.north[0], y: this.north[1], r: 7 }, ...(this.turning ? [] : this.log.reefs)]) {
       const [x, y] = this.at(r.x, r.y);
       const d = (r.r + 0.6) * this.k;
       taken.push({ x: x - d, y: y - d, w: d * 2, h: d * 2 });
@@ -114,12 +115,28 @@ export class NightChart extends SeaChart {
     c.rect(EDGE, EDGE, this.w - EDGE * 2, this.h - this.foot - EDGE * 2);
     c.clip();
     if (now < 1) this.lights(c, beat);
+    if (this.turning) this.gears(c, beat, now < 1 ? 1 : 0.45);
     for (const f of log.foes) this.foe(c, f, beat, now);
     log.ships.forEach((t, i) => this.route(c, t, i, beat));
     log.ships.forEach((t, i) => this.ending(c, t, i, beat));
     c.restore();
     if (now < 1) this.clock(c, now);
     return this.canvas;
+  }
+
+  // Les pignons, là où leur roue les avait menés à cet instant.
+  gears(c, beat, alpha) {
+    const { reefs, wheels, hw, hh } = this.log;
+    const [i, last] = [Math.min(wheels.length - 1, Math.floor(beat)), wheels.at(-1)];
+    const next = wheels[Math.min(wheels.length - 1, i + 1)];
+    c.globalAlpha = alpha;
+    for (const o of reefs) {
+      const a = wheels[i][o.wheel] + (next[o.wheel] - wheels[i][o.wheel]) * (beat % 1) - last[o.wheel];
+      const [x, y] = [o.x * Math.cos(a) - o.y * Math.sin(a), o.x * Math.sin(a) + o.y * Math.cos(a)];
+      if (Math.abs(x) > hw + o.r || Math.abs(y) > hh + o.r) continue;
+      cog(c, ...this.at(x, y), (o.r + 0.4) * this.k, (a * Math.hypot(o.x, o.y)) / o.r);
+    }
+    c.globalAlpha = 1;
   }
 
   lights(c, beat) {

@@ -47,6 +47,14 @@ test('un relevé tombe à intervalle régulier, une lumière par joueur', () => 
   assert.ok(past.beams.every((b) => b.length === 4));
 });
 
+test('dans la Mer mécanique, la carte retient aussi l’angle de chaque roue', () => {
+  const { past } = watch({ sea: 'meca' });
+  assert.equal(past.wheels.length, past.beats);
+  assert.ok(past.reefs.length && past.reefs.every((o) => Number.isFinite(past.wheels[0][o.wheel])));
+  assert.ok(past.wheels.at(-1).some((a, i) => Math.abs(a - past.wheels[0][i]) > 1), 'elles ont tourné');
+  assert.equal(watch({ sea: 'cap', night: 1 }).past.wheels.length, 0);
+});
+
 test('l’heure va de neuf heures du soir à six heures du matin', () => {
   assert.equal(hourAt(0), '21 h');
   assert.equal(hourAt(1 / 3), 'minuit');

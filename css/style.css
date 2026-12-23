@@ -279,6 +279,13 @@ i.teinte.teinte { width: 24px; height: 24px; margin: 3px; flex: none; opacity: 1
 .rayons { grid-template-columns: 1fr 1fr; }
 .rayons .fin { justify-content: flex-start; padding: 8px 14px; font-size: 17px; text-align: left; }
 .rayons .fin:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
+.sauts { position: sticky; top: -8px; z-index: 2; display: flex; justify-self: center; gap: 2px; max-width: 100%; padding: 4px; border-radius: 26px; background: #0a212cf2; box-shadow: 0 6px 20px #04141c80; }
+.sauts button { display: grid; flex: 0 1 46px; place-items: center; min-width: 0; min-height: 44px; padding: 0 5px; border: 0; border-radius: 22px; background: none; color: inherit; font: inherit; font-size: 17px; }
+.sauts button:not([aria-label]) { flex: 0 1 auto; padding: 0 13px; }
+.sauts svg { width: 28px; max-width: 100%; height: 28px; opacity: .72; }
+.sauts button:hover, .sauts [aria-current], .sauts [aria-pressed="true"] { background: #1d4a5c; }
+.sauts [aria-current] svg { opacity: 1; }
+.carte > section[id] { scroll-margin-top: calc(66px + var(--haut)); }
 .long .bas { position: sticky; bottom: 0; z-index: 1; }
 .long .bas::before { content: ''; position: absolute; z-index: -1; inset: -26px -100vw calc(-16px - var(--bas)); background: linear-gradient(#0a212c00, #0a212c 26px); }
 .possede { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }

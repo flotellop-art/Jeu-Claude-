@@ -18,6 +18,7 @@ export class NightLog {
     this.beats = 0;
     this.wait = 0;
     this.reefs = [];
+    this.wheels = []; // Mer mécanique : à chaque relevé, l'angle de chaque roue
   }
 
   // À appeler à chaque pas de jeu, avec les événements de ce pas.
@@ -36,6 +37,7 @@ export class NightLog {
     if (night.boss) this.open(this.foes, { ...night.boss, id: 'maitre', type: 'maitre' }).pts.push([r1(night.boss.x), r1(night.boss.y)]);
     this.beams.push(night.beams.flatMap((b) => [r1(b.x), r1(b.y)]));
     this.reefs = night.reefs;
+    if (night.wheels.length) this.wheels.push(night.wheels.map((q) => Math.round(q.a * 1000) / 1000));
     this.beats += 1;
   }
 
@@ -63,7 +65,7 @@ export class NightLog {
     const ships = [...this.ships].map(([id, t]) => ({ ...t, name: nameOf(id) ?? '' })).filter((t) => t.pts.length > 1);
     return {
       sea: this.sea, hw: this.hw, hh: this.hh, beats: this.beats, ships, foes: [...this.foes.values()].filter((f) => f.pts.length > 1), beams: this.beams,
-      reefs: this.reefs.map(({ x, y, r }) => ({ x: r1(x), y: r1(y), r: r1(r) })),
+      reefs: this.reefs.map(({ x, y, r, wheel }) => ({ x: r1(x), y: r1(y), r: r1(r), ...(wheel === undefined ? {} : { wheel }) })), wheels: this.wheels,
       home: ships.filter((t) => t.end === 'port').length, lost: ships.filter((t) => t.end === 'perdu').length,
     };
   }
