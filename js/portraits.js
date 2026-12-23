@@ -134,6 +134,39 @@ const art = {
     <circle cx="58" cy="50" r="7" fill="#ffe9b0" opacity=".7"/><circle cx="58" cy="50" r="7" fill="none" stroke="#7d481c" stroke-width="2.400"/>${line('M65 51Q74 58 70 78', '#7d481c', 1.4)}
     ${eye(42.5, 50.5)}${eye(58, 50.5, '#0c2a36', 2.4)}${line('M37 45Q41 41 46 44.5', '#f7f6f0', 3)}${line('M54 41.5Q59 38 64 42', '#d8d9d2', 3)}
     ${line('M46 68.500Q50 71 54 68.500', '#8d4a3a')}`,
+  // Casquette de la poste, pigeon sur l'épaule, sacoche en travers.
+  colombe: `
+    ${p('M12 100L24 83L42 78L50 90V100Z', '#2c6f9c')}${p('M88 100L76 83L58 78L50 90V100Z', '#1f5276')}${p('M38 80L50 91L62 80L59 76H41Z', '#d6433a')}${p('M50 91L62 80L59 76H50Z', '#a92f28')}
+    ${line('M30 82L66 100', '#a8672f', 5)}${p('M58 94L78 92L80 100H58Z', '#c98544')}
+    ${p('M30 60L26 44L34 34L38 56Z', '#8a4a2a')}${p('M70 60L74 44L66 34L62 56Z', '#6b3720')}${p('M28 58L22 72L30 80L34 66Z', '#8a4a2a')}<circle cx="27" cy="63" r="2.600" fill="#ffd58a"/>
+    ${face('#f4cfae', '#d6a37f', '#e5b793')}
+    ${p('M32 47L36 37L50 41V34L34 33Z', '#8a4a2a')}${p('M68 47L64 37L50 41V34L66 33Z', '#6b3720')}
+    ${p('M28 36L31 22L50 15V34Z', '#2c6f9c')}${p('M72 36L69 22L50 15V34Z', '#1f5276')}${p('M27 36L50 31L73 36L70 42Q50 36 30 42Z', '#12303c')}
+    ${p('M43 25H57V32H43Z', '#ffd58a')}${line('M43 25L50 29.500L57 25', '#7d481c', 1.400)}
+    ${p('M76 66C74 57 80 51 86 53C91 54 92 59 92 63L98 72L90 76L80 76Z', '#dfe7ea')}${p('M82 64L98 72L90 76L82 73Z', '#8fa5b0')}${p('M78 59L71 60.500L78 62.500Z', '#f2a33c')}${eye(82, 58, '#0c2a36', 1.5)}
+    ${eye(42.5, 51)}${eye(57.5, 51)}${line('M38.500 46.500L45.500 45.500', '#6b3720')}${line('M54.500 45.500L61.500 46.500', '#54290f')}
+    ${line('M39 57L41 58M59 58L61 57', '#e08a68', 1.600)}${line('M43 66Q50 73 58 65', '#8d3b2c')}${p('M46 69L54 69L52 71H48Z', '#fff')}`,
+  // Le casque de cuivre, vitre ouverte.
+  sidonie: `
+    ${p('M6 100L16 86L36 80H64L84 86L94 100Z', '#c98544')}${p('M50 80H64L84 86L94 100H50Z', '#96592a')}
+    <circle cx="50" cy="48" r="39" fill="#d98e4a"/><path d="M50 9a39 39 0 0 1 0 78Z" fill="#a8672f"/><path d="M20 34A33 33 0 0 1 42 16" fill="none" stroke="#ffd9a0" stroke-width="4" stroke-linecap="round"/>
+    ${p('M44 4H56L58 13H42Z', '#8a5228')}<circle cx="50" cy="51" r="31" fill="#6f4019"/><circle cx="50" cy="51" r="27.500" fill="#173f54"/><clipPath id="hublot"><circle cx="50" cy="51" r="27.500"/></clipPath>
+    <g clip-path="url(#hublot)"><g transform="translate(1 1) scale(.98)">${face('#a86f4a', '#865234', '#97603f')}
+    ${p('M31 46L36 32L50 28V38L42 40L35 52Z', '#1d1017')}${p('M69 46L64 32L50 28V38L58 40L65 52Z', '#120a0e')}
+    ${eye(42.5, 51)}${eye(57.5, 51)}${line('M38 46.500L45.500 45', '#1d1017', 2.400)}${line('M54.500 44L62 46', '#120a0e', 2.400)}${line('M61 53L65 61', '#d8a585', 1.600)}${line('M44 67Q51 71 57 65', '#54231c')}</g></g>
+    ${[[50, 16], [80, 33], [80, 69], [50, 85], [20, 69], [20, 33]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.600" fill="${i < 3 ? '#8a5228' : '#ffd9a0'}"/>`).join('')}
+    ${p('M12 80L34 76L32 86L10 90Z', '#ffd58a')}${p('M88 80L66 76L68 86L90 90Z', '#d1901f')}
+    <circle cx="86" cy="24" r="3.400" fill="none" stroke="#e6f6f8" stroke-width="1.600"/><circle cx="92" cy="13" r="2.200" fill="none" stroke="#e6f6f8" stroke-width="1.400"/>`,
+  // Noir et blanc, une oreille entaillée.
+  chat: `
+    ${p('M16 100L24 78L38 70H62L76 78L84 100Z', '#2b3440')}${p('M50 70H62L76 78L84 100H50Z', '#1d242e')}${p('M40 74L50 100L60 74L50 80Z', '#fff8ea')}
+    ${p('M20 46L18 12L42 28Z', '#2b3440')}${p('M80 46L82 12L74 17L71 13L58 28Z', '#1d242e')}${p('M25 38L24 21L36 30Z', '#e8a0a8')}${p('M75 38L76.500 22L64 30Z', '#b9737c')}
+    ${p('M20 46L30 30L50 26V84L34 76L22 62Z', '#2b3440')}${p('M80 46L70 30L50 26V84L66 76L78 62Z', '#1d242e')}
+    ${p('M50 30L55 48L66 66L58 80L50 84L42 80L34 66L45 48Z', '#fff8ea')}${p('M50 30L55 48L66 66L58 80L50 84Z', '#ddd5c4')}
+    <ellipse cx="36.500" cy="52" rx="7" ry="6.400" fill="#ffd04a"/><ellipse cx="63.500" cy="52" rx="7" ry="6.400" fill="#e8b02e"/><ellipse cx="37" cy="52" rx="2" ry="5.600" fill="#0c1a22"/><ellipse cx="63" cy="52" rx="2" ry="5.600" fill="#0c1a22"/><circle cx="38.800" cy="49.600" r="1.300" fill="#fff"/><circle cx="64.800" cy="49.600" r="1.300" fill="#fff"/>
+    ${line('M29 46L43 49', '#10161d', 2.600)}${line('M57 49L71 46', '#0a0e13', 2.600)}
+    ${p('M46 64H54L50 68.500Z', '#e8808c')}${line('M50 68.500V72M50 72Q46 76 42 73M50 72Q54 76 58 73', '#5a4038', 1.800)}
+    ${line('M34 68L14 64M34 71L15 73M66 68L86 64M66 71L85 73', '#f4efe4', 1.300)}`,
   mathurin: `
     ${p('M10 100L20 82L42 77L50 90V100Z', '#2f5f55')}${p('M90 100L80 82L58 77L50 90V100Z', '#214740')}${p('M34 79L50 92L66 79L62 74H38Z', '#d6433a')}${p('M50 92L66 79L62 74H50Z', '#a92f28')}
     ${face('#d9a47c', '#b57c58', '#c88f68')}
@@ -154,7 +187,7 @@ const art = {
 };
 const SKY = {
   basile: ['#d9a45f', '#8f5f34'], goemone: ['#7fb8a4', '#33705f'], perle: ['#b7a3cc', '#5f4a80'], octave: ['#9db4bb', '#4f6972'],
-  zoe: ['#8fd0e0', '#3f8aa5'], anatole: ['#c98f6a', '#6f4430'], mathurin: ['#e0895f', '#7a3a3a'], noel: ['#3f7f9c', '#17394f'],
+  zoe: ['#8fd0e0', '#3f8aa5'], anatole: ['#c98f6a', '#6f4430'], colombe: ['#f0b27a', '#b56a4a'], sidonie: ['#4fa3b0', '#1f5f74'], chat: ['#e0a94e', '#8a5a2c'], mathurin: ['#e0895f', '#7a3a3a'], noel: ['#3f7f9c', '#17394f'],
   rosalie: ['#2f8a94', '#175060'], anselme: ['#5b8fa8', '#2a5268'], nour: ['#e59a5b', '#96502f'],
   ursule: ['#8fb6a6', '#3d6a68'], barnabe: ['#7aa7a0', '#365f62'], yse: ['#4b4a94', '#211f4b'], corbin: ['#1b5058', '#071f27'],
 };

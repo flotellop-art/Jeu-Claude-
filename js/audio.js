@@ -1173,6 +1173,33 @@ export class Sound {
         this.tone('sine', 420, t, 0.003, 0.3, 0.09, this.sfx, 2.4); // le bouchon
         [74, 81, 86, 90].forEach((m, i) => this.bell(m, t + 0.12 + i * 0.1, 0.08));
         break;
+      case 'courrier':
+        // Le cornet de la poste
+        this.fanfare(t, [[72, 0, 0.03], [76, 0.13, 0.03], [79, 0.26, 0.03], [84, 0.4, 0.22], [79, 0.78, 0.03], [84, 0.92, 0.34]], 0.05);
+        break;
+      case 'livre':
+        // Deux coups de tampon, puis le cornet
+        for (const at of [0, 0.22]) this.tone('sine', 160, t + at, 0.002, 0.42, 0.1, this.sfx, 0.6);
+        this.fanfare(t + 0.45, [[79, 0, 0.03], [84, 0.13, 0.03], [88, 0.26, 0.4]], 0.05);
+        break;
+      case 'plongeuse':
+        this.hiss(t, 0.01, 0.4, 0.5, 'lowpass', 1100, 0.6, 0.4);
+        for (let i = 0; i < 6; i++) this.tone('sine', 380 + i * 90, t + 0.35 + i * 0.11, 0.004, 0.1, 0.09, this.sfx, 1.9);
+        break;
+      case 'corde': for (const at of [0, 0.16, 0.32]) this.bell(86, t + at, 0.07); break;
+      case 'coffre':
+        this.hiss(t, 0.01, 0.4, 0.6, 'lowpass', 1300, 0.6, 0.5);
+        this.tone('sawtooth', 210, t + 0.2, 0.04, 0.07, 0.45, this.sfx, 1.7); // la charnière
+        [79, 83, 86, 91, 95].forEach((m, i) => this.bell(m, t + 0.55 + i * 0.07, 0.09));
+        break;
+      case 'miaou':
+        // Deux voyelles : la note monte puis redescend
+        this.tone('sawtooth', 520, t, 0.05, 0.075, 0.14, this.sfx, 1.55);
+        this.tone('triangle', 820, t + 0.16, 0.02, 0.17, 0.32, this.sfx, 0.6);
+        break;
+      case 'griffe':
+        for (const at of [0, 0.05, 0.1]) this.hiss(t + at, 0.002, 0.34, 0.07, 'highpass', 3200, 0.9, 0.5);
+        break;
       case 'renvoi': for (const at of [0, 0.28]) this.horn(147, t + at, 0.2, 0.09); break;
       case 'refus': [330, 262].forEach((f, i) => this.tone('triangle', f, t + i * 0.12, 0.005, 0.16, 0.24)); break;
       case 'gel':

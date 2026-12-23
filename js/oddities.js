@@ -5,6 +5,7 @@ import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
 import { CREAM, DANGER, FOAM, GOLD, WARM } from './fx.js';
 import { GUEST_TIME, SPIS } from './surprises.js';
+import { ERRAND_FX, drawErrand } from './errandview.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -266,6 +267,7 @@ export function drawOdd(w, night, dt) {
   for (const o of w.odd.values()) o.used = false;
   const o = night.odd;
   if (o) DRAW[o.type](w, night, o, dt);
+  drawErrand(w, night, dt, part, HIGH);
   for (const [key, k] of w.odd) if (!k.used) {
     w.drop(k);
     w.odd.delete(key);
@@ -274,6 +276,7 @@ export function drawOdd(w, night, dt) {
 
 // Ce que les événements des imprévus font jaillir.
 export const ODD_FX = {
+  ...ERRAND_FX,
   coin(w, e) {
     w.ring(e.x, e.y, GOLD, 3, 16, 0.6);
     for (let i = 0; i < 8; i++) w.spark(e.x, 5, e.y, GOLD);

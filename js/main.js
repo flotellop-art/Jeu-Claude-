@@ -1283,6 +1283,12 @@ const ODD_SAYS = {
   file: () => 'Il a filé',
   audience: (e) => `Pile à l’heure ! +${e.points}`,
   impatient: () => 'Trop tard, il boude',
+  courrier: () => 'Le bateau-poste !',
+  livre: () => 'Courrier livré',
+  plongeuse: () => 'Sidonie plonge',
+  corde: () => 'Encore un peu !',
+  coffre: () => 'Le coffre !',
+  griffe: () => 'Attrapé !',
 };
 
 const nameOf = (name) => hullName(name, saved().fleet[name]?.lost);

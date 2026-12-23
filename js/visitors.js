@@ -14,10 +14,13 @@ export const VISITORS = {
   octave: { name: 'Octave', role: 'l’inspecteur des phares' },
   zoe: { name: 'Zoé', role: 'six ans et demi' },
   anatole: { name: 'Anatole', role: 'l’horloger du port' },
+  colombe: { name: 'Colombe', role: 'la factrice du large' },
+  sidonie: { name: 'Sidonie', role: 'la scaphandrière' },
+  chat: { name: 'Un chat', role: 'qui n’a pas dit son nom' },
   mathurin: { name: 'Mathurin', role: 'le capitaine qui compte' },
   noel: { name: 'Un vieux monsieur', role: 'en rouge, plein de neige' },
 };
-export const USUAL = ['basile', 'goemone', 'perle', 'octave', 'zoe', 'anatole'];
+export const USUAL = ['basile', 'goemone', 'perle', 'octave', 'zoe', 'anatole', 'colombe', 'sidonie', 'chat'];
 
 const name = (id) => byId[id].name;
 const icon = (id) => byId[id].icon;
@@ -170,6 +173,58 @@ export const DEALS = {
     gain: () => ['hourglass', 'Quatre navires de moins la nuit prochaine'],
     cost: () => ['coin', 'Points divisés par deux'],
     night: { ships: -4, mods: (m) => (m.score /= 2) },
+  },
+  courrier: {
+    who: 'colombe', yes: 'Attendre le courrier', no: 'Pas cette nuit',
+    say: 'Le bateau-poste passe cette nuit. Trois sacs de lettres, dont une demande en mariage. Ne me le mouille pas.',
+    make: (r) => (r.lives >= 3 && !isGreat(r.night + 1) ? {} : null),
+    gain: () => ['lettre', 'Le courrier arrive au port : deux améliorations à l’aube'],
+    cost: () => ['navire', 'Il est lourd et lent. S’il coule, il emporte deux lanternes'],
+    night: { errand: 'courrier', note: 'Le bateau-poste passe cette nuit. Il porte une lettre au mât.' },
+    after: (r, { errand }) => (errand?.done ? { extra: 1, text: 'Elle a dit oui ! La demande en mariage. Choisis-en deux, c’est ma tournée.' } : { text: 'J’ai mis les lettres à sécher sur le poêle. On lit encore « mon amour » et « facture ».' }),
+  },
+  pigeons: {
+    who: 'colombe', yes: 'Merci, les pigeons', no: 'Rappeler les pigeons',
+    say: 'J’ai lâché mes pigeons au large. Ce soir, chaque capitaine aura ton adresse. Certains amènent des amis.',
+    make: () => ({}),
+    gain: () => ['pigeon', 'Chaque navire fait seul le début de la route'],
+    cost: () => ['navire', 'Cinq navires de plus'],
+    night: { ships: 5, homing: true },
+  },
+  plongee: {
+    who: 'sidonie', yes: 'Éclairer sa plongée', no: 'Laisser le coffre',
+    say: 'Il y a un coffre au large de ton phare, par vingt brasses. Tu m’éclaires, je remonte, on partage. Je garde la serrure.',
+    make: (r) => (r.sea === 'ciel' || isGreat(r.night + 1) ? null : {}),
+    gain: () => ['coffre', 'Le coffre remonte : deux améliorations à l’aube'],
+    cost: () => ['lens', 'Quinze secondes de lumière sur sa bouée, en une ou plusieurs fois'],
+    night: { errand: 'plongee', note: 'Sidonie plonge sous la bouée jaune. Éclaire-la.' },
+    after: (r, { errand }) => (errand?.done ? { extra: 1, text: 'Dedans, il y avait un coffre plus petit. Et dedans, ça. Choisis-en deux.' } : { text: 'Je voyais mes mains, pas plus loin. Le coffre y est encore. Il n’est pas pressé, lui.' }),
+  },
+  petard: {
+    who: 'sidonie', yes: 'Allumer la mèche', no: 'Garder les cailloux',
+    say: 'Quatre récifs, quatre pétards. Bouche-toi les oreilles. En bas, ils ne pourront pas.',
+    make: (r) => (r.sea === 'ys' ? null : {}),
+    gain: () => ['petard', 'Quatre récifs de moins la nuit prochaine'],
+    cost: () => ['kraken', 'Le bruit réveille trois grosses bêtes'],
+    night: { reefs: -4, wake: 3 },
+  },
+  ronron: {
+    who: 'chat', yes: 'Lui ouvrir la porte', no: 'Refermer la porte',
+    say: 'Miaou. (Il regarde la lampe, puis les papillons, puis toi. C’est lui qui t’engage.)',
+    make: () => ({}),
+    gain: () => ['patte', 'Toutes les vingt secondes, il attrape un monstre'],
+    cost: () => ['flash', 'Il dort sur le levier : ton pouvoir ne se recharge pas'],
+    night: { errand: 'chat', mods: (m) => (m.recharge = 0) },
+    after: () => ({ text: 'Miaou. (Il a laissé quelque chose sur ton oreiller. Ça bouge encore un peu.)' }),
+  },
+  poisson: {
+    who: 'chat', yes: 'Accepter le poisson', no: 'Lui rendre le poisson',
+    say: 'Miaou. (Il pose un poisson sur ton registre. Quelque chose brille dans le ventre.)',
+    make: (r, rand) => ({ get: gift(r, rand) }),
+    gain: (a) => [icon(a.get), name(a.get), byId[a.get].text],
+    cost: () => ['navire', 'L’odeur a fait le tour du port : les navires se pressent la nuit prochaine'],
+    accept: (r, a) => give(r, a.get),
+    night: { mods: (m) => (m.pace *= 1.2) },
   },
   // Il a lu, il a cherché, il passe. Seulement quand toutes ses lettres sont repêchées.
   vagues: {

@@ -1,6 +1,7 @@
 // Les vibrations du téléphone : une par moment qui compte, du simple toc à la tempête.
 const PULSES = {
   coin: 16, adopte: [20, 40, 20, 40, 60], pris: [30, 40, 50], ballot: 14, salut: 8, audience: [15, 40, 25],
+  livre: [15, 40, 15, 40, 30], corde: 14, coffre: [20, 40, 50], griffe: [10, 20, 10, 20, 10],
   port: 12, justesse: 20, cadeau: 14, lettre: 20, caisse: 20, rescape: [15, 60, 15],
   brule: 24, eclat: 30, harpon: 34, decharge: 34, 'feu-artifice': [18, 40, 18, 40, 18],
   foudre: 40, fracas: 70, impact: 45, abat: 45,

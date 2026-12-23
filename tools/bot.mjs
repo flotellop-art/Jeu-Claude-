@@ -133,6 +133,7 @@ function choose(n, skill, taken) {
     if (s.lit) u -= 2.2;
     if (!s.entered) u += 6;
     // Un navire qui redescend passe avant ceux qui volent encore bien.
+    if (s.mail) u -= 1.5;
     if (s.air && !s.lit) u = Math.min(u, 2.5 + (s.air.glide ? 9 : s.alt * 6) - s.fog);
     if (s.held) {
       const f = n.foes.find((k) => k.id === s.held);
@@ -185,6 +186,9 @@ function choose(n, skill, taken) {
     const heard = n.ships.filter((s) => n.prey(s) && s.entered && !s.lit && s.guide <= 0 && dist(s, o) < 24).length;
     if (o.rest <= 0 && heard > 1) tasks.push({ on: o, u: 5 - heard + (1 - skill) * 2, go: () => (o.rest <= 0 ? o : null) });
   }
+  // La scaphandrière attend qu'on ait un moment.
+  const dive = n.errand?.type === 'plongee' && n.errand.x !== undefined && !n.errand.done ? n.errand : null;
+  if (dive) tasks.push({ on: dive, u: 5.5 - (dive.lit ? 1 : 0) + (1 - skill), go: () => (dive.done ? null : dive) });
   const m = n.boss;
   // Surprendre l'Ermite pendant que sa pince est en l'air.
   if (m?.type === 'ermitage' && m.state === 'leve') tasks.push({ on: m, u: 0.4 + (1 - skill) * 0.8, go: () => (m.state === 'leve' || m.state === 'stun' ? m : null) });

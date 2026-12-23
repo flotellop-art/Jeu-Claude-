@@ -45,7 +45,7 @@ Trente-six épreuves durent environ une minute chacune, avec une règle à part 
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
 
-La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Certaines lueurs ne sont pas des phares : huit rencontres, chacune avec ses choix et leurs suites. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
+La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Certaines lueurs ne sont pas des phares : douze rencontres, chacune avec ses choix et leurs suites. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
 
 ![La carte de la Tournée](docs/tournee.jpg)
 
@@ -56,6 +56,8 @@ Chaque jour, le « Défi du jour » choisit une des trois premières mers et un 
 Le carnet ouvre aussi le cabinet de curiosités : les cinquante-quatre navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
+
+Certains matins, quelqu'un frappe à la porte avec un marché. Neuf habitués se relaient : une factrice et son bateau-poste, une scaphandrière qui cherche un coffre sous sa bouée, un chat qui saute du phare sur les monstres…
 
 À l'aube, la carte de la nuit redessine la route de chaque navire : en trait plein quand la lumière le guidait, en pointillés quand il naviguait dans le noir.
 
@@ -104,12 +106,12 @@ Ouvre ensuite http://localhost:8080.
 - `js/winds.js` : les vents contraires.
 - `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
 - `js/rush.js` : la Grande Veille.
-- `js/tour.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
+- `js/tour.js`, `js/meetings.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
-- `js/visitors.js` : les visiteurs de l'aube et leurs marchés.
+- `js/visitors.js`, `js/errands.js`, `js/errandview.js` : les visiteurs de l'aube, leurs marchés, et ce qu'ils déposent dans la nuit suivante.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.

@@ -98,6 +98,39 @@ export const MEETINGS = {
       { icon: 'vent', label: 'Souffler dessus', gain: () => 'Un jeton', go: (r) => ((r.tokens += 1), 'Elle s’éteint en rigolant. À sa place flotte un jeton encore tiède.') },
     ],
   },
+  soupe: {
+    title: 'La marchande de soupe',
+    text: 'Trois barques attachées, une marmite, et des marins qui font la queue. « Une louche ou deux ? » Personne ne sait ce qu’il y a dedans.',
+    choices: [
+      { icon: 'stove', label: 'Prendre une louche', gain: () => 'Une lanterne rallumée', cost: () => 'Un jeton', can: (r, max) => r.tokens > 0 && r.lives < max, go: (r, a, { max }) => ((r.tokens -= 1), heal(r, max, 1), 'De la sardine, du gingembre et un secret. Tu y vois tout de suite plus clair.') },
+      { icon: 'gear', label: 'Demander la recette', gain: () => 'Une amélioration', cost: () => 'Trois navires de plus la nuit prochaine', go: (r, a, { cards }) => (next(r, { ships: 3, note: 'La recette : 3 navires de plus' }), cards(1), 'Elle te la confie à l’oreille. Hélas, elle parle fort. Demain, tout le large viendra goûter la tienne.') },
+    ],
+  },
+  petitphare: {
+    title: 'Le tout petit phare',
+    text: 'Un phare haut comme une bouteille, sur un rocher grand comme une assiette. À la fenêtre, quelqu’un agite un mouchoir minuscule.',
+    choices: [
+      { icon: 'lantern', label: 'Lui prêter une flamme', gain: () => 'Une trouvaille', cost: () => 'Une lanterne en moins', can: (r) => r.lives > 1, go: (r, a, { find }) => (lose(r), find(3), 'Le petit phare s’allume. Une flotte de coquilles de noix rentre au port. Le gardien t’ouvre son grenier.') },
+      { icon: 'jeton', label: 'Parler métier', gain: () => 'Un jeton', go: (r) => ((r.tokens += 1), 'Lui aussi trouve que les capitaines ne regardent rien. Il t’offre un jeton. Pour lui, c’est une roue de charrette.') },
+    ],
+  },
+  glacon: {
+    title: 'L’homme dans la glace',
+    text: 'Un bloc de glace dérive. Dedans, un monsieur en perruque, l’air surpris. Il l’est depuis deux cents ans.',
+    choices: [
+      { icon: 'flame', label: 'Le faire fondre', gain: () => 'Une amélioration', cost: () => 'Ton pouvoir se vide', can: (r) => r.flash >= 1, go: (r, a, { cards }) => ((r.flash = 0), cards(1), '« Quel jour sommes-nous ? » Tu le lui dis. Il préfère se rendormir. Avant, il te laisse ses plans, très en avance sur son temps.') },
+      { icon: 'jeton', label: 'L’emmener au musée', gain: () => 'Un jeton', go: (r) => ((r.tokens += 1), 'Le conservateur paie comptant. Ursule a gardé la perruque.') },
+    ],
+  },
+  vent: {
+    title: 'Le vendeur de vent',
+    text: 'Il vend du vent en bouteille. « Du sud ? Du nord ? Un petit courant d’air ? » Il en garde une sous le banc, pour les amis.',
+    choices: [
+      { icon: 'vent', label: 'Un vent du sud', gain: () => 'Trois navires de moins la nuit prochaine', cost: () => 'Un jeton', can: (r) => r.tokens > 0, go: (r) => ((r.tokens -= 1), next(r, { ships: -3, note: 'Vent du sud : 3 navires de moins' }), 'Les capitaines, déroutés, dormiront ailleurs. Ton courrier aussi.') },
+      { icon: 'cadeau', label: 'La bouteille des amis', gain: () => 'Une trouvaille', cost: () => 'Moitié plus de monstres la nuit prochaine', go: (r, a, { find }) => (next(r, { foes: 1.5, note: 'Vent d’orage : monstres × 1,5' }), find(3), 'Ça sent l’orage et la grosse bête. Mais au fond de la bouteille, il y avait bien quelque chose.') },
+      { icon: 'horn', label: 'Souffler dans le goulot', gain: () => 'Un joli son', go: () => 'Ça fait « hou ». Il applaudit poliment et te rend ta monnaie. Tu ne lui avais rien donné.' },
+    ],
+  },
 };
 export const MEETING_IDS = Object.keys(MEETINGS);
 

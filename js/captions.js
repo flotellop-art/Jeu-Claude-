@@ -54,6 +54,9 @@ const WORDS = {
   dauphins: [2, (e, night) => (night?.plan?.air ? 'Des oies cacardent' : 'Des dauphins sifflent')], regate: [2, 'La fanfare de la régate'], salut: [1, 'Un voilier salue'],
   regatiers: [2, 'Toute la régate salue'], arrivee: [2, 'Coup de canon : arrivée'], contrebandier: [2, 'Des pas de loup'], pris: [2, 'Coup de sifflet : pris !'],
   file: [1, 'Il a filé'], invite: [2, 'Une fanfare : un invité'], audience: [2, 'La fanfare remercie'], impatient: [2, 'La fanfare s’impatiente'],
+  // Les commissions
+  courrier: [2, 'Cornet de la poste'], livre: [2, 'Deux coups de tampon'], plongeuse: [2, 'Plouf : Sidonie plonge'], corde: [1, 'Trois coups sur la corde'], coffre: [2, 'Un vieux coffre grince'],
+  miaou: [2, 'Miaou'], griffe: [1, 'Trois coups de griffe'],
   // La nuit du retour
   ami: [2, (e) => MASTERS[e.who]], couche: [1, 'Il se couche'], dodo: [1, 'Une berceuse'], minuit: [2, 'Les cloches de minuit'], panne: [3, 'La lampe s’éteint'], veilleur: [2, 'Un feu répond, et un chœur'],
   // Le pouvoir

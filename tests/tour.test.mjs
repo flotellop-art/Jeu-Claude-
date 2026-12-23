@@ -242,10 +242,10 @@ test('chaque choix d’une rencontre se lit, se paie et ne coule personne', () =
     choices.forEach((c, i) => {
       assert.ok(ICONS[c.icon], `${id} ${i}`);
       let done = 0;
-      for (const seed of seeds.slice(0, 40)) for (const [lives, tokens] of [[1, 0], [1, 3], [3, 1], [5, 2]]) {
+      for (const seed of seeds.slice(0, 40)) for (const [lives, tokens, flash] of [[1, 0, 0], [1, 3, 1], [3, 1, 0], [5, 2, 1]]) {
         const run = start(seed);
         run.tour.path = ['1-0', '2-0'];
-        Object.assign(run, { lives, tokens, flash: 0, owned: ['lentille', 'lentille'] });
+        Object.assign(run, { lives, tokens, flash, owned: ['lentille', 'lentille'] });
         run.tour.finds = ['sardines', 'poupe'];
         run.tour.meeting = { id, args: make ? make(run, Object.assign(() => 0.4, { pick: (l) => l[0] })) : {} };
         assert.ok(run.tour.meeting.args, id);

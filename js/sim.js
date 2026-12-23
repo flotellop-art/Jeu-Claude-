@@ -11,6 +11,7 @@ import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
 import { planSurprise, stepSurprise } from './surprises.js';
+import { planErrand, stepErrand } from './errands.js';
 import { makeTurn, setSky, skyLevels, stepTurn } from './turns.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
@@ -23,6 +24,7 @@ export const BOMB_R = 4.8;
 export const BOMB_TIME = 2.8;
 const CLOSE_CALL = 1.5; // secondes avant le choc
 const FAIR = 4.5; // secondes de mer libre devant un navire qui arrive
+const HOMING = 6; // secondes de route faites seul, quand les pigeons sont passés
 const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
@@ -46,6 +48,7 @@ export class Night {
     this.keeper = KEEPERS[keeper];
     this.maxLives = maxLives;
     this.fury = !!twist?.fury; // le maître arrive déjà furieux
+    this.homing = !!twist?.homing; // les capitaines connaissent l'adresse du port
     this.combo = combo;
     this.flash = Math.min(flash, mods.flashMax);
     this.flashTime = 0;
@@ -121,6 +124,7 @@ export class Night {
     this.joy = makeRng(mixSeed(seed ^ 0x2412, night));
     this.sleighAt = noel && !this.plan.boss ? this.joy.range(15, 32) : Infinity;
     planSurprise(this, seed, odd);
+    planErrand(this, seed, twist?.errand);
     this.placeBeam();
   }
 
@@ -271,7 +275,7 @@ export class Night {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
-      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: 0, tow: false,
+      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: this.homing && type !== 'canot' ? HOMING : 0, tow: false,
       air: this.plan.air && type !== 'fantome' && type !== 'canot' ? spec.air ?? {} : null, alt: 1, fog: 0, heat: 0, wet: 0, over: false, // altitude, et secondes passées sur les nuages
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
       order: q.order ?? 0, sent: 0, ahead: q.train && !q.head ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
@@ -354,6 +358,7 @@ export class Night {
     this.ahead = this.solid.concat(looming(this)); // ce qui coule un navire, maintenant ou dans un instant
     this.hazards = this.ahead.concat(this.pools.map((p) => ({ x: p.x, y: p.y, r: p.r * 0.45 })));
     stepSurprise(this, dt);
+    stepErrand(this, dt);
     if (this.mods.lamps) stepLamps(this, dt);
     if (this.tug) stepTug(this, dt);
     for (const ship of this.ships) this.stepShip(ship, dt);
@@ -846,7 +851,7 @@ export class Night {
     let turn = s.turn;
     let v0 = 1;
     let lured = false;
-    s.guide = s.lit ? Math.max(s.guide, this.mods.guide) : Math.max(0, s.guide - dt);
+    s.guide = s.lit ? Math.max(s.guide, this.mods.guide) : Math.max(0, s.guide - (s.entered ? dt : 0));
     if (s.guide > 0) s.alert = Math.max(s.alert, 0.5);
     const ahead = s.ahead && this.ships.find((o) => o.id === s.ahead && o.state === 'sail');
     s.sent = Math.max(0, s.sent - dt);
@@ -1092,7 +1097,7 @@ export class Night {
   loseLife(s, cause) {
     const spared = this.mercy > 0;
     if (spared) this.mercy--;
-    else this.lives--;
+    else this.lives -= s.mail ? 2 : 1; // le bateau-poste emporte deux lanternes
     if (s.ghost) [this.combo, this.haunted] = [0, true];
     this.emit('perdu', { id: s.id, x: s.x, y: s.y, cause, kind: s.type, spared });
     if (this.lives <= 0) {
@@ -1163,6 +1168,7 @@ export class Night {
   }
 
   stepFoe(f, dt) {
+    if (f.dead) return; // chassé dans cet instant, par le canard, le chat ou un éclat : il ne se rattrape à rien
     const kind = MONSTERS[f.type];
     f.age += dt;
     f.stun = Math.max(0, f.stun - dt);

@@ -1,4 +1,4 @@
-// Les médaillons des rencontres : huit petites scènes rondes, dessinées à la main en SVG (160 × 160).
+// Les médaillons des rencontres : douze petites scènes rondes, dessinées à la main en SVG (160 × 160).
 const INK = '#12303c';
 const CREAM = '#fff3d9';
 const RED = '#d8483a';
@@ -74,4 +74,35 @@ export const VIGNETTES = {
     <path d="M82 58c3 12 18 18 18 34a20 18 0 0 1 -40 2c0 -9 6 -13 8 -20c4 3 5 7 5 10c5 -6 9 -14 9 -26z" fill="#c9f2ff"/>
     ${disc(72, 88, 3.400, INK)}${disc(88, 88, 3.400, INK)}${ink('M70 97q10 10 20 0', 3)}${ink('M66 80l7 3M94 80l-7 3', 2.6)}
     ${disc(38, 54, 3, '#7fd4ff')}${disc(124, 48, 2.4, '#7fd4ff')}${disc(118, 72, 3, '#7fd4ff')}${disc(44, 82, 2, '#7fd4ff')}`),
+
+  soupe: scene({ sky: '#3a2f4a', glow: '#54415f', sea: '#2b5a68', front: '#1b4050', moon: [128, 30] }, `
+    ${shape('M12 108h42q-4 18 -12 18H24q-8 0 -12 -18z', '#4f9c95')}${shape('M106 108h42q-4 18 -12 18h-18q-8 0 -12 -18z', RED)}
+    ${head(30, 88, GOLD)}${shape('M20 108V104q10 -10 20 0V108z', '#e9dcc0', 2.6)}${head(130, 88, '#7d8fc4', '')}${shape('M120 108V104q10 -10 20 0V108z', '#3d6f73', 2.6)}
+    ${shape('M44 110h72q-6 22 -18 22H62q-12 0 -18 -22z', WOOD)}
+    ${shape('M56 92h48q2 22 -8 24H64q-10 -2 -8 -24z', '#3b4852')}${shape('M52 88h56v6H52z', '#566773')}<path d="M60 89h40q-4 -5 -20 -5t-20 5z" fill="#f2a94a"/>
+    ${ink('M62 76q-5 -8 0 -15t0 -15M80 74q-5 -9 0 -17t0 -17M98 76q-5 -8 0 -15t0 -15', 4, '#fff3d988')}
+    ${ink('M92 90L112 58', 4, '#c9d6da')}${disc(113, 56, 5, '#c9d6da', 2.4)}`),
+
+  petitphare: scene({ sky: '#1a4457', glow: '#285f70', moon: [34, 34] }, `
+    ${shape('M40 118q4 -14 20 -16h40q16 2 22 16z', '#7f7787')}${ink('M58 108l8 6M96 106l6 6', 2, '#5f5868')}
+    <path d="M84 52L176 23V85z" fill="#ffe9a855"/>
+    ${shape('M66 104l5 -42h22l5 42z', CREAM)}<path d="M70 71l-1.200 10h26.400l-1.200 -10zM67.600 91l-1.200 10h31.200l-1.200 -10z" fill="${RED}"/>${ink('M66 104l5 -42h22l5 42z', 3)}
+    ${shape('M66 62h32v-5H66z', '#46545f')}${shape('M73 57V46h18v11z', '#ffe08a')}${shape('M70 46q12 -16 24 0z', RED)}${ink('M82 38v-7', 3)}
+    ${shape('M77 92q5 -8 10 0v12H77z', '#3f6f7a', 2.4)}${disc(82, 77, 5, '#ffd58a', 2.4)}${disc(82, 78, 2.400, SKIN)}${ink('M86 74l8 -7', 1.8, CREAM)}${shape('M92 62l9 -2 -2 8z', '#ffffff', 1.8)}
+    ${shape('M112 112q8 8 18 0l-3 -3h-12z', WOOD, 2.4)}${ink('M121 109V97', 2)}${shape('M122 97l8 9h-8z', CREAM, 2)}
+    ${shape('M22 114q8 8 18 0l-3 -3H25z', WOOD, 2.4)}${ink('M31 111V99', 2)}${shape('M32 99l8 9h-8z', GOLD, 2)}`),
+
+  glacon: scene({ sky: '#21506e', glow: '#316a87', sea: '#2c7690', front: '#1c5268', moon: [30, 32] }, `
+    ${shape('M42 118L36 62L56 38L104 34L126 56L122 118z', '#a9dcec')}<path d="M42 118L36 62L56 38L62 60L58 118z" fill="#d6f2f8"/><path d="M104 34L126 56L122 118H108L102 56z" fill="#7fbdd4"/>
+    <g opacity=".95">${shape('M62 118V98q18 -18 38 0v20z', '#7a3f6a', 2.6)}${shape('M74 92l7 8 7 -8v18H74z', CREAM, 2)}
+    ${disc(81, 76, 13, SKIN, 2.6)}${shape('M66 80q-6 -2 -4 -8q-4 -6 2 -9q0 -8 8 -8q8 -6 16 -1q9 -1 10 8q6 3 2 9q2 7 -4 9q-1 -14 -8 -14q-8 4 -14 0q-7 2 -8 14z', '#f4efe4', 2.4)}
+    ${disc(76, 77, 2.600, '#fff', 1.6)}${disc(87, 77, 2.600, '#fff', 1.6)}${disc(76, 77, 1, INK)}${disc(87, 77, 1, INK)}<ellipse cx="81.500" cy="85" rx="2.600" ry="3.400" fill="${INK}"/></g>
+    ${ink('M42 118L36 62L56 38L104 34L126 56L122 118', 3)}${ink('M50 60l-3 26M112 60l3 22', 3.4, '#ffffffcc')}${ink('M56 38l6 22 40 -4 2 -22', 1.8, '#ffffff88')}`),
+
+  vent: scene({ sky: '#274a4a', glow: '#3a6562', sea: '#2a6a6a', front: '#184a4e', moon: [124, 32] }, `
+    ${shape('M18 108h124q-6 24 -26 24H44q-20 0 -26 -24z', WOOD)}${ink('M24 118h112', 2)}
+    ${shape('M56 108V86q0 -15 16 -15t16 15v22z', '#7d5a9c')}${disc(72, 60, 12, SKIN, 3)}${shape('M58 54q14 -26 28 0z', '#e0a13c')}${ink('M56 54h32', 3.4)}${disc(68, 60, 1.6, INK)}${disc(77, 60, 1.6, INK)}${ink('M66 66q6 5 12 0', 2.4)}${shape('M64 65q8 -4 16 0q-1 3 -3 3q-5 -3 -10 0q-2 0 -3 -3z', '#8a5a34', 1.4)}
+    ${ink('M86 86q10 -2 16 -10', 9, INK)}${ink('M86 86q10 -2 16 -10', 5, '#7d5a9c')}
+    ${shape('M98 72h12v-9h-3v-6h-6v6h-3z', '#9fe0dc', 2.4)}${ink('M104 52q-2 -10 8 -12t8 8q-3 5 -8 2M110 58q14 2 22 -8t18 2', 3, '#dff6f2')}
+    ${[[30, '#8fd0c4'], [42, '#c7a6e0'], [100, '#f2c06a'], [114, '#8fb6e0'], [128, '#f09a8a']].map(([x, c]) => `${shape(`M${x - 5} 108V94q0 -4 3 -5v-6h4v6q3 1 3 5v14z`, c, 2.2)}${ink(`M${x - 2} 102q3 -4 5 -1`, 1.4, '#ffffffaa')}`).join('')}`),
 };
