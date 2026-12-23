@@ -385,7 +385,7 @@ const actions = {
     const kind = picking || (mode === 'fin' && run.duo ? 'duo' : '');
     picking = '';
     if (kind === 'veille') return newWatch();
-    newRun({ duo: kind === 'duo', force: kind === 'veille' ? 0 : mode === 'fin' ? run.force : wind() });
+    newRun({ duo: kind === 'duo', force: mode === 'fin' ? run.force : wind() });
     beginNight();
   },
   vent: (step) => {
