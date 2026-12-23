@@ -502,6 +502,7 @@ export class UI {
       <div class="pile">
         ${n === 3 ? `<button class="gros" data-do="epreuve" data-arg="${next.id}">Suivante : ${next.name}</button><button class="fin" data-do="epreuve" data-arg="${trial.id}">Rejouer</button>`
     : `<button class="gros" data-do="epreuve" data-arg="${trial.id}">Réessayer</button>${n ? `<button class="fin" data-do="epreuve" data-arg="${next.id}">Suivante : ${next.name}</button>` : ''}`}
+        <button class="fin" data-do="carte-nuit">La carte de la nuit</button>
         <button class="fin" data-do="epreuves">Toutes les épreuves</button>
       </div></section>`);
   }

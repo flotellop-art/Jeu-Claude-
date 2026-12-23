@@ -38,9 +38,13 @@ export class NightChart extends SeaChart {
     c.font = `${big}px Limelight, serif`;
     c.fillText(NAMES[log.sea], EDGE, top + EDGE * 0.6 + big);
     c.fillStyle = INK;
-    c.font = '500 40px Jost, sans-serif';
     const count = `${log.home} ${log.home > 1 ? 'navires rentrés' : 'navire rentré'}${log.lost ? `, ${log.lost} ${log.lost > 1 ? 'perdus' : 'perdu'}` : ''}`;
-    c.fillText(`${this.title}. ${count}`, EDGE, top + EDGE * 0.6 + big + 55);
+    // Un long titre se serre, pour ne pas toucher la légende.
+    const line = `${this.title}. ${count}`;
+    const room = w - EDGE * 2 - 320;
+    c.font = '500 40px Jost, sans-serif';
+    c.font = `500 ${Math.min(40, Math.floor((40 * room) / c.measureText(line).width))}px Jost, sans-serif`;
+    c.fillText(line, EDGE, top + EDGE * 0.6 + big + 55);
     // Les deux traits
     const right = w - EDGE;
     c.font = '500 35px Jost, sans-serif';

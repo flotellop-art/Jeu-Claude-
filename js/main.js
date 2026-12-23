@@ -536,7 +536,7 @@ function showDawn() {
 async function showChart() {
   if (!log?.beats) return;
   const past = log.close((id) => crews.get(id)?.name);
-  const title = run.tour ? 'La Tournée' : run.day ? `Défi du jour, nuit ${run.night}` : `Nuit ${run.night}`;
+  const title = run.trial ? (run.drawn ?? trialOf(run.trial)).name : run.tour ? 'La Tournée' : run.day ? `Défi du jour, nuit ${run.night}` : `Nuit ${run.night}`;
   const chart = await new NightChart(past, { title, ratio: Math.min(1, (Math.min(700, innerWidth) * Math.min(2, devicePixelRatio)) / 1400) }).ready();
   ui.nightChart(chart, showTime(past), async () => {
     const full = (await new NightChart(past, { title }).ready()).draw(1);
