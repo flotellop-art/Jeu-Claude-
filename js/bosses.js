@@ -268,10 +268,12 @@ const tortue = {
 
 export const TOWER_Y = 12; // distance au bord haut
 export const DARK_HALF = 0.14; // demi-ouverture du faisceau noir
+// Un brasier soufflé garde des braises : il reprend plus vite et tient plus longtemps, si bien que le combat finit toujours par tourner.
+const EMBER = 0.3; // à chaque fois qu'on le souffle, jusqu'à 1
 // Sur un écran haut, ils se resserrent vers la tour : le faisceau noir ne doit pas les balayer tous d'un coup.
-export function fireSpots(hw, hh) {
+export function fireSpots(hw, hh, ember = 0) {
   const [high, low] = hh > hw * 1.2 ? [[0.72, -0.7], [0.78, -0.08]] : [[0.62, -0.42], [0.66, 0.5]];
-  return [high, low].flatMap(([x, y]) => [-x, x].map((k) => ({ x: k * hw, y: y * hh, burn: 0, on: false })));
+  return [high, low].flatMap(([x, y]) => [-x, x].map((k) => ({ x: k * hw, y: y * hh, burn: 0, on: false, ember })));
 }
 
 const tour = {
@@ -311,14 +313,15 @@ const tour = {
   },
   tend(n, m, f, dt) {
     if (this.shades(m, f)) {
-      f.burn -= dt * 1.1;
+      f.burn -= (dt * 1.1) / (1 + 2 * f.ember);
       if (f.on && f.burn <= 0) {
         f.on = false;
+        f.ember = Math.min(1, f.ember + EMBER);
         n.emit('souffle', { x: f.x, y: f.y });
       }
     } else if (f.on) f.burn = Math.min(1, f.burn + dt);
     else if (n.inLight(f)) {
-      f.burn += dt / 1.2;
+      f.burn += (dt / 1.2) * (1 + f.ember);
       if (f.burn >= 1) {
         f.on = true;
         n.emit('brasier', { x: f.x, y: f.y });

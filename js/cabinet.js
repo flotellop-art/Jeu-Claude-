@@ -298,7 +298,7 @@ export class Stage {
     if (piece.id === 'feu') night.addReef(HOME.x, HOME.y, 3.6).seen = 1;
     if (piece.id === 'murene') addRoof(night, HOME.x, HOME.y, 4.2).seen = 1;
     if (piece.id === 'murene') night.tide.level = 0;
-    if (piece.id === 'tour') night.fires = [[-13, 9], [13, 9], [-20, -3], [20, -3]].map(([x, y]) => ({ x: HOME.x + x, y: HOME.y + y, burn: 0, on: false }));
+    if (piece.id === 'tour') night.fires = [[-13, 9], [13, 9], [-20, -3], [20, -3]].map(([x, y]) => ({ x: HOME.x + x, y: HOME.y + y, burn: 0, on: false, ember: 0 }));
     this.night = night;
     this.item = piece.put(night);
     if (piece.id === 'toit') this.item.seen = 1;

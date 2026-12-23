@@ -639,6 +639,7 @@ test('les quatre brasiers fendent le Phare noir, son faisceau les souffle', () =
   m.blind = 0;
   assert.ok(run(n, 9).some((e) => e.type === 'souffle'));
   assert.equal(n.fires[0].on, false);
+  assert.ok(n.fires[0].ember > 0, 'il garde des braises');
 });
 
 test('les brasiers sont atteignables sur tous les écrans', () => {
@@ -669,4 +670,37 @@ test('un navire qui arrive a toujours quelques secondes de mer libre devant lui'
       }
     }
   }
+});
+
+test('un navire qui cogne au bord de la mer revient au lieu de se perdre au large', () => {
+  const n = new Night({ seed: 3, night: 4, sea: 'cap', mods: { ...modsFrom(['coque']) }, lives: 3, bounds: boundsFor(0.5) });
+  Object.assign(n, { queue: [], foeQueue: [], reefs: [] });
+  n.addReef(n.hw + 1, -30, 3);
+  const s = n.spawnShip('barque', { x: n.hw + 7, y: -30, h: Math.PI });
+  n.ships = [s];
+  let far = 0;
+  for (let i = 0; i < 12 * 60; i++) {
+    n.step(STEP, { x: 0, y: 30, held: false });
+    far = Math.max(far, s.x - n.hw);
+  }
+  assert.ok(s.hull === 0 && s.entered);
+  assert.ok(far < 14, `${far}`);
+});
+
+test('des braises font reprendre un brasier plus vite, et il résiste mieux au faisceau noir', () => {
+  const [lit, dead] = [0, 1].map((ember) => {
+    const n = far({ night: LAST_NIGHT });
+    const m = n.spawnFoe('tour');
+    const f = n.fires[0];
+    Object.assign(m, { blind: 99 });
+    f.ember = ember;
+    let up = 0;
+    while (!f.on && up < 9) up += (n.step(STEP, { x: f.x, y: f.y, held: true, flash: false }), STEP);
+    Object.assign(m, { blind: 0, a: Math.atan2(f.y - m.y, f.x - m.x), goal: f, t: 99 });
+    let down = 0;
+    while (f.on && down < 9) down += (n.step(STEP, off), STEP);
+    return [up, down];
+  }).reduce(([a, b], [c, d]) => [[a, c], [b, d]]);
+  assert.ok(lit[1] < lit[0] * 0.8, `${lit}`);
+  assert.ok(dead[1] > dead[0] * 2, `${dead}`);
 });

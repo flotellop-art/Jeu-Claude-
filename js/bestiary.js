@@ -29,7 +29,7 @@ export const FOES = {
   baleine: { name: 'Baleine blanche', text: 'Elle suit ta lumière sous l’eau. Fais-la surgir sous un iceberg, puis brûle-la.' },
   tortue: { name: 'Tortue-volcan', text: 'Brûle son cratère quand il s’ouvre, ou envoie des pirates contre sa carapace.' },
   ermitage: { name: 'Ermite d’Ys', text: 'Il dort au fond à marée haute. Brûle-le quand il lève la pince, avant qu’elle retombe.' },
-  tour: { name: 'Phare noir', text: 'Allume ensemble les quatre brasiers pour le fendre, puis brûle-le. Son faisceau noir les souffle.' },
+  tour: { name: 'Phare noir', text: 'Allume ensemble les quatre brasiers pour le fendre, puis brûle-le. Son faisceau noir les souffle, mais leurs braises tiennent.' },
   altitude: { name: 'Altitude', text: 'Dans la lumière, un navire monte et passe par-dessus les pics arrondis. Dans le noir, il redescend, puis se perd dans les nuages.' },
   colonne: { name: 'Air chaud', text: 'Au-dessus des cheminées de braise, un navire remonte sans lumière. Fais-y passer ceux que tu dois laisser.' },
   nimbe: { name: 'Nimbes', text: 'Ils suivent un navire et lui pleuvent dessus : trempé, il ne monte plus. Dissipe-les vite.' },

@@ -522,6 +522,12 @@ export const BOSS_VIEWS = {
         // Un cercle se referme à mesure que le brasier prend.
         if (!f.on) w.glow.put(f.x, 0.9, f.y, 4.6, CREAM, 0.35 + 0.25 * Math.sin(t * 4 + i), 2);
         if (!f.on && f.burn > 0.03) w.glow.put(f.x, 0.9, f.y, 4.6 * f.burn, WARM, 0.8, 2);
+        // Les braises qui restent d'un feu soufflé.
+        if (!f.on && f.ember > 0) {
+          const e = f.ember * (0.75 + 0.25 * Math.sin(t * 3 + i * 2));
+          w.glow.put(f.x, y + 3.6, f.y, 3.4 * e, LAVA, 0.7);
+          w.addSeaGlow(f.x, f.y, 8 * e, 0.4 * e, LAVA);
+        }
         if (k < 0.04) return;
         w.glow.put(f.x, y + 4.8, f.y, (6 + Math.sin(t * 13 + i) * 0.8) * k, LAVA, 0.95);
         w.glow.put(f.x, y + 4.2, f.y, 2.6 * k, CREAM, 0.95);

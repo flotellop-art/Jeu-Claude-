@@ -2,6 +2,7 @@
 // range dans `events` ce que l'image et le son doivent montrer.
 import { makeRng, mixSeed } from './rng.js';
 import { DUO, SHIPS, nightPlan } from './nights.js';
+import { LAST_NIGHT } from './seas.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
@@ -98,7 +99,8 @@ export class Night {
     this.bells = []; // cloches d'Ys, sur leurs bouées
     this.vents = []; // colonnes d'air chaud, au-dessus des nuages
     this.tide = this.plan.tide ? makeTide(this.plan, mods) : null;
-    this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh) : [];
+    // Les fois suivantes, les brasiers gardent les braises de la dernière.
+    this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh, night > LAST_NIGHT ? 0.6 : 0) : [];
     this.nextBomb = trial?.first ?? (trial ? 4 : 10);
     this.makePools(this.plan.pools);
     if (this.plan.roofs) makeRoofs(this, this.plan.roofs);
@@ -843,7 +845,8 @@ export class Night {
     if (this.gates.length && s.entered && s.gate <= 0 && !s.held) this.cross(s);
 
     // Un navire détourné avant d'entrer finit par revenir, au lieu de se perdre au large.
-    if (!s.entered && ((Math.abs(s.x) < this.hw && Math.abs(s.y) < this.hh) || s.age > 5)) s.entered = true;
+    const leaving = s.x * Math.cos(s.h) + s.y * Math.sin(s.h) > 0;
+    if (!s.entered && (leaving || (Math.abs(s.x) < this.hw && Math.abs(s.y) < this.hh) || s.age > 5)) s.entered = true;
     const outside = Math.abs(s.x) > this.hw - 1 || Math.abs(s.y) > this.hh - 1;
 
     let want = null;
