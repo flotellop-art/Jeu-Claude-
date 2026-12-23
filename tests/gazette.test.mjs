@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ISSUES_MOST, edition, issueOf, newsOf, readIssue } from '../js/gazette.js';
+import { light } from '../js/press.js';
+import { SEA_IDS, WEATHER } from '../js/seas.js';
+import { KEEPERS } from '../js/keepers.js';
+import { VISITORS } from '../js/visitors.js';
+import { SHIPS } from '../js/nights.js';
+import { FLEET } from '../js/fleet.js';
+import { complete } from '../js/save.js';
+import { merge } from '../js/merge.js';
+import { makeRng } from '../js/rng.js';
+import { Night, boundsFor } from '../js/sim.js';
+import { modsFrom } from '../js/upgrades.js';
+
+const CAUSES = ['recif', 'ombre', 'kraken', 'phalene', 'abordage', 'tourbillon', 'pirate', 'foudre', 'gel', 'lave', 'murene', 'sables', 'scorpion', 'fente', 'double', 'gerris', 'pignon', 'souris', 'coucou', 'toit', 'inconnue'];
+const weathers = Object.keys(WEATHER);
+const people = Object.keys(VISITORS);
+const kinds = Object.keys(SHIPS);
+
+// Une partie au hasard, de une à vingt-cinq nuits.
+function randomRun(seed) {
+  const rand = makeRng(seed);
+  const won = rand() < 0.4;
+  const night = won ? 7 : 1 + Math.floor(rand() * 25);
+  const hull = () => rand.pick(FLEET).name;
+  const stats = { saved: Math.floor(rand() * 90), lost: won && rand() < 0.5 ? 0 : Math.floor(rand() * 20), kills: Math.floor(rand() * 70) };
+  const news = Array.from({ length: night }, () => ({
+    w: rand.pick(weathers), s: Math.floor(rand() * 12), l: Math.floor(rand() * 3), k: Math.floor(rand() * 9), r: rand() < 0.2 ? Math.floor(rand() * 4) : 0,
+    x: rand() < 0.4 ? [[hull(), rand.pick(CAUSES)]] : [], b: rand() < 0.8 ? [hull(), rand.pick(kinds)] : null, v: rand() < 0.4 ? rand.pick(people) : '',
+  }));
+  return [{ sea: rand.pick(SEA_IDS), keeper: rand.pick(Object.keys(KEEPERS)), night, score: Math.floor(rand() * 90000), stats, seed, news }, won];
+}
+const print = (seed) => {
+  const [run, won] = randomRun(seed);
+  return readIssue(issueOf(run, { won, at: 1000 + seed, day: '2026-12-24', no: seed }));
+};
+const words = (p) => [p.title, p.deck, p.lead, ...p.columns.flat(), ...p.figures.flat(), p.place, p.price, p.caption, ...p.ads, p.sky, ...p.stars.flat()];
+
+test('mille éditions se lisent : rien ne manque, rien ne dépasse', () => {
+  for (let seed = 1; seed <= 1000; seed++) {
+    const page = edition(print(seed));
+    for (const w of words(page)) {
+      assert.ok(typeof w === 'string' && w.length > 0, `graine ${seed}`);
+      assert.doesNotMatch(w, /undefined|NaN|null|\{|\}|\[object/, `graine ${seed} : ${w}`);
+      assert.doesNotMatch(w, /['"]/, `guillemets droits : ${w}`);
+    }
+    assert.equal(page.columns.length, 3);
+    assert.equal(new Set(page.columns.map(([, text]) => text)).size, 3, `graine ${seed}`);
+    assert.ok(page.title.length <= 44, page.title);
+    for (const [head, text] of page.columns) assert.ok(head.length <= 34 && text.length <= 190, `${head} : ${text.length} signes`);
+  }
+});
+
+test('la même édition se réécrit toujours pareille, même après la sauvegarde', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const issue = print(seed);
+    const again = readIssue(JSON.parse(JSON.stringify(issue)));
+    assert.deepEqual(again, issue);
+    assert.deepEqual(edition(again), edition(issue));
+  }
+});
+
+test('une édition abîmée est refusée, ou réparée', () => {
+  for (const raw of [null, 3, 'x', [], {}, { sea: 'cap' }, { sea: 'cap', keeper: 'rosalie', day: 'hier' }, { sea: '__proto__', keeper: 'rosalie', day: '2026-12-24' }]) assert.equal(readIssue(raw), null);
+  const odd = readIssue({ sea: 'cap', keeper: 'nour', day: '2026-12-24', at: 'x', news: [null, { w: '<b>', x: [['<img>', 3], 4], b: 'x', v: 'constructor' }], score: -4, night: NaN });
+  for (const w of words(edition(odd))) assert.doesNotMatch(w, /undefined|NaN|[<>]/, w);
+});
+
+test('une vraie nuit donne ses nouvelles', () => {
+  const night = new Night({ sea: 'cap', night: 2, seed: 5, lives: 3, mods: modsFrom([]), bounds: boundsFor(0.6) });
+  const ships = new Map([[1, { type: 'barque', end: 'port' }], [2, { type: 'cargo', end: 'port' }], [3, { type: 'voilier', end: 'perdu', cause: 'kraken' }], [4, { type: 'barque', end: 'port' }]]);
+  const names = { 1: 'La Mouette', 2: 'Le Gros Louis', 3: 'Bel Air' };
+  const it = newsOf(night, ships, (id) => names[id], 'chat');
+  assert.deepEqual(it.x, [['Bel Air', 'kraken']]);
+  assert.deepEqual(it.b, ['Le Gros Louis', 'cargo']); // le plus gros, et seulement ceux qui ont un nom
+  assert.equal(it.v, 'chat');
+});
+
+test('le kiosque garde douze éditions, et réunit celles de deux appareils', () => {
+  const shelf = (from) => Object.assign(complete({}), { press: Array.from({ length: 9 }, (_, i) => print(from + 9 - i)) });
+  const [a, b] = [complete(shelf(0)), complete(shelf(5))];
+  const both = merge(a, b, null).press;
+  assert.equal(both.length, ISSUES_MOST);
+  assert.deepEqual(both.map((it) => it.at), Array.from({ length: 12 }, (_, i) => 1014 - i));
+  assert.deepEqual(merge(b, a, null).press, both);
+});
+
+test('le code à copier laisse les journaux derrière lui', () => {
+  const data = Object.assign(complete({}), { press: [print(1)] });
+  data.seas.cap.run = { night: 3, news: [{ w: 'calme' }] };
+  const out = light(data);
+  assert.equal(out.press, undefined);
+  assert.equal(out.seas.cap.run.news, undefined);
+  assert.equal(out.seas.cap.run.night, 3);
+  assert.deepEqual(complete(out).press, []);
+});

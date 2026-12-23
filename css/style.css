@@ -378,8 +378,25 @@ button.gardien:hover { background: #fff; }
   .carte-nuit canvas { grid-area: 1 / 1 / span 3; max-height: calc(100dvh - 56px); }
   .carte-nuit .gros, .carte-nuit .fin { grid-column: 2; }
 }
+.gazette { width: min(784px, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 20px); }
+.gazette .page { height: min(calc(100dvh - 226px), calc((100vw - 44px) * 1.7778)); overflow: auto; overscroll-behavior: contain; border-radius: 3px; text-align: center; cursor: zoom-in; touch-action: pan-x pan-y; }
+.gazette canvas { position: static; display: inline-block; width: auto; height: 100%; vertical-align: top; }
+.gazette .pres { background: #efe3c8; cursor: zoom-out; }
+.gazette .pres canvas { width: max(100%, 760px); height: auto; }
+@media (min-width: 640px) { .gazette .pres canvas { width: 100%; } }
+@media (max-height: 480px) and (min-width: 520px) {
+  .gazette { width: min(960px, calc(100vw - 32px)); grid-template-columns: minmax(0, 1fr) 176px; }
+  .gazette .page { grid-row: 1 / span 3; height: calc(100dvh - 56px); }
+}
+@media (min-height: 481px) and (min-width: 640px) {
+  .gazette { grid-template-columns: 1fr 1fr; }
+  .gazette .page, .gazette i { grid-column: 1 / -1; }
+  .gazette .page { height: calc(100dvh - 150px); }
+  .gazette .fin:only-of-type { grid-column: auto; }
+}
 .plis { display: grid; gap: 8px; }
 .plis > * { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 16px; border: 0; border-radius: 16px; background: var(--creme); color: var(--encre); font: 500 17px/1.2 Jost, sans-serif; text-align: left; }
+.plis small { display: block; margin-top: 2px; font-size: 14px; opacity: .8; }
 .plis svg { width: 32px; height: 32px; flex: none; }
 .plis .verrou { background: #0c2a3699; color: var(--creme); opacity: .7; }
 .plis .verrou svg { filter: grayscale(1) brightness(.6); }

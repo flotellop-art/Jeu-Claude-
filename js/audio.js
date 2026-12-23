@@ -1217,7 +1217,10 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (name === 'choix') [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * 0.07, 0.07));
-    else if (name === 'visite') {
+    else if (name === 'papier') {
+      // Une grande page qu'on déplie.
+      for (const [k, v, f] of [[0, 0.16, 2600], [0.09, 0.22, 3400], [0.2, 0.12, 2100], [0.27, 0.18, 4200]]) this.hiss(t + k, 0.02, v, 0.11, 'bandpass', f, 0.9);
+    } else if (name === 'visite') {
       // Trois coups à la porte.
       for (const k of [0, 0.17, 0.4]) {
         this.tone('sine', 170, t + k, 0.002, 0.34, 0.12, this.sfx, 0.6);

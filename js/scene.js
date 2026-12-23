@@ -543,6 +543,22 @@ export class World {
     this.render();
     return out;
   }
+  // L'île telle qu'elle est en ce moment, pour la une du journal.
+  press(w, h) {
+    const { visit } = this;
+    const { yaw, elev } = this.visitCam;
+    const falls = this.rain.visible;
+    this.visit = { yaw: 0.42, elev: 0.2, spot: -1, idle: 0 };
+    Object.assign(this.visitCam, { yaw: 0.42, elev: 0.2 });
+    this.rain.visible = false;
+    const shot = this.photo(w, h);
+    this.rain.visible = falls;
+    this.visit = visit;
+    Object.assign(this.visitCam, { yaw, elev });
+    this.updateCamera(0);
+    this.render();
+    return shot;
+  }
   // Un tirage de la nuit en cours, cadré exprès : `frame` et `look` comme pour `startShow`.
   portrait(night, w, h, frame, look) {
     this.candid = true;

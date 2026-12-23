@@ -519,14 +519,14 @@ export class UI {
   }
 
   // `sort` : tous les exploits, ou seulement ceux qui restent à faire.
-  log(data, feats, sort = 'tous') {
+  log(data, feats, sort = 'tous', papers = false) {
     const t = data.totals;
     const got = feats.filter((f) => data.feats[f.id]).length;
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
       <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
-      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}${familyOpen(data.seas) ? `<button class="fin" data-do="famille">${ICONS.famille}${FAMILY.name}</button>` : ''}</div>
+      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}${papers ? `<button class="fin" data-do="kiosque">${ICONS.gazette}La Gazette</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}${familyOpen(data.seas) ? `<button class="fin" data-do="famille">${ICONS.famille}${FAMILY.name}</button>` : ''}</div>
       ${got && got < feats.length ? `<nav class="sauts" aria-label="Exploits">${[['tous', 'Tous'], ['faits', `Réussis (${got})`], ['restants', `À faire (${feats.length - got})`]].map(([id, name]) => `<button data-do="exploits" data-arg="${id}" aria-pressed="${id === sort}">${name}</button>`).join('')}</nav>` : ''}
       <ul class="guide" id="exploits">${feats.filter((f) => sort === 'tous' || !!data.feats[f.id] === (sort === 'faits')).map((f) => `<li class="${data.feats[f.id] || sort === 'restants' ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
@@ -717,11 +717,48 @@ export class UI {
   postcard(src, keep, { alt = 'Carte postale de ton île', w = 1080, h = 1350 } = {}) {
     const d = this.sheet(`<img src="${src}" alt="${alt}" width="${w}" height="${h}">${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);
     d.classList.add('carte-postale');
-    const b = d.querySelector('.gros');
+    this.keeps(d.querySelector('.gros'), keep);
+  }
+  // Un bouton « Enregistrer », qui ne referme pas la feuille.
+  keeps(b, keep) {
     b?.addEventListener('click', (e) => {
       e.stopPropagation();
       Promise.resolve().then(keep).then(() => (b.textContent = 'C’est fait'), () => {});
     });
+  }
+
+  // La Gazette : la page entière d'abord ; un appui l'agrandit à l'endroit touché, un autre la repose.
+  gazette(canvas, keep, alt) {
+    const d = this.sheet(`<div class="page" role="button" tabindex="0" aria-label="${alt}"></div><i></i>${keep ? '<button class="gros">Enregistrer</button>' : ''}`);
+    d.classList.add('carte-postale', 'gazette');
+    d.setAttribute('aria-label', 'La Gazette du port');
+    const page = d.querySelector('.page');
+    page.append(canvas);
+    page.focus();
+    const near = (on) => {
+      page.classList.toggle('pres', on);
+      d.querySelector('i').textContent = on ? 'Touche le journal pour le voir en entier.' : 'Touche le journal pour le lire de près.';
+      return on;
+    };
+    near(page.clientWidth > 480); // sur un grand écran, ou couché, on le lit tout de suite
+    const read = (x, y) => {
+      const box = canvas.getBoundingClientRect();
+      const [u, v] = [(x - box.left) / box.width, (y - box.top) / box.height];
+      if (near(!page.classList.contains('pres'))) page.scrollTo(u * canvas.clientWidth - page.clientWidth / 2, v * canvas.clientHeight - page.clientHeight / 2);
+    };
+    page.addEventListener('click', (e) => read(e.clientX, e.clientY));
+    page.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      const box = canvas.getBoundingClientRect();
+      read(box.left + box.width / 2, box.top);
+    });
+    this.keeps(d.querySelector('.gros'), keep);
+  }
+  newsstand(list) {
+    this.show('panneau', `<section class="carte etroite"><header><h2>La Gazette du port</h2><p>Une édition après chaque partie. Le kiosque garde les douze dernières.</p></header>
+      <div class="plis">${list.map(({ i, no, title, where, day }) => `<button data-do="gazette" data-arg="${i}">${ICONS.gazette}<span>${title}<small>Nº ${no}, ${day}. ${where}</small></span></button>`).join('')}</div>
+      <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
   // Pendant le film : seulement de quoi l'arrêter.
@@ -1032,6 +1069,7 @@ export class UI {
       <div class="pile">
         ${won ? `${tale ? `<button class="gros" data-do="conte">${TALE.name}</button>` : family ? `<button class="gros" data-do="famille">${FAMILY.name}</button>` : ''}<button class="${tale || family ? 'fin' : 'gros'}" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
         ${chart ? '<button class="fin" data-do="carte-nuit">Revoir la nuit</button>' : ''}
+        <button class="fin" data-do="gazette" data-arg="0">Lire la Gazette du port</button>
         ${day || record ? '<button class="fin" data-do="copier">Copier mon score</button>' : ''}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);

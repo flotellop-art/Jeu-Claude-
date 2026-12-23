@@ -69,5 +69,7 @@ export function merge(mine, theirs, base) {
   };
   out.plans = gather('plans', bare, (x, y) => ({ stars: Math.max(x?.stars ?? 0, y?.stars ?? 0) }));
   out.airs = gather('airs', bareAir, (x, y) => ({ won: best(x?.won, y?.won) }));
+  // Les journaux des deux appareils, du plus récent au plus ancien.
+  out.press = [...new Map([...a.press, ...b.press].map((it) => [`${it.at} ${it.seed}`, it])).values()].sort((x, y) => y.at - x.at);
   return complete(out);
 }

@@ -35,6 +35,8 @@ import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
+import { newsOf } from './gazette.js';
+import { light, makePress } from './press.js';
 import { makeFilm } from './film.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
@@ -83,7 +85,7 @@ let wish = null; // vœu du port pour cette nuit
 let newFeats = []; // exploits débloqués cette nuit
 let log = null; // le journal de la dernière nuit jouée, dont on tire la carte
 let reel = null; // la bobine de la même nuit, dont on tire le film
-let crews = new Map(); // navires de la nuit : id, vers { name, read }
+let crews = new Map(); // navires de la nuit : id, vers { name, hull, read } ; `hull` est ce qu'on lit sur la coque
 let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
@@ -449,6 +451,8 @@ function finishNight() {
   run.stats.lost += night.lost;
   run.stats.kills += night.kills;
   (run.trail ??= []).push(mark(night));
+  (run.news ??= []).push(newsOf(night, log.ships, (id) => crews.get(id)?.hull, run.guest));
+  run.guest = '';
   ui.quiet();
   ui.hud(false);
   const data = saved();
@@ -465,6 +469,7 @@ function finishNight() {
     if (best) top.best = run.score;
     top.run = null;
     meetKeepers();
+    press.print(run, false);
     save();
     mode = 'fin';
     world.viewGoal = 0;
@@ -496,6 +501,7 @@ function finishNight() {
     if (best) top.best = run.score;
     top.run = null;
     meetKeepers();
+    press.print(run, true);
     save();
     mode = 'fin';
     world.viewGoal = 0;
@@ -731,6 +737,7 @@ function reply(i) {
   const { who, both } = DEALS[visit.deal];
   sound.play(done ? 'marche' : 'clic');
   saved().met[who] = true;
+  run.guest = who; // la Gazette en parlera
   if (run.tour) {
     run.visit = null;
     follow();
@@ -850,7 +857,7 @@ const strolls = makeStrolls({
   get sound() { return sound; },
   get run() { return run; },
   get night() { return night; },
-  nameShip: (s) => crews.get(s.id) && nameOf(crews.get(s.id).name),
+  nameShip: (s) => crews.get(s.id)?.hull,
   unlockFeat: (id) => unlockFeat(id),
   dressUp,
   showPause: () => {
@@ -883,6 +890,17 @@ const boite = makeBoite({
   songs: () => actions.veillee(),
 });
 
+const press = makePress({
+  get mode() { return mode; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  today,
+});
+
+// Le kiosque reprend la mer de l'accueil pour ses photos : il est fermé pendant une nuit.
+const papers = () => back !== 'pause' && saved().press.length > 0;
+
 const film = makeFilm({
   pointer, canvas,
   get mode() { return mode; },
@@ -893,7 +911,7 @@ const film = makeFilm({
   get reel() { return reel; },
   get night() { return night; },
   get title() { return nightTitle(); },
-  nameOf: (id) => crews.get(id) && nameOf(crews.get(id).name),
+  nameOf: (id) => crews.get(id)?.hull,
 });
 
 const actions = {
@@ -902,6 +920,7 @@ const actions = {
   ...strolls.actions,
   ...atelier.actions,
   ...boite.actions,
+  ...press.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -1059,12 +1078,12 @@ const actions = {
   carnet: () => {
     if (mode === 'cabinet') strolls.leaveStage();
     back = mode;
-    ui.log(saved(), FEATS);
+    ui.log(saved(), FEATS, 'tous', papers());
   },
   exploits: (sort) => {
     const { screen } = ui;
     const { scrollTop } = screen;
-    ui.log(saved(), FEATS, sort);
+    ui.log(saved(), FEATS, sort, papers());
     screen.classList.add('fixe'); // seule la liste change : rien d'autre ne bouge
     const top = document.getElementById('exploits').getBoundingClientRect().top + screen.scrollTop - 76;
     screen.scrollTop = Math.min(scrollTop, top);
@@ -1092,7 +1111,7 @@ const actions = {
   },
   transfert: () => ui.transfer(cloud.on),
   emporter: async () => {
-    const code = await pack(saved());
+    const code = await pack(light(saved()));
     ui.carried(await copy(code), code);
   },
   // Le code collé est relu à chaque frappe ; la partie ne change qu'une fois confirmée.
@@ -1102,7 +1121,7 @@ const actions = {
   },
   adopter: () => {
     if (!parcel) return;
-    change(parcel);
+    change({ ...parcel, press: saved().press }); // les journaux d'ici restent ici
     parcel = null;
   },
   installer: () => install(),
@@ -1455,7 +1474,7 @@ function react(events) {
     } else if (e.type === 'navire') {
       if (run.trial || run.tale) continue;
       const name = christen(e.kind, saved().fleet, new Set([...crews.values()].map((c) => c.name)));
-      if (name) crews.set(e.id, { name, read: false });
+      if (name) crews.set(e.id, { name, hull: hullName(name, saved().fleet[name]?.lost), read: false });
     } else if (e.type === 'perdu') {
       const p = world.project(e.x, e.y, 6);
       logShip(e.id, false);
@@ -1592,8 +1611,6 @@ const ODD_SAYS = {
   griffe: () => 'Attrapé !',
 };
 
-const nameOf = (name) => hullName(name, saved().fleet[name]?.lost);
-
 // Le nom se lit sur la coque quand la lumière la touche pour la première fois.
 function readHulls() {
   for (const s of night.ships) {
@@ -1601,7 +1618,7 @@ function readHulls() {
     if (!crew || crew.read) continue;
     crew.read = true;
     const p = world.project(s.x, s.y, 0);
-    ui.float(nameOf(crew.name), p.x, p.y + 34, isRegular(saved().fleet, crew.name) ? 'nom fidele' : 'nom');
+    ui.float(crew.hull, p.x, p.y + 34, isRegular(saved().fleet, crew.name) ? 'nom fidele' : 'nom');
   }
 }
 
