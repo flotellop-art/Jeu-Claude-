@@ -97,6 +97,20 @@ svg { display: block; }
 }
 #conseil.vu { opacity: 1; transform: none; }
 
+/* La nuit du retour : seulement le nom, l'heure, la pause et l'histoire. */
+.conte #lanternes, .conte #score { display: none; }
+.conte #nuit { grid-column: 2; }
+.conte #btn-pause { grid-column: 4; }
+.conte #btn-eclat { display: none; }
+.conte #conseil { bottom: calc(34px + var(--bas)); max-width: min(90vw, 560px); padding: 14px 24px; background: #0b2430d9; color: #fff3d9; font-size: 21px; line-height: 1.4; border-radius: 6px 22px 6px 22px; transition-duration: .5s; }
+button.conte { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-align: left; }
+button.conte svg { width: 34px; height: 34px; flex: none; }
+button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }
+.epilogue .lettre { width: auto; max-height: none; animation: none; box-shadow: 0 6px 22px #0004; text-align: left; }
+.epilogue .lettre h3 { margin: 0 0 14px; text-align: left; }
+.epilogue .lettre p + p { margin-top: 12px; }
+.epilogue .lettre .signe { text-align: right; font: 400 24px/1.2 Limelight, serif; color: #8d3b2c; }
+
 #annonce { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; padding: 0 24px 16vh; text-shadow: 0 2px 18px #04141c; }
 #annonce.vu { opacity: 1; }
 /* Pas d'annonce ni de conseil derrière un écran ouvert. */

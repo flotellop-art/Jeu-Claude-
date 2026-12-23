@@ -7,6 +7,7 @@ export const PALETTES = {
     courant: { deep: '#07283f', mid: '#13587c', lit: '#4fb4d0', foam: '#e6f6fa', ambient: '#1f4560', moon: '#6fa6c8', top: '#081c34', horizon: '#2c6488' },
     rousse: { deep: '#2b1422', mid: '#642b38', lit: '#cf775f', foam: '#ffe6d4', ambient: '#553040', moon: '#e07f66', top: '#1d0d1e', horizon: '#8a3a40' },
     maree: { deep: '#12302b', mid: '#2c5f4e', lit: '#83b680', foam: '#f2f6e2', ambient: '#2f4c44', moon: '#8fb8a0', top: '#0f2628', horizon: '#4c7a68' },
+    retour: { deep: '#142c58', mid: '#35649a', lit: '#a6d8d8', foam: '#ffffff', ambient: '#53699a', moon: '#cddcf6', top: '#141a48', horizon: '#7a6ea6' },
     pleine: { deep: '#16365a', mid: '#3a76a4', lit: '#86c8d0', foam: '#f4f8fb', ambient: '#456486', moon: '#b4d2e8', top: '#122a50', horizon: '#5c92b8' },
   },
   glace: {

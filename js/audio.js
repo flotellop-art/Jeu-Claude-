@@ -325,6 +325,7 @@ export class Sound {
   // --- Partition -------------------------------------------------------------
 
   playBar(t) {
+    if (this.sceneName === 'noir') return this.play_noir(t, this.bar++);
     const s = SCENES[this.sceneName] ?? SCENES.nuit;
     const song = THEMES[this.sea];
     const beat = 60 / (song.bpm[this.sceneName] ?? song.bpm.nuit);
@@ -347,6 +348,13 @@ export class Sound {
     // Plus la mer est dangereuse, plus un pouls sourd se fait entendre.
     if (s.soft && this.tension > 0.25) for (let b = 0; b < song.beats; b++) this.drum(t + b * beat, 0.24 * this.tension * (b ? 0.55 : 1), 66);
     return beat * song.beats;
+  }
+
+  // La lampe éteinte : presque rien, une note qui cherche la suivante.
+  play_noir(t, i) {
+    this.pad([38, 45], t, 5, 0.03);
+    this.glass([74, 69, 77, 69][i % 4], t + rnd(1, 1.6), 0.035, 3);
+    return 5;
   }
 
   play_cap(t, beat, i, low, chord, tune, s) {
@@ -471,6 +479,12 @@ export class Sound {
     const v = 0.5 + 0.5 * Math.min(1, i / 12);
     for (let j = 0; j < beats * 4; j++) if (j % 4 !== 1) this.hiss(t + j * 0.25 * beat, 0.002, (j % 4 ? 0.022 : 0.05) * v, 0.05, 'bandpass', 2600, 0.8, 0, this.music);
     this.pluck(chord[i % 3] + 12, t + beat * (beats - 0.5), 0.05 * v);
+  }
+
+  gala_retour(t, beat, i, chord, { beats }) {
+    // Des flocons de verre et un chœur très doux
+    if (i % 2 === 0) this.choir([chord[0], chord[2], chord[1] + 12], t, beat * beats * 1.9, 0.045);
+    for (let j = 0; j < beats * 2; j++) if (Math.random() < 0.45) this.glass(chord[(j + i) % 3] + (j % 2 ? 36 : 24), t + j * 0.5 * beat + rnd(0, 0.05), 0.016, 1.8);
   }
 
   fight_ys(t, beat, i, low, chord, lead) {
@@ -692,7 +706,7 @@ export class Sound {
         this.bell(83, t + 0.16, 0.08);
         this.bell(90, t + 0.26, 0.07);
         break;
-      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, souveraine: 55 }[e.kind] ?? 160, t, 0.38, 0.035); break;
+      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, souveraine: 55, corbin: 131 }[e.kind] ?? 160, t, 0.38, 0.035); break;
       case 'perdu':
         this.crash(t, 0.5);
         [62, 58, 53].forEach((m, i) => this.horn(hz(m - 12), t + 0.25 + i * 0.22, 0.16, 0.06));
@@ -751,6 +765,32 @@ export class Sound {
         this.crash(t, 0.6);
         [47, 54, 59, 66, 71].forEach((m, i) => this.bell(m, t + i * 0.03, 0.1));
         break;
+      // La dernière nuit
+      case 'ami':
+        if (e.who === 'leviathan') this.roar(t, 44, 2.2, 0.12);
+        else if (e.who === 'baleine') this.whale(t, 0.16);
+        else if (e.who === 'tortue') this.tone('sine', 62, t, 0.4, 0.3, 2, this.sfx, 0.7);
+        else [0, 1.1, 2.2].forEach((d) => this.tollBell(43, t + d, 0.06, this.sfx));
+        break;
+      case 'couche': [69, 74, 78].forEach((m, i) => this.bell(m, t + i * 0.12, 0.08)); break;
+      case 'dodo':
+        // Trois notes qui descendent, comme une berceuse
+        [78, 74, 69, 66].forEach((m, i) => this.bell(m, t + i * 0.42, 0.09 - i * 0.012));
+        if (e.who === 'baleine') this.whale(t + 0.6, 0.08);
+        break;
+      case 'minuit': for (let i = 0; i < 6; i++) this.tollBell(50, t + i * 1.05, 0.1, this.sfx); break;
+      case 'panne':
+        this.hiss(t, 0.02, 0.3, 1.1, 'bandpass', 1900, 0.8, 0.12);
+        this.tone('sine', 420, t, 0.02, 0.16, 1.6, this.sfx, 0.18);
+        break;
+      case 'veilleur': {
+        // Chaque feu ajoute une note à l'accord
+        const m = [62, 66, 69, 74, 78, 81, 86, 90][e.lit - 1];
+        this.bell(m, t, 0.15);
+        this.bell(m + 12, t + 0.1, 0.06);
+        this.choir([m > 78 ? m - 12 : m], t, 2.6, 0.12);
+        break;
+      }
       // La baie d'Ys
       case 'jusant': case 'flot': {
         const down = e.type === 'jusant';

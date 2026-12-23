@@ -283,3 +283,28 @@ export function playRush({ seed, skill, keeper = 'rosalie', aspect = 0.5 }) {
     pick();
   }
 }
+
+// Joue la nuit du retour : mène les navires au port et les maîtres à leur place, puis touche les veilleurs.
+export function makeTaleBot() {
+  let light = { x: 0, y: 40, held: false };
+  let next = 0;
+  return (n) => {
+    if (n.time < next) return light;
+    next = n.time + 0.1;
+    const inside = (o) => Math.abs(o.x) < n.hw && Math.abs(o.y) < n.hh;
+    const lead = (o, to) => {
+      const h = n.safeHeading(o, Math.atan2(to.y - o.y, to.x - o.x), 20, [{ x: 0, y: 0, r: 12 }]);
+      return { held: true, x: o.x + Math.cos(h) * 6, y: o.y + Math.sin(h) * 6 };
+    };
+    const ship = n.ships.find((s) => s.state === 'sail' && inside(s));
+    const friend = n.friends.find((m) => (m.state === 'vient' || m.state === 'attend') && inside(m));
+    const dark = n.tale.act === 'noir' && n.vigil.find((f) => !f.lit);
+    if (dark) {
+      const it = dark.friend ? n.friends.find((m) => m.type === dark.who) : dark.ship;
+      light = { held: true, x: it.x, y: it.y };
+    } else if (ship) light = lead(ship, PORT);
+    else if (friend) light = lead(friend, friend.berth);
+    else light = { ...light, held: false };
+    return light;
+  };
+}

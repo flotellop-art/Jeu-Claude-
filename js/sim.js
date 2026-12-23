@@ -6,6 +6,7 @@ import { MONSTERS } from './monsters.js';
 import { BOSSES, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
 import { SPECIALS } from './specials.js';
+import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
@@ -22,8 +23,8 @@ const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, trial = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, trial = null, tale = false, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = tale ? talePlan() : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.tally = 0; // ce que l'épreuve demande de compter
     this.oil = trial?.oil ?? Infinity; // secondes de lumière
@@ -100,7 +101,8 @@ export class Night {
     this.queueShips();
     this.queueFoes();
     if (trial) this.stage(trial);
-    this.special = SPECIALS[this.plan.special] ?? null; // la règle d'une grande nuit
+    this.out = 0; // lampe éteinte, dans la dernière nuit de l'histoire
+    this.special = tale ? RETOUR : SPECIALS[this.plan.special] ?? null; // la règle d'une grande nuit
     this.prize = false; // deux cartes à l'aube
     this.special?.setup?.(this);
     // Une bouteille par nuit, tant qu'il reste des lettres. Son hasard est à part : il ne change pas la nuit.
@@ -268,7 +270,7 @@ export class Night {
     };
     if (q.train) this.tail = ship.id;
     this.ships.push(ship);
-    this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
+    if (!q.quiet) this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
     return ship;
   }
 
@@ -353,8 +355,11 @@ export class Night {
       const a = Math.atan2(to.y, to.x);
       const r = clamp(Math.hypot(to.x, to.y), 5, Math.hypot(this.hw, this.hh));
       const maxA = 3.0 * this.mods.swing * dt;
+      if (this.out > 0.5) [b.a, b.r] = [a, r];
       b.a = wrap(b.a + clamp(wrap(a - b.a) * Math.min(1, dt * 14), -maxA, maxA));
       b.r += clamp((r - b.r) * Math.min(1, dt * 14), -150 * dt, 150 * dt);
+    } else if (this.out > 0.5) {
+      // Lampe éteinte : il ne reste que la main du gardien.
     } else {
       // Sans consigne, le phare balaie l'horizon.
       b.a = wrap(b.a + 0.55 * dt);
@@ -780,6 +785,7 @@ export class Night {
       return;
     }
     if (s.state === 'dock') return this.stepDocking(s, dt);
+    if (s.state === 'poste') return stepPost(this, s, dt);
 
     const b = this.lightOn(s, s.r * 0.5);
     s.lit = !!b;
@@ -869,6 +875,7 @@ export class Night {
     s.x += (Math.cos(s.h) * s.v + this.current.x * drift) * dt;
     s.y += (Math.sin(s.h) * s.v + this.current.y * drift) * dt;
     if (!s.held) this.swirl(s, dt, s.lit ? 0.5 : 1);
+    this.special?.shift?.(this, s, dt);
     s.bite = Math.max(0, s.bite - dt * 0.4);
     if (this.phase > 0) s.pass = true;
     if (!s.raft && !s.pass && !s.tow && !this.mods.cage && this.poolAt(s)) return this.sink(s, 'tourbillon');
@@ -1143,7 +1150,9 @@ export class Night {
 
   checkEnd() {
     if (this.over) return;
-    if (this.plan.boss) {
+    if (this.special?.over) {
+      if (!this.special.over(this)) return;
+    } else if (this.plan.boss) {
       if (!this.boss || this.boss.state !== 'dead' || this.boss.t > 0) return;
       // Le calme revenu, les derniers navires rentrent sans danger.
     } else if (this.remaining > 0 || this.ships.some((s) => s.raft && s.state !== 'sink')) return;

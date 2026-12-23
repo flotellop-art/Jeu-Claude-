@@ -355,6 +355,7 @@ export const BOSS_VIEWS = {
       const down = o.sink * 14;
       const u = parts[0].material.uniforms;
       u.uHurt.value = b.state === 'stun' ? 0.25 + (b.lit ? 0.35 + 0.2 * Math.sin(t * 30) : 0) : 0;
+      const calm = b.sleep ?? 0; // dans la dernière nuit, il s'endort
       const rear = b.state === 'aim' ? 2.6 : b.state === 'stun' ? -0.6 : 0.8;
       const head = parts[0];
       head.position.set(b.x, rear + Math.sin(t * 2.2) * 0.4 - down, b.y);
@@ -362,8 +363,8 @@ export const BOSS_VIEWS = {
       head.scale.setScalar(1.18);
       const c = Math.cos(b.h);
       const s = Math.sin(b.h);
-      if (b.state !== 'dead') for (const k of [-1, 1]) {
-        const pulse = b.state === 'aim' ? 5.2 + Math.sin(t * 24) * 1.2 : b.state === 'stun' ? 1.6 : 3.2;
+      if (b.state !== 'dead' && (calm < 1 || b.glow)) for (const k of [-1, 1]) {
+        const pulse = calm && !b.glow ? 3.2 * (1 - calm) : b.state === 'aim' ? 5.2 + Math.sin(t * 24) * 1.2 : b.state === 'stun' ? 1.6 : 3.2;
         w.glow.put(b.x + c * 2.2 - s * k * 2.1, rear + 2.7, b.y + s * 2.2 + c * k * 2.1, pulse, b.state === 'aim' || b.state === 'charge' ? DANGER : arr('#ffcf4a'), 0.9);
       }
       // Les anneaux suivent la trace de la tête, à espacement constant.
@@ -376,7 +377,7 @@ export const BOSS_VIEWS = {
         while (along <= d && seg < parts.length) {
           const m = parts[seg];
           m.visible = true;
-          m.position.set(lerp(prev.x, p.x, along / d), Math.sin(seg * 0.95 - t * 2.4) * 1.7 - 0.7 - down, lerp(prev.y, p.y, along / d));
+          m.position.set(lerp(prev.x, p.x, along / d), Math.sin(seg * 0.95 - t * (2.4 - 1.6 * calm)) * 1.7 * (1 - 0.8 * calm) - 0.7 - down, lerp(prev.y, p.y, along / d));
           m.rotation.y = -Math.atan2(prev.y - p.y, prev.x - p.x);
           m.scale.setScalar(1.3 * (1 - Math.pow(seg / parts.length, 2) * 0.76));
           seg++;
@@ -403,6 +404,7 @@ export const BOSS_VIEWS = {
       const t = w.time;
       const m = o.parts[0];
       const up = b.state === 'float' || b.state === 'stun' || b.state === 'dead' ? 1 : 0;
+      const tame = b.sleep !== undefined;
       if (up && !o.was) o.jump = 1;
       o.was = up;
       o.jump = Math.max(0, (o.jump ?? 0) - dt * 1.15);
@@ -420,7 +422,7 @@ export const BOSS_VIEWS = {
         const n = Math.sin(b.h);
         for (const [d, r] of [[5, 4], [1, 5.4], [-3.4, 4.6], [-7.4, 2.8]]) under(w, b.x + c * d, b.y + n * d, r, 0.42);
         if (some(18, dt)) w.bubble(b.x + spread(8), b.y + spread(8));
-        for (const k of [-1, 1]) w.glow.put(b.x + c * 4 - n * k * 2.4, 0.7, b.y + n * 4 + c * k * 2.4, 1.6, DANGER, 0.5);
+        for (const k of [-1, 1]) w.glow.put(b.x + c * 4 - n * k * 2.4, 0.7, b.y + n * 4 + c * k * 2.4, 1.6, tame ? ICE : DANGER, 0.5);
       }
       if (b.state === 'rise') {
         const k = 1 - clamp01(b.t / 1.45);
@@ -440,7 +442,7 @@ export const BOSS_VIEWS = {
     ],
     draw(w, o, b, dt) {
       const t = w.time;
-      const open = b.state === 'erupt' && !b.burned ? 1 : b.state === 'stun' ? 0.7 : 0;
+      const open = (b.state === 'erupt' && !b.burned) || b.glow ? 1 : b.state === 'stun' ? 0.7 : 0;
       o.open = (o.open ?? 0) + (open - (o.open ?? 0)) * Math.min(1, dt * 4);
       const y = Math.sin(t * 1.2) * 0.3 - o.sink * 12 + (b.state === 'erupt' ? Math.sin(t * 34) * 0.12 : 0);
       for (const m of o.parts) {

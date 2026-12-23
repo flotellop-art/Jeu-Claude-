@@ -5,6 +5,7 @@ import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
 import { DUEL_STARS, PENALTY, TOP_STARS, clock, duelOpen, starsIn, starsNow, trialsOf } from './trials.js';
+import { TALE, taleOpen } from './epilogue.js';
 import { RUSH, RUSH_KIT, rushOpen } from './rush.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
 import { SPECIAL_IDS } from './specials.js';
@@ -75,6 +76,8 @@ function foesOf(sea) {
 
 export class UI {
   constructor(on) {
+    this.lines = []; // phrases en attente
+    this.telling = false;
     this.on = on;
     this.marks = new Map();
     this.last = {};
@@ -158,10 +161,10 @@ export class UI {
 
   // `rush` : la Grande Veille en cours, qui compte le temps et pas les points.
   updateHud(n, score, rush) {
-    this.set('nuit-nom', rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
+    this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
@@ -211,6 +214,31 @@ export class UI {
     p.textContent = typo(text);
     p.classList.add('vu');
     if (ms) this.hintTimer = setTimeout(() => p.classList.remove('vu'), ms);
+  }
+
+  // Les phrases de la dernière nuit, l'une après l'autre. `i` : la première ou la seconde d'un maître.
+  tell(key, i) {
+    this.lines.push(i === undefined ? TALE[key] : TALE[key][i]);
+    if (!this.telling) this.nextLine();
+  }
+  nextLine() {
+    const text = this.lines.shift();
+    this.telling = !!text;
+    if (!text) return;
+    const ms = 1800 + text.length * (this.lines.length ? 34 : 52);
+    this.hint(text, ms);
+    this.lineTimer = setTimeout(() => this.nextLine(), ms + 260);
+  }
+  // Cette nuit-là, ni lanternes, ni points, ni pouvoir.
+  taleHud(on) {
+    document.body.classList.toggle('conte', on);
+    clearTimeout(this.lineTimer);
+    [this.lines, this.telling] = [[], false];
+  }
+  taleIntro() {
+    this.introAt = performance.now();
+    this.announce(TALE.name, TALE.text, 6200, true);
+    return 6200;
   }
 
   announce(title, html, ms = 2600, great = false) {
@@ -307,7 +335,7 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
-  title({ sea, seas, daily, totals }, day, daySea, dayKeeper, motto) {
+  title({ sea, seas, daily, totals, tale }, day, daySea, dayKeeper, motto) {
     const known = totals.runs > 0;
     const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
@@ -327,6 +355,7 @@ export class UI {
         </div>
         ${guards.length ? `<button class="gros" data-do="mer-suivante" data-arg="${guards[0]}">D’abord, ${SEAS[guards[0]].to}</button>` : run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
+        ${taleOpen(seas) && !tale ? `<button class="fin conte" data-do="conte">${ICONS.bougie}<span><b>${TALE.name}</b>Un dernier soir au Cap</span></button>` : ''}
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
@@ -431,7 +460,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button></div>
+      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
@@ -715,13 +744,25 @@ export class UI {
     return `<ol class="trace">${trail.map((k, i) => `<li class="${k}" aria-label="Nuit ${i + 1} : ${words[k]}"></li>`).join('')}</ol>`;
   }
 
+  taleEnd({ data, feats }) {
+    const { totals } = data;
+    const [date, ...lines] = TALE.letter;
+    const signed = lines.pop();
+    this.show('panneau jour', `<section class="carte etroite epilogue">
+      <article class="lettre"><h3>${date}</h3>${lines.map((p) => `<p>${p}</p>`).join('')}<p class="signe">${signed}</p></article>
+      <div class="chiffres"><div><b>${fmt(totals.saved)}</b><span>${many(totals.saved, 'navire ramené')}</span></div><div><b>4</b><span>maîtres endormis</span></div></div>
+      ${this.feats(feats)}
+      <header><p>« Le Phare », imaginé, dessiné, codé et mis en musique par Claude, du 23 au 24 décembre 2026.<br>Merci d’avoir veillé.</p></header>
+      <div class="pile"><button class="gros" data-do="titre">Laisser la lampe allumée</button><button class="fin" data-do="conte">Revivre cette nuit</button></div></section>`);
+  }
+
   copied(ok, text) {
     const b = this.screen.querySelector('[data-do="copier"]');
     if (ok && b) b.textContent = 'Copié';
     else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
   }
 
-  end({ opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
+  end({ tale, opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
     const again = duo ? 'duo-jouer' : 'nouvelle';
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
@@ -738,7 +779,7 @@ export class UI {
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}
       <div class="pile">
-        ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
+        ${won ? `${tale ? `<button class="gros" data-do="conte">${TALE.name}</button>` : ''}<button class="${tale ? 'fin' : 'gros'}" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : `<button class="fin" data-do="${again}">Nouvelle partie</button>`}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? `<button class="fin" data-do="${again}">Changer de gardien</button>` : ''}`}
         ${day || record ? '<button class="fin" data-do="copier">Copier mon score</button>' : ''}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
@@ -762,8 +803,8 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned, trial, rush }) {
-    const again = trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+  pause({ settings, owned, sea, turned, trial, tale, rush }) {
+    const again = tale ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}

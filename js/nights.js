@@ -17,6 +17,8 @@ export const SHIPS = {
   thonier: { name: 'Thonier', speed: 5.7, turn: 1.45, r: 2.3, points: 170, hull: 0 },
   // Une grande nuit
   souveraine: { name: 'La Souveraine', speed: 4.7, turn: 0.75, r: 4.6, points: 1500, hull: 2 },
+  // Le dernier soir de l'histoire
+  corbin: { name: 'Le trois-mâts de Corbin', speed: 5.5, turn: 1.0, r: 3.2, points: 0, hull: 99 },
   canot: { name: 'Canot', speed: 5.4, turn: 2.6, r: 1.2, points: 0, hull: 99 },
   fantome: { name: 'Vaisseau fantôme', speed: 3.5, turn: 1.1, r: 2.2, points: 200, hull: 0 },
 };

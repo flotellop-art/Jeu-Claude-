@@ -72,7 +72,14 @@ export function mothModel() {
   return b.build();
 }
 
-export function leviathanHead() {
+// L'œil d'un maître : allumé, ou clos sous sa paupière quand il dort.
+function eye(b, x, y, z, w, h, d, color, asleep, lid) {
+  if (!asleep) return b.box(x, y, z, w, h, d, color, { glow: 1 });
+  b.box(x, y, z, w * 1.1, h, d, lid);
+  b.box(x, y + h * 0.16, z + Math.sign(z) * d * 0.08, w * 1.16, h * 0.16, d, '#16242c');
+}
+
+export function leviathanHead(asleep = false) {
   const b = new Builder();
   const skin = '#2f5a58';
   const dark = '#1f3f42';
@@ -82,7 +89,7 @@ export function leviathanHead() {
   b.box(3.2, -1.1, 0, 3.8, 0.9, 2.7, '#b7c7a0', { top: 1.05 });
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.box(1.9 + i * 0.85, -0.1, s * 1.35, 0.34, 0.85, 0.3, '#f6f0dc', { top: 0.3 });
   for (const s of [-1, 1]) {
-    b.box(1.7, 1.7, s * 1.75, 1.0, 0.8, 0.5, '#ffcf4a', { glow: 1 });
+    eye(b, 1.7, 1.7, s * 1.75, 1.0, 0.8, 0.5, '#ffcf4a', asleep, '#3c716a');
     b.tri([-0.4, 2.4, s * 1.4], [0.8, 2.6, s * 1.5], [-3.4, 5.2, s * 3.2], '#d9cfae');
     b.tri([0.8, 2.6, s * 1.5], [0.0, 2.2, s * 2.1], [-3.4, 5.2, s * 3.2], '#bfb48f');
     b.tri([0.0, 2.2, s * 2.1], [-0.4, 2.4, s * 1.4], [-3.4, 5.2, s * 3.2], '#a89d7c');
@@ -187,7 +194,7 @@ export function narwhalModel() {
   return b.build();
 }
 
-export function whaleModel() {
+export function whaleModel(asleep = false, iris = '#ff6a52') {
   // La Baleine blanche, longue de seize unités, couturée de vieilles cicatrices.
   const b = new Builder();
   b.loft([
@@ -208,8 +215,8 @@ export function whaleModel() {
     b.tri([-8.0, 0.3, 0], [-11.4, 0.8, s * 4.4], [-9.6, 0.4, 0], '#b4c5d0');
     b.tri([-8.0, 0.3, 0], [-9.6, 0.7, s * 4.0], [-11.4, 0.8, s * 4.4], '#c6d5de');
     b.tri([2.6, -0.6, s * 3.0], [-0.4, -1.4, s * 6.2], [0.2, -0.8, s * 3.0], '#b9c9d3');
-    b.box(3.9, 1.1, s * 3.2, 0.9, 0.7, 0.4, '#22303e');
-    b.box(4.0, 1.2, s * 3.32, 0.6, 0.48, 0.36, '#ff6a52', { glow: 1 });
+    if (!asleep) b.box(3.9, 1.1, s * 3.2, 0.9, 0.7, 0.4, '#22303e');
+    eye(b, 4.0, 1.2, s * 3.32, 0.6, 0.48, 0.36, iris, asleep, '#c6d5de');
     for (let i = 0; i < 3; i++) b.box(5.0 - i * 0.9, 1.5 + i * 0.35, s * (2.55 + i * 0.25), 1.5, 0.12, 0.2, '#8fa3b1');
   }
   // Vieux harpons et glace sur le dos
@@ -274,7 +281,7 @@ export function jellyModel() {
   return b.build();
 }
 
-export function turtleModel() {
+export function turtleModel(asleep = false) {
   // La carapace, avec son volcan ; le cratère a son propre modèle pour pouvoir s'allumer.
   const b = new Builder();
   const rand = makeRng(21);
@@ -294,7 +301,7 @@ export function turtleModel() {
     { x: 9.2, y: 1.1, h: 1.1, w: 1.15, color: '#86965a' }, { x: 10.2, y: 0.8, h: 0.3, w: 0.35, color: '#c9b98a' },
   ], 8, { belly: '#c9b98a' });
   for (const s of [-1, 1]) {
-    b.box(8.7, 1.5, s * 0.95, 0.5, 0.45, 0.35, '#ffb03a', { glow: 1 });
+    eye(b, 8.7, 1.5, s * 0.95, 0.5, 0.45, 0.35, '#ffb03a', asleep, '#6fa04c');
     for (const [x, len, w] of [[3.6, 5.2, 2.0], [-4.4, 3.4, 1.5]]) {
       // Le bout des nageoires bat, l'épaule reste contre la carapace.
       const [tip, mid] = [[0.16, 0], [0.12, 0]];

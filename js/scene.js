@@ -10,6 +10,8 @@ import * as B from './beasts.js';
 import * as Y from './drowned.js';
 import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
+import { syncFriends } from './sleepers.js';
+import { napping } from './epilogue.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA, GOLD, SKY, PINK } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
@@ -74,6 +76,9 @@ export class World {
     this.sleigh = null;
     this.foes = new Map();
     this.boss = null;
+    this.friends = new Map(); // maîtres apprivoisés, dans la dernière nuit puis sur l'accueil
+    this.nap = ''; // qui dort près de l'île sur l'accueil : personne, le 'maître' de la mer, ou 'tous'
+    this.sleepers = { key: '', list: [] };
     this.geo = {};
     this.gala = { parts: [] }; // ce que montre une grande nuit
     this.seaId = 'cap';
@@ -629,6 +634,7 @@ export class World {
       this.cosmos.value = sea === 'bout' ? 1 : 0;
       this.skyMat.uniforms.uMoonDisc.value.set(...(sea === 'bout' ? [-0.29, 0.232, -0.928] : [0.34, 0.33, -0.88]));
       this.dropShips();
+      this.soft.list.length = this.glow.list.length = 0; // la fumée du volcan ne suit pas sur la banquise
     }
     this.setPalette('calme');
     if (sudden) for (const k in this.palNow) this.palNow[k].copy(hex(this.pal[k]));
@@ -638,6 +644,7 @@ export class World {
     this.clear();
     this.setSea(night.plan.sea);
     this.bounds = night.bounds;
+    syncFriends(this, [], 0);
     this.setPalette(night.plan.weather);
     this.dawnGoal = 0;
     this.fitCamera();
@@ -656,6 +663,7 @@ export class World {
     }
     if (this.boss) for (const m of this.boss.parts) this.scene.remove(m);
     this.boss = null;
+    syncFriends(this, [], 0);
     for (const mesh of this.gala.parts) this.drop({ mesh });
     this.gala.tex?.dispose();
     this.gala = { parts: [] };
@@ -1032,11 +1040,11 @@ export class World {
       const y = this.pose(mesh, s, s.state === 'sink' ? Math.min(1, s.dockT / 2.6) : 0);
       this.frost(s, o, y);
       if (s.numb > 0 && Math.random() < dt * 24) this.spark(s.x + (Math.random() - 0.5) * 4, 2.5, s.y + (Math.random() - 0.5) * 4, VIOLET);
-      const scale = s.state === 'dock' && s.inside ? Math.max(0.01, Math.min(1, (s.y - 10.6) / 5)) : 1;
+      const scale = s.state === 'dock' && s.inside ? Math.max(0.01, Math.min(1, (s.y - 10.6) / 5)) : s.post ? clamp01(s.age - 0.4) + 0.01 : 1;
       mesh.scale.setScalar(scale * 1.06);
       const u = mesh.material.uniforms;
       if (s.ghost) u.uOpacity.value = 0.35 + 0.45 * clamp01(s.hp / 2.4);
-      const pale = this.seaId === 'bout' && !s.raft ? 0.2 : 0; // les navires perdus gardent un air de fantôme
+      const pale = s.green ? 0.45 * s.green : this.seaId === 'bout' && !s.raft ? 0.2 : 0; // les navires perdus gardent un air de fantôme
       u.uWraith.value += ((s.pass && s.state === 'sail' ? 0.75 : pale) - u.uWraith.value) * Math.min(1, dt * 8);
       const clear = ink ? visible(night, s) : 1;
       mesh.visible = clear > 0.02;
@@ -1060,8 +1068,8 @@ export class World {
         const [lx, ly] = M.LANTERN_AT[s.type];
         const wraith = s.pass && s.state === 'sail';
         if (wraith && Math.random() < dt * 14) this.spark(s.x + (Math.random() - 0.5) * 3, 2, s.y + (Math.random() - 0.5) * 3, GHOST);
-        const col = s.ghost || wraith || (this.seaId === 'bout' && !s.raft) ? GHOST : WARM;
-        if (s.dark && s.state === 'sail') {
+        const col = s.green ? WARM.map((v, i) => lerp(v, GHOST[i], s.green)) : s.ghost || wraith || (this.seaId === 'bout' && !s.raft) ? GHOST : WARM;
+        if (s.dark && s.state !== 'dock') {
           // Sans lanterne : à peine une lueur, pour qui cherche bien.
           this.glow.put(s.x, y + 3, s.y, 2.4, VIOLET, 0.3 + 0.2 * Math.sin(t * 5));
           continue;
@@ -1069,6 +1077,10 @@ export class World {
         const gx = s.x + c * lx;
         const gz = s.y + n * lx;
         this.glow.put(gx, y + ly * 1.06, gz, 3.6 + Math.sin(t * 7 + s.id) * 0.25, col, 0.85 * scale);
+        if (s.type === 'corbin') {
+          this.glow.put(s.x, y + 6, s.y, 16, col, 0.5 * scale);
+          this.addSeaGlow(s.x, s.y, 17, 0.8, col);
+        }
         this.addSeaGlow(s.x + c * 2, s.y + n * 2, s.ghost ? 9 : 8, s.ghost ? 0.55 : 0.5, col);
       }
     }
@@ -1084,6 +1096,10 @@ export class World {
       o.next = 0.16;
       o.wake.unshift({ x: s.x - Math.cos(s.h) * s.r * 1.6, y: s.y - Math.sin(s.h) * s.r * 1.6, h: s.h, w: s.r * 0.5, a: Math.min(1, s.v / 5) });
       if (o.wake.length > 20) o.wake.pop();
+    } else if (o.next <= 0 && o.wake.length) {
+      // À l'arrêt, le sillage s'efface.
+      o.next = 0.12;
+      o.wake.pop();
     }
     const col = s.ghost ? GHOST : this.seaU.uPlankton.value > 0.5 ? PLANKTON : FOAM;
     const P = (p, side, k, inner) => {
@@ -1456,6 +1472,8 @@ export class World {
     for (const k in this.palNow) this.palNow[k].lerp(hex(this.pal[k]), mix);
     shared.uAmbient.value.copy(this.palNow.ambient).lerp(CALM, this.calm * 0.55);
     shared.uMoonCol.value.copy(this.palNow.moon).lerp(CALM_MOON, this.calm * 0.6);
+    const out = night?.out ?? 0; // la lampe s'est éteinte
+    for (const { value } of [shared.uAmbient, shared.uMoonCol]) value.multiplyScalar(1 - 0.42 * out);
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
     shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn * 0.92);
@@ -1493,7 +1511,7 @@ export class World {
     if (this.cock) this.cock.rotation.y = 0.5 + Math.sin(this.time * 0.23) * 0.7 + Math.sin(this.time * 0.9) * 0.15;
 
     this.blackout = Math.max(0, this.blackout - dt);
-    const lampOn = (1 - this.dawn) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);
+    const lampOn = (1 - this.dawn) * (1 - out) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);
     shared.uBeamCol.value.setRGB(...(night?.beams[1] ? GOLD_BEAM : CREAM_BEAM));
     if (night) {
       const b = night.beam;
@@ -1529,6 +1547,14 @@ export class World {
       shared.uSpot3.value.w = shared.uSpot4.value.w = shared.uMate.value.w = 0;
       shared.uFlare.value.w = 0;
       if (!this.reefs.size) this.syncShips(this.parade(), dt);
+      const wide = this.camera.aspect > 1;
+      const key = this.nap && `${this.nap}-${this.seaId}-${wide}`;
+      if (key !== this.sleepers.key) {
+        this.sleepers = { key, list: this.nap ? napping(this.nap === 'tous' ? 'tous' : this.seaId, wide) : [] };
+        syncFriends(this, [], 0);
+      }
+      syncFriends(this, this.sleepers.list, dt);
+      if (this.nap) this.glow.put(-125, 2.2, -215, 4.5 + Math.sin(t * 1.7) * 0.6, CREAM, 0.9 * (1 - this.dawn)); // un grain de riz, à l'ouest
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
     const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);

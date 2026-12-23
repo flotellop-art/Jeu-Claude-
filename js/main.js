@@ -10,6 +10,7 @@ import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
 import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
+import { taleOpen } from './epilogue.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
@@ -41,6 +42,7 @@ let mode = 'titre'; // titre, nuit, pause, aube, fin
 let back = 'titre'; // écran où revenir depuis l'aide
 let wait = 0; // attente avant la nuit, le temps de lire l'annonce
 let endWait = 0;
+let morning = 0; // secondes d'aube avant la dernière lettre
 let lesson = 0;
 let pulse = 0;
 let tuner = null;
@@ -65,7 +67,7 @@ const today = () => {
 const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
-const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : '');
+const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : '');
 
 function newRun({ night = 1, day = '', duo: two = false, force = 0 } = {}) {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
@@ -97,6 +99,7 @@ function newWatch() {
 // En mer tranquille, le temps ralentit mais la lentille garde sa vitesse, et les points comptent moitié moins.
 function mods() {
   const m = modsFrom(run.owned, KEEPERS[run.keeper]);
+  if (run.tale) m.flashMax = 0; // pas de pouvoir, la dernière nuit : seulement la lumière
   twistOf(run)?.mods?.(m);
   windMods(m, run.force ?? 0);
   if (saved().settings.tranquille) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
@@ -214,6 +217,37 @@ function finishStage() {
   world.clear();
 }
 
+// La nuit du retour, quand les cinq maîtres sont vaincus. Rien ne s'y perd, donc rien ne s'y garde.
+function beginTale() {
+  if (!taleOpen(saved().seas)) return;
+  run = { tale: true, seed: 24, sea: 'cap', keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
+  world.setSea(run.sea);
+  canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 1400);
+  openSea({ tale: true });
+  ui.taleHud(true);
+  lesson = 0;
+  wait = Math.min(6, ui.taleIntro() / 1000 - 0.8);
+  sound.scene('nuit', run.sea, { ...night.plan.sky, gala: 'retour' });
+}
+
+function finishTale() {
+  const data = saved();
+  data.tale += 1;
+  unlockFeat('retour');
+  save();
+  mode = 'fin';
+  ui.quiet();
+  ui.hud(false);
+  ui.taleHud(false);
+  world.viewGoal = 0;
+  world.dawnGoal = 1;
+  night = null;
+  world.clear();
+  world.nap = 'tous';
+  // Le temps de regarder tout le monde dormir au petit jour.
+  morning = 5;
+}
+
 function beginNight() {
   run.dawn = null;
   record().run = structuredClone(run);
@@ -299,7 +333,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    showEnd({ won: true, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: true, tale: taleOpen(data.seas) && !data.tale, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   if (run.duo && run.night >= 3) unlockFeat('duo');
@@ -435,6 +469,8 @@ function toTitle() {
   world.clear();
   world.setSea(saved().sea);
   world.fleet = saved().seas.bout.won > 0;
+  world.nap = saved().tale ? 'maître' : '';
+  ui.taleHud(false);
   world.vane = saved().rush.won > 0;
   world.viewGoal = 0;
   world.dawnGoal = 0;
@@ -524,6 +560,7 @@ const actions = {
     showDawn();
   },
   veille: () => pick('veille'),
+  conte: () => beginTale(),
   rush: () => pick('rush'),
   'reprendre-rush': () => {
     run = structuredClone(saved().rush.run);
@@ -592,7 +629,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : run.rush ? actions['reprendre-rush']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.trial) : run.tale ? beginTale() : run.rush ? actions['reprendre-rush']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -630,7 +667,7 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: trialOf(run.trial), rush: run.rush });
+  ui.pause({ tale: run.tale, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: trialOf(run.trial), rush: run.rush });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -833,6 +870,7 @@ function react(events) {
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       // Une épreuve ne compte pas les points.
+      if (run.tale) continue;
       if (!run.trial && !run.rush) ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
       else if (e.type === 'justesse') ui.float('De justesse !', p.x, p.y);
       if (e.type === 'port') logShip(e.id, true);
@@ -840,7 +878,7 @@ function react(events) {
       const p = world.project(e.x, e.y, 6);
       ui.float('Pas encore ton tour', p.x, p.y);
     } else if (e.type === 'navire') {
-      if (run.trial) continue;
+      if (run.trial || run.tale) continue;
       const name = christen(e.kind, saved().fleet, new Set([...crews.values()].map((c) => c.name)));
       if (name) crews.set(e.id, { name, read: false });
     } else if (e.type === 'perdu') {
@@ -877,6 +915,13 @@ function react(events) {
     } else if (e.type === 'rescape' || e.type === 'englouti' || e.type === 'caisse') {
       const p = world.project(e.x, e.y, 6);
       ui.float(e.type === 'englouti' ? 'Canot englouti' : 'Lanterne rallumée', p.x, p.y, e.type === 'englouti' ? 'rouge' : '');
+    } else if (e.type === 'conte') {
+      ui.tell(e.key, e.i);
+      if (e.key === 'route') sound.scene('gagne', run.sea);
+    } else if (e.type === 'panne') sound.scene('noir', run.sea);
+    else if (e.type === 'veilleur') {
+      const p = world.project(e.x, e.y, 8);
+      ui.float(`${e.lit} sur ${e.of}`, p.x, p.y);
     } else if (e.type === 'fin') {
       endWait = e.result === 'aube' ? 1.5 : 2.4;
       if (e.result === 'aube') world.dawnGoal = 1;
@@ -954,9 +999,10 @@ export function advance(dt) {
     ui.updateMarks(night, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) (run.trial ? finishTrial : run.rush ? finishStage : finishNight)();
+      if (endWait <= 0) (run.trial ? finishTrial : run.tale ? finishTale : run.rush ? finishStage : finishNight)();
     }
   }
+  if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) ui.taleEnd({ data: saved(), feats: newFeats });
   if (mode !== 'pause') world.update(night, dt);
   sound.update(dt, night, input);
 }

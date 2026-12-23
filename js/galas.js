@@ -5,6 +5,7 @@ import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
 import { arr, CREAM, FOAM, GOLD, ICE, PINK, SKY, WARM } from './fx.js';
 import { CANDLE, GLOW_R, LEAP, TRAIL_TIME } from './specials.js';
+import { retour } from './sleepers.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const spread = (k) => (Math.random() - 0.5) * k;
@@ -222,4 +223,4 @@ const convoi = {
   },
 };
 
-export const GALAS = { plancton, lampions, baleines, encre, convoi };
+export const GALAS = { plancton, lampions, baleines, encre, convoi, retour };

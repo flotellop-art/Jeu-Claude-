@@ -641,7 +641,40 @@ export function gullModel() {
   return b.build();
 }
 
-export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque, thonier, souveraine };
+// Le trois-mâts de Corbin : coque noire à bande claire, voiles carrées, et un chat sur le beaupré.
+function corbin() {
+  const b = new Builder();
+  b.hull(14, 4.2, -1.3, 1.5, { side: '#26343d', stripe: '#e9dcc0', bottom: '#5a2f28', floor: '#b48a5c', bow: 0.75, sheer: 1.2, rail: 0.35 });
+  b.box(-5.1, 1.9, 0, 2.6, 1.5, 3.0, '#6b4630', { top: 0.94 });
+  for (const s of [-1, 1]) b.box(-5.1, 2.4, s * 1.5, 1.7, 0.6, 0.06, WARM, { glow: 1 });
+  b.box(-6.38, 2.4, 0, 0.06, 0.6, 1.9, WARM, { glow: 1 });
+  const square = (x, y, w, h, color) => {
+    // Une voile carrée gonflée vers l'avant, en trois bandes
+    const at = (k, s) => [x + 0.25 + Math.sin((0.15 + k * 0.85) * Math.PI) * 0.75, y + h * k, s * (w / 2) * (1 - 0.16 * k)];
+    for (let i = 0; i < 3; i++) b.quad(at(i / 3, -1), at(i / 3, 1), at((i + 1) / 3, 1), at((i + 1) / 3, -1), shade(color, 0.88 + i * 0.07));
+    b.box(x + 0.12, y + h, 0, 0.16, 0.16, w * 0.92, '#5a3f2b');
+  };
+  for (const [x, top, w] of [[-3.3, 8.6, 3.6], [0.3, 10.8, 4.6], [3.7, 9.4, 4.0]]) {
+    b.pole(x, 1.5, 0, top, 0.13, '#5a3f2b');
+    square(x, 2.9, w, top * 0.3, '#f6eedc');
+    square(x, 3.2 + top * 0.3, w * 0.86, top * 0.27, '#f0e4cb');
+    square(x, 3.5 + top * 0.57, w * 0.68, top * 0.2, '#f6eedc');
+  }
+  // Beaupré, foc et pavillon
+  b.quad([6.2, 2.7, -0.1], [9.2, 3.9, -0.06], [9.2, 3.9, 0.06], [6.2, 2.7, 0.1], '#5a3f2b');
+  b.quad([6.2, 2.9, 0.1], [9.2, 4.05, 0.06], [9.2, 4.05, -0.06], [6.2, 2.9, -0.1], '#7a5a3c');
+  sail(b, [[8.9, 3.9, 0], [4.2, 9.0, 0], [5.0, 3.0, 0.3]], '#e9dcc0', 0.5);
+  b.tri([0.3, 13.0, 0], [0.3, 12.2, 0], [-1.7, 12.6, 0.15], RED);
+  // Le chat
+  b.box(5.7, 2.75, 0.55, 0.75, 0.5, 0.42, '#d98a3c');
+  b.box(6.1, 3.15, 0.55, 0.42, 0.42, 0.42, '#d98a3c');
+  for (const s of [-1, 1]) b.tri([6.1, 3.55, 0.55 + s * 0.2], [6.1, 3.85, 0.55 + s * 0.16], [6.1, 3.55, 0.55 + s * 0.02], '#b86d28');
+  b.box(5.25, 3.1, 0.55, 0.12, 0.75, 0.12, '#b86d28', { shift: -0.15 });
+  lantern(b, -6.6, 3.7, 0, '#ffd98c', 0.62);
+  return b.build();
+}
+
+export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true), briseglace, pirogue, jonque, thonier, souveraine, corbin };
 // Une bouteille couchée, avec sa lettre et son bouchon.
 export function bottle() {
   const b = new Builder();
@@ -653,4 +686,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2] };
