@@ -1522,13 +1522,17 @@ function start(carried) {
   });
   // Un téléphone à court de mémoire peut reprendre l'image, puis la rendre : la nuit attend.
   canvas.addEventListener('webglcontextlost', () => mode === 'nuit' && showPause());
-  canvas.addEventListener('webglcontextrestored', () => (stale = true));
+  canvas.addEventListener('webglcontextrestored', () => {
+    stale = true;
+    world.warmUp();
+  });
   world.setSea(saved().sea, true);
   world.setVillage(villages());
   dressUp();
   toTitle();
   last = performance.now();
   requestAnimationFrame(frame);
+  setTimeout(() => world.warmUp(), 400);
   goOffline(() => mode === 'titre' && ui.onTitle(), () => ui.onSettings() && openSettings());
 }
 

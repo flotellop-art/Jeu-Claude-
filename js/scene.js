@@ -1,6 +1,6 @@
 // L'image : mer, phare, navires, monstres et effets. Lit l'état d'une nuit, ne le modifie jamais.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Mesh, ShaderMaterial,
+  WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Group, Mesh, ShaderMaterial,
   Vector2, Vector3, Vector4, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, ClampToEdgeWrapping,
   AdditiveBlending, DoubleSide, LinearSRGBColorSpace, NoToneMapping,
 } from '../vendor/three.min.js';
@@ -11,6 +11,7 @@ import * as Y from './drowned.js';
 import * as H from './heights.js';
 import { airModel, airTug, drawStrike, handleSky, hover, poseAir, syncVents, trailAir } from './aloft.js';
 import * as D from './desert.js';
+import { bakeDistances } from './field.js';
 import { DUST, blowDust, burst, drawMired, drawTracks, handleSand, kickDust, sandModel, sandTug, stirMires } from './sandview.js';
 import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
@@ -151,6 +152,19 @@ export class World {
       vertexShader: S.OBJ_VERT, fragmentShader: S.OBJ_FRAG, side: DoubleSide,
       transparent: (opts.opacity ?? 1) < 1,
     });
+  }
+
+  // Prépare pendant l'accueil ce qui ne se montre qu'en pleine nuit : sans cela, le premier kraken fige l'image
+  // le temps que le téléphone compile son programme. Gardés en réserve, ces programmes ne se refont plus.
+  warmUp() {
+    if (!this.warm) {
+      this.warm = new Group();
+      const dot = new BufferGeometry();
+      dot.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+      const kinds = [{ opacity: 0.5 }, ...['WING', 'SHADE', 'TENTACLE', 'JELLY', 'FLOWER'].map((id) => ({ defines: { [id]: 1 } }))];
+      for (const material of [this.mist.material, this.rain.material, ...kinds.map((o) => this.objMat(o))]) this.warm.add(new Mesh(dot, material));
+    }
+    this.renderer.compileAsync(this.warm, this.camera, this.scene);
   }
 
   buildSky() {
@@ -317,39 +331,7 @@ export class World {
     const h = this.bounds.h + 40;
     const nx = 176;
     const ny = Math.max(64, Math.min(320, Math.round((nx * h) / w)));
-    const data = new Uint8Array(nx * ny * 4);
-    const rocks = reefs.map((r, i) => ({ ...r, i, d: Math.hypot(r.x, r.y), len: r.r * 4.2 }));
-    for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        const x = ((i + 0.5) / nx - 0.5) * w;
-        const y = ((j + 0.5) / ny - 0.5) * h;
-        const dist = Math.hypot(x, y);
-        let best = Math.max(dist - ISLAND_R - 0.6, -4);
-        // Les jetées du port, et leurs têtes rondes
-        const side = Math.abs(Math.abs(x) - 6);
-        if (y > 8 && y < 27) best = Math.min(best, Math.hypot(side, y - 19.2) - 1.6, Math.max(side - 1, y - 19.2));
-        let id = S.MOST.reefs - 1;
-        let shadow = 0;
-        let veil = 0; // l'ombre des toits d'Ys, que la marée efface
-        for (const r of rocks) {
-          const d = Math.hypot(x - r.x, y - r.y) - r.r * 0.86;
-          if (d < best) [best, id] = [d, r.i + (r.roof ? S.ROOFS : 0)];
-          if (dist > r.d) {
-            const lat = Math.abs((x * r.y - y * r.x) / r.d);
-            const along = (x * r.x + y * r.y) / r.d - r.d;
-            if (along <= 0 || along >= r.len || lat >= r.r) continue;
-            const k = (1 - along / r.len) * Math.min(1, (r.r - lat) * 1.2);
-            if (r.roof) veil = Math.max(veil, k);
-            else shadow = Math.max(shadow, k);
-          }
-        }
-        const k = (j * nx + i) * 4;
-        data[k] = Math.max(0, Math.min(255, ((best + 4) / 20) * 255));
-        data[k + 1] = Math.min(1, shadow * 1.6) * 255;
-        data[k + 2] = id;
-        data[k + 3] = Math.min(1, veil * 1.6) * 255;
-      }
-    }
+    const data = bakeDistances(reefs, w, h, nx, ny, S.MOST.reefs - 1, S.ROOFS);
     this.fieldTex.dispose();
     this.fieldTex = new DataTexture(data, nx, ny, RGBAFormat, UnsignedByteType);
     this.fieldTex.minFilter = this.fieldTex.magFilter = LinearFilter;

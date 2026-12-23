@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { worker } from '../tools/offline.mjs';
+import { page, worker } from '../tools/offline.mjs';
 
 const read = (f) => readFile(new URL(`../${f}`, import.meta.url), 'utf8');
 
 test('sw.js garde la version actuelle du jeu (sinon : npm run offline)', async () => {
   assert.equal(await read('sw.js'), await worker());
+});
+
+test('la page demande d’avance tous ses modules (sinon : npm run offline)', async () => {
+  const html = await read('index.html');
+  assert.equal(html, await page());
+  assert.ok([...html.matchAll(/modulepreload/g)].length > 60);
 });
 
 test('tout ce que le jeu charge est gardé', async () => {

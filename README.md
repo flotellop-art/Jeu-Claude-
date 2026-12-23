@@ -129,7 +129,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/feasts.js`, `js/decor.js`, `js/festive.js` : le calendrier des fêtes, leurs décors et leur mise en scène.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
-- `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
+- `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer. `js/field.js` : la carte des rochers (écume, ombres) que lit l'eau.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/surprises.js`, `js/oddities.js`, `js/drifters.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
 - `js/seachart.js` : le papier des cartes marines.
@@ -154,7 +154,7 @@ Ouvre ensuite http://localhost:8080.
 
 Le jeu tient dans des fichiers statiques : n'importe quel hébergement en HTTPS suffit, GitHub Pages compris. À sa propre adresse, il s'installe sur l'écran d'accueil (bouton dans les réglages, ou menu du navigateur) et se joue sans réseau.
 
-`sw.js` garde le jeu entier sur l'appareil. Après un changement, `npm run offline` le réécrit, et un test vérifie qu'il est à jour. Pour l'essayer en local : http://localhost:8080/?hors-ligne.
+`sw.js` garde le jeu entier sur l'appareil. Après un changement, `npm run offline` le réécrit, avec la liste des modules que `index.html` demande d'avance, et un test vérifie que les deux sont à jour. Pour l'essayer en local : http://localhost:8080/?hors-ligne.
 
 ## Vérifier
 

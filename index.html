@@ -3,13 +3,107 @@
 <head>
 <meta charset="utf-8">
 <title>Le Phare</title>
-<meta name="claude:search" content="Le Phare est un jeu d'adresse en 3D, au doigt ou à la souris : on dirige le faisceau d'un phare, la nuit, pour guider des navires jusqu'au port et brûler des monstres marins, avec une amélioration à choisir à chaque aube. Six mers et leurs maîtres, six gardiens, trente-six épreuves d’une minute, un défi du jour, un mode à deux, un atelier pour dessiner ses propres mers et une histoire qui se termine. Le joueur fait grandir son île et peint son phare. Style low poly, mer sombre et lumière chaude ; proche de Flight Control et des jeux roguelike courts.">
+<meta name="claude:search" content="Le Phare est un jeu d'adresse en 3D, au doigt ou à la souris : on dirige le faisceau d'un phare, la nuit, pour guider des navires jusqu'au port et brûler des monstres marins, avec une amélioration à choisir à chaque aube. Sept mers et leurs maîtres, six gardiens, quarante-deux épreuves d’une minute, un défi du jour, un mode à deux, un atelier pour dessiner ses propres mers et une histoire qui se termine. Le joueur fait grandir son île et peint son phare. Style low poly, mer sombre et lumière chaude ; proche de Flight Control et des jeux roguelike courts.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a2b38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/phare-192.png">
 <link rel="apple-touch-icon" href="icons/phare-192.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preload" href="fonts/limelight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<!-- modules -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/upgrades.js">
+<link rel="modulepreload" href="js/specials.js">
+<link rel="modulepreload" href="js/surprises.js">
+<link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/fleet.js">
+<link rel="modulepreload" href="js/wishes.js">
+<link rel="modulepreload" href="js/winds.js">
+<link rel="modulepreload" href="js/visitors.js">
+<link rel="modulepreload" href="js/epilogue.js">
+<link rel="modulepreload" href="js/rush.js">
+<link rel="modulepreload" href="js/meetings.js">
+<link rel="modulepreload" href="js/tour.js">
+<link rel="modulepreload" href="js/nights.js">
+<link rel="modulepreload" href="js/nightlog.js">
+<link rel="modulepreload" href="js/reel.js">
+<link rel="modulepreload" href="js/nightchart.js">
+<link rel="modulepreload" href="js/postcard.js">
+<link rel="modulepreload" href="js/bestiary.js">
+<link rel="modulepreload" href="js/trials.js">
+<link rel="modulepreload" href="js/text.js">
+<link rel="modulepreload" href="js/seas.js">
+<link rel="modulepreload" href="js/save.js">
+<link rel="modulepreload" href="js/transfer.js">
+<link rel="modulepreload" href="js/strolls.js">
+<link rel="modulepreload" href="js/atelier.js">
+<link rel="modulepreload" href="js/film.js">
+<link rel="modulepreload" href="js/feats.js">
+<link rel="modulepreload" href="js/keepers.js">
+<link rel="modulepreload" href="js/portraits.js">
+<link rel="modulepreload" href="js/letters.js">
+<link rel="modulepreload" href="js/village.js">
+<link rel="modulepreload" href="js/noel.js">
+<link rel="modulepreload" href="js/feasts.js">
+<link rel="modulepreload" href="js/paint.js">
+<link rel="modulepreload" href="js/quality.js">
+<link rel="modulepreload" href="js/haptics.js">
+<link rel="modulepreload" href="js/gamepad.js">
+<link rel="modulepreload" href="js/captions.js">
+<link rel="modulepreload" href="js/offline.js">
+<link rel="modulepreload" href="js/rng.js">
+<link rel="modulepreload" href="js/monsters.js">
+<link rel="modulepreload" href="js/bosses.js">
+<link rel="modulepreload" href="js/tides.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="js/dunes.js">
+<link rel="modulepreload" href="js/errands.js">
+<link rel="modulepreload" href="js/turns.js">
+<link rel="modulepreload" href="js/wonders.js">
+<link rel="modulepreload" href="js/space.js">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="modulepreload" href="js/shaders.js">
+<link rel="modulepreload" href="js/models.js">
+<link rel="modulepreload" href="js/beasts.js">
+<link rel="modulepreload" href="js/drowned.js">
+<link rel="modulepreload" href="js/heights.js">
+<link rel="modulepreload" href="js/aloft.js">
+<link rel="modulepreload" href="js/desert.js">
+<link rel="modulepreload" href="js/field.js">
+<link rel="modulepreload" href="js/sandview.js">
+<link rel="modulepreload" href="js/creatures.js">
+<link rel="modulepreload" href="js/sleepers.js">
+<link rel="modulepreload" href="js/windlines.js">
+<link rel="modulepreload" href="js/breeze.js">
+<link rel="modulepreload" href="js/fx.js">
+<link rel="modulepreload" href="js/looks.js">
+<link rel="modulepreload" href="js/galas.js">
+<link rel="modulepreload" href="js/oddities.js">
+<link rel="modulepreload" href="js/festive.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/voices.js">
+<link rel="modulepreload" href="js/tourui.js">
+<link rel="modulepreload" href="js/cabinet.js">
+<link rel="modulepreload" href="js/themes.js">
+<link rel="modulepreload" href="js/natives.js">
+<link rel="modulepreload" href="js/seachart.js">
+<link rel="modulepreload" href="js/plans.js">
+<link rel="modulepreload" href="js/photo.js">
+<link rel="modulepreload" href="js/planchart.js">
+<link rel="modulepreload" href="js/oasis.js">
+<link rel="modulepreload" href="js/nativeview.js">
+<link rel="modulepreload" href="js/errandview.js">
+<link rel="modulepreload" href="js/drifters.js">
+<link rel="modulepreload" href="js/decor.js">
+<link rel="modulepreload" href="js/vignettes.js">
+<link rel="modulepreload" href="js/atlas.js">
+<!-- /modules -->
 </head>
 <body>
 <canvas id="mer" aria-label="La mer vue du phare"></canvas>
@@ -28,10 +122,18 @@
 <p id="conseil" role="status" aria-live="polite"></p>
 <div id="annonce" aria-hidden="true"></div>
 
-<main id="ecran"></main>
+<main id="ecran" class="allumage vu">
+  <svg viewBox="0 0 160 120" width="160" height="120" aria-hidden="true">
+    <g class="feux"><path d="M80 34L6 14v40z"/><path d="M80 34l74-20v40z"/></g>
+    <path fill="#fff3d9" d="M70 46h20l7 64H63z"/><path fill="#d6433a" d="M68.200 62h23.600l1.700 16h-27zM64.700 94h30.600l1.700 16H63z"/>
+    <path fill="#ffd58a" d="M71 26h18v16H71z"/><path fill="#2f7f86" d="M67 42h26v5H67zM69 26l11-12 11 12z"/>
+  </svg>
+  <p>On allume la lampe</p>
+  <p id="panne" hidden>Le jeu ne s’est pas chargé jusqu’au bout. <a href="">Réessayer</a></p>
+</main>
 <svg width="0" height="0" aria-hidden="true"><filter id="teinte" color-interpolation-filters="sRGB"><feColorMatrix id="teinture"/></filter></svg>
 
 <noscript><p class="panne">Le Phare a besoin de JavaScript pour s'allumer.</p></noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js" onerror="document.getElementById('panne').hidden = false"></script>
 </body>
 </html>

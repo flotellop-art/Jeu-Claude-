@@ -1,10 +1,21 @@
-// Écrit sw.js, qui garde tout le jeu pour jouer sans réseau.
+// Écrit sw.js, qui garde tout le jeu pour jouer sans réseau, et la liste des modules que la page demande d'avance.
 // À relancer après chaque changement : npm run offline. Un test vérifie qu'il est à jour.
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
+
+// La page annonce tous ses modules : ils arrivent ensemble, au lieu de se découvrir les uns après les autres.
+export async function page() {
+  const found = new Set(['js/main.js']);
+  for (const file of found) {
+    for (const [, up, name] of (await readFile(new URL(file, root), 'utf8')).matchAll(/from '(\.\.?)\/([^']+)'/g)) found.add(up === '..' ? name : `js/${name}`);
+  }
+  const links = [...found].map((f) => `<link rel="modulepreload" href="${f}">`).join('\n');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  return html.replace(/<!-- modules -->[^]*<!-- \/modules -->/, `<!-- modules -->\n${links}\n<!-- /modules -->`);
+}
 
 export async function worker() {
   const files = ['index.html', 'manifest.webmanifest'];
@@ -38,4 +49,7 @@ self.addEventListener('fetch', (e) => {
 `;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await writeFile(new URL('sw.js', root), await worker());
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await writeFile(new URL('index.html', root), await page());
+  await writeFile(new URL('sw.js', root), await worker());
+}
