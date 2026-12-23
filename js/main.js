@@ -24,7 +24,8 @@ import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
 import { lower } from './text.js';
 import { SEA_IDS, FIRST_SEAS, WEATHER, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
-import { adopt, complete, load, save, saved } from './save.js';
+import { adopt, complete, load, onChange, save, saved } from './save.js';
+import { Cloud } from './cloud.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
@@ -639,6 +640,21 @@ function reply(i) {
   if (USUAL.every((id) => saved().met[id])) unlockFeat('visiteurs');
 }
 
+// Une autre partie prend la place de celle d'ici : un code collé, ou la même, venue d'un autre appareil.
+function change(raw) {
+  adopt(raw);
+  applySettings();
+  world.setPaint(saved().paint);
+  world.setVillage(villages());
+  dressUp();
+  world.setSea(saved().sea);
+  toTitle();
+}
+const cloud = new Cloud({
+  free: () => mode === 'titre' && ui.onTitle(),
+  take: (raw, settings) => change(saved().totals.runs || !settings ? raw : { ...raw, settings }), // un appareil tout neuf prend aussi les réglages
+});
+
 function toTitle() {
   retry = false;
   mode = 'titre';
@@ -657,6 +673,7 @@ function toTitle() {
   ui.hud(false);
   sound.scene('titre', saved().sea);
   showTitle();
+  cloud.touch(0);
 }
 
 // Passe d'une mer à l'autre sur l'accueil, derrière un court fondu.
@@ -908,7 +925,7 @@ const actions = {
     back = mode;
     openSettings();
   },
-  transfert: () => ui.transfer(),
+  transfert: () => ui.transfer(cloud.on),
   emporter: async () => {
     const code = await pack(saved());
     ui.carried(await copy(code), code);
@@ -920,13 +937,8 @@ const actions = {
   },
   adopter: () => {
     if (!parcel) return;
-    adopt(parcel);
+    change(parcel);
     parcel = null;
-    applySettings();
-    world.setPaint(saved().paint);
-    world.setVillage(villages());
-    world.setSea(saved().sea);
-    toTitle();
   },
   installer: () => install(),
   retour: () => (back === 'pause' ? showPause() : toTitle()),
@@ -1525,6 +1537,7 @@ function start(carried) {
     if (document.hidden && mode === 'nuit') showPause();
     if (document.hidden) film.hide();
     sound.hidden(document.hidden);
+    cloud.touch(0); // on part, ou l'on revient d'un autre appareil
     stale = true;
   });
   // Un téléphone à court de mémoire peut reprendre l'image, puis la rendre : la nuit attend.
@@ -1540,6 +1553,8 @@ function start(carried) {
   last = performance.now();
   requestAnimationFrame(frame);
   setTimeout(() => world.warmUp(), 400);
+  onChange(() => cloud.touch());
+  cloud.open();
   goOffline(() => mode === 'titre' && ui.onTitle(), () => ui.onSettings() && openSettings());
 }
 

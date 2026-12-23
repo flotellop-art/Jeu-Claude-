@@ -146,6 +146,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
 - `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.
 - `js/save.js`, `js/transfer.js` : la partie enregistrée, et le code qui l'emporte ailleurs.
+- `js/cloud.js`, `js/merge.js` : ouvert dans Claude, le jeu range la partie dans un document privé du joueur et réunit ce qu'il a gagné sur chaque appareil. Ailleurs, ces deux fichiers ne font rien.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.

@@ -21,7 +21,7 @@ export async function pack(data, head = HEAD) {
 
 // Le code vient de l'extérieur : on n'en garde que des nombres, des drapeaux et des mots sans balise.
 const plain = (s) => s.length <= 80 && !/[<>&"`\\]/.test(s);
-function clean(v, depth = 0) {
+export function clean(v, depth = 0) {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
   if (typeof v === 'string') return plain(v) ? v : '';

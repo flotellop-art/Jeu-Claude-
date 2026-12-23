@@ -1056,8 +1056,11 @@ export class UI {
   }
 
   // La partie tient dans un code : on le copie ici, on le colle là-bas.
-  transfer() {
-    this.show('panneau', `<section class="carte etroite"><header><h2>Changer d’appareil</h2><p>Ta partie reste dans ce navigateur. Pour la continuer ailleurs, copie son code, envoie-le-toi, puis ouvre cette page sur l’autre appareil et colle-le.</p></header>
+  transfer(cloud) {
+    const how = cloud
+      ? 'Ta partie te suit toute seule sur tes appareils quand tu ouvres le jeu dans Claude. Ce code sert à l’emporter ailleurs.'
+      : 'Ta partie reste dans ce navigateur. Pour la continuer ailleurs, copie son code, envoie-le-toi, puis ouvre cette page sur l’autre appareil et colle-le.';
+    this.show('panneau', `<section class="carte etroite"><header><h2>Changer d’appareil</h2><p>${how}</p></header>
       <div class="pile"><button class="fin" data-do="emporter">Copier le code de ma partie</button></div>
       <label class="colis" for="colis">Un code venu d’ailleurs<textarea id="colis" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="PHARE…"></textarea></label>
       <p id="colis-dit" role="status"></p>

@@ -7,10 +7,15 @@ const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, plans: [], models: {},
+  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, at: 0, plans: [], models: {},
   settings: { son: true, musique: true, secousses: true, vibrations: true, gauche: false, legendes: false, tranquille: false, ouvert: false },
 });
 let data = blank();
+let last = ''; // la partie telle qu'elle était à la dernière sauvegarde
+let heard = null;
+
+// La partie seule, sans ce qui tient à l'appareil : ses réglages et la finesse de son image.
+export const game = ({ settings, sharp, ...rest }) => JSON.stringify(rest);
 
 // Complète une sauvegarde, y compris celles d'avant les trois mers.
 export function complete(raw) {
@@ -24,6 +29,7 @@ export function complete(raw) {
   if (Array.isArray(raw.plans)) out.plans = raw.plans.map(readPlan).filter(Boolean).slice(0, PLANS_MOST);
   if (raw.tale > 0) out.tale = Number(raw.tale);
   if (raw.sharp > 0) out.sharp = Number(raw.sharp);
+  if (raw.at > 0) out.at = Number(raw.at);
   if (KEEPERS[raw.keeper]) out.keeper = raw.keeper;
   if (!raw.seas) Object.assign(out.seas.cap, { best: raw.best ?? 0, night: raw.bestNight ?? 0, won: raw.won ?? 0, saved: 70 * (raw.won ?? 0), run: raw.run ?? null });
   return out;
@@ -38,9 +44,19 @@ export function load(extra) {
   }
   raw ??= extra;
   data = raw && typeof raw === 'object' ? complete(raw) : blank();
+  last = game(data);
   return data;
 }
 export function save() {
+  const now = game(data);
+  if (now !== last) {
+    data.at = Date.now();
+    last = game(data);
+    heard?.();
+  }
+  store();
+}
+function store() {
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
@@ -48,8 +64,11 @@ export function save() {
   }
 }
 export const saved = () => data;
+// Prévient à chaque fois que la partie a vraiment changé.
+export const onChange = (f) => (heard = f);
 // Une partie venue d'un autre appareil remplace celle d'ici.
 export function adopt(raw) {
   data = complete(raw);
-  save();
+  last = game(data);
+  store();
 }
