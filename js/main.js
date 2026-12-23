@@ -311,10 +311,10 @@ function curtain({ wishless, ...intro }) {
   const threats = [plan.boss, ...Object.keys(plan.foes), ...hazards(plan, plan)].filter(Boolean);
   const fresh = threats.filter((f) => !saved().seen[f]).slice(0, night.night === 1 ? 1 : 2);
   for (const f of fresh) saved().seen[f] = true;
-  wait = Math.min(5.5, ui.nightIntro(night, fresh, { note: twistOf(run)?.note, wish: wish?.text, ...intro }) / 1000 - 0.8);
+  wait = ui.nightIntro(night, fresh, { note: twistOf(run)?.note, touch: pointer.touch, ...intro }) / 1000 - 0.8;
   if (wish && !saved().seen.voeu) {
     saved().seen.voeu = true;
-    ui.hint('Chaque nuit, le port fait un vœu. Exauce-le : à l’aube, tu pourras changer les cartes.', 9000);
+    ui.hint('Chaque nuit, le port fait un vœu. Exauce-le : à l’aube, tu pourras changer les cartes.', wait * 1000 + 5000);
   }
   sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, { ...plan.sky, gala: plan.special });
 }
@@ -1057,15 +1057,18 @@ function takeSeat(e) {
   aim(e, seat);
 }
 
+// Toucher la mer, ou la barre d'espace, passe l'annonce.
+function skipIntro() {
+  if (wait <= 0.3 || ui.introAge() < 0.9) return false;
+  wait = 0.3;
+  ui.quiet();
+  return true;
+}
 canvas.addEventListener('pointerdown', (e) => {
   sound?.unlock();
   pointer.touch = e.pointerType === 'touch';
   if (e.button === 2) input.flash = true;
-  if (mode === 'nuit' && wait > 0.3 && ui.introAge() > 0.9) {
-    // Toucher la mer passe l'annonce.
-    wait = 0.3;
-    ui.quiet();
-  }
+  if (mode === 'nuit') skipIntro();
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
   pointer.byKeys = false;
   if (turning()) grips.set(e.pointerId, [e.clientX, e.clientY]);
@@ -1139,7 +1142,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') {
     e.preventDefault();
-    if (!e.repeat) lights[duo() ? 1 : 0].flash = true;
+    if (!e.repeat && !skipIntro()) lights[duo() ? 1 : 0].flash = true;
   } else if (ARROWS[e.code]) {
     e.preventDefault();
     const i = duo() ? 1 : 0;

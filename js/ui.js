@@ -221,10 +221,10 @@ export class UI {
     return 6200;
   }
 
-  announce(title, html, ms = 2600, great = false) {
+  announce(title, html, ms = 2600, great = false, more = '') {
     const a = $('annonce');
     clearTimeout(this.announceTimer);
-    a.innerHTML = typo(`<h2>${title}</h2>${html ? `<p>${html}</p>` : ''}`);
+    a.innerHTML = typo(`<h2>${title}</h2>${html ? `<p>${html}</p>` : ''}${more}`);
     a.classList.toggle('grande', great);
     a.classList.add('vu');
     this.announceTimer = setTimeout(() => a.classList.remove('vu'), ms);
@@ -384,7 +384,8 @@ export class UI {
     p.innerHTML = typo(`${ICONS.jeton}<span>${w.text}${w.goal > 1 && w.state === 'cours' ? ` <b>${w.count}/${w.goal}</b>` : ''}</span>`);
   }
 
-  nightIntro(night, fresh, { note, wish, wind, place }) {
+  // Ce qu'il faut savoir de la nuit, puis les dangers jamais vus, chacun avec son portrait. Le vœu, lui, reste affiché en bas.
+  nightIntro(night, fresh, { note, wind, place, touch }) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
     if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
@@ -394,11 +395,12 @@ export class UI {
     if (night.plan.turn) lines.push('<b>Le baromètre bouge.</b> Le temps va tourner cette nuit.');
     if (wind) lines.push(`<b>${wind}`);
     if (note) lines.push(`<b>${note}</b>`);
-    for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
-    if (wish) lines.push(`<b>Vœu du port.</b> ${wish}.`);
+    const cards = fresh.map((f) => `<div class="danger">${ICONS[f]}<p><b>${FOES[f].name}</b>${FOES[f].text}</p></div>`);
+    // Le temps de lire. Qui a fini avant touche la mer.
+    const words = [...lines, ...fresh.map((f) => FOES[f].text)].join('').length;
+    const ms = Math.min(12000, 2400 + words * 34);
     this.introAt = performance.now();
-    const ms = 2400 + lines.join('').length * 26;
-    this.announce(place ?? (great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`), lines.join('<br>'), ms, great || !!place);
+    this.announce(place ?? (great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`), lines.join('<br>'), ms, great || !!place, cards.length ? `<div class="dangers">${cards.join('')}</div><p class="passe">${touch ? 'Touche la mer' : 'Clique'} pour commencer</p>` : '');
     return ms;
   }
 
@@ -771,7 +773,7 @@ export class UI {
   dawn({ chart, tour, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
     this.show('panneau jour', `<section class="carte">
       ${forge ? `<header><h2>${forge === 'mer' ? 'À fond de cale' : 'L’atelier du port'}</h2></header>` : kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div>${chart ? `<button data-do="carte-nuit"><b>${ICONS.map}</b><span>carte de la nuit</span></button>` : ''}</div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${mended ? '<header><p>Pas un naufrage : le pot de calfat a rallumé une lanterne.</p></header>' : ''}${this.raised(built)}${this.found(letter)}`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point gagné')}</span></div>${chart ? `<button data-do="carte-nuit"><b>${ICONS.map}</b><span>voir la carte</span></button>` : ''}</div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${mended ? '<header><p>Pas un naufrage : le pot de calfat a rallumé une lanterne.</p></header>' : ''}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${['deux', 'trois', 'quatre'][of - 2]} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : tour ? 'Choisis une amélioration pour la suite.' : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       ${this.cards(picks, owned)}
