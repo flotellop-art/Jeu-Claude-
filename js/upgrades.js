@@ -11,7 +11,7 @@ export const BASE_MODS = {
   dock: 1, // rayon dans lequel les pilotes prennent un navire en charge
   flashMax: 1, // éclats en réserve
   hull: 0, // chocs encaissés par chaque navire
-  rescue: 0, // probabilité de sauver l'équipage d'un naufrage
+  raft: 1, // vitesse des canots de naufragés
   alert: 1.6, // secondes de vigilance après avoir été éclairé
   mirror: 0, // second faisceau opposé
   buoys: 0, // récifs balisés chaque nuit
@@ -27,7 +27,7 @@ export const UPGRADES = [
   { id: 'pilote', icon: 'wheel', name: 'Pilotes du port', text: 'Le port prend les navires en charge de plus loin.', max: 2, apply: (m) => (m.dock *= 1.45) },
   { id: 'huile', icon: 'flash', name: 'Réserve d’huile', text: 'Un éclat de plus en réserve, rempli tout de suite.', max: 2, apply: (m) => (m.flashMax += 1) },
   { id: 'coque', icon: 'shield', name: 'Coques doublées', text: 'Chaque navire résiste à un choc de plus.', max: 1, apply: (m) => (m.hull += 1) },
-  { id: 'canot', icon: 'ring', name: 'Canot de sauvetage', text: 'Une chance sur trois de sauver l’équipage d’un naufrage.', max: 2, apply: (m) => (m.rescue += 0.34) },
+  { id: 'canot', icon: 'ring', name: 'Canots à moteur', text: 'Les canots de naufragés vont deux fois plus vite et tiennent plus longtemps.', max: 1, apply: (m) => (m.raft = 2) },
   { id: 'vigie', icon: 'eye', name: 'Vigies attentives', text: 'Un navire évite les récifs 3 secondes de plus après ton passage.', max: 2, apply: (m) => (m.alert += 3) },
   { id: 'miroir', icon: 'mirror', name: 'Lentille double', text: 'Un second faisceau, à l’opposé, brûle et révèle.', max: 1, from: 3, apply: (m) => (m.mirror = 1) },
   { id: 'bouee', icon: 'buoy', name: 'Bouées', text: 'Chaque nuit, trois récifs de plus sont balisés et évités.', max: 2, apply: (m) => (m.buoys += 3) },

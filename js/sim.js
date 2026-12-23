@@ -8,7 +8,8 @@ export const ISLAND_R = 10.5;
 export const PORT = { x: 0, y: 16.5 };
 export const SPOT_R = 9.6;
 export const FLASH_TIME = 2.4;
-export const MAX_LIVES = 5;
+export const MAX_LIVES = 4;
+export const RAFT_TIME = 22;
 const TAU = Math.PI * 2;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -43,6 +44,7 @@ export class Night {
     this.saved = 0;
     this.lost = 0;
     this.kills = 0;
+    this.rescued = 0;
     this.nextId = 1;
     this.events = [];
     this.over = null; // 'aube' ou 'naufrage'
@@ -56,6 +58,8 @@ export class Night {
     this.memory = this.plan.weather === 'brume' ? Math.min(mods.memory, mods.memory > 100 ? 600 : 4) : mods.memory;
     const drift = this.rand.range(0, TAU);
     const push = this.plan.weather === 'courant' ? 1.25 : 0;
+    // Les capitaines sont plus pressés de nuit en nuit.
+    this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (this.plan.weather === 'pleine' ? 1.15 : 1);
     this.current = { x: Math.cos(drift) * push, y: Math.sin(drift) * push };
     this.beam = { a: Math.PI / 2, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0 };
     this.reefs = [];
@@ -76,7 +80,12 @@ export class Night {
   }
 
   get remaining() {
-    return this.queue.length + this.ships.filter((s) => !s.ghost && (s.state === 'sail' || s.state === 'dock')).length;
+    return this.queue.length + this.ships.filter((s) => !s.ghost && !s.raft && (s.state === 'sail' || s.state === 'dock')).length;
+  }
+
+  // Navires qu'un monstre peut attaquer : ni fantômes, ni canots de naufragés.
+  prey(s) {
+    return s.state === 'sail' && !s.ghost && !s.raft;
   }
 
   // --- Mise en place -------------------------------------------------------
@@ -163,12 +172,12 @@ export class Night {
     const h = Math.atan2(aim.y - from.y, aim.x - from.x);
     const ship = {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
-      speed: spec.speed * (this.plan.weather === 'pleine' ? 1.18 : 1), v: spec.speed, turn: spec.turn,
+      speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0,
     };
     this.ships.push(ship);
-    this.emit(ship.ghost ? 'fantome' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
+    this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
     return ship;
   }
 
@@ -179,7 +188,7 @@ export class Night {
     if (type === 'leviathan') {
       const from = this.edgePoint(14);
       this.boss = {
-        id, type, x: from.x, y: from.y, h: Math.atan2(-from.y, -from.x), hp: 7, maxHp: 7, state: 'swim', t: 5,
+        id, type, x: from.x, y: from.y, h: Math.atan2(-from.y, -from.x), hp: 12, maxHp: 12, state: 'swim', t: 5, rage: false,
         orbit: rand.sign(), burnt: 0, burned: false, trail: [], aim: { x: 0, y: 0 }, lit: false, r: 3.2, wave: 0,
       };
       this.emit('leviathan', { x: from.x, y: from.y });
@@ -198,7 +207,7 @@ export class Night {
       const reef = rand.pick(free);
       foe = { x: reef.x, y: reef.y, h: 0, hp: 1.1, maxHp: 1.1, r: 1.4, reef: reef.id };
     } else if (type === 'kraken') {
-      const prey = this.ships.filter((s) => s.state === 'sail' && !s.ghost);
+      const prey = this.ships.filter((s) => this.prey(s));
       let spot = null;
       for (let i = 0; i < 60 && !spot; i++) {
         const s = prey.length && i < 18 ? rand.pick(prey) : null;
@@ -306,7 +315,7 @@ export class Night {
   }
 
   stepSpawns() {
-    const active = this.ships.filter((s) => s.state === 'sail' && !s.ghost).length;
+    const active = this.ships.filter((s) => this.prey(s)).length;
     if (this.queue.length && !(this.boss && this.boss.state === 'dead')) {
       // Une mer vide fait venir le navire suivant sans attendre.
       if (active === 0 && this.queue[0].at > this.time + 1.4) {
@@ -397,6 +406,12 @@ export class Night {
     const b = this.beam;
     s.lit = b.held && Math.hypot(s.x - b.x, s.y - b.y) < b.R + s.r * 0.5;
     if (s.ghost) return this.stepGhost(s, dt);
+    if (s.raft && (s.left -= dt) <= 0) {
+      s.state = 'sink';
+      s.dockT = 0;
+      this.emit('englouti', { id: s.id, x: s.x, y: s.y });
+      return;
+    }
     if (s.lit || this.flashTime > 0) s.alert = this.mods.alert;
     else s.alert = Math.max(0, s.alert - dt);
 
@@ -405,6 +420,7 @@ export class Night {
 
     let want = null;
     let turn = s.turn;
+    let v0 = 1;
     let lured = false;
     if (s.lit) {
       const d = Math.hypot(b.x - s.x, b.y - s.y);
@@ -433,7 +449,9 @@ export class Night {
     }
     if (want !== null) s.h = wrap(s.h + clamp(wrap(want - s.h), -turn * dt, turn * dt));
 
-    let v = s.speed * (s.lit ? this.mods.litSpeed : s.alert > 0 ? 1 : this.mods.darkSpeed);
+    // Un canot attend la lumière pour ramer.
+    if (s.raft && s.alert <= 0) v0 = 0.18;
+    let v = v0 * s.speed * (s.lit ? this.mods.litSpeed : s.alert > 0 ? 1 : this.mods.darkSpeed);
     if (s.bite > 0) v *= 0.45;
     if (s.held) v = 0;
     s.v += (v - s.v) * Math.min(1, dt * 3);
@@ -482,6 +500,12 @@ export class Night {
       this.loseLife(s, 'fantome');
       return;
     }
+    if (s.raft) {
+      this.lives = Math.min(MAX_LIVES, this.lives + 1);
+      this.rescued++;
+      this.emit('rescape', { id: s.id, x: s.x, y: s.y });
+      return;
+    }
     this.saved++;
     this.combo++;
     const mult = Math.min(3, 1 + (this.combo - 1) * 0.1);
@@ -515,11 +539,20 @@ export class Night {
     s.danger = 99;
     this.lost++;
     this.combo = 0;
-    if (this.mods.rescue > 0 && this.rand() < this.mods.rescue) {
-      this.emit('sauvetage', { id: s.id, x: s.x, y: s.y, cause });
-      return;
-    }
     this.loseLife(s, cause);
+    if (!this.over) this.launchRaft(s);
+  }
+
+  // Un naufrage laisse un canot : le ramener au port rallume la lanterne perdue.
+  launchRaft(s) {
+    const near = this.reefs.reduce((best, o) => (dist(o, s) < dist(best, s) ? o : best), { x: 0, y: 0 });
+    const away = Math.atan2(s.y - near.y, s.x - near.x);
+    const raft = this.spawnShip('canot');
+    Object.assign(raft, {
+      x: clamp(s.x + Math.cos(away) * 3.5, -this.hw + 3, this.hw - 3), y: clamp(s.y + Math.sin(away) * 3.5, -this.hh + 3, this.hh - 3),
+      h: away, raft: true, hull: 99, entered: true, speed: SHIPS.canot.speed * this.mods.raft, left: RAFT_TIME * (this.mods.raft > 1 ? 1.4 : 1), drift: true,
+    });
+    raft.total = raft.left;
   }
 
   loseLife(s, cause) {
@@ -619,7 +652,7 @@ export class Night {
     let prey = null;
     let best = 1e9;
     for (const s of this.ships) {
-      if (s.state !== 'sail' || s.ghost || s.held) continue;
+      if (!this.prey(s) || s.held) continue;
       const d = dist(s, f) + (s.lit ? 25 : 0);
       if (d < best) [best, prey] = [d, s];
     }
@@ -672,7 +705,7 @@ export class Night {
     let prey = f.prey ? this.ships.find((s) => s.id === f.prey && s.state === 'sail') : null;
     if (!prey) {
       f.prey = 0;
-      prey = this.ships.find((s) => s.state === 'sail' && !s.ghost && !s.held && dist(s, f) < f.r);
+      prey = this.ships.find((s) => this.prey(s) && !s.held && dist(s, f) < f.r);
       if (prey) {
         f.prey = prey.id;
         prey.held = f.id;
@@ -717,14 +750,14 @@ export class Night {
       go(10);
       if (m.t <= 0 && Math.abs(m.x) < this.hw + 2 && Math.abs(m.y) < this.hh + 2) {
         m.state = 'aim';
-        m.t = 1.5;
+        m.t = m.rage ? 1.15 : 1.5;
         this.emit('rugit', { x: m.x, y: m.y });
       }
     } else if (m.state === 'aim') {
       // Il vise la lumière. Sans lumière, il vise le navire le plus proche.
       let target = b.held ? b : null;
       if (!target) {
-        for (const s of this.ships) if (s.state === 'sail' && !s.ghost && (!target || dist(s, m) < dist(target, m))) target = s;
+        for (const s of this.ships) if (this.prey(s) && (!target || dist(s, m) < dist(target, m))) target = s;
       }
       target = target ?? { x: 0, y: 0 };
       if (m.t > 0.3) m.aim = { x: target.x, y: target.y };
@@ -739,7 +772,7 @@ export class Night {
       }
     } else if (m.state === 'charge') {
       go(36);
-      for (const s of this.ships) if (s.state === 'sail' && !s.ghost && dist(s, m) < m.r + s.r * 0.7) this.sink(s, 'leviathan');
+      for (const s of this.ships) if (this.prey(s) && dist(s, m) < m.r + s.r * 0.7) this.sink(s, 'leviathan');
       const hit = this.reefs.find((r) => dist(r, m) < r.r + m.r * 0.8);
       if (hit) {
         this.reefs = this.reefs.filter((r) => r !== hit);
@@ -764,13 +797,15 @@ export class Night {
       go(2);
     }
     m.trail.unshift({ x: m.x, y: m.y });
-    if (m.trail.length > 260) m.trail.length = 260;
+    if (m.trail.length > 420) m.trail.length = 420;
   }
 
   bossSwim(m) {
     m.state = 'swim';
-    m.t = this.rand.range(3.2, 5);
+    m.t = m.rage ? this.rand.range(1.6, 2.8) : this.rand.range(3.2, 5);
     m.orbit = this.rand.sign();
+    // Blessé, il appelle des ombres.
+    if (m.rage && this.foes.filter((f) => f.type === 'ombre').length < 2) this.spawnFoe('ombre');
   }
 
   stunBoss(m, damage) {
@@ -787,7 +822,13 @@ export class Night {
   hurtBoss(m, damage) {
     m.hp = Math.max(0, m.hp - damage);
     this.emit('blesse', { x: m.x, y: m.y, hp: m.hp });
-    if (m.hp > 0) return;
+    if (m.hp > 0) {
+      if (m.hp <= m.maxHp / 2 && !m.rage) {
+        m.rage = true;
+        this.emit('rage', { x: m.x, y: m.y });
+      }
+      return;
+    }
     m.state = 'dead';
     m.t = 5;
     this.score += Math.round(2000 * this.scoreMul);
@@ -803,7 +844,7 @@ export class Night {
     if (this.plan.boss) {
       if (!this.boss || this.boss.state !== 'dead' || this.boss.t > 0) return;
       // Le calme revenu, les derniers navires rentrent sans danger.
-    } else if (this.remaining > 0) return;
+    } else if (this.remaining > 0 || this.ships.some((s) => s.raft && s.state !== 'sink')) return;
     this.perfect = this.lost === 0;
     if (this.perfect) this.score += 500;
     this.over = 'aube';

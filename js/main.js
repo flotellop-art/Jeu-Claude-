@@ -155,6 +155,11 @@ const actions = {
   },
 };
 
+function action(name, arg) {
+  if (name !== 'choisir') sound.play('clic');
+  actions[name]?.(arg);
+}
+
 function showPause() {
   mode = 'pause';
   sound.duck(true);
@@ -289,9 +294,12 @@ function react(events) {
       const p = world.project(e.x, e.y, 6);
       ui.float(e.cause === 'fantome' ? 'Le fantôme éteint une lanterne' : 'Naufrage', clampX(p.x), p.y, 'rouge');
       navigator.vibrate?.(120);
-    } else if (e.type === 'sauvetage') {
+    } else if (e.type === 'canot' && !saved().seen.canot) {
+      saved().seen.canot = true;
+      ui.hint('Des naufragés ! Ramène leur canot au port avant qu’il coule : la lanterne se rallumera.', 6500);
+    } else if (e.type === 'rescape' || e.type === 'englouti') {
       const p = world.project(e.x, e.y, 6);
-      ui.float('Équipage sauvé', clampX(p.x), p.y);
+      ui.float(e.type === 'rescape' ? 'Lanterne rallumée' : 'Canot englouti', clampX(p.x), p.y, e.type === 'rescape' ? '' : 'rouge');
     } else if (e.type === 'fin') {
       endWait = e.result === 'aube' ? 1.5 : 2.4;
       if (e.result === 'aube') world.dawnGoal = 1;
@@ -376,7 +384,7 @@ function start(carried) {
     return;
   }
   sound = new Sound();
-  ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action: (name, arg) => actions[name]?.(arg), setting });
+  ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action, setting });
   applySettings();
   layout();
   addEventListener('resize', layout);

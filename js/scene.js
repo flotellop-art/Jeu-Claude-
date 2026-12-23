@@ -2,7 +2,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Mesh, Group, ShaderMaterial,
   Vector2, Vector3, Vector4, Color, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, ClampToEdgeWrapping,
-  AdditiveBlending, NormalBlending, DoubleSide, BackSide, DynamicDrawUsage, LinearSRGBColorSpace, NoToneMapping,
+  AdditiveBlending, NormalBlending, DoubleSide, DynamicDrawUsage, LinearSRGBColorSpace, NoToneMapping,
 } from '../vendor/three.min.js';
 import * as S from './shaders.js';
 import * as M from './models.js';
@@ -148,7 +148,7 @@ const WARM = arr('#ffc878');
 const DANGER = arr('#ff5b49');
 const CREAM = arr('#fff3d6');
 const GHOST = arr('#7dffc8');
-const WISP = arr('#54f0d8');
+const WISP = arr('#7f9bff');
 const FOAM = arr('#e8f5ef');
 const VIOLET = arr('#8a5cff');
 
@@ -185,6 +185,12 @@ export class World {
     this.buildLight();
     this.island = new Mesh(M.island(), this.objMat());
     this.scene.add(this.island);
+    this.buildWeather();
+    this.gulls = Array.from({ length: 6 }, (_, i) => {
+      const mesh = new Mesh(this.model('mouette', M.gullModel), this.objMat({ defines: { WING: 1 }, flap: 5 + i * 0.4, base: 1.8 }));
+      this.scene.add(mesh);
+      return mesh;
+    });
     this.ribbons = new Ribbons(this.scene);
     this.soft = new Particles(this.scene, false);
     this.glow = new Particles(this.scene, true);
@@ -197,7 +203,7 @@ export class World {
       uniforms: {
         ...shared,
         uSeen1: { value: 0 }, uOpacity: { value: opts.opacity ?? 1 }, uHurt: { value: 0 }, uBase: { value: opts.base ?? 1 },
-        uTint: { value: new Color(1, 1, 1) }, uBend: { value: 0 },
+        uTint: { value: new Color(1, 1, 1) }, uBend: { value: 0 }, uFlap: { value: opts.flap ?? 17 },
       },
       defines: opts.defines ?? {},
       vertexShader: S.OBJ_VERT, fragmentShader: S.OBJ_FRAG, side: DoubleSide,
@@ -295,6 +301,52 @@ export class World {
     };
     this.beam1 = make(shared.uSpot);
     this.beam2 = make(shared.uSpot2);
+  }
+
+  buildWeather() {
+    const quad = (pts) => {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(pts.flat()), 3));
+      return g;
+    };
+    const R = 130;
+    this.mist = new Mesh(quad([[-R, 3, -R], [-R, 3, R], [R, 3, R], [-R, 3, -R], [R, 3, R], [R, 3, -R]]), new ShaderMaterial({
+      uniforms: { ...shared, uDensity: { value: 0 }, uMist: { value: new Color(0.62, 0.72, 0.74) } },
+      vertexShader: S.MIST_VERT, fragmentShader: S.MIST_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
+    }));
+    this.mist.renderOrder = 5;
+    this.rain = new Mesh(quad([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, -1, 0], [1, 1, 0], [-1, 1, 0]]), new ShaderMaterial({
+      uniforms: { uTime: shared.uTime, uFlash: shared.uFlash, uRain: { value: 0 }, uAspect: { value: 1 } },
+      vertexShader: S.RAIN_VERT, fragmentShader: S.RAIN_FRAG, transparent: true, depthWrite: false, depthTest: false,
+    }));
+    this.rain.renderOrder = 20;
+    for (const m of [this.mist, this.rain]) {
+      m.frustumCulled = false;
+      m.visible = false;
+      this.scene.add(m);
+    }
+  }
+
+  updateWeather(night, dt) {
+    const w = night?.plan.weather;
+    const ease = Math.min(1, dt * 1.2);
+    const mist = this.mist.material.uniforms.uDensity;
+    mist.value += ((w === 'brume' ? 0.62 : 0) - mist.value) * ease;
+    this.mist.visible = mist.value > 0.02;
+    const rain = this.rain.material.uniforms;
+    rain.uRain.value += ((w === 'orage' ? 0.5 : 0) * (1 - this.dawn) - rain.uRain.value) * ease;
+    rain.uAspect.value = this.w / this.h;
+    this.rain.visible = rain.uRain.value > 0.02;
+    // Les mouettes sortent avec le jour.
+    this.gulls.forEach((g, i) => {
+      g.visible = this.dawn > 0.15;
+      if (!g.visible) return;
+      const a = this.time * (0.22 + i * 0.02) + i * 1.9;
+      const r = 13 + i * 4.5;
+      g.position.set(Math.cos(a) * r * 1.2, 21 + i * 1.6 + Math.sin(this.time * 0.8 + i) * 1.4 + (1 - this.dawn) * 30, Math.sin(a) * r + 6);
+      g.rotation.y = -(a + Math.PI / 2);
+      g.scale.setScalar(1.35);
+    });
   }
 
   // Champ calculé une fois par changement de récifs : distance, ombre portée et numéro du rocher.
@@ -473,6 +525,20 @@ export class World {
     this.bakeField([]);
   }
 
+  // Écran d'accueil : quelques navires passent au large.
+  parade() {
+    const t = this.time;
+    // Chacun suit une ligne derrière l'île, d'un bord à l'autre.
+    const yaw = this.titleCam.yaw;
+    const pass = (id, type, far, speed, offset) => {
+      const span = 190 + far;
+      const along = (((t * speed + offset) % span) + span) % span - span / 2;
+      const h = (speed > 0 ? 0 : Math.PI) - yaw;
+      return { id, type, x: along * Math.cos(yaw) - far * Math.sin(yaw), y: -along * Math.sin(yaw) - far * Math.cos(yaw), h, r: 2, v: Math.abs(speed), state: 'dock', bump: 0, bite: 0, held: 0 };
+    };
+    return { ships: [pass(-1, 'voilier', 30, 2.4, 70), pass(-2, 'paquebot', 105, -3, 150), pass(-3, 'barque', 52, -2, 60), pass(-4, 'cargo', 78, 2.2, 160)] };
+  }
+
   drop(o) {
     this.scene.remove(o.mesh);
     o.mesh.material.dispose();
@@ -512,7 +578,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(this.model(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: 1.15 }));
+        const mesh = new Mesh(this.model(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
         mesh.rotation.order = 'YXZ';
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0, size: 1 };
@@ -536,7 +602,7 @@ export class World {
       if (s.ghost) u.uOpacity.value = 0.35 + 0.45 * clamp01(s.hp / 2.4);
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
       this.drawWake(s, o, dt);
-      if (!s.ghost && s.state === 'sail') this.drawCourse(s, night);
+      if (!s.ghost && !s.raft && s.state === 'sail') this.drawCourse(s);
       if (s.state === 'sink') {
         if (Math.random() < dt * 26) this.bubble(s.x, s.y);
       } else {
@@ -578,7 +644,7 @@ export class World {
   }
 
   // Ligne pointillée devant chaque navire : sa route s'il n'est plus guidé.
-  drawCourse(s, night) {
+  drawCourse(s) {
     const danger = s.danger < 4.2;
     const len = Math.min(danger ? Math.max(3, s.danger * s.v) : 15, 17);
     const col = danger ? DANGER : CREAM;
@@ -611,7 +677,7 @@ export class World {
         const kinds = {
           ombre: () => new Mesh(this.model('ombre', M.shadeModel), this.objMat({ defines: { SHADE: 1 }, base: 0.9 })),
           phalene: () => new Mesh(this.model('phalene', M.mothModel), this.objMat({ defines: { WING: 1 }, base: 1.5 })),
-          kraken: () => new Mesh(this.model('kraken', M.tentacleModel), this.objMat({ defines: { TENTACLE: 1 }, base: 1.25 })),
+          kraken: () => new Mesh(this.model('kraken', M.tentacleModel), this.objMat({ defines: { TENTACLE: 1 }, base: 1.9 })),
           feu: () => new Group(),
         };
         o = { mesh: kinds[f.type](), grow: 0 };
@@ -641,10 +707,11 @@ export class World {
         const up = f.state === 'bubble' ? 0 : 1;
         o.grow += (up - o.grow) * Math.min(1, dt * 2.6);
         m.position.set(f.x, y - 9.5 * (1 - o.grow), f.y);
-        m.scale.setScalar(0.92);
+        m.scale.setScalar(1.12);
         m.visible = o.grow > 0.02;
         const bend = m.material.uniforms.uBend;
         bend.value += ((f.prey ? 1 : 0) - bend.value) * Math.min(1, dt * 3);
+        if (up && Math.random() < dt * 8) this.bubble(f.x, f.y);
         if (f.state === 'bubble') {
           for (let i = 0; i < 2; i++) if (Math.random() < dt * 22) this.bubble(f.x + (Math.random() - 0.5) * 9, f.y + (Math.random() - 0.5) * 9);
           this.glow.put(f.x, 0.6, f.y, 7 + Math.sin(t * 6), VIOLET, 0.3, 2);
@@ -673,7 +740,7 @@ export class World {
     if (!b) return;
     if (!this.boss) {
       const parts = [new Mesh(this.model('tete', M.leviathanHead), this.objMat({ base: 1.35 }))];
-      for (let i = 0; i < 12; i++) parts.push(new Mesh(this.model('anneau', M.leviathanSegment), parts[0].material));
+      for (let i = 0; i < 15; i++) parts.push(new Mesh(this.model('anneau', M.leviathanSegment), parts[0].material));
       for (const m of parts) this.scene.add(m);
       this.boss = { parts, sink: 0 };
     }
@@ -701,10 +768,10 @@ export class World {
     for (let i = 1; i < b.trail.length && seg < parts.length; i++) {
       const p = b.trail[i];
       acc += Math.hypot(p.x - prev.x, p.y - prev.y);
-      if (acc >= 3.3) {
+      if (acc >= (seg === 1 ? 3.4 : 2.7)) {
         acc = 0;
         const m = parts[seg];
-        const k = 1.12 * (1 - Math.pow(seg / parts.length, 2) * 0.72);
+        const k = 1.3 * (1 - Math.pow(seg / parts.length, 2) * 0.76);
         m.visible = true;
         m.position.set(p.x, Math.sin(seg * 0.95 - t * 2.4) * 1.7 - 0.7 - down, p.y);
         m.rotation.y = -Math.atan2(prev.y - p.y, prev.x - p.x);
@@ -757,9 +824,12 @@ export class World {
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
         for (let i = 0; i < 16; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
-      } else if (e.type === 'perdu' || e.type === 'sauvetage') {
+      } else if (e.type === 'rescape') {
+        this.ring(PORT.x, PORT.y, CREAM, 3, 20, 1.1);
+        for (let i = 0; i < 26; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
+      } else if (e.type === 'perdu') {
         this.splash(e.x, e.y, 26, 11);
-        this.ring(e.x, e.y, e.type === 'perdu' ? DANGER : WARM, 2, 11, 1);
+        this.ring(e.x, e.y, DANGER, 2, 11, 1);
         this.shake = Math.max(this.shake, 0.55);
       } else if (e.type === 'choc' || e.type === 'heurt') {
         this.splash(e.x, e.y, 9, 7);
@@ -788,7 +858,7 @@ export class World {
       } else if (e.type === 'blesse') {
         for (let i = 0; i < 20; i++) this.spark(e.x, 3, e.y, DANGER);
         this.shake = Math.max(this.shake, 0.5);
-      } else if (e.type === 'leviathan' || e.type === 'rugit') {
+      } else if (e.type === 'leviathan' || e.type === 'rugit' || e.type === 'rage') {
         this.shake = Math.max(this.shake, 0.45);
       } else if (e.type === 'recif') {
         this.splash(e.x, e.y, 24, 10);
@@ -820,6 +890,7 @@ export class World {
     const bolt = this.lightningFx > 0 ? this.lightningFx * (0.55 + 0.45 * Math.sin(t * 50)) : 0;
     shared.uFlash.value = Math.min(1, Math.max(smooth(clamp01(flashT * 1.6)) * 0.8 + this.flash * 0.4, bolt * 0.8));
 
+    this.updateWeather(night, dt);
     this.glowCount = 0;
     this.addSeaGlow(-6, 19.6, 8, 0.5, arr('#ff5a4a'));
     this.addSeaGlow(6, 19.6, 8, 0.5, arr('#57e08a'));
@@ -841,6 +912,7 @@ export class World {
       const a = t * 0.42 + 1.2;
       shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, lampOn);
       shared.uSpot2.value.set(-Math.cos(a) * 62, -Math.sin(a) * 62, 12, lampOn);
+      if (!this.reefs.size) this.syncShips(this.parade(), dt);
     }
     for (let i = this.glowCount; i < 10; i++) this.seaU.uGlows.value[i].w = 0;
     this.beam2.visible = shared.uSpot2.value.w > 0;

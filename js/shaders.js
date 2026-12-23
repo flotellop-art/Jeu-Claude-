@@ -6,7 +6,7 @@ export const shared = {
   uLamp: { value: new Vector3(0, 19.4, 0) },
   uSpot: { value: new Vector4(0, 40, 9, 0) }, // x, z, rayon, intensité
   uSpot2: { value: new Vector4(0, 0, 0, 0) },
-  uBeamCol: { value: new Color(1.0, 0.945, 0.83) },
+  uBeamCol: { value: new Color(1.0, 0.93, 0.77) },
   uAmbient: { value: new Color('#16303a') },
   uMoonCol: { value: new Color('#5f8c9c') },
   uMoonDir: { value: new Vector3(-0.45, 0.72, -0.53).normalize() },
@@ -115,7 +115,7 @@ void main() {
   vec3 toLamp = normalize(uLamp - vW);
   float diff = 0.55 + 0.75 * max(dot(N, toLamp), 0.0);
   float spec = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
-  vec3 lit = (uLit * (0.72 + 0.5 * tone) + 0.14) * diff * uBeamCol + uBeamCol * spec * 0.6;
+  vec3 lit = (mix(uLit, vec3(1.0, 0.93, 0.80), 0.30) * (0.72 + 0.5 * tone) + 0.10) * diff * uBeamCol + uBeamCol * spec * 0.6;
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
   // Fanaux des navires et feux du port
@@ -137,8 +137,9 @@ void main() {
     col += vec3(0.10, 0.34, 0.32) * seen * exp(-abs(rock - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn);
   }
   // Aube
-  vec3 sunny = mix(uLit * 0.62, uSunCol, 0.30 + 0.40 * pow(max(dot(reflect(-normalize(vec3(0.5, 0.35, -0.8)), N), V), 0.0), 6.0)) * (0.7 + 0.45 * tone);
-  col = mix(col, sunny, uDawn * 0.85);
+  float glare = pow(max(dot(reflect(-normalize(vec3(0.5, 0.42, -0.75)), N), V), 0.0), 7.0);
+  vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
+  col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));
   gl_FragColor = vec4(fogged(col, dCam), 1.0);
 }`;
 
@@ -150,7 +151,7 @@ attribute vec2 bend;           // x : hauteur relative, y : phase (tentacules, v
 varying vec3 vW, vCol;
 varying float vGlow;
 uniform float uTime;
-uniform float uBend;
+uniform float uBend, uFlap;
 void main() {
   vec3 p = position;
   #ifdef TENTACLE
@@ -163,7 +164,7 @@ void main() {
     p.y -= t * t * 1.6 * (0.6 + 0.4 * sin(uTime * 1.4 + a));
   #endif
   #ifdef WING
-    float flap = sin(uTime * 17.0 + bend.y) * 0.9 + 0.25;
+    float flap = sin(uTime * uFlap + modelMatrix[3].x * 0.35) * 0.9 + 0.25;
     p.y += abs(p.z) * flap * bend.x;
     p.z *= 1.0 - 0.25 * abs(flap) * bend.x;
   #endif
@@ -302,6 +303,60 @@ void main() {
   if (vDash >= 0.0 && fract(vDash - uTime * 0.55) > 0.52) discard;
   float L = vDash >= 0.0 ? 1.0 : 0.30 + 0.9 * max(max(beamAt(vW.xz), uFlash), uDawn);
   gl_FragColor = vec4(vTint.rgb, vTint.a * min(L, 1.0));
+}`;
+
+// Brume qui dérive au ras de l'eau, percée par le faisceau.
+export const MIST_VERT = /* glsl */ `
+varying vec3 vW;
+void main() {
+  vW = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}`;
+export const MIST_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vW;
+uniform float uDensity;
+uniform vec3 uMist;
+${LIGHT}
+float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 9358.5453); }
+float vn(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+void main() {
+  vec2 p = vW.xz * 0.045;
+  float n = vn(p + uTime * vec2(0.05, 0.02)) * 0.6 + vn(p * 2.3 - uTime * vec2(0.03, 0.05)) * 0.3 + vn(p * 5.1 + uTime * 0.04) * 0.1;
+  float a = smoothstep(0.38, 0.78, n) * uDensity * (1.0 - uDawn);
+  float L = max(beamAt(vW.xz), uFlash);
+  a *= 1.0 - 0.72 * L;
+  gl_FragColor = vec4(mix(uMist, uBeamCol, 0.5 * L), a);
+}`;
+
+// Pluie : traits obliques sur tout l'écran.
+export const RAIN_VERT = /* glsl */ `
+varying vec2 vU;
+void main() {
+  vU = position.xy;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+export const RAIN_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vU;
+uniform float uTime, uRain, uAspect, uFlash;
+float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float layer(vec2 p, float scale, float speed) {
+  p.x += p.y * 0.16;
+  float col = floor(p.x * scale);
+  float r = h1(col + scale);
+  float y = fract(p.y * (0.9 + 0.5 * r) + uTime * speed * (0.8 + 0.4 * r) + r * 7.0);
+  float w = abs(fract(p.x * scale) - 0.5);
+  return step(0.45, h1(col * 1.7 + 3.0)) * smoothstep(0.16, 0.02, w) * smoothstep(0.80, 0.98, y) * (1.0 - step(0.985, y));
+}
+void main() {
+  vec2 p = vec2(vU.x * uAspect, vU.y);
+  float a = layer(p, 30.0, 2.1) * 0.5 + layer(p + 3.1, 52.0, 2.7) * 0.32;
+  gl_FragColor = vec4(0.78, 0.88, 0.98, a * uRain * (0.55 + 0.6 * uFlash));
 }`;
 
 export const SKY_VERT = /* glsl */ `

@@ -340,8 +340,32 @@ function paquebot() {
   return b.build();
 }
 
-export const shipModels = { barque, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true) };
-export const LANTERN_AT = { barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7] };
+function canot() {
+  // Des naufragés qui agitent un fanal.
+  const b = new Builder();
+  b.hull(4.4, 2.0, -0.5, 0.5, { side: '#e8893a', stripe: CREAM, bottom: '#a85a22', floor: '#c39a6b', sheer: 0.4, rail: 0.22 });
+  [[-1.1, 0.35, '#3f7f8c'], [0, -0.35, '#c9473c'], [1.0, 0.2, '#d9b24c']].forEach(([x, z, c]) => {
+    b.box(x, 0.5, z, 0.55, 0.85, 0.6, c);
+    b.box(x, 1.35, z, 0.42, 0.42, 0.42, '#f0c8a4');
+  });
+  b.pole(1.0, 1.2, 0.62, 1.5, 0.06, '#6f4e33');
+  lantern(b, 1.0, 2.6, 0.62, '#ffb070', 0.42);
+  return b.build();
+}
+
+export function gullModel() {
+  const b = new Builder();
+  b.box(0, -0.1, 0, 1.2, 0.26, 0.3, '#ffffff', { top: 0.7 });
+  b.box(0.68, -0.04, 0, 0.3, 0.14, 0.14, '#f2a03c');
+  for (const s of [-1, 1]) {
+    b.tri([0.35, 0, 0], [0.1, 0, s * 1.7], [-0.35, 0, 0], '#eef3f4', 0, [[0, 0], [1, 0], [0, 0]]);
+    b.tri([0.1, 0, s * 1.2], [-0.15, 0, s * 2.3], [-0.2, 0, s * 1.1], '#8b98a0', 0, [[0.7, 0], [1.3, 0], [0.7, 0]]);
+  }
+  return b.build();
+}
+
+export const shipModels = { barque, canot, voilier: () => voilier(false), cargo, paquebot, fantome: () => voilier(true) };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7] };
 
 // --- Monstres --------------------------------------------------------------------
 

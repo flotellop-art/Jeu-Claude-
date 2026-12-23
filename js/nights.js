@@ -8,6 +8,7 @@ export const SHIPS = {
   voilier: { name: 'Voilier', speed: 6.8, turn: 1.9, r: 2.0, points: 150, hull: 0 },
   cargo: { name: 'Cargo', speed: 4.0, turn: 0.95, r: 2.9, points: 250, hull: 1 },
   paquebot: { name: 'Paquebot', speed: 5.6, turn: 0.85, r: 3.3, points: 400, hull: 0 },
+  canot: { name: 'Canot', speed: 5.4, turn: 2.6, r: 1.2, points: 0, hull: 99 },
   fantome: { name: 'Vaisseau fantôme', speed: 3.5, turn: 1.1, r: 2.2, points: 200, hull: 0 },
 };
 
@@ -25,10 +26,10 @@ const NIGHTS = [
   { ships: 6, gap: 8.5, cap: 2, reefs: 6, types: { barque: 1 }, foes: {} },
   { ships: 8, gap: 7.2, cap: 3, reefs: 7, types: { barque: 3, voilier: 1 }, foes: { ombre: 2 } },
   { ships: 9, gap: 6.6, cap: 3, reefs: 8, types: { barque: 3, voilier: 2, cargo: 1 }, foes: { ombre: 2, feu: 2 } },
-  { ships: 10, gap: 6.2, cap: 4, reefs: 9, types: { barque: 3, voilier: 2, cargo: 2 }, foes: { ombre: 3, feu: 1, kraken: 1 } },
-  { ships: 11, gap: 5.8, cap: 4, reefs: 9, types: { barque: 3, voilier: 2, cargo: 2, paquebot: 1 }, foes: { ombre: 3, kraken: 1, phalene: 5 } },
-  { ships: 12, gap: 5.4, cap: 5, reefs: 10, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 }, foes: { ombre: 3, feu: 2, kraken: 1, fantome: 2 } },
-  { ships: 99, gap: 8.0, cap: 3, reefs: 11, types: { barque: 3, voilier: 2, cargo: 1 }, foes: {}, boss: true },
+  { ships: 11, gap: 5.9, cap: 4, reefs: 9, types: { barque: 3, voilier: 2, cargo: 2 }, foes: { ombre: 4, feu: 1, kraken: 1 } },
+  { ships: 12, gap: 5.4, cap: 4, reefs: 9, types: { barque: 3, voilier: 2, cargo: 2, paquebot: 1 }, foes: { ombre: 4, kraken: 2, phalene: 6 } },
+  { ships: 14, gap: 5.0, cap: 5, reefs: 10, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 }, foes: { ombre: 4, feu: 2, kraken: 1, fantome: 3 } },
+  { ships: 99, gap: 7.2, cap: 3, reefs: 11, types: { barque: 3, voilier: 2, cargo: 1 }, foes: {}, boss: true },
 ];
 
 const RANDOM_WEATHER = ['brume', 'orage', 'courant', 'rousse', 'maree', 'pleine'];

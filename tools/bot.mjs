@@ -52,6 +52,7 @@ function choose(n, skill) {
     const w = waypoint(s);
     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(w.y - s.y, w.x - s.x) - s.h), Math.cos(Math.atan2(w.y - s.y, w.x - s.x) - s.h)));
     let u = Math.min(s.danger, 12) + (off < 0.12 && s.danger > 6 ? 14 : 0);
+    if (s.raft) u = 5;
     if (s.lit) u -= 2.2;
     if (!s.entered) u += 6;
     if (s.held) {

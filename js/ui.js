@@ -12,6 +12,8 @@ const el = (tag, cls, html) => {
   return n;
 };
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+// Espaces insécables avant la ponctuation double et les pourcentages.
+const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
 export const FOES = {
@@ -64,8 +66,8 @@ export class UI {
 
   updateHud(n, score) {
     this.set('nuit-nom', n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`);
-    const total = n.plan.ships;
-    this.set('nuit-reste', n.plan.boss ? 'Vaincs la bête' : `${Math.min(total, total - n.remaining)} sur ${total} passés`);
+    const left = n.remaining;
+    this.set('nuit-reste', n.plan.boss ? 'Vaincs la bête' : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     this.set('score-val', fmt(score + n.score));
     this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
     if (this.last.lives !== n.lives) {
@@ -102,7 +104,7 @@ export class UI {
     const p = $('conseil');
     clearTimeout(this.hintTimer);
     if (!text) return p.classList.remove('vu');
-    p.textContent = text;
+    p.textContent = typo(text);
     p.classList.add('vu');
     if (ms) this.hintTimer = setTimeout(() => p.classList.remove('vu'), ms);
   }
@@ -110,7 +112,7 @@ export class UI {
   announce(title, html, ms = 2600) {
     const a = $('annonce');
     clearTimeout(this.announceTimer);
-    a.innerHTML = `<h2>${title}</h2>${html ? `<p>${html}</p>` : ''}`;
+    a.innerHTML = typo(`<h2>${title}</h2>${html ? `<p>${html}</p>` : ''}`);
     a.classList.add('vu');
     this.announceTimer = setTimeout(() => a.classList.remove('vu'), ms);
   }
@@ -130,6 +132,7 @@ export class UI {
     }
     m.used = true;
     m.node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${rot !== undefined ? ` rotate(${rot.toFixed(2)}rad)` : ''}`;
+    return m.node;
   }
 
   updateMarks(night, world) {
@@ -137,6 +140,13 @@ export class UI {
     const pad = 22;
     for (const s of night.ships) {
       if (s.state !== 'sail' || s.ghost) continue;
+      if (s.raft) {
+        const q = world.project(s.x, s.y, 5);
+        const m = this.mark(`c${s.id}`, 'canot', ICONS.ring, q.x, q.y - 22);
+        m.style.setProperty('--reste', Math.round((s.left / s.total) * 40) / 40);
+        m.classList.toggle('presse', s.left < 7);
+        continue;
+      }
       const p = world.project(s.x, s.y, 0);
       const out = p.x < pad / 2 || p.x > world.w - pad / 2 || p.y < world.insets.top - 6 || p.y > world.h - pad / 2;
       if (!s.entered && out) {
@@ -171,7 +181,7 @@ export class UI {
 
   show(cls, html) {
     this.screen.className = `${cls} vu`;
-    this.screen.innerHTML = html;
+    this.screen.innerHTML = typo(html);
     this.screen.scrollTop = 0;
   }
   hide() {
@@ -212,7 +222,7 @@ export class UI {
       const tag = have ? `<em>Niveau ${have + 1}</em>` : '';
       return `<button data-do="choisir" data-arg="${u.id}">${ICONS[u.icon]}<b>${u.name}</b><span>${u.text}</span>${tag}</button>`;
     }).join('');
-    this.show('panneau', `<section class="carte">
+    this.show('panneau jour', `<section class="carte">
       <header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
       <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>points cette nuit</span></div></div>
       <header><p>Choisis une amélioration pour la nuit ${night + 1}.</p></header>
@@ -276,6 +286,7 @@ export class UI {
       ['lens', 'Port', 'Mène chaque navire entre les feux rouge et vert, au sud de l’île.'],
       ['flash', 'Éclat', `Il montre tout et fige les monstres. ${flash} Cinq navires au port le rechargent.`],
       ['lantern', 'Lanternes', 'Chaque naufrage en éteint une. À zéro, la partie est perdue.'],
+      ['ring', 'Naufragés', 'Ramène leur canot au port avant qu’il coule : la lanterne perdue se rallume.'],
       ...Object.entries(FOES).map(([k, f]) => [k, f.name, f.text]),
     ];
     this.show('panneau', `<section class="carte etroite"><header><h2>Comment jouer</h2></header>

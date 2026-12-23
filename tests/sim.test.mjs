@@ -9,7 +9,9 @@ const make = (over = {}) => new Night({ seed: 1, night: 1, mods: modsFrom([]), l
 const off = { x: 0, y: 0, held: false, flash: false };
 const quiet = (over) => {
   const n = make(over);
+  // Un navire attend au large pour que la nuit ne se termine pas.
   n.queue = [{ at: 1e6, type: 'barque' }];
+  n.plan.cap = 0;
   n.foeQueue = [];
   n.reefs = [];
   return n;
@@ -157,6 +159,25 @@ test('les améliorations proposées sont distinctes et respectent leur maximum',
     assert.ok(offer(seed, 5, owned, 1, MAX_LIVES).some((u) => u.heal));
     assert.ok(!offer(seed, 5, owned, MAX_LIVES, MAX_LIVES).some((u) => u.heal));
   }
+});
+
+test('un naufrage laisse un canot, et le ramener rend la lanterne', () => {
+  const n = quiet();
+  n.addReef(30, 34, 3);
+  put(n, 'barque', 14, 34, 0);
+  const wreck = run(n, 5);
+  assert.ok(wreck.some((e) => e.type === 'canot'));
+  assert.equal(n.lives, MAX_LIVES - 1);
+  const raft = n.ships.find((s) => s.raft);
+  const events = [];
+  for (let i = 0; i < 140 && !events.some((e) => e.type === 'rescape'); i++) {
+    events.push(...run(n, 0.1, () => {
+      const a = Math.atan2(PORT.y + 4 - raft.y, PORT.x - raft.x);
+      return { x: raft.x + Math.cos(a) * 6, y: raft.y + Math.sin(a) * 6, held: true, flash: false };
+    }));
+  }
+  assert.ok(events.some((e) => e.type === 'rescape'));
+  assert.equal(n.lives, MAX_LIVES);
 });
 
 test('chaque amélioration change un réglage', () => {
