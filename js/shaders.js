@@ -126,7 +126,7 @@ uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b :
 uniform vec2 uFieldSize;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
-uniform float uGlint, uCosmos, uCloud;
+uniform float uGlint, uCosmos, uCloud, uSwell;
 uniform vec2 uRoad;            // la route de la lune : sa force, son écart au phare
 uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur
 uniform float uPlankton;
@@ -252,16 +252,32 @@ void main() {
   L = max(L, uFlash * 0.85);
   vec3 toLamp = normalize(uLamp - vW);
   float diff = 0.55 + 0.75 * max(dot(N, toLamp), 0.0);
-  float spec = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
+  float mirror = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
   vec3 beam = beamCol(vW.xz);
-  vec3 lit = (mix(uLit, vec3(1.0, 0.92, 0.76), 0.48) * (0.72 + 0.5 * tone) + 0.10) * diff * beam + beam * spec * 0.6;
+  vec3 lit = (mix(uLit, vec3(1.0, 0.92, 0.76), 0.48) * (0.72 + 0.5 * tone) + 0.10) * diff * beam + beam * mirror * 0.6;
   lit = mix(lit, mix(uLit, vec3(1.0, 0.95, 0.86), 0.45) * beam * (0.52 + 0.56 * puff), uCloud * 0.85);
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
-  // Fanaux des navires et feux du port
+  // Des moutons : un trait d'écume sur les plus hautes crêtes, plus souvent quand ça souffle.
+  float high = vW.y / max(uSwell, 0.4) - 0.62 + 0.3 * clamp(uSwell - 0.8, 0.0, 1.0);
+  if (high > 0.02 && uCloud < 0.5 && dCam < 260.0) {
+    high = min(high * 2.3, 1.0);
+    float ridge = (mod((vW.x + vW.z) * 0.33 + uTime * 1.25 + 1.5708, 6.2832) - 3.1416) * 2.14; // mètres jusqu'à la crête
+    ridge = abs(ridge + 0.7 * sin(vW.x * 0.52 - vW.z * 0.6) + 0.22 * sin(vW.x * 1.9 - vW.z * 1.6));
+    col = mix(col, uFoam, high * (1.0 - smoothstep(0.42 * high, 0.42 * high + 0.22, ridge)) * (0.2 + 0.5 * L + 0.4 * uDawn));
+  }
+
+  // La grande lampe se mire dans l'eau, même quand le faisceau regarde ailleurs.
+  col += uBeamCol * (mirror * mirror * mirror * 0.42 * (1.0 - L) * (1.0 - uDawn) * (1.0 - uCloud));
+
+  // Fanaux des navires et feux du port : leur lueur, et leur reflet qui danse d'une facette à l'autre.
   for (int i = 0; i < glows; i++) {
     float g = max(0.0, 1.0 - length(vW.xz - uGlows[i].xy) / uGlows[i].z);
-    col += uGlowCols[i] * g * g * uGlows[i].w * (0.45 + 0.8 * tone);
+    if (g <= 0.0) continue;
+    vec3 to = normalize(vec3(uGlows[i].x, 3.4, uGlows[i].y) - vW);
+    float dance = max(dot(reflect(-to, N), V), 0.0);
+    dance *= dance * dance;
+    col += uGlowCols[i] * uGlows[i].w * (g * g * (0.45 + 0.8 * tone) + g * dance * dance * dance * (1.0 - uCloud));
   }
 
   if (frost < 6.0) {

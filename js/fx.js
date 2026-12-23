@@ -5,7 +5,7 @@ import {
 import * as S from './shaders.js';
 
 const MAX_PART = 420;
-const MAX_RIBBON = 3600;
+const MAX_RIBBON = 6000;
 
 export class Particles {
   constructor(scene, additive) {

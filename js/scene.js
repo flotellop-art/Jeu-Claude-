@@ -33,6 +33,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // Teintes de la nuit suspendue.
+const CHURN = 9; // tronçons de sillage où l'eau reste battue
 const CALM = new Color('#3b3a86');
 const MORNING = new Color(0.98, 0.65, 0.46);
 const CALM_MOON = new Color('#8f96e8');
@@ -316,8 +317,9 @@ export class World {
         const y = ((j + 0.5) / ny - 0.5) * h;
         const dist = Math.hypot(x, y);
         let best = Math.max(dist - ISLAND_R - 0.6, -4);
-        // Les jetées du port
-        if (y > 8 && y < 21.5) best = Math.min(best, Math.max(Math.abs(Math.abs(x) - 6.2) - 1.1, y - 20.8));
+        // Les jetées du port, et leurs têtes rondes
+        const side = Math.abs(Math.abs(x) - 6);
+        if (y > 8 && y < 27) best = Math.min(best, Math.hypot(side, y - 19.2) - 1.6, Math.max(side - 1, y - 19.2));
         let id = S.MOST.reefs - 1;
         let shadow = 0;
         let veil = 0; // l'ombre des toits d'Ys, que la marée efface
@@ -866,7 +868,7 @@ export class World {
       u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : 0.74) * (1 - r.seen);
       if (r.roof) this.tideRoof(r, night.tide);
     });
-    this.seaU.uSeen.value[S.MOST.reefs - 1] = 0;
+    this.seaU.uSeen.value[S.MOST.reefs - 1] = 0.3; // la côte de l'île : on la voit toujours un peu
     if (night.mods.lamps) for (const r of night.reefs) if (r.buoy) this.drawLamp(r);
   }
 
@@ -1214,7 +1216,7 @@ export class World {
     o.next -= dt;
     if (o.next <= 0 && s.v > 0.6 && s.state !== 'sink') {
       o.next = 0.16;
-      o.wake.unshift({ x: s.x - Math.cos(s.h) * s.r * 1.6, y: s.y - Math.sin(s.h) * s.r * 1.6, h: s.h, w: s.r * 0.5, a: Math.min(1, s.v / 5) });
+      o.wake.unshift({ x: s.x - Math.cos(s.h) * s.r * 1.6, y: s.y - Math.sin(s.h) * s.r * 1.6, h: s.h, w: s.r * 0.5, a: Math.min(1, s.v / 5), bits: [0, 1, 2].map(() => ({ side: Math.random() * 2 - 1, k: 0.35 + Math.random() * 0.75, turn: Math.random() * 3 })) });
       if (o.wake.length > 20) o.wake.pop();
     } else if (o.next <= 0 && o.wake.length) {
       // À l'arrêt, le sillage s'efface.
@@ -1234,6 +1236,40 @@ export class World {
       const a0 = 0.62 * force * p.a * (1 - i / 20);
       const a1 = 0.62 * force * q.a * (1 - (i + 1) / 20);
       for (const side of [-1, 1]) this.ribbons.quad(P(p, side, i, true), P(p, side, i, false), P(q, side, i + 1, false), P(q, side, i + 1, true), col, a0, a1);
+      // L'eau battue derrière la poupe : des éclats d'écume qui s'écartent et fondent.
+      if (i < CHURN) for (const b of p.bits) {
+        const age = i / CHURN;
+        this.fleck(p.x - Math.sin(p.h) * b.side * (p.w + i * 0.07), p.y + Math.cos(p.h) * b.side * (p.w + i * 0.07), b.k * (0.3 + 0.5 * p.w) * (1 - 0.6 * age), b.turn, col, 0.5 * force * p.a * (1 - age));
+      }
+    }
+    if (s.state === 'sail' && s.v > 1.5) this.drawBow(s, o, col, force);
+  }
+
+  // Un éclat d'écume : un petit losange posé sur la houle.
+  fleck(x, z, r, turn, col, a) {
+    const y = waveAt(x, z, this.time) + 0.14;
+    const [c, n] = [Math.cos(turn) * r, Math.sin(turn) * r];
+    this.ribbons.quad([x + c, y, z + n], [x - n * 0.7, y, z + c * 0.7], [x - c, y, z - n], [x + n * 0.7, y, z - c * 0.7], col, a, a, -5, -5);
+  }
+
+  // La moustache : deux lèvres d'eau que l'étrave ouvre, plus hautes quand le nez plonge.
+  drawBow(s, o, col, force) {
+    if (o.nose === undefined) {
+      const g = o.mesh?.geometry;
+      if (g && !g.boundingBox) g.computeBoundingBox();
+      [o.nose, o.beam] = g ? [g.boundingBox.max.x, Math.min(g.boundingBox.max.z, -g.boundingBox.min.z)] : [s.r * 1.75, s.r * 0.6];
+    }
+    const [c, n] = [Math.cos(s.h), Math.sin(s.h)];
+    const k = Math.min(1, s.v / 6) * (0.75 + 0.25 * Math.sin(this.time * 2.6 + s.id * 1.7));
+    const at = (f, side, up) => {
+      const [x, z] = [s.x + c * f - n * side, s.y + n * f + c * side];
+      return [x, waveAt(x, z, this.time) + up, z];
+    };
+    const [nose, wide] = [o.nose, o.beam + 0.8];
+    const reach = nose * (0.5 + 0.5 * k); // jusqu'où l'eau s'ouvre le long de la coque
+    for (const e of [-1, 1]) {
+      this.ribbons.quad(at(nose + 0.5, e * 0.1, 0.2), at(nose - 0.2, e * 0.7, 0.2 + 0.7 * k), at(nose - reach * 0.55, e * (wide + 0.7 * k), 0.16), at(nose - reach * 0.5, e * wide * 0.7, 0.16), col, 0.6 * force * k, 0.42 * force * k, -5, -5); // son propre fanal l'éclaire
+      this.ribbons.quad(at(nose - reach * 0.5, e * wide * 0.7, 0.16), at(nose - reach * 0.55, e * (wide + 0.7 * k), 0.16), at(nose - reach * 1.5, e * (wide + 1.3 * k), 0.16), at(nose - reach * 1.4, e * (wide + 0.5 * k), 0.16), col, 0.42 * force * k, 0, -5, -5);
     }
   }
 
