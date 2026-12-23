@@ -11,11 +11,16 @@ import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
+import { FLARE_TIME } from './keepers.js';
 
 const { shared, waveAt } = S;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (t) => t * t * (3 - 2 * t);
+
+// Teintes de la nuit suspendue.
+const CALM = new Color('#3b3a86');
+const CALM_MOON = new Color('#8f96e8');
 
 export class World {
   constructor(canvas) {
@@ -33,6 +38,9 @@ export class World {
     this.dawn = 0;
     this.dawnGoal = 0;
     this.flash = 0;
+    this.calm = 0; // nuit suspendue, de 0 à 1
+    this.bolt = null; // trait du harpon
+    this.nextRing = 0;
     this.lightningFx = 0;
     this.shake = 0;
     this.blackout = 0;
@@ -77,7 +85,7 @@ export class World {
     return new ShaderMaterial({
       uniforms: {
         ...shared,
-        uSeen1: { value: 0 }, uOpacity: { value: opts.opacity ?? 1 }, uHurt: { value: 0 }, uBase: { value: opts.base ?? 1 },
+        uSeen1: { value: 0 }, uOpacity: { value: opts.opacity ?? 1 }, uHurt: { value: 0 }, uWraith: { value: 0 }, uBase: { value: opts.base ?? 1 },
         uTint: { value: new Color(1, 1, 1) }, uBend: { value: 0 }, uFlap: { value: opts.flap ?? 17 },
         uHide: { value: 0 }, uVeil: { value: this.palNow.deep },
       },
@@ -629,6 +637,7 @@ export class World {
       mesh.scale.setScalar(scale * 1.06);
       const u = mesh.material.uniforms;
       if (s.ghost) u.uOpacity.value = 0.35 + 0.45 * clamp01(s.hp / 2.4);
+      u.uWraith.value += ((s.pass && s.state === 'sail' ? 0.75 : 0) - u.uWraith.value) * Math.min(1, dt * 8);
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
       this.drawWake(s, o, dt);
       if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen) this.drawCourse(s);
@@ -636,7 +645,9 @@ export class World {
         if (Math.random() < dt * 26) this.bubble(s.x, s.y);
       } else {
         const [lx, ly] = M.LANTERN_AT[s.type];
-        const col = s.ghost ? GHOST : WARM;
+        const wraith = s.pass && s.state === 'sail';
+        if (wraith && Math.random() < dt * 14) this.spark(s.x + (Math.random() - 0.5) * 3, 2, s.y + (Math.random() - 0.5) * 3, GHOST);
+        const col = s.ghost || wraith ? GHOST : WARM;
         const gx = s.x + c * lx;
         const gz = s.y + n * lx;
         this.glow.put(gx, y + ly * 1.06, gz, 3.6 + Math.sin(t * 7 + s.id) * 0.25, col, 0.85 * scale);
@@ -733,6 +744,38 @@ export class World {
     if (b.state === 'dead' && Math.random() < 0.5) this.bubble(b.x + (Math.random() - 0.5) * 16, b.y + (Math.random() - 0.5) * 16);
   }
 
+  // Ce que montrent les pouvoirs des gardiens tant qu'ils durent.
+  drawPowers(night, dt) {
+    const t = this.time;
+    const f = night.flare;
+    shared.uFlare.value.w = 0;
+    if (f) {
+      const k = Math.min(1, f.t / 1.5, (FLARE_TIME - f.t) * 2);
+      shared.uFlare.value.set(f.x, f.y, f.R, k * (0.8 + 0.06 * Math.sin(t * 23)));
+      const y = 9 + Math.sin(t * 1.3) * 0.5;
+      this.glow.put(f.x, y, f.y, 5 + Math.sin(t * 31) * 0.7, CREAM, k);
+      this.glow.put(f.x, y, f.y, 15, DANGER, 0.55 * k);
+      this.addSeaGlow(f.x, f.y, f.R * 1.3, 0.35 * k, DANGER);
+      if (Math.random() < dt * 26) this.glow.add({ x: f.x, y, z: f.y, vx: (Math.random() - 0.5) * 5, vz: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3, size: 0.8, grow: -0.6, life: 1, color: Math.random() < 0.5 ? WARM : DANGER, alpha: k });
+      if (Math.random() < dt * 9) this.soft.add({ x: f.x, y: y + 1, z: f.y, vy: 3, vx: 1.5, size: 1, grow: 1.8, life: 2.2, color: [0.75, 0.62, 0.62], alpha: 0.28 * k });
+    }
+    this.nextRing -= dt;
+    if (night.recall > 0 && this.nextRing <= 0) {
+      this.nextRing = 0.7;
+      this.ring(PORT.x, PORT.y, WARM, 4, 46, 1.5);
+    }
+    if (!this.bolt) return;
+    // Le harpon : un trait tendu entre la lanterne et sa cible.
+    this.bolt.t -= dt;
+    const k = clamp01(this.bolt.t / 0.32);
+    const L = shared.uLamp.value;
+    const { x, y } = this.bolt;
+    const d = Math.hypot(x - L.x, y - L.z) || 1;
+    const [nx, nz] = [(-(y - L.z) / d) * 0.35 * k, ((x - L.x) / d) * 0.35 * k];
+    this.ribbons.quad([L.x - nx, L.y, L.z - nz], [L.x + nx, L.y, L.z + nz], [x + nx, 1, y + nz], [x - nx, 1, y - nz], CREAM, 0.2 * k, k);
+    if (this.bolt.t <= 0) this.bolt = null;
+  }
+
   addSeaGlow(x, z, r, a, col) {
     if (this.glowCount >= 10) return;
     this.seaU.uGlows.value[this.glowCount].set(x, z, r, a);
@@ -787,8 +830,13 @@ export class World {
         this.splash(e.x, e.y, 30, 12);
         this.shake = Math.max(this.shake, 0.4);
       } else if (e.type === 'eclat') {
-        this.flash = 1;
-        this.ring(0, 0, CREAM, 6, 95, 0.9);
+        const soft = e.icon !== 'flash';
+        this.flash = soft ? 0.35 : 1;
+        this.ring(0, 0, e.icon === 'fantome' ? GHOST : e.icon === 'hourglass' ? ICE : CREAM, 6, soft ? 60 : 95, 0.9);
+      } else if (e.type === 'harpon') {
+        this.bolt = { x: e.x, y: e.y, t: 0.32 };
+        this.splash(e.x, e.y, 16, 9);
+        this.shake = Math.max(this.shake, 0.3);
       } else if (e.type === 'foudre') {
         this.lightningFx = 1;
       } else if (e.type === 'fracas') {
@@ -844,13 +892,17 @@ export class World {
   // --- Image -------------------------------------------------------------------
 
   update(night, dt) {
+    const real = dt;
+    // La nuit suspendue ralentit aussi les vagues et l'écume.
+    this.calm += ((night?.slow > 0 ? 1 : 0) - this.calm) * Math.min(1, dt * 6);
+    dt *= 1 - 0.7 * this.calm;
     this.time += dt;
     const t = this.time;
     shared.uTime.value = t;
     const mix = Math.min(1, dt * 1.6);
     for (const k in this.palNow) this.palNow[k].lerp(hex(this.pal[k]), mix);
-    shared.uAmbient.value.copy(this.palNow.ambient);
-    shared.uMoonCol.value.copy(this.palNow.moon);
+    shared.uAmbient.value.copy(this.palNow.ambient).lerp(CALM, this.calm * 0.55);
+    shared.uMoonCol.value.copy(this.palNow.moon).lerp(CALM_MOON, this.calm * 0.6);
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
     shared.uFog.value.copy(this.palNow.horizon).lerp(new Color(0.96, 0.66, 0.48), this.dawn * 0.75);
@@ -884,6 +936,7 @@ export class World {
       shared.uSpot.value.set(b.x, b.y, b.R, lampOn * (b.held ? 1 : 0.72));
       shared.uSpot2.value.set(b.mx, b.my, Math.max(b.mR, 0.01), b.mR > 0 ? lampOn * 0.8 : 0);
       this.syncReefs(night);
+      this.drawPowers(night, dt);
       this.syncShips(night, dt);
       this.syncIce(night, dt);
       this.syncPools(night, dt);
@@ -894,6 +947,7 @@ export class World {
       const a = t * 0.42 + 1.2;
       shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, lampOn);
       shared.uSpot2.value.set(-Math.cos(a) * 62, -Math.sin(a) * 62, 12, lampOn);
+      shared.uFlare.value.w = 0;
       if (!this.reefs.size) this.syncShips(this.parade(), dt);
     }
     for (let i = this.glowCount; i < 10; i++) this.seaU.uGlows.value[i].w = 0;
@@ -909,7 +963,7 @@ export class World {
     this.ribbons.end();
     this.glow.flush();
     this.soft.flush();
-    this.updateCamera(dt);
+    this.updateCamera(real);
   }
 
   render() {

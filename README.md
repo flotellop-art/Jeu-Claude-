@@ -8,7 +8,9 @@ Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tom
 | La Banquise | icebergs qui dérivent et fondent à la lumière, givre, narvals | la Baleine blanche |
 | L'Archipel de feu | tourbillons, pluie de lave, pirates, méduses | la Tortue-volcan |
 
-Chaque jour, le « Défi du jour » choisit une mer et donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
+Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
+
+Chaque jour, le « Défi du jour » choisit une mer et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
 
@@ -23,7 +25,7 @@ Ouvre ensuite http://localhost:8080.
 | Action | Téléphone | Ordinateur |
 | --- | --- | --- |
 | Diriger la lumière | glisser le doigt | souris, ou flèches |
-| Éclat | bouton éclair, ou deuxième doigt | Espace, ou clic droit |
+| Pouvoir du gardien | bouton rond, ou deuxième doigt | Espace, ou clic droit |
 | Pause | bouton pause | Échap |
 | Choisir une amélioration | toucher la carte | clic, ou touches 1, 2, 3 |
 
@@ -32,6 +34,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les trois mers, leurs nuits et leur météo, les améliorations.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
+- `js/keepers.js`, `js/portraits.js`, `js/voices.js` : les gardiens, leurs pouvoirs, leurs portraits et leurs répliques.
 - `js/feats.js` : exploits du carnet de bord.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js` : îles, navires et monstres, tous construits par le code.
@@ -47,6 +50,7 @@ npm test        # règles du jeu
 npm run bots    # difficulté, mesurée par des joueurs automatiques
 node tools/bots.mjs 16 0.56 0,1 glace    # parties, format d'écran, niveaux, mer
 node tools/upgrades.mjs    # effet de chaque amélioration
+node tools/keepers.mjs     # comparaison des gardiens
 ```
 
 ## Licences des éléments inclus

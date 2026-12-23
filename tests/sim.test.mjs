@@ -5,6 +5,8 @@ import { modsFrom, offer, UPGRADES, BASE_MODS } from '../js/upgrades.js';
 import { nightPlan, weatherFor } from '../js/nights.js';
 import { SEAS, SEA_IDS, WEATHER, LAST_NIGHT } from '../js/seas.js';
 import { FEATS, Tracker } from '../js/feats.js';
+import { KEEPERS, KEEPER_IDS, unlocked, FLARE_TIME, SLOW } from '../js/keepers.js';
+import { complete } from '../js/save.js';
 import { makeBot, idle, playNight } from '../tools/bot.mjs';
 
 const make = (over = {}) => new Night({ seed: 1, night: 1, mods: modsFrom([]), lives: MAX_LIVES, bounds: boundsFor(0.56), ...over });
@@ -380,4 +382,99 @@ test('les améliorations propres à une mer n’apparaissent que là', () => {
     met.add(u.id);
   }
   for (const id of only.keys()) assert.ok(met.has(id));
+});
+
+// --- Les gardiens ------------------------------------------------------------------------
+
+const use = (n) => {
+  n.step(STEP, { ...off, flash: true });
+  return n.takeEvents().map((e) => e.type);
+};
+
+test('le rappel d’Anselme ramène les navires, même de l’autre côté de l’île', () => {
+  const n = quiet({ keeper: 'anselme' });
+  const s = put(n, 'barque', 3, -34, -1);
+  assert.ok(use(n).includes('eclat'));
+  run(n, 2);
+  assert.ok(Math.abs(s.x) > 5, 'le navire contourne');
+  for (let i = 0; i < 6 && s.state === 'sail'; i++) {
+    n.recall = 6;
+    run(n, 5);
+  }
+  assert.equal(n.saved, 1);
+});
+
+test('la fusée de Nour éclaire un endroit fixe puis s’éteint', () => {
+  const n = quiet({ keeper: 'nour' });
+  n.addReef(0, -40, 3);
+  const here = { x: 0, y: -40, held: true, flash: false };
+  run(n, 2, here);
+  n.step(STEP, { ...here, flash: true });
+  assert.ok(n.flare && Math.hypot(n.flare.x, n.flare.y + 40) < 2);
+  run(n, 10, { x: 0, y: 40, held: true, flash: false });
+  assert.ok(n.inLight({ x: 0, y: -40 }));
+  assert.ok(n.reefs[0].seen > 0.9);
+  run(n, FLARE_TIME);
+  assert.equal(n.flare, null);
+});
+
+test('le harpon de Barnabé tue le monstre le plus proche, et ne coûte rien sans cible', () => {
+  const n = quiet({ keeper: 'barnabe' });
+  assert.deepEqual(use(n), ['refus']);
+  assert.equal(n.flash, 1);
+  Object.assign(n.spawnFoe('ombre'), { x: 0, y: -50 });
+  assert.ok(use(n).includes('harpon'));
+  run(n, 0.1);
+  assert.deepEqual([n.kills, n.foes.length, n.flash], [1, 0, 0]);
+  const m = quiet({ keeper: 'barnabe', night: LAST_NIGHT });
+  const b = m.spawnFoe('leviathan');
+  use(m);
+  assert.equal(b.hp, b.maxHp - 2);
+});
+
+test('la nuit suspendue d’Ysé ralentit les navires, pas la lumière', () => {
+  const go = (keeper) => {
+    const n = quiet({ keeper });
+    const s = put(n, 'barque', 0, -60);
+    const a = n.beam.a;
+    if (keeper === 'yse') use(n);
+    run(n, 2);
+    return [s.x, Math.abs(n.beam.a - a)];
+  };
+  const [slow, turnSlow] = go('yse');
+  const [fast, turnFast] = go('rosalie');
+  assert.ok(slow < fast * (SLOW + 0.1));
+  assert.ok(Math.abs(turnSlow - turnFast) < 0.05);
+});
+
+test('la traversée de Corbin fait passer les navires à travers les récifs', () => {
+  const n = quiet({ keeper: 'corbin', lives: 2 });
+  n.addReef(0, -45, 4);
+  const s = put(n, 'barque', -12, -45);
+  use(n);
+  // Le pouvoir s'arrête quand le navire est encore dans la roche.
+  while (s.x < -1) n.step(STEP, off);
+  n.phase = 0;
+  run(n, 3);
+  assert.equal(s.state, 'sail');
+  assert.equal(s.pass, false);
+  assert.equal(n.maxLives, 2);
+});
+
+test('chaque gardien peut jouer toutes les mers', () => {
+  for (const keeper of KEEPER_IDS) for (const sea of SEA_IDS) {
+    const n = playNight(make({ seed: 9, sea, keeper, night: LAST_NIGHT, mods: modsFrom([], KEEPERS[keeper]), lives: 60 }), makeBot(0.7, 4), 600);
+    assert.ok(n.over, `${keeper}, ${sea}`);
+    for (const s of n.ships) assert.ok(Number.isFinite(s.x + s.y + s.h));
+  }
+});
+
+test('les gardiens se débloquent un à un', () => {
+  const d = complete({});
+  assert.deepEqual(KEEPER_IDS.filter((id) => unlocked(id, d)), ['rosalie']);
+  d.totals.saved = 25;
+  d.seas.feu.night = 4;
+  assert.deepEqual(KEEPER_IDS.filter((id) => unlocked(id, d)), ['rosalie', 'anselme', 'nour']);
+  for (const s of Object.values(d.seas)) s.won = 1;
+  assert.ok(unlocked('corbin', d) && unlocked('yse', d));
 });

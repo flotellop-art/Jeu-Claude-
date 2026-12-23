@@ -67,6 +67,8 @@ svg { display: block; }
 #btn-eclat.pret { color: var(--encre); background: radial-gradient(circle, var(--lampe) 0 57%, #0000 58%), conic-gradient(var(--lampe) 360deg, #0000 0); animation: pret 1.8s infinite; }
 #btn-eclat.pret svg { opacity: 1; }
 #btn-eclat:active { scale: .92; }
+#btn-eclat.actif { background: var(--creme); color: var(--encre); animation: none; }
+#btn-eclat.actif svg { opacity: 1; }
 #btn-eclat em { position: absolute; top: -2px; right: -2px; min-width: 26px; height: 26px; border-radius: 13px; background: var(--creme); color: var(--encre); font: 600 16px/26px Jost, sans-serif; text-align: center; }
 
 #conseil {
@@ -156,6 +158,7 @@ svg { display: block; }
 .possede span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px 3px 6px; border-radius: 16px; background: #0c2a36d9; font-size: 15px; }
 .gagnes p { width: 100%; text-align: center; font-size: 17px; }
 .gagnes span { background: var(--creme); color: var(--encre); font-weight: 600; }
+.gagnes .portrait.portrait { padding: 0; }
 .gagnes svg { padding: 3px; border-radius: 50%; background: var(--encre); width: 26px; height: 26px; }
 .possede svg { width: 22px; height: 22px; }
 
@@ -166,6 +169,23 @@ svg { display: block; }
 .regle input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--creme); transition: translate .2s; }
 .regle input:checked { background: var(--mer); }
 .regle input:checked::after { translate: 22px 0; }
+
+.gardiens { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.gardien { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; min-height: 128px; padding: 12px 18px 12px 12px; border: 0; border-radius: 24px; text-align: left; background: var(--creme); color: var(--encre); font: inherit; }
+button.gardien { cursor: pointer; transition: background .2s; }
+button.gardien:hover { background: #fff; }
+.gardien.choisi { box-shadow: 0 0 0 4px var(--lampe); }
+.gardien.verrou { background: #0c2a36d9; color: var(--creme); }
+.gardien .portrait { width: 84px; height: 84px; }
+.gardien b { font: 400 23px/1.1 Limelight, serif; }
+.gardien i { margin-left: 8px; font-style: normal; font-size: 16px; opacity: .8; }
+.gardien p { margin-top: 5px; font-size: 16px; line-height: 1.3; }
+.gardien p + p { font-size: 15px; opacity: .78; }
+.gardien p svg { display: inline-block; width: 18px; height: 18px; margin-right: 5px; vertical-align: -3px; }
+.gardien strong { font-weight: 600; }
+.voix { display: grid; grid-template-columns: auto minmax(0, max-content); gap: 14px; align-items: center; justify-content: center; margin: 0; }
+.voix .portrait { width: 66px; height: 66px; }
+.voix blockquote { position: relative; margin: 0; max-width: 21em; padding: 10px 18px; border-radius: 20px; background: #0c2a36d9; font-size: 17px; line-height: 1.3; text-wrap: balance; }
 
 .guide { display: grid; gap: 10px; }
 .guide li, .guide { list-style: none; margin: 0; padding: 0; }
@@ -178,6 +198,7 @@ svg { display: block; }
 #boss:not([hidden]) + .exploit { top: calc(118px + var(--haut)); }
 .exploit:has(~ #ecran.vu) { visibility: hidden; }
 .exploit svg { width: 48px; height: 48px; padding: 7px; border-radius: 50%; background: var(--encre); }
+.exploit .portrait { padding: 0; }
 .exploit p { font-size: 15px; line-height: 1.2; }
 .exploit b { display: block; font-size: 19px; font-weight: 600; }
 .panne { position: absolute; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; background: var(--nuit); font-size: 19px; }
@@ -190,6 +211,14 @@ svg { display: block; }
   .choix svg { width: 54px; height: 54px; grid-row: 1 / span 3; align-self: center; }
   .choix b { font-size: 19px; }
   .carte { gap: 15px; }
+  .gardiens { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .carte:has(.gardiens) h2 { font-size: 34px; }
+  .gardien { grid-template-columns: 70px 1fr; gap: 12px; padding: 11px 14px 12px 11px; min-height: 0; align-items: start; }
+  .gardien .portrait { width: 70px; height: 70px; }
+  .gardien.verrou { align-items: center; }
+  .voix .portrait { width: 56px; height: 56px; }
+  .voix { gap: 10px; }
+  .voix blockquote { font-size: 16px; padding: 8px 15px; }
 }
 @media (max-height: 700px) and (max-width: 620px) {
   .titre h1 { font-size: 60px; }
@@ -209,6 +238,7 @@ svg { display: block; }
 }
 @media (max-height: 480px) {
   .panneau.jour .gagnes { order: 9; }
+  .panneau.jour .voix { order: 8; }
   #ecran.titre { padding-top: calc(4vh + var(--haut)); }
   .titre h1 { font-size: 54px; }
   .titre header p { margin-top: 4px; font-size: 16px; max-width: none; }

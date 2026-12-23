@@ -17,7 +17,7 @@ function prize(n, m) {
 // Sonné : la lumière l'entame une fois par étourdissement.
 function burn(n, m, dt, need, damage = 1) {
   if (!m.lit || m.burned) return;
-  m.burnt += dt * n.mods.burn;
+  m.burnt += dt * n.burn;
   if (m.burnt <= need) return;
   m.burned = true;
   hurt(n, m, damage);

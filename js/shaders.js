@@ -6,6 +6,7 @@ export const shared = {
   uLamp: { value: new Vector3(0, 19.4, 0) },
   uSpot: { value: new Vector4(0, 40, 9, 0) }, // x, z, rayon, intensité
   uSpot2: { value: new Vector4(0, 0, 0, 0) },
+  uFlare: { value: new Vector4(0, 0, 1, 0) }, // fusée éclairante : un rond sans traînée
   uBeamCol: { value: new Color(1.0, 0.93, 0.77) },
   uAmbient: { value: new Color('#16303a') },
   uMoonCol: { value: new Color('#5f8c9c') },
@@ -20,7 +21,7 @@ export const shared = {
 export const LIGHT = /* glsl */ `
 uniform float uTime, uFlash, uDawn;
 uniform vec3 uLamp, uBeamCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
-uniform vec4 uSpot, uSpot2;
+uniform vec4 uSpot, uSpot2, uFlare;
 uniform vec2 uFogRange;
 
 float spotAt(vec2 p, vec4 s) {
@@ -40,7 +41,8 @@ float spotAt(vec2 p, vec4 s) {
   return s.w * max(core, streak * 0.24 * (0.35 + 0.65 * t));
 }
 float beamAt(vec2 p) {
-  return max(spotAt(p, uSpot), spotAt(p, uSpot2) * 0.55);
+  float flare = uFlare.w * (1.0 - smoothstep(0.55, 1.05, length(p - uFlare.xy) / uFlare.z));
+  return max(max(spotAt(p, uSpot), spotAt(p, uSpot2) * 0.55), flare);
 }
 vec3 fogged(vec3 c, float d) {
   return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d));
@@ -235,7 +237,7 @@ export const OBJ_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vCol;
 varying float vGlow;
-uniform float uSeen1, uOpacity, uHurt, uBase, uHide;
+uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith;
 uniform vec3 uTint, uVeil;
 ${LIGHT}
 void main() {
@@ -259,6 +261,8 @@ void main() {
   // Mémoire des récifs : un reflet froid qui s'efface.
   col += vec3(0.10, 0.30, 0.29) * uSeen1 * (0.35 + 0.65 * top) * (1.0 - clamp(L, 0.0, 1.0)) * (1.0 - uDawn);
   col = mix(col, vCol * 1.25, vGlow * (1.0 - 0.55 * uDawn));
+  // Traversée : le navire devient spectral.
+  col = mix(col, vec3(0.18, 0.62, 0.50) * (0.5 + 0.6 * top) + vec3(0.5, 1.0, 0.82) * rim, uWraith);
   col = mix(col, vec3(1.0, 0.45, 0.30), uHurt * 0.75);
   gl_FragColor = vec4(fogged(col, length(cameraPosition - vW)), uOpacity);
 }`;

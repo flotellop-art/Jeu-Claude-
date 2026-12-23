@@ -43,11 +43,24 @@ export const ICONS = {
   baleine: wrap(`${fill('M4 27C6 14 18 9 28 11c10 2 16 9 16 17-3 9-20 14-32 9-4-2-7-5-8-10z', '#eaf2f5')}${fill('M9 34c10 4 26 1 34-6-3 9-20 14-31 9z', '#a9bcc8')}${fill('M4 27L1 16l9 5z', '#b9c9d3')}<circle cx="34" cy="23" r="2.600" fill="${R}"/>${line('M27 9c0-4-4-5-6-4M27 9c0-4 4-5 6-4', '#8fd8f0', 2.800)}`),
   tortue: wrap(`${fill('M5 32c1-10 9-14 11-14l3-9h9l4 9c5 1 9 6 9 14z', '#4c6440')}${fill('M19 9h9l-1 4h-7z', R)}${line('M22 13l-3 12M27 13l4 12', '#ff7a2e', 2.600)}${fill('M39 27c4-2 8 1 7 5s-7 4-9 1z', '#86965a')}${fill('M10 32h7l-3 9H7zM29 32h7l3 9h-7z', '#6d7a4a')}<circle cx="42.500" cy="30" r="1.500" fill="${K}"/>`),
   leviathan: wrap(`${fill('M44 22c-6-14-24-18-34-8-8 9-5 24 7 28-4-8 0-12 6-12h15z', '#3c716a')}${fill('M23 30h17l-6 6H22z', '#b7c7a0')}<circle cx="30" cy="19" r="3.500" fill="#ffcf4a"/>${line('M18 11L10 3M24 9l-3-7', '#d9cfae', 3.4)}`),
+  flare: wrap(`${line('M24 44V26', '#a8672f', 5)}${fill('M24 4l4 9 10-1-7 8 6 9-10-2-3 7-3-7-10 2 6-9-7-8 10 1z', R)}${fill('M24 12l2 5 6 0-4 4 2 5-6-2-6 2 2-5-4-4 6 0z', Y)}${line('M8 6l3 3M40 6l-3 3M6 30l4-1M42 30l-4-1', Y, 3)}`),
+  harpoon: wrap(`${line('M6 42L34 14', '#a8672f', 4.4)}${fill('M44 4L41 20 28 7z', '#dfe7ea')}${line('M44 4L41 20 28 7zM33 24l7 1M24 15l-1-7', K, 2.6)}${line('M10 38c6 4 2 8-4 6', Y, 2.6)}`),
+  hourglass: wrap(`${fill('M13 7h22c0 9-7 12-9 17 2 5 9 8 9 17H13c0-9 7-12 9-17-2-5-9-8-9-17z', '#d6e6f7')}${fill('M17 12h14c-1 4-5 6-7 9-2-3-6-5-7-9zM14 41c1-7 6-8 10-12 4 4 9 5 10 12z', Y)}${line('M13 7h22c0 9-7 12-9 17 2 5 9 8 9 17H13c0-9 7-12 9-17-2-5-9-8-9-17zM9 6h30M9 42h30')}`),
   navire: wrap(`${fill('M5 27h38l-7 13H13z', '#ff8a70')}${fill('M16 17h13v10H16z', '#fff3d9')}${line('M23 17V7', '#fff3d9')}<circle cx="23" cy="7" r="3.400" fill="#ffd58a"/>`),
 };
 
 export const lanternSvg = '<svg viewBox="0 0 20 28" aria-hidden="true"><path d="M6 9c0-7 8-7 8 0" fill="none" stroke="#fff3d9" stroke-width="1.800"/><path d="M4 9h12l1.500 14h-15z" fill="#ffd58a"/><path d="M10 11c1.500 3 3.400 4.200 3.400 7a3.400 3.400 0 0 1-6.800 0c0-2.800 1.900-4 3.400-7z" fill="#f0573f"/><path d="M2 23.500h16v2.500H2zM5 7.500h10v2H5z" fill="#fff3d9"/></svg>';
 export const pauseSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></svg>';
-export const flashSvg = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27 4L10 27h11l-3 17 19-25H25z" fill="currentColor"/></svg>';
+// Le bouton du pouvoir, en une seule couleur.
+const mono = (d, extra = '') => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${d}" fill="currentColor"/>${extra}</svg>`;
+const thick = (d, w = 4) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const POWERS = {
+  flash: mono('M27 4L10 27h11l-3 17 19-25H25z'),
+  horn: mono('M6 19h9l18-12v34L15 29H6z', thick('M39 17c3 4 3 10 0 14M12 30l3 11')),
+  flare: mono('M24 3l4 10 11-1-7 8 6 10-10-3-4 8-4-8-10 3 6-10-7-8 11 1z', thick('M24 36v8', 5)),
+  harpoon: mono('M45 3L41 21 27 7z', thick('M5 43L33 15M32 25l7 2M23 16l-2-7', 4.4)),
+  hourglass: mono('M12 5h24v5c0 7-6 9-8 14 2 5 8 7 8 14v5H12v-5c0-7 6-9 8-14-2-5-8-7-8-14z'),
+  fantome: mono('M23 4v24H7zM27 11v17h13zM5 32h38l-6 10H12z'),
+};
 export const arrowSvg = '<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="#ffd58a"/><path d="M29 17l-8-7v14z" fill="#ffd58a"/><path d="M10 18h14l-2.500 5h-9zM14.500 11h5v6h-5z" fill="#0c2029"/></svg>';
 export const chevronSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';

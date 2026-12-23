@@ -1,6 +1,7 @@
 // Joueurs automatiques : ils servent à mesurer la difficulté, pas à bien jouer.
 import { Night, STEP, PORT, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer } from '../js/upgrades.js';
+import { KEEPERS } from '../js/keepers.js';
 import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -28,6 +29,21 @@ function around(n, s, t) {
   return t;
 }
 
+// Le moment d'utiliser le pouvoir du gardien.
+function wantsPower(n) {
+  if (Math.max(n.flashTime, n.recall, n.slow, n.phase) > 0) return false;
+  const near = n.ships.filter((s) => n.prey(s) && s.danger < 1.4 && !s.lit).length;
+  const foes = n.foes.filter((f) => f.type !== 'feu').length;
+  switch (n.keeper.power) {
+    case 'Rappel': return near >= 1 && n.ships.filter((s) => n.prey(s) && s.entered && !s.lit).length >= 2;
+    case 'Fusée': return !n.flare && n.beam.held && (foes >= 1 || near >= 1);
+    case 'Harpon': return n.foes.some((f) => !['phalene', 'feu'].includes(f.type)) || !!n.boss;
+    case 'Traversée': return near >= 1 && n.ships.some((s) => n.prey(s) && s.danger < 0.7 && !s.lit);
+    case 'Nuit suspendue': return foes + near >= 2;
+    default: return foes + near >= 3 && !(n.boss && n.boss.state === 'charge');
+  }
+}
+
 // skill 0 = débutant (lent, imprécis), 1 = habitué.
 export function makeBot(skill, seed = 1) {
   const rand = makeRng(seed);
@@ -42,11 +58,7 @@ export function makeBot(skill, seed = 1) {
       err = { x: (rand() - 0.5) * noise * 2, y: (rand() - 0.5) * noise * 2 };
       job = choose(n, skill);
     }
-    let flash = false;
-    if (n.flash >= 1 && n.flashTime <= 0 && skill > 0.2) {
-      const threats = n.foes.filter((f) => f.type !== 'feu').length + n.ships.filter((s) => s.danger < 1.4 && !s.lit).length;
-      flash = threats >= 3 && !(n.boss && n.boss.state === 'charge');
-    }
+    const flash = n.flash >= 1 && skill > 0.2 && wantsPower(n);
     if (!job) return { x: 0, y: 0, held: false, flash };
     const p = job(n);
     if (!p) return { x: 0, y: 30, held: true, flash };
@@ -148,26 +160,26 @@ export function playNight(night, bot, limit = 420) {
   return night;
 }
 
-export function playRun({ seed, skill, sea = 'cap', aspect = 0.5, maxNight = 7, botSeed = seed }) {
-  const bot = makeBot(skill, botSeed);
+export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed }) {
+  const maxLives = KEEPERS[keeper].lives ?? MAX_LIVES;
   const rand = makeRng(seed ^ 77);
-  let lives = MAX_LIVES;
+  let lives = maxLives;
   let combo = 0;
   let flash = 1;
   const owned = [];
   const log = [];
   let score = 0;
   for (let night = 1; night <= maxNight; night++) {
-    const n = new Night({ seed, night, sea, mods: modsFrom(owned), lives, combo, flash, bounds: boundsFor(aspect) });
+    const n = new Night({ seed, night, sea, keeper, mods: modsFrom(owned, KEEPERS[keeper]), lives, combo, flash, bounds: boundsFor(aspect) });
     playNight(n, makeBot(skill, botSeed + night));
     log.push({ night, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over, weather: n.plan.weather, saved: n.saved, causes: n.causes });
     score += n.score;
     ({ lives, combo, flash } = n);
     if (n.over !== 'aube') return { won: false, night, log, score, owned };
-    const picks = offer(seed, night, owned, lives, MAX_LIVES);
+    const picks = offer(seed, night, owned, lives, maxLives, sea);
     const heal = lives <= 3 && picks.find((p) => p.heal);
     const pick = heal || rand.pick(picks);
-    if (pick.heal) lives = Math.min(MAX_LIVES, lives + 1);
+    if (pick.heal) lives = Math.min(maxLives, lives + 1);
     else owned.push(pick.id);
     if (pick.id === 'huile') flash += 1;
   }

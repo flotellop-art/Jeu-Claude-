@@ -1,7 +1,10 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
-import { ICONS, lanternSvg, pauseSvg, flashSvg, arrowSvg, chevronSvg } from './icons.js';
+import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
 import { SEAS, SEA_IDS, WEATHER } from './seas.js';
 import { byId } from './upgrades.js';
+import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
+import { portrait } from './portraits.js';
+import { VOICES, say } from './voices.js';
 import { MAX_LIVES } from './sim.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,7 +55,7 @@ export class UI {
     this.floats = [];
     $('btn-pause').innerHTML = pauseSvg;
     $('btn-pause').addEventListener('click', () => on.pause());
-    $('btn-eclat').innerHTML = `${flashSvg}<em hidden></em>`;
+    this.power(KEEPERS.rosalie);
     $('btn-eclat').addEventListener('pointerdown', (e) => {
       e.preventDefault();
       on.flash();
@@ -60,12 +63,19 @@ export class UI {
     $('btn-eclat').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') on.flash();
     });
-    $('lanternes').innerHTML = lanternSvg.repeat(MAX_LIVES);
     this.screen = $('ecran');
     this.screen.addEventListener('click', (e) => {
       const b = e.target.closest('[data-do]');
       if (b) on.action(b.dataset.do, b.dataset.arg);
     });
+  }
+
+  // Le bouton et les lanternes du gardien de la partie.
+  power(keeper) {
+    const b = $('btn-eclat');
+    b.innerHTML = `${POWERS[keeper.icon]}<em hidden></em>`;
+    b.setAttribute('aria-label', `${keeper.power} : ${keeper.text}`);
+    $('lanternes').innerHTML = lanternSvg.repeat(keeper.lives ?? MAX_LIVES);
   }
 
   // Écrit seulement ce qui a changé.
@@ -107,6 +117,8 @@ export class UI {
     }
     const ready = n.flash >= 1;
     const fill = ready ? 1 : Math.round((n.flash % 1) * 20) / 20;
+    const active = Math.max(n.flashTime, n.recall, n.slow, n.phase) > 0;
+    if (this.last.active !== active) $('btn-eclat').classList.toggle('actif', (this.last.active = active));
     if (this.last.flash !== n.flash) {
       this.last.flash = n.flash;
       const b = $('btn-eclat');
@@ -218,7 +230,7 @@ export class UI {
     this.screen.innerHTML = '';
   }
 
-  title({ sea, seas, daily, totals }, day, daySea) {
+  title({ sea, seas, daily, totals }, day, daySea, dayKeeper) {
     const known = totals.runs > 0;
     const { run, best, night, won } = seas[sea];
     const { name, level, text } = SEAS[sea];
@@ -246,7 +258,7 @@ export class UI {
           ${known ? '<button class="lien" data-do="carnet">Carnet de bord</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
-        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}` : ''}</p>` : ''}
+        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}, avec ${KEEPERS[dayKeeper].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}` : ''}</p>` : ''}
       </nav>`);
   }
 
@@ -276,7 +288,7 @@ export class UI {
     if (feat) this.toasts.push(feat);
     if (this.toastNode || !this.toasts.length) return;
     const next = this.toasts.shift();
-    const n = el('div', 'exploit', `${ICONS[next.icon]}<p>Exploit<b>${next.name}</b></p>`);
+    const n = el('div', 'exploit', `${next.svg ?? ICONS[next.icon]}<p>${next.label ?? 'Exploit'}<b>${next.name}</b></p>`);
     n.setAttribute('role', 'status');
     $('boss').after(n);
     this.toastNode = n;
@@ -294,7 +306,10 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    return `<div class="possede gagnes"><p>${list.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué'}</p>${list.map((f) => `<span>${ICONS[f.icon]}${f.name}</span>`).join('')}</div>`;
+    const won = list.filter((f) => !f.keeper);
+    const met = list.filter((f) => f.keeper);
+    const row = (title, items) => (items.length ? `<div class="possede gagnes"><p>${title}</p>${items.map((f) => `<span>${f.svg ?? ICONS[f.icon]}${f.name}</span>`).join('')}</div>` : '');
+    return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met);
   }
 
   log(data, feats) {
@@ -307,7 +322,26 @@ export class UI {
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
 
-  dawn({ night, saved, total, points, perfect, kit, picks, owned, count, feats }) {
+  // Qui garde le phare ? `day` : le gardien imposé par le défi du jour.
+  keepers(data) {
+    const cards = KEEPER_IDS.map((id) => {
+      const k = KEEPERS[id];
+      if (!unlocked(id, data)) return `<div class="gardien verrou">${portrait(id, false)}<div><b>${k.name}</b><i>${k.role}</i><p>À débloquer : ${k.need.text.charAt(0).toLowerCase()}${k.need.text.slice(1)}</p></div></div>`;
+      return `<button class="gardien${id === data.keeper ? ' choisi' : ''}" data-do="garder" data-arg="${id}">${portrait(id)}<div><b>${k.name}</b><i>${k.role}</i>
+        <p>${POWERS[k.icon]}<strong>${k.power}.</strong> ${k.text}</p><p>${k.trait}</p></div></button>`;
+    }).join('');
+    this.show('panneau', `<section class="carte"><header><h2>Qui garde le phare ?</h2></header>
+      <div class="gardiens">${cards}</div>
+      <div class="pile"><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
+    this.screen.querySelector('.choisi')?.focus({ preventScroll: true });
+  }
+
+  // Le gardien et sa phrase du matin.
+  voice(id, text) {
+    return `<figure class="voix">${portrait(id)}<blockquote>${text}</blockquote></figure>`;
+  }
+
+  dawn({ night, saved, total, points, perfect, kit, keeper, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       const tag = have ? `<em>Niveau ${have + 1}</em>` : '';
@@ -315,7 +349,7 @@ export class UI {
     }).join('');
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${this.voice(keeper, say(keeper, { perfect, saved, total }, night))}`}
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
@@ -332,18 +366,19 @@ export class UI {
     }).join('')}</div>`;
   }
 
-  end({ won, sea, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
+  end({ won, sea, keeper, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
       <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}` : ''}</p></header>
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
+      ${this.voice(keeper, VOICES[keeper][won ? 'victoire' : 'fin'])}
       ${this.feats(feats)}
       ${tip ? '<header><p>Trop rapide ? « Mer tranquille », dans les réglages, ralentit tout.</p></header>' : ''}
       ${this.ownedList(owned)}
       <div class="pile">
-        ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : '<button class="fin" data-do="nouvelle">Nouvelle partie</button>'}` : `<button class="gros" data-do="${day ? 'defi' : 'nouvelle'}">Rallumer le phare</button>`}
+        ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : '<button class="fin" data-do="nouvelle">Nouvelle partie</button>'}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? '<button class="fin" data-do="nouvelle">Changer de gardien</button>' : ''}`}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
   }
@@ -396,12 +431,13 @@ export class UI {
     this.bindToggles();
   }
 
-  guide(touch, sea) {
-    const flash = touch ? 'Touche le bouton éclair, ou pose un deuxième doigt.' : 'Clique sur l’éclair, ou appuie sur Espace.';
+  guide(touch, sea, keeper) {
+    const { icon, power, text } = KEEPERS[keeper];
+    const flash = touch ? 'Touche le bouton rond, ou pose un deuxième doigt.' : 'Clique sur le bouton rond, ou appuie sur Espace.';
     const rows = [
       ['navire', 'Navires', `${touch ? 'Pose le doigt' : 'Place la souris'} devant un navire : il suit la lumière. Sans elle, il garde son cap.`],
       ['lens', 'Port', 'Mène chaque navire entre les feux rouge et vert, au sud de l’île.'],
-      ['flash', 'Éclat', `Il montre tout et fige les monstres. ${flash} Cinq navires au port le rechargent.`],
+      [icon, power, `${text} ${flash} Les navires rentrés au port le rechargent.`],
       ['lantern', 'Lanternes', 'Chaque naufrage en éteint une. À zéro, la partie est perdue.'],
       ['ring', 'Naufragés', 'Ramène leur canot au port avant qu’il coule : la lanterne perdue se rallume.'],
       ...foesOf(sea).map((k) => [k, FOES[k].name, FOES[k].text]),

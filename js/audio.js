@@ -520,6 +520,12 @@ export class Sound {
         else if (e.kind === 'pirate') [50, 50, 56, 55].forEach((m, i) => this.horn(hz(m), t + i * 0.17, 0.1, 0.05));
         else if (e.kind === 'meduse') [84, 88].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.14, 0.05, 0.035, 0.7, this.sfx, 1.05));
         break;
+      case 'harpon':
+        this.hiss(t, 0.002, 0.5, 0.16, 'bandpass', 1800, 0.7, 0.4);
+        this.tone('sawtooth', 700, t, 0.002, 0.16, 0.2, this.sfx, 0.2);
+        this.tone('sine', 110, t + 0.08, 0.004, 0.5, 0.35, this.sfx, 0.5);
+        break;
+      case 'refus': this.tone('triangle', 196, t, 0.005, 0.12, 0.14); break;
       case 'gel':
         this.hiss(t, 0.02, 0.16, 0.5, 'highpass', 4200, 0.8, 1.6);
         [96, 91, 88, 84].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.05, 0.003, 0.07, 0.6));
@@ -572,6 +578,27 @@ export class Sound {
         break;
       case 'prise': this.tone('sawtooth', 130, t, 0.05, 0.07, 0.5, this.sfx, 0.6); break;
       case 'eclat':
+        if (e.icon === 'horn') {
+          for (const [at, d] of [[0, 0.5], [0.62, 1.5]]) for (const f of [98, 147, 196]) this.horn(f, t + at, d, 0.11);
+          break;
+        }
+        if (e.icon === 'flare') {
+          this.hiss(t, 0.05, 0.4, 0.7, 'bandpass', 500, 0.8, 5);
+          this.tone('sine', 300, t, 0.05, 0.1, 0.7, this.sfx, 4);
+          this.hiss(t + 0.6, 0.01, 0.3, 1.2, 'highpass', 2600, 0.5, 0.6);
+          break;
+        }
+        if (e.icon === 'hourglass') {
+          [93, 89, 86, 81, 77, 74, 69].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.13, 0.01, 0.09, 1.8));
+          this.tone('sine', 220, t, 0.1, 0.16, 2.4, this.sfx, 0.3);
+          break;
+        }
+        if (e.icon === 'harpoon') break; // Le trait s'entend déjà.
+        if (e.icon === 'fantome') {
+          this.whale(t, 0.12);
+          [62, 65, 68, 71].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.1, 0.3, 0.07, 2.2, this.sfx, 1.03));
+          break;
+        }
         this.hiss(t, 0.02, 0.4, 1.2, 'highpass', 900, 0.4, 3);
         [62, 69, 74, 78, 81, 86].forEach((m, i) => this.tone('triangle', hz(m), t + i * 0.018, 0.01, 0.09, 1.6));
         break;

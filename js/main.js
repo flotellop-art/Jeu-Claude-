@@ -7,6 +7,8 @@ import { modsFrom, offer, byId } from './upgrades.js';
 import { SEAS, SEA_IDS, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
+import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
+import { portrait } from './portraits.js';
 import { Tuner } from './quality.js';
 
 const canvas = document.getElementById('mer');
@@ -39,13 +41,18 @@ const today = () => {
 // Le défi du jour tire sa graine de la date : même mer, mêmes nuits et mêmes choix à chaque essai.
 const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
 const daySea = (day) => SEA_IDS[(daySeed(day) >>> 8) % SEA_IDS.length];
+const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
+const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()));
 
 function newRun(night = 1, day = '') {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
   if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
-  run = { seed, sea: saved().sea, day, night, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  const keeper = day ? dayKeeper(day) : saved().keeper;
+  run = { seed, sea: saved().sea, keeper, day, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
+
+const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
 
 // Records et partie en cours de la mer où l'on joue.
 const record = () => saved().seas[run.sea];
@@ -62,7 +69,7 @@ function newWatch() {
 
 // En mer tranquille, le temps ralentit mais la lentille garde sa vitesse, et les points comptent moitié moins.
 function mods() {
-  const m = modsFrom(run.owned);
+  const m = modsFrom(run.owned, KEEPERS[run.keeper]);
   if (saved().settings.tranquille) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
   return m;
 }
@@ -84,6 +91,7 @@ function beginNight() {
   ui.hide();
   ui.quiet();
   ui.last = {};
+  ui.power(night.keeper);
   ui.hud(true);
   ui.updateHud(night, run.score);
   const { plan } = night;
@@ -109,18 +117,20 @@ function finishNight() {
   data.totals.saved += night.saved;
   data.totals.kills += night.kills;
   data.totals.rescued += night.rescued;
+  if (run.night > record().night) record().night = run.night;
   const ended = night.over === 'naufrage' || run.night === LAST_NIGHT;
   const dayRecord = !!run.day && ended && noteDaily(data);
   const top = record();
   const best = run.score > top.best;
   if (night.over === 'naufrage') {
-    if (best) [top.best, top.night] = [run.score, run.night];
+    if (best) top.best = run.score;
     top.run = null;
+    meetKeepers();
     save();
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu', run.sea);
-    ui.end({ won: false, sea: run.sea, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    ui.end({ won: false, sea: run.sea, keeper: run.keeper, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
@@ -131,15 +141,17 @@ function finishNight() {
     run.won = true;
     top.won += 1;
     if (SEA_IDS.every((id) => data.seas[id].won)) unlockFeat('trois');
-    if (best) [top.best, top.night] = [run.score, run.night];
+    if (best) top.best = run.score;
     top.run = null;
+    meetKeepers();
     save();
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    ui.end({ won: true, sea: run.sea, next: SEA_IDS.find((id) => !data.seas[id].won), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    ui.end({ won: true, sea: run.sea, keeper: run.keeper, next: SEA_IDS.find((id) => !data.seas[id].won), night: run.night, score: run.score, record: best, day: run.day, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
+  meetKeepers();
   showDawn();
 }
 
@@ -156,16 +168,16 @@ function showDawn() {
   // La partie est gardée à l'aube aussi : la nuit gagnée n'est pas à refaire.
   record().run = structuredClone(run);
   save();
-  const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, MAX_LIVES, run.sea);
+  const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea);
   ui.dawn({
-    ...run.dawn, night: run.night,
+    ...run.dawn, night: run.night, keeper: run.keeper,
     picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
   });
 }
 
 function choose(id) {
   if (mode !== 'aube' || !byId[id]) return;
-  if (byId[id].heal) run.lives = Math.min(MAX_LIVES, run.lives + byId[id].heal);
+  if (byId[id].heal) run.lives = Math.min(maxLives(run.keeper), run.lives + byId[id].heal);
   else run.owned.push(id);
   if (id === 'huile') run.flash += 1;
   sound.play('choix');
@@ -188,7 +200,7 @@ function toTitle() {
   ui.quiet();
   ui.hud(false);
   sound.scene('titre', saved().sea);
-  ui.title(saved(), today(), daySea(today()));
+  showTitle();
 }
 
 // Passe d'une mer à l'autre sur l'accueil, derrière un court fondu.
@@ -200,7 +212,7 @@ function changeSea(step) {
 function goToSea(sea) {
   saved().sea = sea;
   save();
-  ui.title(saved(), today(), daySea(today()));
+  showTitle();
   sound.scene('titre', sea);
   canvas.classList.add('voile');
   clearTimeout(veil);
@@ -210,21 +222,50 @@ function goToSea(sea) {
   }, 260);
 }
 
+const free = () => KEEPER_IDS.filter((id) => unlocked(id, saved()));
+
+// Choix du gardien, dès qu'il y en a plusieurs.
+let picking = '';
+function pick(kind) {
+  picking = kind;
+  const data = saved();
+  if (!unlocked(data.keeper, data)) data.keeper = 'rosalie';
+  if (free().length < 2) return actions.garder(data.keeper);
+  mode = 'titre';
+  ui.keepers(data);
+}
+
+// Les gardiens qui viennent d'arriver, annoncés une seule fois.
+function meetKeepers() {
+  const data = saved();
+  for (const id of KEEPER_IDS) {
+    if (!KEEPERS[id].need || data.keepers[id] || !unlocked(id, data)) continue;
+    data.keepers[id] = true;
+    newFeats.push({ keeper: id, name: KEEPERS[id].name, svg: portrait(id) });
+  }
+}
+
 const actions = {
-  nouvelle: () => {
+  nouvelle: () => pick('nouvelle'),
+  garder: (id) => {
+    saved().keeper = id;
+    const kind = picking;
+    picking = '';
+    if (kind === 'veille') return newWatch();
     newRun();
     beginNight();
   },
   reprendre: () => {
     run = structuredClone(saved().seas[saved().sea].run);
     if (!run) return actions.nouvelle();
+    run.keeper ??= 'rosalie';
     world.setSea(run.sea);
     newFeats = [];
     if (!run.dawn) return beginNight();
     world.dawnGoal = 1;
     showDawn();
   },
-  veille: () => newWatch(),
+  veille: () => pick('veille'),
   mer: (step) => changeSea(Number(step)),
   'mer-suivante': (id) => {
     mode = 'titre';
@@ -245,7 +286,7 @@ const actions = {
   titre: () => toTitle(),
   guide: () => {
     back = mode;
-    ui.guide(pointer.touch, mode === 'titre' ? saved().sea : run.sea);
+    ui.guide(pointer.touch, mode === 'titre' ? saved().sea : run.sea, mode === 'titre' ? saved().keeper : run.keeper);
   },
   reglages: () => {
     back = mode;
@@ -324,7 +365,7 @@ function teach() {
     lesson = 4;
   }
   if (lesson === 4 && night.saved > 2) {
-    ui.hint(pointer.touch ? 'En cas d’urgence, touche l’éclair : il montre tout et tous les équipages évitent les récifs.' : 'En cas d’urgence, appuie sur Espace : l’éclat montre tout et tous les équipages évitent les récifs.', 6500);
+    ui.hint(`En cas d’urgence, ${pointer.touch ? 'touche le bouton rond' : 'appuie sur Espace'} : ${night.keeper.tip}.`, 6500);
     lesson = 0;
   }
 }

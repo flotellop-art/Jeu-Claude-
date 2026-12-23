@@ -9,7 +9,8 @@ export const BASE_MODS = {
   darkSpeed: 1, // vitesse des navires dans le noir
   litSpeed: 1.15, // vitesse des navires éclairés
   dock: 1, // rayon dans lequel les pilotes prennent un navire en charge
-  flashMax: 1, // éclats en réserve
+  flashMax: 1, // pouvoirs en réserve
+  recharge: 1, // vitesse à laquelle le pouvoir se recharge
   hull: 0, // chocs encaissés par chaque navire
   raft: 1, // vitesse des canots de naufragés
   alert: 1.6, // secondes de vigilance après avoir été éclairé
@@ -29,7 +30,7 @@ export const UPGRADES = [
   { id: 'carte', icon: 'map', name: 'Carte marine', text: 'Tous les récifs restent visibles, du soir au matin.', max: 1, apply: (m) => (m.memory = Infinity) },
   { id: 'corne', icon: 'horn', name: 'Corne de brume', text: 'Dans le noir, les navires avancent 30 % moins vite.', max: 2, apply: (m) => (m.darkSpeed *= 0.7) },
   { id: 'pilote', icon: 'wheel', name: 'Pilotes du port', text: 'Le port prend les navires en charge de plus loin.', max: 2, apply: (m) => (m.dock *= 1.45) },
-  { id: 'huile', icon: 'flash', name: 'Réserve d’huile', text: 'Un éclat de plus en réserve, rempli tout de suite.', max: 2, apply: (m) => (m.flashMax += 1) },
+  { id: 'huile', icon: 'flash', name: 'Réserve d’huile', text: 'Une charge de plus pour ton pouvoir, prête tout de suite.', max: 2, apply: (m) => (m.flashMax += 1) },
   { id: 'coque', icon: 'shield', name: 'Coques doublées', text: 'Chaque navire résiste à un choc de plus.', max: 1, from: 3, apply: (m) => (m.hull += 1) },
   { id: 'canot', icon: 'ring', name: 'Canots à moteur', text: 'Les canots de naufragés vont deux fois plus vite et tiennent plus longtemps.', max: 1, apply: (m) => (m.raft = 2) },
   { id: 'vigie', icon: 'eye', name: 'Vigies attentives', text: 'Un navire évite les récifs 4 secondes de plus après ton passage.', max: 2, apply: (m) => (m.alert += 4) },
@@ -46,8 +47,9 @@ export const UPGRADES = [
 
 export const byId = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 
-export function modsFrom(owned) {
+export function modsFrom(owned, keeper) {
   const mods = { ...BASE_MODS };
+  keeper?.mods?.(mods);
   for (const id of owned) byId[id]?.apply(mods);
   return mods;
 }

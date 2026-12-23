@@ -4,6 +4,7 @@ import { makeRng, mixSeed } from './rng.js';
 import { SHIPS, nightPlan } from './nights.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES } from './bosses.js';
+import { KEEPERS, SLOW } from './keepers.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
 export { STEP, ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, boundsFor } from './space.js';
@@ -15,7 +16,7 @@ export const BOMB_TIME = 2.8;
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', mods, lives, combo = 0, flash = 1, bounds }) {
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, bounds }) {
     this.plan = nightPlan(seed, night, sea);
     const { sky } = this.plan;
     this.night = night;
@@ -26,9 +27,17 @@ export class Night {
     this.hh = bounds.h / 2;
     this.time = 0;
     this.lives = lives;
+    this.keeper = KEEPERS[keeper];
+    this.maxLives = this.keeper.lives ?? MAX_LIVES;
     this.combo = combo;
     this.flash = Math.min(flash, mods.flashMax);
     this.flashTime = 0;
+    // Pouvoirs des autres gardiens : secondes restantes, et fusée éclairante.
+    this.recall = 0;
+    this.slow = 0;
+    this.phase = 0;
+    this.flare = null;
+    this.burn = mods.burn;
     this.score = 0;
     this.saved = 0;
     this.lost = 0;
@@ -202,7 +211,7 @@ export class Night {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
-      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0,
+      dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false,
     };
     this.ships.push(ship);
     this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
@@ -235,10 +244,11 @@ export class Night {
   // input : { x, y, held, flash } en coordonnées de mer.
   step(dt, input) {
     if (this.over) return;
-    this.time += dt;
     this.moveBeam(dt, input);
-    if (input.flash) this.fireFlash();
+    if (input.flash) this.usePower();
     this.flashTime = Math.max(0, this.flashTime - dt);
+    dt = this.stepPowers(dt);
+    this.time += dt;
     this.stepWeather(dt);
     this.stepSpawns(dt);
     this.stepReefs(dt);
@@ -290,12 +300,33 @@ export class Night {
   inLight(o, r = 0) {
     const b = this.beam;
     if (b.held && Math.hypot(o.x - b.x, o.y - b.y) < b.R + r * 0.6) return true;
+    if (this.flare && dist(o, this.flare) < this.flare.R + r * 0.6) return true;
     return b.held && b.mR > 0 && Math.hypot(o.x - b.mx, o.y - b.my) < b.mR + r * 0.6;
   }
 
-  fireFlash() {
-    if (this.flash < 1 || this.flashTime > 0) return;
+  // Le pouvoir du gardien. Il ne coûte rien s'il n'a servi à rien.
+  usePower() {
+    const busy = Math.max(this.flashTime, this.recall, this.slow, this.phase) > 0;
+    if (this.flash < 1 || busy) return;
+    if (this.keeper.use(this) === false) return this.emit('refus');
     this.flash -= 1;
+    this.emit('eclat', { icon: this.keeper.icon });
+  }
+
+  // Le temps qui passe pour les pouvoirs ; renvoie la durée vécue par la mer.
+  stepPowers(dt) {
+    const calm = this.slow > 0 ? SLOW : 1;
+    // La nuit suspendue ralentit tout, sauf la lumière et sa brûlure.
+    this.burn = this.mods.burn / calm;
+    this.recall = Math.max(0, this.recall - dt);
+    this.slow = Math.max(0, this.slow - dt);
+    this.phase = Math.max(0, this.phase - dt);
+    if (this.flare && (this.flare.t -= dt) <= 0) this.flare = null;
+    return dt * calm;
+  }
+
+  // L'éclat de Rosalie.
+  fireFlash() {
     this.flashTime = FLASH_TIME;
     for (const reef of this.reefs) reef.seen = 1;
     for (const foe of this.foes) {
@@ -306,7 +337,6 @@ export class Night {
     }
     for (const s of this.ships) if (s.ghost) s.hp -= 1.2;
     if (this.boss && this.boss.state !== 'dead') BOSSES[this.boss.type].flash(this, this.boss);
-    this.emit('eclat');
   }
 
   stepWeather(dt) {
@@ -341,7 +371,8 @@ export class Night {
     for (const reef of this.reefs) {
       const b = this.beam;
       const lit = Math.hypot(reef.x - b.x, reef.y - b.y) < b.R + reef.r
-        || (b.mR > 0 && Math.hypot(reef.x - b.mx, reef.y - b.my) < b.mR + reef.r);
+        || (b.mR > 0 && Math.hypot(reef.x - b.mx, reef.y - b.my) < b.mR + reef.r)
+        || (this.flare && dist(reef, this.flare) < this.flare.R + reef.r);
       if (lit) reef.seen = Math.min(1, reef.seen + dt * 5);
       else reef.seen = Math.max(floor, reef.seen - dt / this.memory);
     }
@@ -378,7 +409,7 @@ export class Night {
   stepIce(dt) {
     const { plan, beam: b, rand } = this;
     if (!plan.ice && !this.ice.length) return;
-    const melt = 0.42 * (plan.sky.melt ?? 1) * this.mods.melt * Math.sqrt(this.mods.burn) * dt;
+    const melt = 0.42 * (plan.sky.melt ?? 1) * this.mods.melt * Math.sqrt(this.burn) * dt;
     for (const o of this.ice) {
       o.lit = this.inLight(o, o.r);
       if (o.lit) o.r -= melt;
@@ -486,7 +517,7 @@ export class Night {
 
   // Un coup porté par un monstre ou une bombe : la coque doublée en encaisse un.
   strike(s, by, cause) {
-    if (s.state !== 'sail' || s.bump > 0.4) return;
+    if (s.state !== 'sail' || s.bump > 0.4 || s.pass) return;
     if (s.hull > 0) {
       s.hull--;
       s.bump = 1;
@@ -549,9 +580,10 @@ export class Night {
       this.emit('englouti', { id: s.id, x: s.x, y: s.y });
       return;
     }
-    if (s.lit || this.flashTime > 0) s.alert = this.mods.alert;
+    const seen = s.lit || this.flashTime > 0 || this.recall > 0 || (this.flare && dist(s, this.flare) < this.flare.R + s.r);
+    if (seen) s.alert = this.mods.alert;
     else s.alert = Math.max(0, s.alert - dt);
-    if (s.frozen > 0 && this.stepFrozen(s, dt)) return;
+    if (s.frozen > 0 && this.stepFrozen(s, dt, seen && this.recall <= 0)) return;
     s.numb = Math.max(0, s.numb - dt);
 
     // Un navire détourné avant d'entrer finit par revenir, au lieu de se perdre au large.
@@ -565,6 +597,8 @@ export class Night {
     if (s.lit) {
       const d = Math.hypot(b.x - s.x, b.y - s.y);
       if (d > 1.8) want = Math.atan2(b.y - s.y, b.x - s.x);
+    } else if (this.recall > 0 && !s.raft) {
+      want = this.homeward(s);
     } else if (s.entered && outside) {
       want = Math.atan2(-s.y, -s.x);
     } else if (s.alert <= 0) {
@@ -580,7 +614,7 @@ export class Night {
 
     // Éclairé ou tout juste éclairé, l'équipage voit les rochers. Une bouée suffit toujours.
     const all = this.solid;
-    const known = s.alert > 0 ? this.hazards : all.filter((o) => o.buoy);
+    const known = this.phase > 0 ? [ISLAND] : s.alert > 0 ? this.hazards : all.filter((o) => o.buoy);
     if (known.length && !lured) {
       const base = want ?? s.h;
       const look = 7 + s.r + s.speed * (1.1 / s.turn);
@@ -601,28 +635,45 @@ export class Night {
     s.y += (Math.sin(s.h) * s.v + this.current.y * drift) * dt;
     if (!s.held) this.swirl(s, dt, s.lit ? 0.5 : 1);
     s.bite = Math.max(0, s.bite - dt * 0.4);
-    if (!s.raft && this.poolAt(s)) return this.sink(s, 'tourbillon');
+    if (this.phase > 0) s.pass = true;
+    if (!s.raft && !s.pass && this.poolAt(s)) return this.sink(s, 'tourbillon');
 
     // Temps avant le choc sur la route actuelle : sert aux alertes à l'écran.
     const free = this.clearance(s, s.h, 60, all, 0);
-    s.danger = free >= 60 || s.held || s.frozen > 0 ? 99 : free / Math.max(1, s.v);
+    s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
 
     if (dist(s, PORT) < 7.5 * this.mods.dock && this.clearance(s, Math.atan2(PORT.y - s.y, PORT.x - s.x), Math.max(0, dist(s, PORT) - 1), all, -0.4) >= Math.max(0, dist(s, PORT) - 1)) {
       this.dock(s);
       return;
     }
+    let through = false;
     for (const o of all) {
       const d = dist(s, o);
       if (d >= o.r * 0.92 + s.r * 0.75) continue;
+      // Un navire fantôme le reste tant qu'il est dans la roche. Seule l'île l'arrête.
+      if (s.pass && o !== ISLAND) {
+        through = true;
+        continue;
+      }
       // Le brise-glace passe à travers.
       if (o.r0 && (o.gone || SHIPS[s.type].breaker)) this.breakIce(o);
       else return this.crash(s, o, d);
     }
+    if (this.phase <= 0 && !through) s.pass = false;
+  }
+
+  // Cap vers le port, en passant à côté de l'île.
+  homeward(s) {
+    const h = toward(s, PORT);
+    const f = -s.x * Math.cos(h) - s.y * Math.sin(h);
+    const lat = Math.abs(-s.x * Math.sin(h) + s.y * Math.cos(h));
+    if (f <= 0 || f >= dist(s, PORT) || lat >= 15) return h;
+    return toward(s, { x: (s.x >= 0 ? 1 : -1) * 21, y: s.y < -6 ? -2 : 14 });
   }
 
   // Pris dans la glace : la lumière le libère, le froid finit par le couler.
-  stepFrozen(s, dt) {
-    if (s.lit || this.flashTime > 0) s.frozen -= dt * 1.2;
+  stepFrozen(s, dt, warm) {
+    if (warm) s.frozen -= dt * 1.2;
     else {
       s.frozen = Math.min(1, s.frozen + dt * 0.3);
       s.cold += dt;
@@ -664,7 +715,7 @@ export class Night {
       return;
     }
     if (s.raft) {
-      this.lives = Math.min(MAX_LIVES, this.lives + 1);
+      this.lives = Math.min(this.maxLives, this.lives + 1);
       this.rescued++;
       this.emit('rescape', { id: s.id, x: s.x, y: s.y });
       return;
@@ -674,7 +725,7 @@ export class Night {
     const mult = Math.min(3, 1 + (this.combo - 1) * 0.1);
     const points = Math.round((SHIPS[s.type].points * mult * this.scoreMul) / 10) * 10;
     this.score += points;
-    this.flash = Math.min(this.mods.flashMax, this.flash + 0.2);
+    this.flash = Math.min(this.mods.flashMax, this.flash + 0.2 * this.mods.recharge);
     this.emit('port', { id: s.id, x: s.x, y: s.y, points, combo: this.combo, kind: s.type });
   }
 
@@ -732,7 +783,7 @@ export class Night {
 
   // Le vaisseau fantôme va seul vers le port : il faut le dissiper, pas le guider.
   stepGhost(s, dt) {
-    if (this.inLight(s, s.r)) s.hp -= dt * this.mods.burn;
+    if (this.inLight(s, s.r)) s.hp -= dt * this.burn;
     if (s.hp <= 0) {
       s.state = 'gone';
       this.kill(s, 'fantome', 200);
@@ -794,7 +845,7 @@ export class Night {
     f.age += dt;
     f.stun = Math.max(0, f.stun - dt);
     f.lit = !kind.hidden?.(f) && this.inLight(f, kind.reach ?? f.r);
-    if (f.lit && kind.burns !== false) f.hp -= dt * this.mods.burn;
+    if (f.lit && kind.burns !== false) f.hp -= dt * this.burn;
     if (f.hp <= 0) {
       kind.end?.(this, f);
       this.kill(f, f.type, kind.points);
