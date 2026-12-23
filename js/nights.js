@@ -31,9 +31,13 @@ export function weatherFor(seed, night, sea = 'cap') {
   return today;
 }
 
-export function nightPlan(seed, night, sea = 'cap') {
+// Le maître revient toutes les cinq nuits de la veille sans fin.
+export const isBossNight = (night) => night === LAST_NIGHT || (night > LAST_NIGHT && (night - LAST_NIGHT) % 5 === 0);
+
+// `twist` : ce qu'un marché conclu à l'aube change à la nuit.
+export function nightPlan(seed, night, sea = 'cap', twist = null) {
   const { nights, salt, always, extra, endless, boss, stars = false } = SEAS[sea];
-  const weather = weatherFor(seed, night, sea);
+  const weather = twist?.calm ? 'calme' : weatherFor(seed, night, sea);
   const sky = WEATHER[weather];
   let plan;
   if (night <= LAST_NIGHT) {
@@ -56,13 +60,15 @@ export function nightPlan(seed, night, sea = 'cap') {
     for (const foe of rand.shuffle(extra).slice(0, 2 + (k > 3 ? 1 : 0))) {
       plan.foes[foe] = foe === 'phalene' ? 4 + k : 1 + Math.ceil(k / 3);
     }
-    plan.boss = k % 5 === 0;
+    plan.boss = isBossNight(night);
     if (plan.boss) plan.ships = 99;
   }
-  plan.reefs += sky.reefs ?? 0;
+  plan.reefs += (sky.reefs ?? 0) + (twist?.reefs ?? 0);
+  if (!plan.boss) plan.ships += twist?.ships ?? 0;
   if (sky.ice) plan.ice = (plan.ice ?? 0) + sky.ice;
   if (sky.bombs && plan.bombs) plan.bombs *= sky.bombs;
-  if (sky.foes) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * sky.foes);
+  const more = (sky.foes ?? 1) * (twist?.foes ?? 1);
+  if (more > 1) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * more);
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
   return { sea, night, weather, sky, salt, stars, ice: 0, pools: 0, gates: 0, bombs: 0, ...plan };

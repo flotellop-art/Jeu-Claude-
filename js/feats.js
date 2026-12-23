@@ -27,6 +27,8 @@ export const FEATS = [
   { id: 'cadeaux', icon: 'cadeau', name: 'Tournée de Noël', text: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.' },
   { id: 'merveille', icon: 'rose', name: 'Faites l’une pour l’autre', text: 'Réunis deux améliorations en une merveille.' },
   { id: 'merveilles', icon: 'constellation', name: 'Les dix merveilles', text: 'Découvre les dix merveilles.' },
+  { id: 'visiteurs', icon: 'maison', name: 'Porte ouverte', text: 'Reçois les six visiteurs de l’aube.' },
+  { id: 'pari', icon: 'medaille', name: 'Registre impeccable', text: 'Gagne le pari de l’inspecteur.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];

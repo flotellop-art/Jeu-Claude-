@@ -2,6 +2,7 @@
 import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
 import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
+import { DEALS, VISITORS } from './visitors.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
@@ -124,6 +125,7 @@ export class UI {
       this.last.lives = n.lives;
     }
     const ready = n.flash >= 1;
+    if (this.last.sealed !== (n.mods.flashMax < 1)) $('btn-eclat').classList.toggle('scelle', (this.last.sealed = n.mods.flashMax < 1));
     const fill = ready ? 1 : Math.round((n.flash % 1) * 20) / 20;
     const active = Math.max(n.flashTime, n.recall, n.slow, n.phase) > 0;
     if (this.last.active !== active) $('btn-eclat').classList.toggle('actif', (this.last.active = active));
@@ -280,11 +282,12 @@ export class UI {
   }
 
   // Annonce de début de nuit : météo et nouveaux dangers.
-  nightIntro(night, fresh) {
+  nightIntro(night, fresh, note) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
     if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
     if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
+    if (note) lines.push(`<b>${note}</b>`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
     this.introAt = performance.now();
     const ms = 2400 + lines.join('').length * 26;
@@ -414,7 +417,26 @@ export class UI {
     return `<figure class="voix">${portrait(id)}<blockquote>${text}</blockquote></figure>`;
   }
 
-  dawn({ night, sea, saved, total, points, perfect, kit, keeper, letter, built, picks, owned, count, feats }) {
+  // Un visiteur et son marché : ce qu'on gagne, ce que ça coûte, et deux réponses.
+  visit(v, owned) {
+    const d = DEALS[v.deal];
+    const { name, role } = VISITORS[d.who];
+    const gain = d.gain(v);
+    const cost = d.cost?.(v);
+    const pair = v.get && !owned.includes(v.get) && partnerOf(v.get) && owned.includes(partnerOf(v.get).id);
+    const small = [gain[2], pair && `Avec ${partnerOf(v.get).name.toLowerCase()} : une merveille.`].filter(Boolean).join(' ');
+    this.show('panneau jour', `<section class="carte etroite visite">
+      <header>${portrait(d.who)}<h2>${name}</h2><p>${role}</p></header>
+      <blockquote>${d.say}</blockquote>
+      <ul>
+        <li class="gain">${ICONS[gain[0]]}<p><b>${gain[1]}</b>${small ? `<small>${small}</small>` : ''}</p></li>
+        ${cost ? `<li class="prix">${ICONS[cost[0]]}<p>${cost[1]}</p></li>` : ''}
+      </ul>
+      <div class="pile"><button class="gros" data-do="repondre" data-arg="0">${d.yes}</button>
+      ${d.no ? `<button class="${d.both ? 'gros vert' : 'fin'}" data-do="repondre" data-arg="1">${d.no}</button>` : ''}</div></section>`);
+  }
+
+  dawn({ night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, count, feats }) {
     const cards = picks.map((u) => {
       const have = count(u.id);
       // Réunie avec une amélioration déjà prise, celle-ci ouvrira une merveille.
@@ -424,9 +446,9 @@ export class UI {
     }).join('');
     this.show('panneau jour', `<section class="carte">
       ${kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
-      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
+      <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point')} cette nuit</span></div></div>${visitor ? this.voice(visitor.who, visitor.text) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${this.raised(built)}${this.found(letter)}`}
       ${this.feats(feats)}
-      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
+      <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `Choisis deux améliorations. ${extra > 1 ? 'La première.' : 'La seconde.'}` : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       <div class="choix">${cards}</div>
       ${this.ownedList(owned, sea)}
     </section>`);
@@ -480,7 +502,7 @@ export class UI {
   }
 
   card(i) {
-    return this.screen.querySelectorAll('.choix button')[i];
+    return this.screen.querySelectorAll('.choix button, .visite .pile button')[i];
   }
 
   mainButton() {

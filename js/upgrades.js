@@ -87,11 +87,16 @@ export function modsFrom(owned, keeper) {
   return mods;
 }
 
+// Les améliorations qu'on peut encore recevoir, sans compter le secours.
+export function available(owned, night, sea = 'cap') {
+  const count = (id) => owned.filter((o) => o === id).length;
+  return UPGRADES.filter((u) => !u.heal && count(u.id) < u.max && night >= (u.from ?? 0) && (u.seas?.includes(sea) ?? true));
+}
+
 // Trois propositions différentes, tirées au hasard parmi celles encore disponibles.
 export function offer(seed, night, owned, lives, maxLives, sea = 'cap') {
   const rand = makeRng(mixSeed(seed, 500 + night));
-  const count = (id) => owned.filter((o) => o === id).length;
-  const pool = UPGRADES.filter((u) => count(u.id) < u.max && night >= (u.from ?? 0) && (u.seas?.includes(sea) ?? true) && !(u.heal && lives >= maxLives));
+  const pool = available(owned, night, sea).concat(lives < maxLives ? byId.lanterne : []);
   const picks = rand.shuffle(pool).slice(0, 3);
   // Quand il ne reste qu'une ou deux lanternes, le secours est toujours proposé.
   if (lives <= 2 && !picks.some((u) => u.heal)) picks[2] = byId.lanterne;

@@ -17,8 +17,8 @@ export const BOMB_TIME = 2.8;
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, bounds }) {
-    this.plan = nightPlan(seed, night, sea);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, bounds }) {
+    this.plan = nightPlan(seed, night, sea, twist);
     const { sky } = this.plan;
     this.night = night;
     this.mods = mods;

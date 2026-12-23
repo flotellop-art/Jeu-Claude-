@@ -1,6 +1,7 @@
 // Joueurs automatiques : ils servent à mesurer la difficulté, pas à bien jouer.
 import { Night, STEP, PORT, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer } from '../js/upgrades.js';
+import { answer, settle, twistOf, visitFor } from '../js/visitors.js';
 import { KEEPERS } from '../js/keepers.js';
 import { makeRng } from '../js/rng.js';
 
@@ -167,28 +168,34 @@ export function playNight(night, bot, limit = 420) {
   return night;
 }
 
-export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed }) {
-  const maxLives = KEEPERS[keeper].lives ?? MAX_LIVES;
+export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null }) {
+  const ctx = { maxLives: KEEPERS[keeper].lives ?? MAX_LIVES };
   const rand = makeRng(seed ^ 77);
-  let lives = maxLives;
-  let combo = 0;
-  let flash = 1;
-  const owned = [];
+  const run = { seed, sea, keeper, night: 1, lives: ctx.maxLives, combo: 0, flash: 1, score: 0, owned: [], pact: null };
   const log = [];
-  let score = 0;
-  for (let night = 1; night <= maxNight; night++) {
-    const n = new Night({ seed, night, sea, keeper, mods: modsFrom(owned, KEEPERS[keeper]), lives, combo, flash, bounds: boundsFor(aspect) });
+  const visits = [];
+  for (; run.night <= maxNight; run.night++) {
+    const { night } = run;
+    const twist = twistOf(run);
+    const mods = modsFrom(run.owned, KEEPERS[keeper]);
+    twist?.mods?.(mods);
+    const n = new Night({ ...run, mods, twist, bounds: boundsFor(aspect) });
     playNight(n, makeBot(skill, botSeed + night));
     log.push({ night, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over, weather: n.plan.weather, saved: n.saved, causes: n.causes });
-    score += n.score;
-    ({ lives, combo, flash } = n);
-    if (n.over !== 'aube') return { won: false, night, log, score, owned };
-    const picks = offer(seed, night, owned, lives, maxLives, sea);
-    const heal = lives <= 3 && picks.find((p) => p.heal);
-    const pick = heal || rand.pick(picks);
-    if (pick.heal) lives = Math.min(maxLives, lives + 1);
-    else owned.push(pick.id);
-    if (pick.id === 'huile') flash += 1;
+    run.score += n.score;
+    [run.lives, run.combo, run.flash] = [n.lives, n.combo, n.flash];
+    if (n.over !== 'aube') return { won: false, night, log, visits, score: run.score, owned: run.owned };
+    const back = settle(run, n);
+    for (let k = back?.extra ?? 0; k >= 0; k--) {
+      const picks = offer(seed + k * 77, night, run.owned, run.lives, ctx.maxLives, sea);
+      const pick = (run.lives <= 3 && picks.find((p) => p.heal)) || rand.pick(picks);
+      if (pick.heal) run.lives = Math.min(ctx.maxLives, run.lives + 1);
+      else run.owned.push(pick.id);
+      if (pick.id === 'huile') run.flash += 1;
+    }
+    // `deals` : accepte ou refuse le marché du visiteur. Sans elle, personne ne frappe.
+    const visit = deals && visitFor(run, ctx);
+    if (visit && answer(run, visit, deals(visit, run) ? 0 : 1, ctx)) visits.push([night, visit.deal]);
   }
-  return { won: true, night: maxNight, log, score, owned };
+  return { won: true, night: maxNight, log, visits, score: run.score, owned: run.owned };
 }

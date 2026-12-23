@@ -569,6 +569,13 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (name === 'choix') [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * 0.07, 0.07));
+    else if (name === 'visite') {
+      // Trois coups à la porte.
+      for (const k of [0, 0.17, 0.4]) {
+        this.tone('sine', 170, t + k, 0.002, 0.34, 0.12, this.sfx, 0.6);
+        this.hiss(t + k, 0.001, 0.12, 0.05, 'bandpass', 900, 1);
+      }
+    } else if (name === 'marche') [69, 74, 78, 81].forEach((m, i) => this.bell(m, t + i * 0.08, 0.07));
     else if (name === 'merveille') {
       // Un grand accord qui monte, puis scintille.
       [50, 57, 62, 66].forEach((m) => this.tone('triangle', hz(m), t, 0.02, 0.09, 2.2));

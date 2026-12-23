@@ -4,6 +4,7 @@ import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
+import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
 import { FEATS, Tracker } from './feats.js';
@@ -79,6 +80,7 @@ function newWatch() {
 // En mer tranquille, le temps ralentit mais la lentille garde sa vitesse, et les points comptent moitié moins.
 function mods() {
   const m = modsFrom(run.owned, KEEPERS[run.keeper]);
+  twistOf(run)?.mods?.(m);
   if (saved().settings.tranquille) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
   return m;
 }
@@ -91,7 +93,7 @@ function beginNight() {
   save();
   world.dawnGoal = 0;
   world.resize();
-  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, bounds: boundsFor(world.playAspect()) });
+  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: twistOf(run), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
   newFeats = [];
@@ -110,7 +112,7 @@ function beginNight() {
   const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan.stars));
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
-  wait = Math.min(5.5, ui.nightIntro(night, fresh) / 1000 - 0.8);
+  wait = Math.min(5.5, ui.nightIntro(night, fresh, twistOf(run)?.note) / 1000 - 0.8);
   lesson = run.night === 1 && (run.sea === 'cap' || saved().totals.saved === 0) ? 1 : 0;
   sound.scene(plan.boss ? 'boss' : 'nuit', plan.sea, plan.sky);
 }
@@ -149,7 +151,9 @@ function finishNight() {
     return;
   }
   world.dawnGoal = 1;
-  run.dawn = { letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
+  const visitor = settle(run, night);
+  if (visitor?.won) unlockFeat('pari');
+  run.dawn = { visitor, extra: visitor?.extra ? 2 : 0, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
     top.won += 1;
@@ -196,7 +200,8 @@ function showDawn() {
   // La partie est gardée à l'aube aussi : la nuit gagnée n'est pas à refaire.
   record().run = structuredClone(run);
   save();
-  const picks = offer(run.seed + (run.dawn.kit ?? 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea);
+  if (run.visit) return showVisit();
+  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0), run.night, run.owned, run.lives, maxLives(run.keeper), run.sea);
   ui.dawn({
     ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
     picks, feats: newFeats, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
@@ -210,16 +215,52 @@ function choose(id) {
   if (id === 'huile') run.flash += 1;
   sound.play(byId[id].wonder ? 'merveille' : 'choix');
   if (byId[id].wonder) saved().wonders[id] = true;
-  if (run.dawn.kit > 1) {
-    run.dawn.kit -= 1;
-    showDawn();
-    return;
+  // La veille commence avec trois choix, et un pari gagné en donne deux.
+  for (const more of ['kit', 'extra']) if (run.dawn[more] > 1) {
+    run.dawn[more] -= 1;
+    return showDawn();
   }
-  run.night += 1;
-  beginNight();
+  run.visit = visitFor(run, guests());
+  if (run.visit) showDawn();
+  else nextNight();
   // Une fois la nuit commencée : l'exploit s'affiche par-dessus.
   if (byId[id].wonder) unlockFeat('merveille');
   if (WONDERS.every((w) => saved().wonders[w.id])) unlockFeat('merveilles');
+}
+
+function nextNight() {
+  run.visit = null;
+  run.night += 1;
+  beginNight();
+}
+
+// Ce que les visiteurs regardent avant de frapper. Le défi du jour ne reçoit que les habitués.
+const guests = () => ({
+  maxLives: maxLives(run.keeper),
+  noel: world.noel && !run.day,
+  mathurin: !run.day && ['cap', 'glace', 'feu'].every((sea) => !moreLetters(sea)),
+});
+
+function showVisit() {
+  mode = 'visite';
+  ui.visit(run.visit, run.owned);
+  sound.play('visite');
+}
+
+function reply(i) {
+  if (mode !== 'visite') return;
+  const { visit } = run;
+  const before = run.owned.slice();
+  const done = answer(run, visit, i, guests());
+  const { who, both } = DEALS[visit.deal];
+  sound.play(done ? 'marche' : 'clic');
+  saved().met[who] = true;
+  nextNight();
+  if (both && done) {
+    const got = byId[run.owned[before.length]];
+    ui.toast({ icon: got.icon, name: got.name, label: 'Dans le paquet' });
+  }
+  if (USUAL.every((id) => saved().met[id])) unlockFeat('visiteurs');
 }
 
 function toTitle() {
@@ -350,6 +391,7 @@ const actions = {
   'refaire-nuit': () => actions.reprendre(),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
+  repondre: (i) => reply(Number(i)),
   titre: () => toTitle(),
   guide: () => {
     back = mode;
@@ -372,7 +414,7 @@ function showIsle() {
 }
 
 function action(name, arg) {
-  if (name !== 'choisir') sound.play('clic');
+  if (name !== 'choisir' && name !== 'repondre') sound.play('clic');
   actions[name]?.(arg);
 }
 
@@ -508,11 +550,11 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (mode !== 'nuit') {
     // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
-    const target = mode === 'aube' ? ui.card(Number(e.key) - 1) : null;
+    const target = mode === 'aube' || mode === 'visite' ? ui.card(Number(e.key) - 1) : null;
     if (mode === 'ile' && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
     if (ui.onTitle() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) action('mer', e.code === 'ArrowLeft' ? -1 : 1);
     if (target) target.click();
-    else if (e.code === 'Enter' && document.activeElement === document.body) ui.mainButton()?.click();
+    else if (e.code === 'Enter' && mode !== 'visite' && document.activeElement === document.body) ui.mainButton()?.click();
     return;
   }
   if (e.code === 'Space') {
