@@ -67,6 +67,7 @@ export class Sound {
     this.limit = limit;
     this.master = gain(0.9, limit);
     this.sfx = gain(0.9, this.master);
+    this.effects = this.sfx; // le bus entier : `from` prête `sfx` à une place d'oreille
     this.music = gain(0.5, this.master);
     this.air = gain(0.5, this.master);
 
@@ -142,7 +143,7 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const k = this.ducked ? 0.35 : 1;
-    this.sfx.gain.setTargetAtTime(s.son ? 0.9 : 0, t, 0.08);
+    this.effects.gain.setTargetAtTime(s.son ? 0.9 : 0, t, 0.08);
     this.air.gain.setTargetAtTime(s.son ? 0.5 * k : 0, t, 0.15);
     this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * (this.guests ? 0.12 : 1) : 0, t, 0.15);
   }

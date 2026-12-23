@@ -163,12 +163,14 @@ export function makeFilm(app) {
     const recorder = new MediaRecorder(stream, { mimeType: type(), videoBitsPerSecond: 5e6 });
     const parts = [];
     const mine = show;
+    const keep = { tape, c: tape.getContext('2d', { alpha: false }), recorder, blob: null };
     recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
     recorder.onstop = () => {
-      mine.keep.blob = new Blob(parts, { type: recorder.mimeType });
+      if (mine.keep !== keep) return; // film coupé : la bande est déjà jetée
+      keep.blob = new Blob(parts, { type: recorder.mimeType });
       if (show === mine && mine.done) finish();
     };
-    show.keep = { tape, c: tape.getContext('2d', { alpha: false }), recorder, blob: null };
+    show.keep = keep;
     recorder.start(1000);
   }
   function cutTape() {
