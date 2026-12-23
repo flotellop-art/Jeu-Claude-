@@ -13,6 +13,7 @@ Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tom
 | Le Bout du monde | étoiles filantes, portes, pies voleuses, oubli | la Tour noire |
 | La Mer de nuages | navires volants que la lumière fait monter, pics, nimbes, oiseaux-tonnerre | Barbe-d'Orage |
 | La Mer de sable | navires à roues et sillons à suivre, sables mouvants, scorpions, mirages, djinns | Mille-Anneaux |
+| La Mer miroir | deux lumières, l'une reflet de l'autre, navires jumeaux, glace qui se fend, doubles, gerris, marteaux | Narcisse |
 
 La baie d'Ys s'ouvre dès qu'un des trois premiers maîtres est vaincu, le Bout du monde quand ils le sont tous les trois. La Mer de nuages vient après la fin : le phare est au sommet d'une montagne, et les navires sont des ballons, des aéroplanes et des dirigeables. Éclairés, ils prennent de la hauteur et passent au-dessus des pics ; dans le noir, ils redescendent, jusqu'à se perdre dans les nuages.
 
@@ -20,11 +21,15 @@ La Mer de sable s'ouvre ensuite. L'eau est partie il y a mille ans, le phare est
 
 ![La Mer de sable : une nuit ordinaire, Mille-Anneaux, et le désert en fleurs](docs/sable.jpg)
 
-La cinquième nuit de chaque partie sort de l'ordinaire. Le plancton garde la trace de la lumière, des lampions flottent autour de l'île, le plus grand paquebot du monde passe au large, des baleines sautent, les fanaux s'éteignent, un convoi arrive en file… Deux autres n'arrivent que chez elles : des cerfs-volants qui remorquent les navires au-dessus des nuages, et la pluie qui fait fleurir le désert partout où la lumière s'attarde. Il y a huit grandes nuits, une seule par partie, puis une toutes les cinq nuits dans la veille sans fin.
+La Mer miroir est la huitième, et il n'y en a que sept. L'eau y est arrêtée, lisse comme une glace : la lumière du phare s'y reflète de l'autre côté, si bien qu'on en tient deux d'un seul geste. Les navires arrivent par paires, la glace se fend sous les plus lourds, et la lumière la répare à l'or. Son maître est un paon qui n'aime que son image.
+
+![La Mer miroir : une glace réparée à l'or, le grand bal, et Narcisse](docs/miroir.jpg)
+
+La cinquième nuit de chaque partie sort de l'ordinaire. Le plancton garde la trace de la lumière, des lampions flottent autour de l'île, le plus grand paquebot du monde passe au large, des baleines sautent, les fanaux s'éteignent, un convoi arrive en file… Trois autres n'arrivent que chez elles : des cerfs-volants qui remorquent les navires au-dessus des nuages, la pluie qui fait fleurir le désert partout où la lumière s'attarde, et sur la glace un grand bal, dont il faut réunir les danseurs. Il y a neuf grandes nuits, une seule par partie, puis une toutes les cinq nuits dans la veille sans fin.
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
-Vingt-sept améliorations s'offrent à l'aube. Certaines vont par paires, et réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a treize, et le carnet montre les paires.
+Vingt-neuf améliorations s'offrent à l'aube. Certaines vont par paires, et réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a quatorze, et le carnet montre les paires.
 
 Une mer gagnée peut se rejouer par vent contraire : six forces, de la jolie brise à l'ouragan, qui s'ouvrent une à une et s'ajoutent.
 
@@ -34,13 +39,13 @@ Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'
 
 Au milieu de certaines nuits, un imprévu passe : un canard géant à mener au port, des dauphins qui raccompagnent les navires, une régate à saluer, un contrebandier à coincer, un invité pressé, un dormeur à ne surtout pas éclairer, un sous-marin qui joue à cache-cache, un orchestre qui attend de la lumière. L'ignorer ne coûte rien.
 
-Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les quarante-neuf lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
+Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les cinquante-six lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
 
 Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses retours et ses naufrages ; au troisième retour, son capitaine laisse un mot.
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose seize robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose dix-sept robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
 
@@ -48,7 +53,7 @@ L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, cou
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches, ou une manette, sur un ordinateur. La mer se remplit d'autant.
 
-Quarante-deux épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
+Quarante-huit épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
 À partir de la quatrième nuit, une fois sur deux, le temps tourne : au milieu de la nuit, la brume se lève, l'orage éclate ou la lune se dégage. Le jeu prévient quelques secondes avant.
 
@@ -62,7 +67,7 @@ Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un d
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
-Le carnet ouvre aussi le cabinet de curiosités : les soixante-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
+Le carnet ouvre aussi le cabinet de curiosités : les soixante-dix-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
 
@@ -76,7 +81,7 @@ Le film de la nuit la repasse en une demi-minute : un accéléré vu de la mer, 
 
 ![Trois images d'un film](docs/film.jpg)
 
-L'atelier des mers, sur l'accueil, donne le crayon au joueur. On pose récifs, icebergs, tourbillons, portes, toits ou sables mouvants sur une carte marine, on choisit le ciel, les navires, les monstres et d'où l'on arrive, puis on joue sa mer. Elle garde sa forme sur tous les écrans, et s'envoie à quelqu'un dans un message, par un code de quelques lignes. Sept mers toutes prêtes et un tirage au hasard servent de départ.
+L'atelier des mers, sur l'accueil, donne le crayon au joueur. On pose récifs, icebergs, tourbillons, portes, toits, sables mouvants ou fêlures sur une carte marine, on choisit le ciel, les navires, les monstres et d'où l'on arrive, puis on joue sa mer. Elle garde sa forme sur tous les écrans, et s'envoie à quelqu'un dans un message, par un code de quelques lignes. Huit mers toutes prêtes et un tirage au hasard servent de départ.
 
 ![Une mer dessinée à l'atelier, puis jouée](docs/atelier.jpg)
 
@@ -113,7 +118,8 @@ Ouvre ensuite http://localhost:8080.
 - `js/tides.js` : la marée, les toits et les cloches de la baie d'Ys.
 - `js/sky.js`, `js/aloft.js` : l'altitude et les colonnes d'air chaud de la Mer de nuages, puis leur image.
 - `js/dunes.js`, `js/sandview.js`, `js/desert.js`, `js/oasis.js` : les sillons et les sables mouvants de la Mer de sable, leur image, ses modèles et son village.
-- `js/specials.js`, `js/galas.js` : les règles des grandes nuits, et ce qu'on en voit. `js/natives.js`, `js/nativeview.js` : les deux qui n'arrivent que dans leur mer.
+- `js/mirror.js`, `js/glassview.js`, `js/crystal.js`, `js/pavilions.js` : le reflet, les fêlures et les navires jumeaux de la Mer miroir, leur image, ses modèles et son village.
+- `js/specials.js`, `js/galas.js` : les règles des grandes nuits, et ce qu'on en voit. `js/natives.js`, `js/nativeview.js`, `js/ball.js` : les trois qui n'arrivent que dans leur mer.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
