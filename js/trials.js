@@ -271,7 +271,7 @@ const LIST = {
     },
     {
       id: 'toctoc', name: 'Toc, toc, toc', text: 'Des requins-marteaux sous le verre. Au troisième coup, il se fend.', by: 'lanternes',
-      reefs: 6, even: 0.5, waves: () => waves('marteau', [0.5, 0.5, 0.5, 7, 7, 15, 22, 30, 38, 46]), fleet: () => fleet(['gondole', 'aviron', 'catamaran'], every(4.2, 14), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180, -45, -135, 10, 170]),
+      reefs: 6, even: 0.5, waves: () => waves('marteau', [0.5, 0.5, 7, 7, 15, 23, 31, 40]), fleet: () => fleet(['gondole', 'aviron', 'catamaran'], every(4.2, 14), [-90, 180, 0, -60, -120, 20, 160, -90, 0, 180, -45, -135, 10, 170]),
     },
   ],
 };

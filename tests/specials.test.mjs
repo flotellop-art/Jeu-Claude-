@@ -281,8 +281,7 @@ test('cerfs-volants : un coup d’aile casse la ficelle', () => {
   run(n, 5);
   const k = n.kites[0];
   const s = ship(n, { x: k.x + 6, y: k.y, h: 0 });
-  run(n, 1, on(k));
-  run(n, 0.6);
+  run(n, 2.4, on(k)); // le temps que la lampe se tourne, où que soit le cerf-volant
   assert.equal(k.state, 'tire');
   s.alt = 0.05;
   assert.equal(count(run(n, 0.1), 'ficelle'), 1);

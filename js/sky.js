@@ -5,8 +5,8 @@ import { ISLAND_R, PORT, dist } from './space.js';
 export const OVER = 0.5; // au-dessus de cette altitude, un navire survole les pics ordinaires
 export const SMOTHER = 4.5; // secondes à la surface des nuages avant d'y disparaître
 export const VENT_R = 6.5; // rayon d'une colonne d'air chaud
-const SAG = 0.13; // altitude perdue par seconde dans le noir
-const RISE = 0.9; // altitude gagnée par seconde dans la lumière
+const SAG = 0.155; // altitude perdue par seconde dans le noir
+const RISE = 0.8; // altitude gagnée par seconde dans la lumière
 const RAIN = 3.2; // sous la pluie d'un nimbe, on refroidit d'autant plus vite
 
 const sagOf = (n, s) => (s.air.sag ?? SAG) * (n.plan.sky.cold ?? 1) * n.mods.sag;
