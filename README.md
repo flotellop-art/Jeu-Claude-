@@ -86,6 +86,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur.
+- `js/haptics.js` : vibrations du téléphone.
 - `js/offline.js` : installation et jeu hors ligne.
 - `js/main.js` : boucle de jeu et commandes.
 

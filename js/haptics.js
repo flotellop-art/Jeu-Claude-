@@ -1,0 +1,30 @@
+// Les vibrations du téléphone : une par moment qui compte, du simple toc à la tempête.
+const PULSES = {
+  port: 12, justesse: 20, cadeau: 14, lettre: 20, caisse: 20, rescape: [15, 60, 15],
+  brule: 24, eclat: 30, harpon: 34, decharge: 34, 'feu-artifice': [18, 40, 18, 40, 18],
+  foudre: 40, fracas: 70, impact: 45, abat: 45,
+  perdu: [110, 45, 60], englouti: 60,
+  boss: [50, 90, 50, 90, 140], rugit: 90, rage: 80,
+  victoire: [40, 60, 40, 60, 200],
+};
+const length = (p) => (Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : p);
+
+export class Haptics {
+  constructor(vibrate = globalThis.navigator?.vibrate?.bind(navigator), now = () => performance.now()) {
+    Object.assign(this, { vibrate, now, on: true, until: 0 });
+  }
+  // Un toc ne coupe jamais une vibration plus longue en cours.
+  feel(type) {
+    const pulse = PULSES[type];
+    if (!pulse || !this.on || !this.vibrate) return false;
+    const t = this.now();
+    if (t + length(pulse) <= this.until) return false;
+    this.until = t + length(pulse);
+    this.vibrate(pulse);
+    return true;
+  }
+  stop() {
+    this.until = 0;
+    this.vibrate?.(0);
+  }
+}

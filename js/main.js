@@ -23,11 +23,13 @@ import { builtFor, GOALS } from './village.js';
 import { isNoel, isEve } from './noel.js';
 import { coatOf, earned, freshPaints, lampOf, swatch } from './paint.js';
 import { Tuner } from './quality.js';
+import { Haptics } from './haptics.js';
 import { PHOTO, drawCard, keeperOf } from './postcard.js';
 import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const haptics = new Haptics();
 // `mate` : la lumière du second gardien, quand on joue à deux.
 const input = { x: 0, y: 40, held: false, flash: false, mate: { x: 0, y: -40, held: false, flash: false } };
 const pointer = { id: null, x: 0, y: 0, touch: matchMedia('(pointer: coarse)').matches, keys: new Set(), byKeys: false };
@@ -756,11 +758,14 @@ function setting(key, on) {
   saved().settings[key] = on;
   save();
   applySettings();
+  if (key === 'vibrations') haptics.feel('justesse');
 }
 function applySettings() {
   const s = saved().settings;
   sound.levels(s);
   world.reduced = !s.secousses || calm.matches;
+  haptics.on = s.vibrations;
+  if (!s.vibrations) haptics.stop();
   document.body.classList.toggle('main-gauche', s.gauche);
 }
 
@@ -932,6 +937,7 @@ function react(events) {
   world.handle(events, night);
   for (const e of events) {
     sound.event(e, night);
+    haptics.feel(e.type);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
@@ -952,7 +958,6 @@ function react(events) {
       const p = world.project(e.x, e.y, 6);
       logShip(e.id, false);
       ui.float(`${CAUSES[e.cause] ?? 'Naufrage'}${night.trial?.by === 'temps' ? ` + ${PENALTY} s` : ''}`, p.x, p.y + 44, 'rouge'); // sous le repère du canot
-      navigator.vibrate?.(120);
     } else if (e.type === 'canot' && !saved().seen.canot) {
       saved().seen.canot = true;
       ui.hint('Des naufragés ! Ramène leur canot au port avant qu’il coule : la lanterne se rallumera.', 6500);

@@ -868,7 +868,7 @@ export class UI {
   toggles(settings) {
     const s = { ...settings, plein: !!document.fullscreenElement };
     const row = (key, label) => `<label class="regle" for="r-${key}">${label}<input type="checkbox" id="r-${key}" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
-    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
+    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}${navigator.vibrate && matchMedia('(pointer: coarse)').matches ? row('vibrations', 'Vibrations') : ''}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
   }
   bindToggles() {
     for (const i of this.screen.querySelectorAll('[data-set]')) i.addEventListener('change', () => this.on.setting(i.dataset.set, i.checked));
