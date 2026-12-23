@@ -19,6 +19,7 @@ export const POOL_R = 12;
 export const BOMB_R = 4.8;
 export const BOMB_TIME = 2.8;
 const CLOSE_CALL = 1.5; // secondes avant le choc
+const FAIR = 4.5; // secondes de mer libre devant un navire qui arrive
 const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
@@ -258,7 +259,7 @@ export class Night {
     const inland = Math.atan2(-from.y, -from.x);
     const ahead = this.reefs.filter((r) => Math.abs(wrap(Math.atan2(r.y - from.y, r.x - from.x) - inland)) < 0.75 && dist(r, from) > 24);
     if (ahead.length && rand() < 0.6) aim = rand.pick(ahead);
-    const h = q.h ?? Math.atan2(aim.y - from.y, aim.x - from.x);
+    const h = q.h ?? this.fairHeading(from, Math.atan2(aim.y - from.y, aim.x - from.x), spec);
     const ship = {
       id: this.nextId++, type, ghost: type === 'fantome', x: from.x, y: from.y, h, r: spec.r,
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
@@ -272,6 +273,22 @@ export class Night {
     this.ships.push(ship);
     if (!q.quiet) this.emit(ship.ghost ? 'fantome' : type === 'canot' ? 'canot' : 'navire', { id: ship.id, x: ship.x, y: ship.y, kind: type });
     return ship;
+  }
+
+  // Un navire n'arrive jamais le nez sur un écueil : on a toujours quelques secondes pour le voir venir.
+  fairHeading(from, h, spec) {
+    const reach = FAIR * spec.speed * this.pace;
+    const near = this.reefs.filter((r) => dist(r, from) - r.r - spec.r < reach);
+    const clear = (a) => near.every((r) => {
+      const [dx, dy] = [r.x - from.x, r.y - from.y];
+      const along = dx * Math.cos(a) + dy * Math.sin(a);
+      return along < 0 || Math.abs(dx * Math.sin(a) - dy * Math.cos(a)) > r.r + spec.r + 0.6;
+    });
+    for (let i = 0; i < 24; i++) {
+      const a = h + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.09;
+      if (clear(a)) return a;
+    }
+    return h;
   }
 
   spawnFoe(type, more) {

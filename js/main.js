@@ -252,9 +252,11 @@ function beginNight() {
   run.dawn = null;
   record().run = structuredClone(run);
   save();
-  openSea({ letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns() });
+  // La toute première partie laisse venir les choses une à une : ni bouteille ni traîneau la première nuit, pas de vœu la deuxième.
+  const rookie = saved().totals.runs <= 1 && !run.day && !run.duo;
+  openSea({ letter: moreLetters(run.sea) && !(rookie && run.night === 1), noel: world.noel && !run.day && !(rookie && run.night === 1), twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns() });
   tracker = new Tracker(night);
-  wish = wishFor(run.seed, night, run.wish);
+  wish = rookie && run.night < 3 ? null : wishFor(run.seed, night, run.wish);
   run.wish = wish?.id;
   ui.wish(wish);
   const { plan } = night;
@@ -662,6 +664,7 @@ function showIsle() {
 function action(name, arg) {
   if (name !== 'choisir' && name !== 'repondre') sound.play('clic');
   actions[name]?.(arg);
+  guard();
 }
 
 function showPause() {
@@ -679,9 +682,28 @@ function misfit() {
 }
 
 function togglePause() {
-  if (mode === 'ile') actions['ile-retour']();
+  if (ui.backButton()) ui.backButton().click();
+  else if (mode === 'ile') actions['ile-retour']();
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
+}
+
+// Sur Android, un doigt qui part du bord de l'écran peut faire « retour ». Une étape d'historique le retient :
+// il met la nuit en pause ou referme l'écran ouvert, au lieu de quitter le jeu.
+let guarded = false;
+function guard() {
+  if (guarded || (mode === 'pause' && !ui.backButton()) || (mode === 'titre' && ui.onTitle())) return;
+  try {
+    history.pushState({ phare: true }, '');
+    guarded = true;
+  } catch {
+    // Certains lecteurs l'interdisent : le geste garde alors son effet habituel.
+  }
+}
+function goBack() {
+  if (!guarded) return;
+  guarded = false;
+  if (mode === 'nuit' || mode === 'ile' || ui.backButton()) togglePause();
 }
 
 function setting(key, on) {
@@ -699,6 +721,7 @@ function applySettings() {
   const s = saved().settings;
   sound.levels(s);
   world.reduced = !s.secousses || calm.matches;
+  document.body.classList.toggle('main-gauche', s.gauche);
 }
 
 // --- Leçons de la première nuit --------------------------------------------------
@@ -813,7 +836,11 @@ canvas.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'touch') input.held = false;
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('pointerdown', () => sound?.unlock(), true);
+addEventListener('pointerdown', () => {
+  sound?.unlock();
+  if (ui) guard();
+}, true);
+addEventListener('popstate', goBack);
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
 addEventListener('keydown', (e) => {
@@ -1047,7 +1074,10 @@ function start(carried) {
   ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action, setting });
   applySettings();
   layout();
-  addEventListener('resize', layout);
+  addEventListener('resize', () => {
+    layout();
+    ui.measure();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
     sound.hidden(document.hidden);

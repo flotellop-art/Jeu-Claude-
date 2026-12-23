@@ -652,3 +652,21 @@ test('les brasiers sont atteignables sur tous les écrans', () => {
     }
   }
 });
+
+test('un navire qui arrive a toujours quelques secondes de mer libre devant lui', () => {
+  for (const aspect of [0.5, 1.8]) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const n = new Night({ seed, night: 6, sea: 'cap', mods: modsFrom([]), lives: 4, bounds: boundsFor(aspect) });
+      const s = n.spawnShip('voilier');
+      for (const r of n.reefs) {
+        const [dx, dy] = [r.x - s.x, r.y - s.y];
+        const along = dx * Math.cos(s.h) + dy * Math.sin(s.h);
+        const side = Math.abs(dx * Math.sin(s.h) - dy * Math.cos(s.h));
+        const hit = r.r + s.r;
+        if (along < 0 || side > hit) continue;
+        const time = (along - Math.sqrt(hit * hit - side * side)) / s.speed;
+        assert.ok(time > 4, `écran ${aspect}, partie ${seed} : un récif à ${time.toFixed(1)} s`);
+      }
+    }
+  }
+});

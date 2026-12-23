@@ -70,6 +70,8 @@ svg { display: block; }
   background: radial-gradient(circle, #0c2a36 0 57%, #0000 58%), conic-gradient(var(--lampe) calc(var(--plein) * 360deg), #ffffff2b 0);
   transition: scale .15s;
 }
+.main-gauche #btn-eclat { right: auto; left: calc(16px + var(--gauche)); }
+.main-gauche #voeu { left: auto; right: calc(12px + var(--droite)); }
 #btn-eclat svg { width: 34px; height: 34px; opacity: .45; }
 #btn-eclat.scelle { opacity: .4; }
 #btn-eclat.pret { color: var(--encre); background: radial-gradient(circle, var(--lampe) 0 57%, #0000 58%), conic-gradient(var(--lampe) 360deg, #0000 0); animation: pret 1.8s infinite; }
@@ -181,7 +183,7 @@ button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }
 .fin:hover { background: #164152; }
 .lien { background: none; border: 0; padding: 10px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
-#ecran.panneau { place-items: center; overflow-y: auto; padding: calc(16px + var(--haut)) calc(16px + var(--droite)) calc(16px + var(--bas)) calc(16px + var(--gauche)); background: #061a23a6; }
+#ecran.panneau { place-items: center; overflow: hidden auto; padding: calc(16px + var(--haut)) calc(16px + var(--droite)) calc(16px + var(--bas)) calc(16px + var(--gauche)); background: #061a23a6; }
 #ecran.panneau.jour { background: linear-gradient(#123f50b8, #1b4a588c 55%, #123f50b8); }
 .carte { width: min(760px, 100%); margin: auto; display: grid; gap: 18px; animation: entre .45s cubic-bezier(.2,.8,.3,1); }
 .carte.etroite { width: min(400px, 100%); }
@@ -214,6 +216,11 @@ button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }
 .choix .merveille em { color: #6b2a00; }
 @keyframes merveille { 50% { box-shadow: 0 0 0 3px #fff3d6, 0 0 54px #ffc85cdd; } }
 .pile { display: grid; gap: 10px; justify-items: stretch; }
+.rayons { grid-template-columns: 1fr 1fr; }
+.rayons .fin { justify-content: flex-start; padding: 8px 14px; font-size: 17px; text-align: left; }
+.rayons .fin:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
+.long .bas { position: sticky; bottom: 0; z-index: 1; }
+.long .bas::before { content: ''; position: absolute; z-index: -1; inset: -26px -100vw calc(-16px - var(--bas)); background: linear-gradient(#0a212c00, #0a212c 26px); }
 .possede { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .possede span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px 3px 6px; border-radius: 16px; background: #0c2a36d9; font-size: 15px; }
 .gagnes p { width: 100%; text-align: center; font-size: 17px; }

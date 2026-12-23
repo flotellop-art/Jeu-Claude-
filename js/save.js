@@ -7,7 +7,7 @@ const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0,
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
   keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tale: 0, duo: { best: 0, night: 0, run: null }, sharp: 0,
-  settings: { son: true, musique: true, secousses: true, tranquille: false },
+  settings: { son: true, musique: true, secousses: true, gauche: false, tranquille: false },
 });
 let data = blank();
 

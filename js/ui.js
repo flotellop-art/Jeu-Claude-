@@ -26,7 +26,8 @@ const el = (tag, cls, html) => {
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 const many = (n, words) => (n < 2 ? words : words.replace(/(?= |$)/g, 's'));
 // Espaces insécables avant la ponctuation double et les pourcentages.
-const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+// Espaces insécables, et mots composés qui ne se coupent pas en fin de ligne (« oriente-le »).
+const typo = (s) => s.replace(/ ([:;!?%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\p{L})-(?=\p{L})(?![^<>]*>)/gu, '$1-\u2060');
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const starSvg = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
 const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 étoiles">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'eue' : ''}">${starSvg}</i>`).join('')}</span>`;
@@ -329,6 +330,14 @@ export class UI {
     this.screen.className = `${cls} vu`;
     this.screen.innerHTML = typo(html);
     this.screen.scrollTop = 0;
+    this.measure();
+  }
+  // Un écran plus haut que le téléphone garde son bouton de retour sous les yeux.
+  measure() {
+    this.screen.classList.toggle('long', this.screen.scrollHeight > this.screen.clientHeight + 8);
+  }
+  backButton() {
+    return this.screen.querySelector('[data-retour]');
   }
   hide() {
     this.screen.className = '';
@@ -460,9 +469,9 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres repêchées</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button><button class="fin" data-do="registre">${ICONS.navire}Registre du port</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
+      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button><button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
-      <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
   }
 
   // Les épreuves, mer par mer. `sea` : celle qu'on montre d'abord.
@@ -482,7 +491,7 @@ export class UI {
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
       ${this.rushCard(rush, rushOpen(seas))}
       ${SEA_IDS.map(part).join('')}
-      <div class="pile"><button class="gros" data-do="titre">Retour à l’accueil</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
     if (sea !== SEA_IDS[0]) $(`mer-${sea}`).scrollIntoView({ block: 'start' });
   }
 
@@ -542,7 +551,7 @@ export class UI {
     this.show('panneau', `<section class="carte"><header><h2>Qui garde le phare ?</h2></header>
       ${wind ? this.winds(wind) : ''}
       <div class="gardiens">${cards}</div>
-      <div class="pile"><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
+      <div class="pile bas"><button class="fin" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
     this.screen.querySelector('.choisi')?.focus({ preventScroll: true });
   }
 
@@ -607,7 +616,7 @@ export class UI {
     };
     this.show('panneau', `<section class="carte etroite"><header><h2>Lettres</h2><p>${got ? `${got} ${many(got, 'lettre')} sur ${letterCount}` : 'Des bouteilles dérivent la nuit. Garde la lumière dessus pour les repêcher.'}</p></header>
       ${Object.keys(LETTERS).map(part).join('')}
-      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
   // Le gardien et sa phrase du matin.
@@ -631,7 +640,7 @@ export class UI {
     };
     this.show('panneau', `<section class="carte etroite"><header><h2>Registre du port</h2><p>${seen.length ? `${seen.length} navires inscrits sur ${FLEET.length}, dont ${plural(regulars, 'habitué', 'habitués')}. ` : ''}Au troisième retour, un capitaine laisse un mot. Un navire coulé est reconstruit, avec un numéro de plus.</p></header>
       <ul class="guide registre">${seen.map(row).join('')}</ul>
-      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
   // Un visiteur et son marché : ce qu'on gagne, ce que ça coûte, et deux réponses.
@@ -723,7 +732,7 @@ export class UI {
     };
     this.show('panneau', `<section class="carte etroite"><header><h2>Merveilles</h2><p>Deux améliorations faites l’une pour l’autre en ouvrent une troisième, à l’aube. ${got} sur ${WONDERS.length}.</p></header>
       <ul class="guide merveilles">${WONDERS.map(row).join('')}</ul>
-      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
   // Les grandes nuits déjà tenues. Les autres gardent leur surprise.
@@ -734,7 +743,7 @@ export class UI {
       : `<li class="verrou">${ICONS.mystere}<p><b>À découvrir</b></p></li>`);
     this.show('panneau', `<section class="carte etroite"><header><h2>Grandes nuits</h2><p>La cinquième nuit de chaque partie, la mer fait quelque chose d’unique. ${got} sur ${SPECIAL_IDS.length}.</p></header>
       <ul class="guide merveilles">${SPECIAL_IDS.map(row).join('')}</ul>
-      <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
   // La partie en un coup d'œil : un signe par nuit.
@@ -821,7 +830,7 @@ export class UI {
   toggles(settings) {
     const s = { ...settings, plein: !!document.fullscreenElement };
     const row = (key, label) => `<label class="regle" for="r-${key}">${label}<input type="checkbox" id="r-${key}" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
-    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
+    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
   }
   bindToggles() {
     for (const i of this.screen.querySelectorAll('[data-set]')) i.addEventListener('change', () => this.on.setting(i.dataset.set, i.checked));
@@ -831,7 +840,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>
       <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label></div>
       ${this.toggles(settings)}
-      <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
     this.bindToggles();
   }
 
@@ -858,6 +867,6 @@ export class UI {
       ${list(basics)}
       <h3>${SEAS[sea].name}</h3>${list(foesOf(sea).map((k) => [k, FOES[k].name, FOES[k].text]))}
       <h3>Au fil des nuits</h3>${list(port)}
-      <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
   }
 }
