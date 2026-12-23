@@ -7,10 +7,15 @@ Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tom
 | Le Cap | récifs, ombres, phalènes, feux follets, krakens | le Léviathan |
 | La Banquise | icebergs qui dérivent et fondent à la lumière, givre, narvals | la Baleine blanche |
 | L'Archipel de feu | tourbillons, pluie de lave, pirates, méduses | la Tortue-volcan |
+| Le Bout du monde | étoiles filantes, portes, pies voleuses, oubli | la Tour noire |
+
+Le Bout du monde s'ouvre une fois les trois premiers maîtres vaincus.
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
-Chaque jour, le « Défi du jour » choisit une mer et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
+Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les vingt-huit lettres du carnet, qui racontent l'histoire de l'ancienne gardienne.
+
+Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
 
@@ -32,10 +37,10 @@ Ouvre ensuite http://localhost:8080.
 ## Organisation
 
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
-- `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les trois mers, leurs nuits et leur météo, les améliorations.
+- `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/keepers.js`, `js/portraits.js`, `js/voices.js` : les gardiens, leurs pouvoirs, leurs portraits et leurs répliques.
-- `js/feats.js` : exploits du carnet de bord.
+- `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js` : îles, navires et monstres, tous construits par le code.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
