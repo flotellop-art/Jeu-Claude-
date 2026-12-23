@@ -4,6 +4,7 @@ import { World } from './scene.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
 import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
+import { copy, dayAfter, mark, shareText } from './share.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
@@ -56,7 +57,7 @@ function newRun(night = 1, day = '') {
   if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
   const keeper = day ? dayKeeper(day) : saved().keeper;
-  run = { seed, sea: saved().sea, keeper, day, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  run = { seed, sea: saved().sea, keeper, day, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
@@ -125,6 +126,7 @@ function finishNight() {
   run.stats.saved += night.saved;
   run.stats.lost += night.lost;
   run.stats.kills += night.kills;
+  (run.trail ??= []).push(mark(night));
   ui.quiet();
   ui.hud(false);
   const data = saved();
@@ -185,10 +187,12 @@ function raise() {
   return { sea: run.sea, i: after - 1 };
 }
 
-const showEnd = (args) => ui.end((ending = args));
+const showEnd = (args) => ui.end((ending = { ...args, trail: run.trail, streak: saved().daily.streak }));
 
 function noteDaily(data) {
-  if (data.daily.day !== run.day) data.daily = { day: run.day, best: 0 };
+  const { day, streak = 1 } = data.daily;
+  if (day !== run.day) data.daily = { day: run.day, best: 0, streak: day && dayAfter(day) === run.day ? streak + 1 : 1 };
+  if (data.daily.streak >= 3) unlockFeat('assidu');
   if (run.score <= data.daily.best) return false;
   data.daily.best = run.score;
   return true;
@@ -392,6 +396,10 @@ const actions = {
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   repondre: (i) => reply(Number(i)),
+  copier: async () => {
+    const text = shareText(ending);
+    ui.copied(await copy(text), text);
+  },
   titre: () => toTitle(),
   guide: () => {
     back = mode;

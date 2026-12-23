@@ -273,7 +273,7 @@ export class UI {
           ${known ? '<button class="lien" data-do="carnet">Carnet</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
-        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}, avec ${KEEPERS[dayKeeper].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}` : ''}</p>` : ''}
+        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}, avec ${KEEPERS[dayKeeper].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}${daily.streak > 1 && daily.day >= day ? `<br>${daily.streak} jours d’affilée` : ''}` : ''}</p>` : ''}
       </nav>`);
   }
 
@@ -389,7 +389,12 @@ export class UI {
 
   letter(sea, i) {
     const [date, text] = LETTERS[sea].list[i];
-    const d = el('dialog', 'lettre', typo(`<h3>${date}</h3><p>${text}</p><i>${LETTERS[sea].title}, ${i + 1} sur ${LETTERS[sea].list.length}</i><button class="fin" autofocus>Refermer</button>`));
+    this.sheet(`<h3>${date}</h3><p>${text}</p><i>${LETTERS[sea].title}, ${i + 1} sur ${LETTERS[sea].list.length}</i>`);
+  }
+
+  // Une feuille de papier par-dessus l'écran.
+  sheet(html) {
+    const d = el('dialog', 'lettre', typo(`${html}<button class="fin" autofocus>Refermer</button>`));
     document.body.append(d);
     d.addEventListener('close', () => d.remove());
     d.addEventListener('click', (e) => {
@@ -477,11 +482,25 @@ export class UI {
       <div class="pile"><button class="gros" data-do="carnet">Retour</button></div></section>`);
   }
 
-  end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, day, dayRecord, dayBest, feats }) {
+  // La partie en un coup d'œil : un signe par nuit.
+  trace(trail = []) {
+    if (!trail.length) return '';
+    const words = { p: 'sans perte', o: 'tenue', x: 'naufrage' };
+    return `<ol class="trace">${trail.map((k, i) => `<li class="${k}" aria-label="Nuit ${i + 1} : ${words[k]}"></li>`).join('')}</ol>`;
+  }
+
+  copied(ok, text) {
+    const b = this.screen.querySelector('[data-do="copier"]');
+    if (ok && b) b.textContent = 'Copié';
+    else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
+  }
+
+  end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, dayRecord, dayBest, feats }) {
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
     this.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite">
-      <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}` : ''}</p></header>
+      <header><h2>${title}</h2><p>${text}${day ? `<br>${dayRecord ? 'Meilleur essai du défi du jour.' : `Défi du jour : ${fmt(dayBest)} points à battre.`}${streak > 1 ? ` ${streak} jours d’affilée.` : ''}` : ''}</p></header>
+      ${this.trace(trail)}
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
       ${this.voice(keeper, VOICES[keeper][won ? (sea === 'bout' ? 'bout' : 'victoire') : 'fin'])}
@@ -492,6 +511,7 @@ export class UI {
       ${this.ownedList(owned)}
       <div class="pile">
         ${won ? `<button class="gros" data-do="continuer">Continuer la veille</button>${next ? `<button class="fin" data-do="mer-suivante" data-arg="${next}">Découvrir ${SEAS[next].to}</button>` : '<button class="fin" data-do="nouvelle">Nouvelle partie</button>'}` : `<button class="gros" data-do="${day ? 'defi' : 'garder'}" data-arg="${keeper}">Rallumer le phare</button>${others && !day ? '<button class="fin" data-do="nouvelle">Changer de gardien</button>' : ''}`}
+        ${day || record ? '<button class="fin" data-do="copier">Copier mon score</button>' : ''}
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div></section>`);
   }

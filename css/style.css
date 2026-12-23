@@ -146,6 +146,11 @@ svg { display: block; }
 .chiffres div { text-align: center; line-height: 1.15; }
 .chiffres b { display: block; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chiffres span { font-size: 16px; }
+.trace { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.trace li { width: 22px; height: 22px; border-radius: 50%; background: #fff3d966; }
+.trace .p { background: var(--lampe); box-shadow: 0 0 12px #ffd58a99; }
+.trace .o { background: var(--mer); }
+.trace .x { background: #ff8a70; }
 .choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .choix button {
   display: grid; grid-template-rows: auto auto 1fr; justify-items: center; align-content: start; gap: 8px; padding: 20px 16px 22px; border: 0; border-radius: 20px; text-align: center;
@@ -322,3 +327,4 @@ button.gardien:hover { background: #fff; }
 @keyframes perd { 0%, 60% { scale: 1.5; opacity: 1; } }
 @keyframes pret { 50% { box-shadow: 0 0 0 9px #ffd58a33; } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .points { animation: monte 1.4s forwards !important; } .exploit { animation: exploit 3.6s both !important; } }
+.lettre .brut { margin-bottom: 18px; white-space: pre-line; user-select: text; -webkit-user-select: text; text-align: center; }

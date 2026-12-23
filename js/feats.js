@@ -29,6 +29,7 @@ export const FEATS = [
   { id: 'merveilles', icon: 'constellation', name: 'Les dix merveilles', text: 'Découvre les dix merveilles.' },
   { id: 'visiteurs', icon: 'maison', name: 'Porte ouverte', text: 'Reçois les six visiteurs de l’aube.' },
   { id: 'pari', icon: 'medaille', name: 'Registre impeccable', text: 'Gagne le pari de l’inspecteur.' },
+  { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
 ];
