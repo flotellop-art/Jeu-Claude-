@@ -2,7 +2,7 @@
 // `w` est le monde (scene.js), `o` ce qu'il garde pour chacun.
 import { Mesh } from '../vendor/three.min.js';
 import * as H from './heights.js';
-import { shipModels } from './models.js';
+import { shipModels, tug } from './models.js';
 import { OVER, SMOTHER, VENT_R } from './sky.js';
 import { BOLT_R, GALE } from './bosses.js';
 import { WARM, DANGER, CREAM, ICE, GOLD, SKY, VIOLET, PINK, arr } from './fx.js';
@@ -30,6 +30,18 @@ export function airModel(w, s) {
     return w.model(`ballon-${look}`, () => H.balloon(look));
   }
   return w.model(`air-${s.type}`, MAKE[s.type] ?? raised(s.type));
+}
+
+// Le Vaillant, là-haut : quatre ballons, et le même entêtement.
+export const airTug = () => H.join(tug(), H.bunches([[-2.2, -1.5, 7.4, 1.8], [-2.2, 1.5, 8.4, 1.8], [2.2, -1.4, 8.8, 1.8], [2.2, 1.4, 7.8, 1.8]]));
+export function hover(w, mesh, g) {
+  const t = w.time;
+  const y = 2.6 + Math.sin(t * 1.2) * 0.3;
+  mesh.rotation.order = 'YXZ';
+  mesh.position.set(g.x, y, g.y);
+  mesh.rotation.set(Math.sin(t * 1.1) * 0.05, -g.h, Math.sin(t * 0.9) * 0.05);
+  w.soft.put(g.x, LEVEL, g.y, 3, SHADOW, 0.34, 3);
+  return y;
 }
 
 // Place un navire dans le ciel, son ombre et, trop bas, le cercle qui prévient. Renvoie sa hauteur.

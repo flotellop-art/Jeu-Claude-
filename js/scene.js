@@ -9,7 +9,7 @@ import * as M from './models.js';
 import * as B from './beasts.js';
 import * as Y from './drowned.js';
 import * as H from './heights.js';
-import { airModel, drawStrike, handleSky, poseAir, syncVents, trailAir } from './aloft.js';
+import { airModel, airTug, drawStrike, handleSky, hover, poseAir, syncVents, trailAir } from './aloft.js';
 import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { syncFriends } from './sleepers.js';
@@ -1187,15 +1187,20 @@ export class World {
       if (this.tug) this.tug.mesh.visible = false;
       return;
     }
+    const air = this.cloud.value > 0;
+    if (this.tug && this.tug.air !== air) {
+      this.drop(this.tug);
+      this.tug = null;
+    }
     if (!this.tug) {
-      this.tug = { mesh: new Mesh(this.model('remorqueur', M.tug), this.objMat({ base: 1.5 })), wake: [], next: 0 };
+      this.tug = { air, mesh: new Mesh(air ? this.model('air-remorqueur', airTug) : this.model('remorqueur', M.tug), this.objMat({ base: 1.5 })), wake: [], next: 0 };
       this.scene.add(this.tug.mesh);
     }
     const o = this.tug;
     const t = this.time;
     o.mesh.visible = true;
-    const y = this.pose(o.mesh, g);
-    this.drawWake(g, o, dt);
+    const y = air ? hover(this, o.mesh, g) : this.pose(o.mesh, g);
+    if (!air) this.drawWake(g, o, dt);
     const [c, n] = [Math.cos(g.h), Math.sin(g.h)];
     this.glow.put(g.x + c * 0.6, y + 4.6, g.y + n * 0.6, 3.4 + Math.sin(t * 6) * 0.2, GOLD, 0.95);
     this.addSeaGlow(g.x + c * 2, g.y + n * 2, 8, 0.5, GOLD);
@@ -1204,7 +1209,7 @@ export class World {
     // L'amarre : une corde qui pend un peu entre les deux bateaux.
     const s = g.ship;
     const from = [g.x - c * 2.4, y + 1.5, g.y - n * 2.4];
-    const to = [s.x + Math.cos(s.h) * s.r * 2, waveAt(s.x, s.y, t) + 1.7, s.y + Math.sin(s.h) * s.r * 2];
+    const to = [s.x + Math.cos(s.h) * s.r * 2, (air ? this.ships.get(s.id)?.mesh.position.y ?? 4 : waveAt(s.x, s.y, t)) + 1.7, s.y + Math.sin(s.h) * s.r * 2];
     const at = (k, w) => [from[0] + (to[0] - from[0]) * k - n * w, from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * 0.7, from[2] + (to[2] - from[2]) * k + c * w];
     for (let i = 0; i < 5; i++) this.ribbons.quad(at(i / 5, -0.13), at(i / 5, 0.13), at((i + 1) / 5, 0.13), at((i + 1) / 5, -0.13), GOLD, 0.95, 0.95);
   }

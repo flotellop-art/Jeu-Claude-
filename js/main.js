@@ -282,8 +282,9 @@ function curtain({ wishless, ...intro }) {
   run.wish = wish?.id;
   ui.wish(wish);
   const { plan } = night;
-  const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan));
-  const fresh = threats.filter((f) => !saved().seen[f]);
+  // Une nouveauté la première nuit, deux ensuite : le reste attendra la prochaine.
+  const threats = [plan.boss, ...Object.keys(plan.foes), ...hazards(plan, plan)].filter(Boolean);
+  const fresh = threats.filter((f) => !saved().seen[f]).slice(0, night.night === 1 ? 1 : 2);
   for (const f of fresh) saved().seen[f] = true;
   wait = Math.min(5.5, ui.nightIntro(night, fresh, { note: twistOf(run)?.note, wish: wish?.text, ...intro }) / 1000 - 0.8);
   if (wish && !saved().seen.voeu) {

@@ -113,7 +113,7 @@ button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }
 .epilogue .lettre p + p { margin-top: 12px; }
 .epilogue .lettre .signe { text-align: right; font: 400 24px/1.2 Limelight, serif; color: #8d3b2c; }
 
-#annonce { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; padding: 0 24px 16vh; text-shadow: 0 2px 18px #04141c; }
+#annonce { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; padding: 0 24px 16vh; text-shadow: 0 1px 4px #04141cb3, 0 2px 18px #04141c; background: radial-gradient(75% 38% at 50% 42%, #04141c8c 30%, #0000); }
 #annonce.vu { opacity: 1; }
 /* Pas d'annonce ni de conseil derrière un écran ouvert. */
 #annonce:has(~ #ecran.vu), #conseil:has(~ #ecran.vu) { opacity: 0; transition: none; }
