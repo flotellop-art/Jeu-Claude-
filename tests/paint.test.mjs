@@ -25,7 +25,7 @@ test('chaque teinte peut se gagner, et dit comment', () => {
 test('au départ, seules les couleurs de base sont là', () => {
   const data = complete({});
   assert.deepEqual(ALL.filter((p) => earned(p, data)).map((p) => p.id), ['mer', 'creme']);
-  assert.deepEqual(data.paint, { coat: 'mer', light: 'creme', known: {} });
+  assert.deepEqual(data.paint, { coat: 'mer', light: 'creme', decor: 'date', known: {} });
   assert.deepEqual(freshPaints(data), []);
 });
 

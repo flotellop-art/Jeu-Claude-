@@ -16,6 +16,7 @@ import { VOICES, say } from './voices.js';
 import { LETTERS, letterCount } from './letters.js';
 import { VILLAGE, GOALS, builtFor } from './village.js';
 import { ISLES } from './models.js';
+import { decors } from './feasts.js';
 import { COATS, LIGHTS, coatOf, earned, lampOf, progress, swatch } from './paint.js';
 import { MAX_LIVES } from './sim.js';
 import { GUEST_TIME } from './surprises.js';
@@ -607,6 +608,7 @@ export class UI {
 
   // L'atelier du peintre : on essaie tout, on garde ce qu'on a gagné.
   painter(data, { tab, coat, light }, sea, day) {
+    if (tab === 'decor') return this.decorator(data.paint.decor, day);
     const tower = tab === 'robe';
     const now = tower ? coatOf(coat) : lampOf(light);
     const open = earned(now, data);
@@ -618,7 +620,23 @@ export class UI {
         <p>${open ? now.text : now.how}</p>
         <div class="teintes">${(tower ? COATS : LIGHTS).map((p) => `<button class="${earned(p, data) ? '' : 'verrou'}" data-do="teinte" data-arg="${p.id}" aria-pressed="${p === now}" aria-label="${p.name}${earned(p, data) ? '' : ', à gagner'}" style="--teinte: ${swatch(p, ISLES[sea].bands)}"></button>`).join('')}</div>
       </div>
-      <div class="deux"><button class="fin" data-do="peindre" data-arg="${tower ? 'lumiere' : 'robe'}">${tower ? `${ICONS.lens}La lumière` : `${ICONS.pinceau}La tour`}</button><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-voir" data-arg="-1">Retour à l’île</button></div>`);
+      ${this.painterTabs(tab, day)}`);
+  }
+  painterTabs(tab, day) {
+    const tabs = [['robe', 'pinceau', 'La tour'], ['lumiere', 'lens', 'La lumière'], ['decor', 'fanions', 'Le décor']].filter(([id]) => id !== tab);
+    return `<div class="deux">${tabs.map(([id, icon, name]) => `<button class="fin" data-do="peindre" data-arg="${id}">${ICONS[icon]}${name}</button>`).join('')}<button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-voir" data-arg="-1">Retour à l’île</button></div>`;
+  }
+  // Le décor de l'île : celui du calendrier, ou n'importe quelle fête, n'importe quand.
+  decorator(choice, day) {
+    const list = decors();
+    const now = list.find((f) => f.id === choice) ?? list[0];
+    this.legend(`
+      <div class="mers atelier">
+        <div aria-live="polite"><b>${now.name}</b><span>Le décor de l’île</span></div>
+        <p>${now.text}</p>
+        <div class="teintes">${list.map((f) => `<button data-do="decorer" data-arg="${f.id}" aria-pressed="${f === now}" aria-label="${f.name}" style="--teinte: ${f.swatch}"></button>`).join('')}</div>
+      </div>
+      ${this.painterTabs('decor', day)}`);
   }
 
   letter(sea, i) {

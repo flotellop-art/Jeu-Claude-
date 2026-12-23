@@ -26,7 +26,8 @@ import { SONG_R } from './tides.js';
 import { visible } from './specials.js';
 import { GALAS, PLANKTON } from './galas.js';
 import { ODD_FX, crateModel, drawOdd } from './oddities.js';
-import { decorModel, bulbs, lightOf, sleighModel, giftModel, TREE } from './noel.js';
+import { sleighModel, giftModel } from './noel.js';
+import { Festive } from './festive.js';
 
 const { shared, waveAt } = S;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -36,7 +37,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 // Teintes de la nuit suspendue.
 const CHURN = 9; // tronçons de sillage où l'eau reste battue
 const CALM = new Color('#3b3a86');
-const MORNING = new Color(0.98, 0.65, 0.46);
+const MORNING = new Color(1, 0.62, 0.42); // le bas du ciel au petit jour, dans `SKY_FRAG`
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
 const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks } };
@@ -107,6 +108,7 @@ export class World {
     this.scene.add(this.island);
     this.village = new Mesh(new BufferGeometry(), this.objMat());
     this.scene.add(this.village);
+    this.festive = new Festive(this);
     this.built = {}; // constructions debout, par mer
     this.movers = [];
     this.hearths = [];
@@ -465,12 +467,13 @@ export class World {
     if (i >= 0) this.lookAtSpot(i);
     if (this.visiting < 0.01) Object.assign(this.visitCam, { yaw: this.visit.yaw, elev: this.visit.elev });
   }
+  // `tower` : la tour en gros plan, ou 'tout' pour la voir du quai jusqu'à la pointe du toit.
   lookAtSpot(i, tower = false) {
     const v = this.visit;
     v.spot = i;
     v.tower = tower;
     v.idle = 0;
-    v.elev = tower ? 0.12 : i < 0 ? 0.3 : 0.42;
+    v.elev = tower ? (tower === 'tout' ? 0.24 : 0.12) : i < 0 ? 0.3 : 0.42;
     // Le plus court chemin autour du phare.
     const yaw = i < 0 ? 0.42 : viewOf(this.seaId, i).yaw + 0.25;
     v.yaw += Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
@@ -515,7 +518,7 @@ export class World {
     // Un coin du village, la tour chez le peintre, ou l'île entière.
     const f = frame && { ...frame() };
     if (f && pan) [f.x, f.eye, f.z] = [f.x + pan.x, Math.max(0, f.eye + pan.y), f.z + pan.z];
-    const [across, tall, eye] = f ? [f.wide / 1.7, f.tall / 1.4, f.eye] : near ? [5.2, 6.5, 5] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
+    const [across, tall, eye] = f ? [f.wide / 1.7, f.tall / 1.4, f.eye] : near ? [5.2, 6.5, 5] : tower === 'tout' ? [12, 21, 13] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
     const half = Math.tan((this.titleFov * Math.PI) / 360);
     return { half, near, eye, s: f ?? (near ? viewOf(this.seaId, spot) : { x: 0, z: 0 }), dist: Math.max(across / (half * wide), tall / half) / zoom };
   }
@@ -621,15 +624,9 @@ export class World {
     this.hearths = hearths(sea, n);
   }
 
-  // Guirlande, sapin et neige, du 18 décembre au 2 janvier.
-  setNoel(on) {
-    this.noel = on;
-    if (on && !this.decor) {
-      this.bulbs = bulbs().filter((_, i) => i % 2 === 0);
-      this.decor = new Mesh(this.model('noel', decorModel), this.objMat({ base: 1.5 }));
-      this.scene.add(this.decor);
-    }
-    if (this.decor) this.decor.visible = on;
+  // La neige de Noël, et son traîneau.
+  get noel() {
+    return this.festive.id === 'noel' || this.festive.id === 'nouvelan';
   }
   // La girouette d'or, une fois la Grande Veille tenue.
   set vane(on) {
@@ -639,17 +636,6 @@ export class World {
       this.scene.add(this.cock);
     }
     if (this.cock) this.cock.visible = on;
-  }
-
-  twinkle() {
-    if (!this.noel) return;
-    const t = this.time;
-    const k = 1 - this.dawn * 0.8;
-    this.bulbs.forEach((b, i) => {
-      const on = 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.9 + i * 2.1));
-      this.glow.put(...b.at, 1.15, lightOf(b), on * 0.85 * k);
-    });
-    this.glow.put(TREE[0], TREE[1] + 4.75, TREE[2], 3.4 + Math.sin(t * 2) * 0.3, GOLD, 0.9 * k);
   }
 
   syncSleigh(night, dt) {
@@ -1153,7 +1139,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.model(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
+        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
@@ -1657,7 +1643,7 @@ export class World {
     for (const { value } of [shared.uAmbient, shared.uMoonCol]) value.multiplyScalar(1 - 0.42 * out);
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
-    shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn * 0.92);
+    shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn);
     this.far.visible = !!FAR[this.seaId] && (this.view < 0.6 || !!this.candid);
     this.farFog.copy(shared.uFog.value).multiplyScalar(FAR[this.seaId]?.fog ?? 1);
     if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {
@@ -1688,7 +1674,7 @@ export class World {
     this.soft.step(dt);
     this.ribbons.begin();
     this.animateVillage(dt);
-    this.twinkle();
+    this.festive.draw(dt);
     this.breeze.step(night, this.gusts, this.time, dt);
     // Le coq regarde d'où vient le vent.
     if (this.cock) this.cock.rotation.y = Math.PI - this.breeze.a + Math.sin(this.time * 0.9) * 0.1;

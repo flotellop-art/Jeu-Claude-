@@ -7,7 +7,7 @@ const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, paint: { coat: 'mer', light: 'creme', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, plans: [], models: {},
+  keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, plans: [], models: {},
   settings: { son: true, musique: true, secousses: true, vibrations: true, gauche: false, legendes: false, tranquille: false, ouvert: false },
 });
 let data = blank();

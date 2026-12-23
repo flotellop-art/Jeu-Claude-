@@ -37,6 +37,10 @@ Les navires sauvés font grandir l'île de leur mer : six constructions par île
 
 Sur l'île, l'atelier du peintre propose quatorze robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
+L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
+
+![Cinq décors de fête](docs/fetes.jpg)
+
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches, ou une manette, sur un ordinateur. La mer se remplit d'autant.
 
 Trente-six épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
@@ -117,6 +121,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
 - `js/visitors.js`, `js/errands.js`, `js/errandview.js` : les visiteurs de l'aube, leurs marchés, et ce qu'ils déposent dans la nuit suivante.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
+- `js/feasts.js`, `js/decor.js`, `js/festive.js` : le calendrier des fêtes, leurs décors et leur mise en scène.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.

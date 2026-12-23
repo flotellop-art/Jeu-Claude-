@@ -94,8 +94,14 @@ export function makeStrolls(app) {
       const { coat, light } = saved().paint;
       Object.assign(stroll, { tab, spot: -1, coat, light });
       app.world.setPaint(stroll);
-      app.world.lookAtSpot(-1, true);
+      app.world.lookAtSpot(-1, tab === 'decor' ? 'tout' : true);
       if (tab === 'lumiere') app.world.dawnGoal = 0;
+      showIsle();
+    },
+    decorer: (id) => {
+      saved().paint.decor = id;
+      save();
+      app.dressUp();
       showIsle();
     },
     teinte: (id) => {

@@ -34,7 +34,8 @@ import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
-import { isNoel, isEve } from './noel.js';
+import { isEve } from './noel.js';
+import { decorFor, feastOn } from './feasts.js';
 import { freshPaints, swatch } from './paint.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
@@ -92,7 +93,7 @@ const today = () => {
 const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) >>> 0;
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
-const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : '');
+const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''));
 
 function newRun({ night = 1, day = '', duo: two = false, force = 0 } = {}) {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
@@ -104,6 +105,12 @@ function newRun({ night = 1, day = '', duo: two = false, force = 0 } = {}) {
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
 const lanterns = () => tourLives(windLives(maxLives(run.keeper), run.force ?? 0), run);
+
+// Le décor de fête : celui du jour, ou celui qu'on a choisi. En décembre, l'enseigne annonce déjà l'année neuve.
+function dressUp() {
+  const now = new Date();
+  world.festive.set(decorFor(saved().paint.decor, now)?.id ?? '', now.getFullYear() + (now.getMonth() === 11 ? 1 : 0));
+}
 
 // Constructions debout dans chaque mer.
 const villages = () => Object.fromEntries(SEA_IDS.map((id) => [id, builtFor(saved().seas[id].saved)]));
@@ -715,6 +722,7 @@ const strolls = makeStrolls({
   get night() { return night; },
   nameShip: (s) => crews.get(s.id) && nameOf(crews.get(s.id).name),
   unlockFeat: (id) => unlockFeat(id),
+  dressUp,
   showPause: () => {
     stale = true;
     showPause();
@@ -1514,7 +1522,7 @@ function start(carried) {
   canvas.addEventListener('webglcontextrestored', () => (stale = true));
   world.setSea(saved().sea, true);
   world.setVillage(villages());
-  world.setNoel(isNoel());
+  dressUp();
   toTitle();
   last = performance.now();
   requestAnimationFrame(frame);

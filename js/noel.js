@@ -31,16 +31,19 @@ export function bulbs() {
 }
 export const lightOf = (b) => LIGHTS[b.color];
 
-export function decorModel() {
-  const b = new Builder();
-  for (const { at: [x, y, z], color } of bulbs()) b.box(x, y - 0.1, z, 0.2, 0.24, 0.2, BULBS[color], { glow: 1 });
+export const bulb = (b, { at: [x, y, z], color }) => b.box(x, y - 0.1, z, 0.2, 0.24, 0.2, BULBS[color], { glow: 1 });
+export function garland(b) {
+  for (const o of bulbs()) bulb(b, o);
   // Couronne sur la porte
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU;
     b.box(Math.cos(a) * 0.36, 4.55 + Math.sin(a) * 0.36, 2.86, 0.24, 0.2, 0.16, i % 2 ? '#3f8a55' : '#2f6f47');
   }
   b.box(0, 4.1, 2.96, 0.3, 0.2, 0.1, '#d6433a');
-  // Le grand sapin, son étoile et ses paquets
+  tree(b);
+}
+// Le grand sapin, son étoile et ses paquets.
+export function tree(b) {
   const [x, y, z] = TREE;
   b.pole(x, y - 0.4, z, 1.2, 0.17, '#5a4636');
   for (let i = 0; i < 4; i++) {
@@ -56,7 +59,6 @@ export function decorModel() {
     }
   });
   for (const [dx, dz, s, c, k] of [[1.0, 0.9, 0.5, '#d6433a', '#ffe08a'], [0.2, 1.35, 0.42, '#3f7f9a', CREAM], [-0.9, 1.05, 0.56, '#e6b64e', '#d6433a']]) parcel(b, x + dx, y, z + dz, s, c, k);
-  return b.build();
 }
 
 const CREAM = '#f3ead6';

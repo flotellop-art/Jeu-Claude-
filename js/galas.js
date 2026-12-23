@@ -105,10 +105,11 @@ const plancton = {
 
 const BURSTS = [GOLD, PINK, SKY, WARM, PLANKTON];
 
-function firework(w) {
-  const color = BURSTS[(Math.random() * BURSTS.length) | 0];
+function overIsland() {
   const a = Math.random() * TAU;
-  const [x, y, z] = [Math.cos(a) * 24 * Math.random(), 24 + Math.random() * 12, Math.sin(a) * 20 * Math.random()];
+  return [Math.cos(a) * 24 * Math.random(), 24 + Math.random() * 12, Math.sin(a) * 20 * Math.random()];
+}
+export function firework(w, color = BURSTS[(Math.random() * BURSTS.length) | 0], [x, y, z] = overIsland()) {
   w.glow.add({ x, y, z, size: 9, grow: -14, life: 0.5, color: CREAM, alpha: 0.9 });
   for (let i = 0; i < 24; i++) {
     const [u, v] = [Math.random() * TAU, Math.acos(2 * Math.random() - 1)];
