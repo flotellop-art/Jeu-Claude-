@@ -229,7 +229,12 @@ export class UI {
     a.innerHTML = typo(`<h2>${title}</h2>${html ? `<p>${html}</p>` : ''}${more}`);
     a.classList.toggle('grande', great);
     a.classList.add('vu');
-    this.announceTimer = setTimeout(() => a.classList.remove('vu'), ms);
+    this.announceTimer = setTimeout(() => this.unannounce(), ms);
+  }
+  unannounce() {
+    clearTimeout(this.announceTimer);
+    $('annonce').classList.remove('vu');
+    this.toast();
   }
   quiet() {
     this.toasts = [];
@@ -441,10 +446,10 @@ export class UI {
     return (performance.now() - (this.introAt ?? 0)) / 1000;
   }
 
-  // Un exploit à la fois ; ceux qui restent à montrer passent sur l'écran suivant.
+  // Un exploit à la fois, et jamais par-dessus une annonce ; ceux qui restent à montrer passent sur l'écran suivant.
   toast(feat) {
     if (feat) this.toasts.push(feat);
-    if (this.toastNode || !this.toasts.length) return;
+    if (this.toastNode || !this.toasts.length || $('annonce').classList.contains('vu')) return;
     const next = this.toasts.shift();
     const n = el('div', 'exploit', `${next.svg ?? ICONS[next.icon]}<p>${next.label ?? 'Exploit'}<b>${next.name}</b></p>`);
     n.setAttribute('role', 'status');

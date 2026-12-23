@@ -1093,7 +1093,8 @@ function takeSeat(e) {
 function skipIntro() {
   if (wait <= 0.3 || ui.introAge() < 0.9) return false;
   wait = 0.3;
-  ui.quiet();
+  ui.unannounce();
+  ui.hint('');
   return true;
 }
 canvas.addEventListener('pointerdown', (e) => {
