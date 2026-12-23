@@ -21,6 +21,8 @@ export const FEATS = [
   { id: 'voeux', icon: 'etoile', name: 'Cueillette d’étoiles', text: 'Repêche trois étoiles en une nuit.' },
   { id: 'porte', icon: 'porte', name: 'Raccourci', text: 'Fais passer cinq navires par des portes d’étoiles en une nuit.' },
   { id: 'tour', icon: 'tour', name: 'Dix minutes', text: 'Au Bout du monde, abats le Phare noir.' },
+  { id: 'grandfrais', icon: 'vent', name: 'Pied marin', text: 'Vaincs un maître par vent de force 3.' },
+  { id: 'ouragan', icon: 'vent', name: 'Œil du cyclone', text: 'Vaincs un maître par vent de force 6.' },
   { id: 'trois', icon: 'map', name: 'Trois mers', text: 'Vaincs les maîtres des trois premières mers.' },
   { id: 'courrier', icon: 'lettre', name: 'Courrier en retard', text: 'Repêche les sept lettres d’une mer.' },
   { id: 'village', icon: 'maison', name: 'Fin de chantier', text: 'Fais bâtir les six constructions d’une île.' },

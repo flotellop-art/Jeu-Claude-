@@ -7,6 +7,7 @@ import { WONDERS, modsFrom, offer, byId } from './upgrades.js';
 import { copy, dayAfter, mark, shareText } from './share.js';
 import { christen, enter, hullName, isRegular } from './fleet.js';
 import { seeWish, wishFor } from './wishes.js';
+import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } from './winds.js';
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { SEAS, SEA_IDS, FIRST_SEAS, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { load, save, saved } from './save.js';
@@ -62,15 +63,16 @@ const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
 const showTitle = () => ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : '');
 
-function newRun(night = 1, day = '', two = false) {
+function newRun({ night = 1, day = '', duo: two = false, force = 0 } = {}) {
   const seed = day ? daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
   if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
   const keeper = day ? dayKeeper(day) : saved().keeper;
-  run = { seed, sea: saved().sea, keeper, day, duo: two, night, lives: maxLives(keeper), combo: 0, flash: 1, score: 0, owned: [], tokens: 0, trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  run = { seed, sea: saved().sea, keeper, day, duo: two, force, night, lives: windLives(maxLives(keeper), force), combo: 0, flash: 1, score: 0, owned: [], tokens: 0, trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
+const lanterns = () => windLives(maxLives(run.keeper), run.force ?? 0);
 
 // Constructions debout dans chaque mer.
 const villages = () => Object.fromEntries(SEA_IDS.map((id) => [id, builtFor(saved().seas[id].saved)]));
@@ -80,7 +82,7 @@ const record = () => (run.duo ? saved().duo : saved().seas[run.sea]);
 
 // La veille sans fin commence à l'aube de la dernière nuit, avec trois améliorations au choix.
 function newWatch() {
-  newRun(LAST_NIGHT);
+  newRun({ night: LAST_NIGHT });
   run.won = true;
   run.dawn = { kit: 3 };
   world.setSea(run.sea);
@@ -92,6 +94,7 @@ function newWatch() {
 function mods() {
   const m = modsFrom(run.owned, KEEPERS[run.keeper]);
   twistOf(run)?.mods?.(m);
+  windMods(m, run.force ?? 0);
   if (saved().settings.tranquille) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
   return m;
 }
@@ -104,7 +107,7 @@ function beginNight() {
   save();
   world.dawnGoal = 0;
   world.resize();
-  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: twistOf(run), bounds: boundsFor(world.playAspect()) });
+  night = new Night({ ...run, mods: mods(), letter: moreLetters(run.sea), noel: world.noel && !run.day, twist: windTwist(twistOf(run), run.force ?? 0), maxLives: lanterns(), bounds: boundsFor(world.playAspect()) });
   world.beginNight(night);
   tracker = new Tracker(night);
   wish = wishFor(run.seed, night, run.wish);
@@ -121,7 +124,7 @@ function beginNight() {
   ui.hide();
   ui.quiet();
   ui.last = {};
-  ui.power(night.keeper);
+  ui.power(night.keeper, night.maxLives);
   Object.assign(seats[1], { id: null, byKeys: false });
   input.mate.held = false;
   ui.hud(true);
@@ -130,7 +133,7 @@ function beginNight() {
   const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan.stars));
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
-  wait = Math.min(5.5, ui.nightIntro(night, fresh, twistOf(run)?.note, wish?.text) / 1000 - 0.8);
+  wait = Math.min(5.5, ui.nightIntro(night, fresh, { note: twistOf(run)?.note, wish: wish?.text, wind: run.night === 1 && run.force ? `${windName(run.force)}.</b> ${WINDS[run.force - 1].text}` : '' }) / 1000 - 0.8);
   if (wish && !saved().seen.voeu) {
     saved().seen.voeu = true;
     ui.hint('Chaque nuit, le port fait un vœu. Exauce-le : à l’aube, tu pourras changer les cartes.', 9000);
@@ -169,7 +172,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('perdu', run.sea);
-    showEnd({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, built, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: false, sea: run.sea, keeper: run.keeper, letter: newLetter, built, others: free().length > 1, tip: run.night < 4 && !data.settings.tranquille, night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     night = null;
     world.clear();
     return;
@@ -180,7 +183,14 @@ function finishNight() {
   run.dawn = { visitor, captain, extra: visitor?.extra ? 2 : 0, letter: newLetter, built, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect };
   if (run.night === LAST_NIGHT && !run.won) {
     run.won = true;
-    data.seas[run.sea].won += 1;
+    const sea = data.seas[run.sea];
+    const before = openWind(sea);
+    sea.won += 1;
+    sea.wind = Math.max(sea.wind ?? 0, run.force ?? 0);
+    const opened = openWind(sea) > before ? openWind(sea) : 0;
+    if (opened) sea.blow = opened;
+    if (run.force >= 3) unlockFeat('grandfrais');
+    if (run.force >= TOP_WIND) unlockFeat('ouragan');
     world.fleet = run.sea === 'bout';
     if (FIRST_SEAS.every((id) => data.seas[id].won)) unlockFeat('trois');
     if (best) top.best = run.score;
@@ -190,7 +200,7 @@ function finishNight() {
     mode = 'fin';
     world.viewGoal = 0;
     sound.scene('gagne', run.sea);
-    showEnd({ won: true, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
+    showEnd({ won: true, opened, sea: run.sea, keeper: run.keeper, letter: newLetter, built, next: SEA_IDS.find((id) => !data.seas[id].won && isOpen(id, data.seas)), night: run.night, score: run.score, record: best, day: run.day, duo: run.duo, force: run.force, dayRecord, dayBest: data.daily.best, feats: newFeats, stats: run.stats, owned: run.owned });
     return;
   }
   if (run.duo && run.night >= 3) unlockFeat('duo');
@@ -229,7 +239,7 @@ function showDawn() {
   save();
   if (run.visit) return showVisit();
   const { rolls = 0, not = [] } = run.dawn;
-  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, maxLives(run.keeper), run.sea, run.duo, not);
+  const picks = offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra === 1 ? 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, lanterns(), run.sea, run.duo, not);
   shown = picks.map((u) => u.id);
   ui.dawn({
     ...run.dawn, night: run.night, sea: run.sea, keeper: run.keeper,
@@ -248,7 +258,7 @@ function reroll() {
 
 function choose(id) {
   if (mode !== 'aube' || !byId[id]) return;
-  if (byId[id].heal) run.lives = Math.min(maxLives(run.keeper), run.lives + byId[id].heal);
+  if (byId[id].heal) run.lives = Math.min(lanterns(), run.lives + byId[id].heal);
   else run.owned.push(id);
   if (id === 'huile') run.flash += 1;
   sound.play(byId[id].wonder ? 'merveille' : 'choix');
@@ -275,7 +285,7 @@ function nextNight() {
 
 // Ce que les visiteurs regardent avant de frapper. Le défi du jour ne reçoit que les habitués.
 const guests = () => ({
-  maxLives: maxLives(run.keeper),
+  maxLives: lanterns(),
   noel: world.noel && !run.day,
   mathurin: !run.day && ['cap', 'glace', 'feu'].every((sea) => !moreLetters(sea)),
 });
@@ -338,6 +348,13 @@ function goToSea(sea) {
 
 const free = () => KEEPER_IDS.filter((id) => unlocked(id, saved()));
 
+// Le vent choisi pour la mer de l'accueil, dans la limite des forces ouvertes.
+const wind = () => {
+  const sea = saved().seas[saved().sea];
+  return Math.min(sea.blow ?? 0, openWind(sea));
+};
+const showKeepers = () => ui.keepers(saved(), picking === 'veille' ? null : { force: wind(), open: openWind(saved().seas[saved().sea]) });
+
 // Choix du gardien, dès qu'il y en a plusieurs.
 let picking = '';
 function pick(kind) {
@@ -345,9 +362,9 @@ function pick(kind) {
   if (!isOpen(data.sea, data.seas)) return;
   picking = kind;
   if (!unlocked(data.keeper, data)) data.keeper = 'rosalie';
-  if (free().length < 2) return actions.garder(data.keeper);
+  if (free().length < 2 && !openWind(data.seas[data.sea])) return actions.garder(data.keeper);
   mode = 'titre';
-  ui.keepers(data);
+  showKeepers();
 }
 
 // Les gardiens qui viennent d'arriver, annoncés une seule fois.
@@ -368,8 +385,14 @@ const actions = {
     const kind = picking || (mode === 'fin' && run.duo ? 'duo' : '');
     picking = '';
     if (kind === 'veille') return newWatch();
-    newRun(1, '', kind === 'duo');
+    newRun({ duo: kind === 'duo', force: kind === 'veille' ? 0 : mode === 'fin' ? run.force : wind() });
     beginNight();
+  },
+  vent: (step) => {
+    const sea = saved().seas[saved().sea];
+    sea.blow = Math.max(0, Math.min(openWind(sea), wind() + Number(step)));
+    save();
+    showKeepers();
   },
   reprendre: (two) => {
     run = structuredClone(two ? saved().duo.run : saved().seas[saved().sea].run);
@@ -392,7 +415,7 @@ const actions = {
     goToSea(id);
   },
   defi: () => {
-    newRun(1, today());
+    newRun({ day: today() });
     beginNight();
   },
   lettre: (key) => {

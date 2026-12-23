@@ -4,6 +4,7 @@ import { SEAS, SEA_IDS, WEATHER, hazards, isOpen } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
 import { FLEET, hullName, isRegular, wordOf } from './fleet.js';
+import { TOP_WIND, WINDS, windName } from './winds.js';
 import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
@@ -81,11 +82,11 @@ export class UI {
   }
 
   // Le bouton et les lanternes du gardien de la partie.
-  power(keeper) {
+  power(keeper, lives = keeper.lives ?? MAX_LIVES) {
     const b = $('btn-eclat');
     b.innerHTML = `${POWERS[keeper.icon]}<em hidden></em>`;
     b.setAttribute('aria-label', `${keeper.power} : ${keeper.text}`);
-    $('lanternes').innerHTML = lanternSvg.repeat(keeper.lives ?? MAX_LIVES);
+    $('lanternes').innerHTML = lanternSvg.repeat(lives);
   }
 
   // Écrit seulement ce qui a changé.
@@ -246,7 +247,7 @@ export class UI {
 
   title({ sea, seas, daily, totals }, day, daySea, dayKeeper, motto) {
     const known = totals.runs > 0;
-    const { run, best, night, won } = seas[sea];
+    const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
     // Une mer fermée montre ce qui la garde, et mène au prochain maître.
     const guards = isOpen(sea, seas) ? [] : after.filter((id) => !seas[id].won);
@@ -257,7 +258,7 @@ export class UI {
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}
-          <div aria-live="polite"><b>${name}</b><span>${won ? 'Maître vaincu' : guards.length ? `Maîtres vaincus : ${after.length - guards.length} sur ${after.length}` : level}</span>
+          <div aria-live="polite"><b>${name}</b><span>${won ? `Maître vaincu${wind ? `, force ${wind}` : ''}` : guards.length ? `Maîtres vaincus : ${after.length - guards.length} sur ${after.length}` : level}</span>
             <i>${SEA_IDS.map((id) => `<u class="${id === sea ? 'ici' : ''}${seas[id].won ? ' gagnee' : ''}"></u>`).join('')}</i></div>
           ${arrow(1, 'Mer suivante')}
           <p>${text}</p>
@@ -294,11 +295,12 @@ export class UI {
     p.innerHTML = typo(`${ICONS.jeton}<span>${w.text}${w.goal > 1 && w.state === 'cours' ? ` <b>${w.count}/${w.goal}</b>` : ''}</span>`);
   }
 
-  nightIntro(night, fresh, note, wish) {
+  nightIntro(night, fresh, { note, wish, wind }) {
     const w = WEATHER[night.plan.weather];
     const lines = [];
     if (night.night === 1 && night.plan.sea !== 'cap') lines.push(`<b>${SEAS[night.plan.sea].name}.</b> ${SEAS[night.plan.sea].text} ${SEAS[night.plan.sea].first ?? ''}`);
     if (night.night > 1) lines.push(`<b>${w.name}.</b> ${w.text}`);
+    if (wind) lines.push(`<b>${wind}`);
     if (note) lines.push(`<b>${note}</b>`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);
     if (wish) lines.push(`<b>Vœu du port.</b> ${wish}.`);
@@ -368,8 +370,17 @@ export class UI {
       ${best ? `<header><p>Record à deux : ${fmt(best)} points, nuit ${night}</p></header>` : ''}</section>`);
   }
 
+  // Le vent, une fois le maître vaincu : chaque force garde les règles des précédentes.
+  winds({ force, open }) {
+    if (!open) return '';
+    const arrow = (step, off, label) => `<button class="fleche" data-do="vent" data-arg="${step}" aria-label="${label}" ${off ? 'disabled' : ''}>${chevronSvg}</button>`;
+    const next = force === open && force < TOP_WIND ? `<i>Vaincs le maître par ce vent pour ouvrir la force ${force + 1}.</i>` : '';
+    return `<div class="mers vent">${arrow(-1, force === 0, 'Moins de vent')}<div aria-live="polite"><b>${windName(force)}</b><span>${force ? `Points + ${force * 15} %` : 'La mer comme tu la connais'}</span></div>${arrow(1, force === open, 'Plus de vent')}
+      <p>${WINDS.slice(0, force).map((w) => w.text).join(' ')}${next}</p></div>`;
+  }
+
   // Qui garde le phare ?
-  keepers(data) {
+  keepers(data, wind) {
     const cards = KEEPER_IDS.map((id) => {
       const k = KEEPERS[id];
       if (!unlocked(id, data)) return `<div class="gardien verrou">${portrait(id, false)}<div><b>${k.name}</b><i>${k.role}</i><p>À débloquer : ${lower(k.need.text)}</p></div></div>`;
@@ -377,6 +388,7 @@ export class UI {
         <p>${POWERS[k.icon]}<strong>${k.power}.</strong> ${k.text}</p><p>${k.trait}</p></div></button>`;
     }).join('');
     this.show('panneau', `<section class="carte"><header><h2>Qui garde le phare ?</h2></header>
+      ${wind ? this.winds(wind) : ''}
       <div class="gardiens">${cards}</div>
       <div class="pile"><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
     this.screen.querySelector('.choisi')?.focus({ preventScroll: true });
@@ -544,7 +556,7 @@ export class UI {
     else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
   }
 
-  end({ won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
+  end({ opened, won, sea, keeper, letter, built, others, next, tip, night, score, record, stats, owned, trail, streak, day, duo, dayRecord, dayBest, feats }) {
     const again = duo ? 'duo-jouer' : 'nouvelle';
     const title = won ? 'Le jour se lève' : 'Le phare s’éteint';
     const text = won ? SEAS[sea].victory : `La mer a gagné à la nuit ${night}.`;
@@ -554,6 +566,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(score)}</b><span>${many(score, 'point')}${record ? ', nouveau record' : ''}</span></div>
       <div><b>${stats.saved}</b><span>${many(stats.saved, 'navire sauvé')}</span></div><div><b>${stats.kills}</b><span>${many(stats.kills, 'monstre chassé')}</span></div></div>
       ${this.voice(keeper, VOICES[keeper][won ? (sea === 'bout' ? 'bout' : 'victoire') : 'fin'])}
+      ${opened ? `<header class="ouvert"><p>${ICONS.vent}Un vent plus fort s’est levé : ${lower(WINDS[opened - 1].name)}, force ${opened}. Il t’attend dans une nouvelle partie.</p></header>` : ''}
       ${this.raised(built)}
       ${this.found(letter)}
       ${this.feats(feats)}

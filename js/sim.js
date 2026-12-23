@@ -19,7 +19,7 @@ const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, bounds }) {
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, twist = null, duo = false, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
     this.plan = nightPlan(seed, night, sea, twist, duo);
     const { sky } = this.plan;
     this.night = night;
@@ -31,7 +31,8 @@ export class Night {
     this.time = 0;
     this.lives = lives;
     this.keeper = KEEPERS[keeper];
-    this.maxLives = this.keeper.lives ?? MAX_LIVES;
+    this.maxLives = maxLives;
+    this.fury = !!twist?.fury; // le maître arrive déjà furieux
     this.combo = combo;
     this.flash = Math.min(flash, mods.flashMax);
     this.flashTime = 0;
@@ -64,7 +65,7 @@ export class Night {
     const drift = this.rand.range(0, TAU);
     const push = sky.push ?? 0;
     // Les capitaines sont plus pressés de nuit en nuit.
-    this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (sky.pace ?? 1);
+    this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (sky.pace ?? 1) * mods.pace;
     this.current = { x: Math.cos(drift) * push, y: Math.sin(drift) * push };
     const lamp = (a) => ({ a, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0, off: 0, more: [] });
     this.beam = lamp(Math.PI / 2);
@@ -248,9 +249,9 @@ export class Night {
     const master = BOSSES[type];
     if (master) {
       const spot = master.spawn(this);
-      const hp = Math.round(master.hp * (this.beams[1] ? DUO.boss : 1));
+      const hp = Math.round(master.hp * (this.beams[1] ? DUO.boss : 1) * (this.fury ? 1.25 : 1));
       this.boss = {
-        id, type, h: Math.atan2(-spot.y, -spot.x), hp, maxHp: hp, r: master.r, state: 'swim', rage: false,
+        id, type, h: Math.atan2(-spot.y, -spot.x), hp, maxHp: hp, r: master.r, state: 'swim', rage: this.fury,
         burnt: 0, burned: false, aim: { x: 0, y: 0 }, lit: false, ...spot,
       };
       this.emit('boss', { x: spot.x, y: spot.y, kind: type });

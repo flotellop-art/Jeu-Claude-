@@ -2,6 +2,7 @@
 import { Night, STEP, PORT, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { modsFrom, offer } from '../js/upgrades.js';
 import { answer, settle, twistOf, visitFor } from '../js/visitors.js';
+import { windLives, windMods, windTwist } from '../js/winds.js';
 import { KEEPERS } from '../js/keepers.js';
 import { makeRng } from '../js/rng.js';
 
@@ -179,8 +180,8 @@ export function playNight(night, bot, limit = 420) {
   return night;
 }
 
-export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null, duo = false }) {
-  const ctx = { maxLives: KEEPERS[keeper].lives ?? MAX_LIVES };
+export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null, duo = false, force = 0 }) {
+  const ctx = { maxLives: windLives(KEEPERS[keeper].lives ?? MAX_LIVES, force) };
   const rand = makeRng(seed ^ 77);
   const run = { seed, sea, keeper, night: 1, lives: ctx.maxLives, combo: 0, flash: 1, score: 0, owned: [], pact: null, duo };
   const log = [];
@@ -190,7 +191,8 @@ export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect =
     const twist = twistOf(run);
     const mods = modsFrom(run.owned, KEEPERS[keeper]);
     twist?.mods?.(mods);
-    const n = new Night({ ...run, mods, twist, bounds: boundsFor(aspect) });
+    windMods(mods, force);
+    const n = new Night({ ...run, mods, twist: windTwist(twist, force), maxLives: ctx.maxLives, bounds: boundsFor(aspect) });
     playNight(n, (duo ? makeDuo : makeBot)(skill, botSeed + night));
     log.push({ night, lost: n.lost, lives: n.lives, time: Math.round(n.time), over: n.over, weather: n.plan.weather, saved: n.saved, causes: n.causes });
     run.score += n.score;

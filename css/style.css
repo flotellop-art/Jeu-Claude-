@@ -132,6 +132,13 @@ svg { display: block; }
 .mers u { width: 7px; height: 7px; border-radius: 50%; background: #fff3d94d; }
 .mers u.gagnee { background: var(--mer); }
 .mers u.ici { background: var(--lampe); scale: 1.25; }
+.vent { width: min(100%, 430px); justify-self: center; }
+.vent p { min-height: 0; }
+.vent p:empty { display: none; }
+.vent i { display: block; margin-top: 4px; font-style: normal; color: var(--lampe); }
+.ouvert p { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; color: var(--lampe); }
+.ouvert svg { width: 40px; height: 40px; flex: none; }
+.fleche:disabled { opacity: .25; pointer-events: none; }
 .fleche { width: 48px; height: 48px; padding: 12px; border: 0; border-radius: 50%; background: none; }
 .mers div + .fleche svg { transform: scaleX(-1); }
 .fleche:hover { background: #fff3d924; }

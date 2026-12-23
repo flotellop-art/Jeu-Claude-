@@ -22,6 +22,7 @@ export const BASE_MODS = {
   fuse: 1, // durée des pannes dues aux méduses
   star: 1, // recharge donnée par une étoile tombée
   compass: 0, // les navires gardent leur cap dans l'oubli
+  pace: 1, // allure des capitaines
   score: 1,
   // Merveilles
   cross: 0, // deux faisceaux de plus, en croix

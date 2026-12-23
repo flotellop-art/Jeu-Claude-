@@ -3,7 +3,7 @@ import { SEA_IDS } from './seas.js';
 import { KEEPERS } from './keepers.js';
 
 const KEY = 'le-phare.1';
-const blankSea = () => ({ best: 0, night: 0, won: 0, saved: 0, run: null });
+const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
   keeper: 'rosalie', keepers: {}, letters: {}, seen: {}, feats: {}, wonders: {}, met: {}, fleet: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, duo: { best: 0, night: 0, run: null }, sharp: 0,
