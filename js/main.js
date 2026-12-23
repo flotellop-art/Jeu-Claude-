@@ -35,11 +35,13 @@ import { isNoel, isEve } from './noel.js';
 import { freshPaints, swatch } from './paint.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
+import { Captions } from './captions.js';
 import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const haptics = new Haptics();
+const captions = new Captions();
 // `mate` : la lumière du second gardien, quand on joue à deux.
 const input = { x: 0, y: 40, held: false, flash: false, mate: { x: 0, y: -40, held: false, flash: false } };
 const pointer = { id: null, x: 0, y: 0, touch: matchMedia('(pointer: coarse)').matches, keys: new Set(), byKeys: false };
@@ -154,6 +156,7 @@ function openSea(more) {
   Object.assign(seats[1], { id: null, byKeys: false });
   input.mate.held = false;
   ui.hud(true);
+  captions.clear();
   ui.wish(null);
   ui.updateHud(night, run.score);
 }
@@ -964,6 +967,8 @@ function applySettings() {
   world.reduced = !s.secousses || calm.matches;
   gates.open = s.ouvert;
   haptics.on = s.vibrations;
+  captions.on = s.legendes;
+  if (!s.legendes) captions.clear();
   if (!s.vibrations) haptics.stop();
   document.body.classList.toggle('main-gauche', s.gauche);
 }
@@ -1164,6 +1169,7 @@ function react(events) {
   world.handle(events, night);
   for (const e of events) {
     sound.event(e, night);
+    captions.hear(e, night);
     haptics.feel(e.type);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
@@ -1327,6 +1333,8 @@ export function advance(dt) {
     teach();
     ui.updateHud(night, run.score, run.rush && run);
     ui.updateMarks(night, world);
+    captions.step(dt, night);
+    ui.captions(captions, world);
     if (night.over) {
       endWait -= dt;
       if (endWait <= 0) (run.trial ? finishTrial : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();

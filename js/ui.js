@@ -91,6 +91,7 @@ export class UI {
       for (const f of $('reperes').querySelectorAll('.points')) f.remove();
       $('boss').hidden = true;
       $('voeu').hidden = true;
+      $('legendes').textContent = '';
       this.clearMarks();
     }
   }
@@ -172,6 +173,18 @@ export class UI {
     if ($('boss').hidden === !!boss) $('boss').hidden = !boss;
     if (boss) this.set('boss-nom', FOES[n.boss.type].name);
     if (boss) $('boss').querySelector('b').style.width = `${(100 * n.boss.hp) / n.boss.maxHp}%`;
+  }
+
+  // Les sons écrits. La flèche part du phare et montre d'où vient le son, à l'écran.
+  captions(said, world) {
+    if (said.rev === this.saidRev) return;
+    this.saidRev = said.rev;
+    const from = world.project(0, 0, 0);
+    $('legendes').innerHTML = said.lines.map(({ rank, text, x, y }) => {
+      const to = x === null ? null : world.project(x, y, 0);
+      const arrow = to ? `<svg viewBox="-10 -10 20 20" style="rotate:${Math.round((Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI)}deg"><path d="M-7-6 8 0-7 6-3 0z"/></svg>` : '';
+      return `<p class="${rank === 3 ? 'fort' : ''}">${arrow}<span>${typo(text)}</span></p>`;
+    }).join('');
   }
 
   hint(text, ms = 4200) {
@@ -926,7 +939,7 @@ export class UI {
   toggles(settings) {
     const s = { ...settings, plein: !!document.fullscreenElement };
     const row = (key, label) => `<label class="regle" for="r-${key}">${label}<input type="checkbox" id="r-${key}" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
-    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('secousses', 'Secousses de l’écran')}${navigator.vibrate && matchMedia('(pointer: coarse)').matches ? row('vibrations', 'Vibrations') : ''}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
+    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('legendes', '<span>Sons écrits<small>Ce qu’on entend s’affiche en bas, avec une flèche.</small></span>')}${row('secousses', 'Secousses de l’écran')}${navigator.vibrate && matchMedia('(pointer: coarse)').matches ? row('vibrations', 'Vibrations') : ''}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
   }
   bindToggles() {
     for (const i of this.screen.querySelectorAll('[data-set]')) i.addEventListener('change', () => this.on.setting(i.dataset.set, i.checked));

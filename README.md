@@ -69,7 +69,7 @@ En pleine nuit, la pause ouvre un mode photo : la mer s'arrête, la caméra tour
 
 La partie reste dans le navigateur. Pour la continuer sur un autre appareil, « Changer d'appareil », dans les réglages, la met dans un code à copier d'un côté et à coller de l'autre.
 
-Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes.
+Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes. « Sons écrits » affiche ce qu'on entend en bas de l'écran, avec une flèche qui montre d'où ça vient : on peut jouer sans le son.
 
 ## Jouer en local
 
@@ -124,6 +124,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur. Les sons graves gardent un grain audible sur un téléphone, et chacun vient du côté où il se passe.
 - `js/haptics.js` : vibrations du téléphone.
+- `js/captions.js` : les sons écrits, pour jouer sans le son.
 - `js/offline.js` : installation et jeu hors ligne.
 - `js/main.js` : boucle de jeu et commandes.
 
