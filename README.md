@@ -23,7 +23,7 @@ Ouvre ensuite http://localhost:8080.
 
 ## Organisation
 
-- `js/sim.js` : les règles d'une nuit, sans affichage, au pas fixe de 1/60 s.
+- `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/nights.js`, `js/upgrades.js` : contenu des nuits, météo, améliorations.
 - `js/feats.js` : exploits du carnet de bord.
 - `js/scene.js`, `js/shaders.js`, `js/models.js` : image 3D. Tous les modèles sont construits par le code.
