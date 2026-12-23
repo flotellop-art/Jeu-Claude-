@@ -1,5 +1,7 @@
 # Le Phare
 
+![Une nuit au Cap, l'Ermite d'Ys, la Tortue-volcan et l'atelier du peintre](docs/phare.jpg)
+
 Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tombe : dirige le faisceau du phare pour guider les navires entre les récifs jusqu'au port, et repousse ce qui rôde dans le noir. À chaque aube, choisis une amélioration. La septième nuit, le maître des lieux arrive. Ensuite, la veille continue sans fin.
 
 | Mer | Dangers | Maître |
@@ -84,7 +86,14 @@ Ouvre ensuite http://localhost:8080.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur.
+- `js/offline.js` : installation et jeu hors ligne.
 - `js/main.js` : boucle de jeu et commandes.
+
+## Installer et jouer hors ligne
+
+Le jeu tient dans des fichiers statiques : n'importe quel hébergement en HTTPS suffit, GitHub Pages compris. À sa propre adresse, il s'installe sur l'écran d'accueil (bouton dans les réglages, ou menu du navigateur) et se joue sans réseau.
+
+`sw.js` garde le jeu entier sur l'appareil. Après un changement, `npm run offline` le réécrit, et un test vérifie qu'il est à jour. Pour l'essayer en local : http://localhost:8080/?hors-ligne.
 
 ## Vérifier
 

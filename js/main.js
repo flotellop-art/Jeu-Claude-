@@ -23,6 +23,7 @@ import { builtFor, GOALS } from './village.js';
 import { isNoel, isEve } from './noel.js';
 import { coatOf, earned, freshPaints, lampOf, swatch } from './paint.js';
 import { Tuner } from './quality.js';
+import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -678,8 +679,9 @@ const actions = {
   },
   reglages: () => {
     back = mode;
-    ui.settings(saved().settings);
+    ui.settings(saved().settings, canInstall());
   },
+  installer: () => install(),
   retour: () => (back === 'pause' ? showPause() : toTitle()),
   'continuer-nuit': () => {
     ui.hide();
@@ -1121,6 +1123,7 @@ function start(carried) {
   toTitle();
   last = performance.now();
   requestAnimationFrame(frame);
+  goOffline(() => mode === 'titre' && ui.onTitle(), () => ui.onSettings() && ui.settings(saved().settings, canInstall()));
 }
 
 // Une nouvelle version de la page garde la partie en cours.

@@ -862,10 +862,14 @@ export class UI {
     for (const i of this.screen.querySelectorAll('[data-set]')) i.addEventListener('change', () => this.on.setting(i.dataset.set, i.checked));
   }
 
-  settings(settings) {
+  onSettings() {
+    return !!this.screen.querySelector('#r-tranquille');
+  }
+  settings(settings, installable) {
     this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>
       <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label></div>
       ${this.toggles(settings)}
+      ${installable ? '<div class="pile"><button class="fin" data-do="installer">Installer sur l’écran d’accueil</button></div>' : ''}
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
     this.bindToggles();
   }
