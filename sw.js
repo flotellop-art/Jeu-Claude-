@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-e4edb2599673';
+const CACHE = 'le-phare-969d63c174ab';
 const FILES = [
   './',
   'index.html',
@@ -30,6 +30,7 @@ const FILES = [
   'js/fleet.js',
   'js/fx.js',
   'js/galas.js',
+  'js/gamepad.js',
   'js/haptics.js',
   'js/heights.js',
   'js/icons.js',

@@ -37,7 +37,7 @@ Les navires sauvés font grandir l'île de leur mer : six constructions par île
 
 Sur l'île, l'atelier du peintre propose quatorze robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
-À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
+À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches, ou une manette, sur un ordinateur. La mer se remplit d'autant.
 
 Trente-six épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
@@ -85,12 +85,12 @@ npm start
 
 Ouvre ensuite http://localhost:8080.
 
-| Action | Téléphone | Ordinateur |
-| --- | --- | --- |
-| Diriger la lumière | glisser le doigt | souris, ou flèches |
-| Pouvoir du gardien | bouton rond, ou deuxième doigt | Espace, ou clic droit |
-| Pause | bouton pause | Échap |
-| Choisir une amélioration | toucher la carte | clic, ou touches 1, 2, 3 |
+| Action | Téléphone | Ordinateur | Manette |
+| --- | --- | --- | --- |
+| Diriger la lumière | glisser le doigt | souris, ou flèches | stick gauche, ou croix |
+| Pouvoir du gardien | bouton rond, ou deuxième doigt | Espace, ou clic droit | A, ou gâchette droite |
+| Pause | bouton pause | Échap | Start |
+| Choisir une amélioration | toucher la carte | clic, touches 1, 2, 3, ou flèches et Entrée | stick et A |
 
 ## Organisation
 
@@ -128,6 +128,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur. Les sons graves gardent un grain audible sur un téléphone, et chacun vient du côté où il se passe.
+- `js/gamepad.js` : la manette, et le passage d'un bouton à l'autre aux flèches.
 - `js/haptics.js` : vibrations du téléphone.
 - `js/captions.js` : les sons écrits, pour jouer sans le son.
 - `js/offline.js` : installation et jeu hors ligne.

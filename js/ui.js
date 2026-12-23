@@ -1,4 +1,5 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
+import { nextBox } from './gamepad.js';
 import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, balloonSvg, chevronSvg } from './icons.js';
 import { SEAS, SEA_IDS, WEATHER, beaten, gates, hazards, isOpen, needed } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
@@ -313,10 +314,13 @@ export class UI {
   // --- Écrans -----------------------------------------------------------------
 
   show(cls, html) {
+    // Le même écran, redessiné : qui tenait un bouton au clavier ou à la manette le retrouve.
+    const { do: name, arg } = (this.screen.classList.contains(cls.split(' ')[0]) && document.activeElement?.dataset) || {};
     this.screen.className = `${cls} vu`;
     this.screen.innerHTML = typo(html);
     this.screen.scrollTop = 0;
     this.measure();
+    if (name) [...this.screen.querySelectorAll(`[data-do="${name}"]`)].find((b) => b.dataset.arg === arg)?.focus({ preventScroll: true, focusVisible: true });
   }
   // Un écran plus haut que le téléphone garde son bouton de retour sous les yeux.
   measure() {
@@ -400,7 +404,7 @@ export class UI {
     const words = [...lines, ...fresh.map((f) => FOES[f].text)].join('').length;
     const ms = Math.min(12000, 2400 + words * 34);
     this.introAt = performance.now();
-    this.announce(place ?? (great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`), lines.join('<br>'), ms, great || !!place, cards.length ? `<div class="dangers">${cards.join('')}</div><p class="passe">${touch ? 'Touche la mer' : 'Clique'} pour commencer</p>` : '');
+    this.announce(place ?? (great ? w.name : night.night <= 7 ? `Nuit ${night.night}` : `Veille ${night.night}`), lines.join('<br>'), ms, great || !!place, cards.length ? `<div class="dangers">${cards.join('')}</div><p class="passe">${this.padded() ? 'Appuie sur A' : touch ? 'Touche la mer' : 'Clique'} pour commencer</p>` : '');
     return ms;
   }
 
@@ -513,7 +517,7 @@ export class UI {
   duo({ duo: { run, best, night }, sea }, touch) {
     const how = touch
       ? ['Chacun pose un doigt sur la mer. Le doigt prend la lumière libre la plus proche.', 'Le pouvoir et les lanternes sont à vous deux : prévenez avant de vous en servir.']
-      : ['L’un joue à la souris, l’autre avec les flèches du clavier. Sur un écran tactile, chacun son doigt.', 'Le pouvoir et les lanternes sont à vous deux. Clic droit ou Espace pour le pouvoir.'];
+      : ['L’un joue à la souris, l’autre avec les flèches du clavier ou une manette. Sur un écran tactile, chacun son doigt.', 'Le pouvoir et les lanternes sont à vous deux. Clic droit ou Espace pour le pouvoir.'];
     this.show('panneau', `<section class="carte etroite"><header><h2>À deux</h2><p>Deux gardiens, deux lumières, un seul écran. La mer aussi se remplit.</p></header>
       <ul class="guide deuxiemes"><li><i class="lueur"></i><div><b>Lumière dorée, lumière bleue</b><p>${how[0]}</p></div></li>
       <li>${ICONS.lantern}<div><b>Même phare</b><p>${how[1]}</p></div></li></ul>
@@ -915,6 +919,25 @@ export class UI {
     return this.screen.querySelectorAll('.choix button, .visite .pile button')[i];
   }
 
+  // Passe d'un bouton au plus proche, aux flèches ou à la manette. Renvoie faux s'il n'y en a pas de ce côté.
+  move(way) {
+    const list = [...(this.paper() ?? this.screen).querySelectorAll('button:not(:disabled), input, canvas[tabindex]')].filter((b) => b.offsetParent);
+    const from = list.indexOf(document.activeElement);
+    if (from < 0 && this.onTitle() && (way === 'gauche' || way === 'droite')) return false;
+    const boxes = list.map((b) => b.getBoundingClientRect());
+    const first = this.card(0) ?? this.screen.querySelector('.gros:not([data-retour])');
+    const to = from < 0 ? list[Math.max(0, list.indexOf(first))] : list[nextBox(boxes, boxes[from], way)];
+    to?.focus({ focusVisible: true });
+    return !!to;
+  }
+  // Le bouton principal de la manette : ce qui est choisi, ou à défaut ce que l'écran propose.
+  press() {
+    const now = document.activeElement;
+    if (now && now !== document.body && now.offsetParent && (this.paper() ?? this.screen).contains(now)) now.click();
+    else if (this.card(0) || !this.mainButton()) this.move('bas');
+    else this.mainButton().click();
+  }
+
   mainButton() {
     return this.screen.querySelector('.gros');
   }
@@ -943,10 +966,15 @@ export class UI {
   toggles(settings) {
     const s = { ...settings, plein: !!document.fullscreenElement };
     const row = (key, label) => `<label class="regle" for="r-${key}">${label}<input type="checkbox" id="r-${key}" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
-    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('legendes', '<span>Sons écrits<small>Ce qu’on entend s’affiche en bas, avec une flèche.</small></span>')}${row('secousses', 'Secousses de l’écran')}${navigator.vibrate && matchMedia('(pointer: coarse)').matches ? row('vibrations', 'Vibrations') : ''}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
+    return `<div class="pile">${row('son', 'Sons')}${row('musique', 'Musique')}${row('legendes', '<span>Sons écrits<small>Ce qu’on entend s’affiche en bas, avec une flèche.</small></span>')}${row('secousses', 'Secousses de l’écran')}${(navigator.vibrate && matchMedia('(pointer: coarse)').matches) || this.padded() ? row('vibrations', 'Vibrations') : ''}${row('gauche', 'Bouton du pouvoir à gauche')}${document.fullscreenEnabled ? row('plein', 'Plein écran') : ''}</div>`;
   }
   bindToggles() {
     for (const i of this.screen.querySelectorAll('[data-set]')) i.addEventListener('change', () => this.on.setting(i.dataset.set, i.checked));
+  }
+
+  // Joue-t-on à la manette, en ce moment ?
+  padded() {
+    return document.body.classList.contains('manette');
   }
 
   onSettings() {
@@ -996,10 +1024,11 @@ export class UI {
 
   guide(touch, sea, keeper) {
     const { icon, power, text } = KEEPERS[keeper];
-    const flash = touch ? 'Touche le bouton rond, ou pose un deuxième doigt.' : 'Clique sur le bouton rond, ou appuie sur Espace.';
+    const [hold, flash] = this.padded() ? ['Pousse le stick', 'Appuie sur A, ou sur la gâchette droite.']
+      : touch ? ['Pose le doigt', 'Touche le bouton rond, ou pose un deuxième doigt.'] : ['Place la souris', 'Clique sur le bouton rond, ou appuie sur Espace.'];
     const list = (rows) => `<ul class="guide">${rows.map(([i, t, d]) => `<li>${ICONS[i]}<p><b>${t}.</b> ${d}</p></li>`).join('')}</ul>`;
     const basics = [
-      ['navire', 'Navires', `${touch ? 'Pose le doigt' : 'Place la souris'} devant un navire : il suit la lumière. Sans elle, il garde son cap.`],
+      ['navire', 'Navires', `${hold} devant un navire : il suit la lumière. Sans elle, il garde son cap.`],
       ['lens', 'Port', 'Mène chaque navire entre les feux rouge et vert, au sud de l’île.'],
       [icon, power, `${text} ${flash} Les navires rentrés au port le rechargent.`],
       ['lantern', 'Lanternes', 'Chaque naufrage en éteint une. À zéro, la partie est perdue.'],

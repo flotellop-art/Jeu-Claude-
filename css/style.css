@@ -28,7 +28,7 @@ canvas.voile { opacity: 0; }
 h1, h2 { font-family: Limelight, "Broadway", Jost, serif; font-weight: 400; line-height: 1; margin: 0; text-wrap: balance; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--lampe); outline-offset: 3px; }
+button:focus-visible, input:focus-visible, .manette :is(button, input, canvas):focus { outline: 3px solid var(--lampe); outline-offset: 3px; }
 svg { display: block; }
 
 /* Compteurs */

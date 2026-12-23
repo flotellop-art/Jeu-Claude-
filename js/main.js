@@ -36,12 +36,15 @@ import { isNoel, isEve } from './noel.js';
 import { freshPaints, swatch } from './paint.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
+import { Pads } from './gamepad.js';
 import { Captions } from './captions.js';
 import { canInstall, goOffline, install } from './offline.js';
 
 const canvas = document.getElementById('mer');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const haptics = new Haptics();
+const pads = new Pads();
+const grip = new Haptics((pulse) => pads.rumble(pulse)); // les mêmes vibrations, dans la manette
 const captions = new Captions();
 // `mate` : la lumière du second gardien, quand on joue à deux.
 const input = { x: 0, y: 40, held: false, flash: false, mate: { x: 0, y: -40, held: false, flash: false } };
@@ -960,14 +963,14 @@ function setting(key, on) {
   saved().settings[key] = on;
   save();
   applySettings();
-  if (key === 'vibrations') haptics.feel('justesse');
+  if (key === 'vibrations') for (const h of [haptics, grip]) h.feel('justesse');
 }
 function applySettings() {
   const s = saved().settings;
   sound.levels(s);
   world.reduced = !s.secousses || calm.matches;
   gates.open = s.ouvert;
-  haptics.on = s.vibrations;
+  haptics.on = grip.on = s.vibrations;
   captions.on = s.legendes;
   if (!s.legendes) captions.clear();
   if (!s.vibrations) haptics.stop();
@@ -1032,7 +1035,7 @@ function pinch(e) {
   return true;
 }
 // La caméra tourne sous le doigt : autour de l'île, ou d'une pièce du cabinet.
-const turning = () => mode === 'ile' || mode === 'cabinet' || mode === 'photo';
+const turning = () => ['ile', 'cabinet', 'photo'].includes(mode) && !strolls.still;
 
 function aim(e, seat = pointer) {
   const r = canvas.getBoundingClientRect();
@@ -1122,20 +1125,23 @@ canvas.addEventListener('wheel', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('pointerdown', () => {
   sound?.unlock();
+  document.body.classList.remove('manette');
   if (ui) guard();
 }, true);
 addEventListener('popstate', goBack);
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+const WAYS = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' };
 addEventListener('keydown', (e) => {
   sound?.unlock();
-  if (ui?.paper()) return; // la feuille ouverte répond elle-même au clavier
+  const way = WAYS[e.code];
+  if (ui?.paper()) return void (way && ui.move(way) && e.preventDefault()); // Échap referme la feuille ouverte
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (mode !== 'nuit') {
     // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
     const target = mode === 'aube' || mode === 'visite' ? ui.card(Number(e.key) - 1) : null;
     if (turning() && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
-    if (ui.onTitle() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) action('mer', e.code === 'ArrowLeft' ? -1 : 1);
+    else if (way && !e.defaultPrevented && !e.target.matches('input:not([type="checkbox"])') && step(way)) e.preventDefault();
     if (target) target.click();
     else if (e.code === 'Enter' && mode !== 'visite' && document.activeElement === document.body) ui.mainButton()?.click();
     return;
@@ -1145,14 +1151,56 @@ addEventListener('keydown', (e) => {
     if (!e.repeat && !skipIntro()) lights[duo() ? 1 : 0].flash = true;
   } else if (ARROWS[e.code]) {
     e.preventDefault();
-    const i = duo() ? 1 : 0;
-    if (!seats[i].byKeys && night) [lights[i].x, lights[i].y] = [night.beams[i].x, night.beams[i].y];
-    seats[i].byKeys = true;
+    takeOver(duo() ? 1 : 0);
     pointer.keys.add(e.code);
-    lights[i].held = true;
   }
 });
 addEventListener('keyup', (e) => pointer.keys.delete(e.code));
+
+// Les flèches ou la manette prennent une lumière là où elle est.
+function takeOver(i) {
+  if (!seats[i].byKeys && night) [lights[i].x, lights[i].y] = [night.beams[i].x, night.beams[i].y];
+  seats[i].byKeys = true;
+  lights[i].held = true;
+}
+// D'un bouton au suivant. Sur l'accueil, gauche et droite changent de mer s'il n'y a rien de ce côté.
+function step(way) {
+  if (ui.move(way)) return true;
+  if (!ui.onTitle() || way === 'haut' || way === 'bas') return false;
+  action('mer', way === 'gauche' ? -1 : 1);
+  return true;
+}
+
+addEventListener('gamepadconnected', () => (pads.seen = true));
+function readPads(dt) {
+  pads.poll(dt).forEach((p, k) => {
+    if (p.used) {
+      document.body.classList.add('manette');
+      sound.unlock();
+    }
+    if (mode === 'nuit') {
+      // À deux, une seule manette tient la lumière bleue.
+      const i = duo() && (pads.list.length === 1 || k > 0) ? 1 : 0;
+      seats[i].tilted = !!(p.aim[0] || p.aim[1]);
+      if (seats[i].tilted) {
+        takeOver(i);
+        lights[i].x += p.aim[0] * dt;
+        lights[i].y += p.aim[1] * dt;
+      }
+      if (p.flash && !skipIntro()) lights[i].flash = true;
+      if (p.pause) togglePause();
+      return;
+    }
+    if (turning()) {
+      world.turnVisit(-p.look[0] * 420 * dt, -p.look[1] * 300 * dt);
+      if (p.zoom) world.zoomVisit(Math.exp(p.zoom * dt));
+    }
+    if (p.step) step(p.step);
+    if (ui.onTitle() && (p.left || p.right)) action('mer', p.left ? -1 : 1);
+    if (p.ok) ui.press();
+    else if (p.back || p.pause) ui.paper() ? ui.paper().close() : togglePause();
+  });
+}
 
 function readInput(dt) {
   night.beams.forEach((_, i) => {
@@ -1168,6 +1216,7 @@ function readInput(dt) {
     }
     light.x = Math.max(-night.hw, Math.min(night.hw, light.x));
     light.y = Math.max(-night.hh, Math.min(night.hh, light.y));
+    if (night.trial?.oil) light.held = pointer.keys.size > 0 || !!seat.tilted;
   });
 }
 
@@ -1179,6 +1228,7 @@ function react(events) {
     sound.event(e, night);
     captions.hear(e, night);
     haptics.feel(e.type);
+    grip.feel(e.type);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'ballot' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
@@ -1338,6 +1388,7 @@ function unlockFeat(id) {
 let last = 0;
 let stale = true; // l'image affichée n'est plus la bonne
 export function advance(dt) {
+  readPads(dt);
   if (mode === 'nuit' && night) {
     readInput(dt);
     if (wait > 0) {
