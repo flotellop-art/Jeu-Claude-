@@ -630,16 +630,25 @@ export class UI {
   guide(touch, sea, keeper) {
     const { icon, power, text } = KEEPERS[keeper];
     const flash = touch ? 'Touche le bouton rond, ou pose un deuxième doigt.' : 'Clique sur le bouton rond, ou appuie sur Espace.';
-    const rows = [
+    const list = (rows) => `<ul class="guide">${rows.map(([i, t, d]) => `<li>${ICONS[i]}<p><b>${t}.</b> ${d}</p></li>`).join('')}</ul>`;
+    const basics = [
       ['navire', 'Navires', `${touch ? 'Pose le doigt' : 'Place la souris'} devant un navire : il suit la lumière. Sans elle, il garde son cap.`],
       ['lens', 'Port', 'Mène chaque navire entre les feux rouge et vert, au sud de l’île.'],
       [icon, power, `${text} ${flash} Les navires rentrés au port le rechargent.`],
       ['lantern', 'Lanternes', 'Chaque naufrage en éteint une. À zéro, la partie est perdue.'],
       ['ring', 'Naufragés', 'Ramène leur canot au port avant qu’il coule : la lanterne perdue se rallume.'],
-      ...foesOf(sea).map((k) => [k, FOES[k].name, FOES[k].text]),
     ];
-    this.show('panneau', `<section class="carte etroite"><header><h2>Comment jouer</h2><p>${SEAS[sea].name}</p></header>
-      <ul class="guide">${rows.map(([i, t, d]) => `<li>${ICONS[i]}<p><b>${t}.</b> ${d}</p></li>`).join('')}</ul>
+    const port = [
+      ['coin', 'Points', 'Chaque retour sans naufrage fait monter la série, qui multiplie les points. Écarter un navire juste avant le choc en rapporte aussi.'],
+      ['jeton', 'Vœu du port', 'Un but facultatif, affiché en bas de l’écran. Exaucé, il donne un jeton pour changer les cartes à l’aube.'],
+      ['maison', 'Aubes', 'Chaque matin, choisis une amélioration. Un visiteur passe parfois avec un marché.'],
+      ['rose', 'Merveilles', 'Certaines améliorations vont par deux. Avec la bonne paire, une troisième s’ouvre à l’aube.'],
+      ['vent', 'Vents contraires', 'Une fois un maître vaincu, choisis un vent plus fort avant de partir : la mer se durcit, les points montent.'],
+    ];
+    this.show('panneau', `<section class="carte etroite"><header><h2>Comment jouer</h2></header>
+      ${list(basics)}
+      <h3>${SEAS[sea].name}</h3>${list(foesOf(sea).map((k) => [k, FOES[k].name, FOES[k].text]))}
+      <h3>Au fil des nuits</h3>${list(port)}
       <div class="pile"><button class="gros" data-do="retour">Retour</button></div></section>`);
   }
 }
