@@ -25,6 +25,10 @@ La Mer miroir est la huitième, et il n'y en a que sept. L'eau y est arrêtée, 
 
 ![La Mer miroir : une glace réparée à l'or, le grand bal, et Narcisse](docs/miroir.jpg)
 
+« Carte », à l'accueil, les montre toutes sur une seule feuille : la route parcourue, les mers encore dans la brume, et le maître qui dort dans chacune.
+
+![La carte des mers](docs/mers.jpg)
+
 La cinquième nuit de chaque partie sort de l'ordinaire. Le plancton garde la trace de la lumière, des lampions flottent autour de l'île, le plus grand paquebot du monde passe au large, des baleines sautent, les fanaux s'éteignent, un convoi arrive en file… Trois autres n'arrivent que chez elles : des cerfs-volants qui remorquent les navires au-dessus des nuages, la pluie qui fait fleurir le désert partout où la lumière s'attarde, et sur la glace un grand bal, dont il faut réunir les danseurs. Il y a neuf grandes nuits, une seule par partie, puis une toutes les cinq nuits dans la veille sans fin.
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
@@ -149,6 +153,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/cloud.js`, `js/merge.js` : ouvert dans Claude, le jeu range la partie dans un document privé du joueur et réunit ce qu'il a gagné sur chaque appareil. Ailleurs, ces deux fichiers ne font rien.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
+- `js/worldmap.js` : la carte des mers, dessinée avec le papier de `js/atlas.js`, la carte de la Tournée.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
 - `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur. Les sons graves gardent un grain audible sur un téléphone, et chacun vient du côté où il se passe.
 - `js/gamepad.js` : la manette, et le passage d'un bouton à l'autre aux flèches.

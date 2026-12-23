@@ -5,7 +5,7 @@ import { ROWS } from './tour.js';
 
 const INK = '#22333b';
 // Le nom court de chaque mer, et sa teinte. `trait` : un petit dessin à la plume, propre à la mer, dans un carré de 40.
-const PLACES = {
+export const PLACES = {
   cap: { name: 'Le Cap', tint: '#b9d3c0', trait: 'M2 27c4-9 11-9 13-1 2 6 6 6 8 0 3-9 11-9 13 1M6 20l-4-4 6 1M36 27c2-3 3-3 4-2M2 33c5-3 9-3 13 0s9 3 13 0 7-2 10 0' },
   glace: { name: 'Banquise', tint: '#cfe6ea', trait: 'M4 27L13 10l6 7 5-11 12 21zM13 10l2 9-4 8M24 6l1 12-4 9M1 32c5-3 9-3 13 0s9 3 13 0 8-2 12 0' },
   feu: { name: 'Archipel', tint: '#f1cba6', trait: 'M3 31l12-17h10l12 17zM15 14c2 3 8 3 10 0M17 21l-2 6M23 21l3 7M20 10c-3-3 1-4-1-8M25 9c3-2 1-4 4-5' },
@@ -16,11 +16,11 @@ const PLACES = {
   miroir: { name: 'Le Miroir', tint: '#c6d3ec', trait: 'M1 21h38M8 21c0-7 3-9 7-9 5 0 7-2 7-5 0-2-3-3-5-1M17 6l-3 1M22 12c5 0 8 3 9 9M8 21c0 7 3 9 7 9 5 0 7 2 7 5 0 2-3 3-5 1M17 36l-3-1M22 30c5 0 8-3 9-9M34 9l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM34 27l1 2 2 1-2 1-1 2-1-2-2-1 2-1z' },
 };
 
-const r1 = (v) => Math.round(v * 10) / 10;
-const pt = (p) => `${r1(p.x)} ${r1(p.y)}`;
+export const r1 = (v) => Math.round(v * 10) / 10;
+export const pt = (p) => `${r1(p.x)} ${r1(p.y)}`;
 
 // Une ligne souple par des points ; refermée si `loop`.
-function curve(points, loop = false) {
+export function curve(points, loop = false) {
   const at = (i) => (loop ? points[(i + points.length) % points.length] : points[Math.max(0, Math.min(points.length - 1, i))]);
   let d = `M${pt(points[0])}`;
   for (let i = 0; i < points.length - (loop ? 0 : 1); i++) {
@@ -128,7 +128,16 @@ export function drawAtlas(map, l, { seed, path = [], open = [] }) {
     const p = spot(7);
     if (p) depths += `<text x="${r1(p.x)}" y="${r1(p.y + 3)}">${rand.int(3, 48)}</text>`;
   }
-  // Le cadre gradué des cartes marines.
+  return sheet(w, h, `<g opacity=".72">${lands}</g>${borders}${rose ? roseAt(rose) : ''}
+    <g class="iles">${isles}</g><g class="sondes">${depths}</g><g class="plume">${ink}</g><g class="noms" style="font-size:${r1(Math.min(10.5, lane / 8.6))}px">${label}</g>
+    <path d="${lines.loin || 'M0 0'}" class="route"/><path d="${lines.faite || 'M0 0'}" class="route faite"/><path d="${lines.ouverte || 'M0 0'}" class="route ouverte"/>`);
+}
+
+// La rose des vents et ses rhumbs, qui traversent toute la carte.
+export const roseAt = (p) => `<g class="rose" transform="translate(${pt(p)})">${Array.from({ length: 16 }, (_, i) => `<path d="M0 0L${pt({ x: Math.cos((i * Math.PI) / 8) * 1600, y: Math.sin((i * Math.PI) / 8) * 1600 })}" class="rhumb"/>`).join('')}<circle r="19"/><circle r="12"/><path d="M0-23L4-4 23 0 4 4 0 23-4 4-23 0-4-4z" class="pointe"/><path d="M0-23L4-4 0 0zM23 0L4 4 0 0zM0 23L-4 4 0 0zM-23 0L-4-4 0 0z" fill="${INK}" stroke="none"/></g>`;
+
+// La feuille : le papier jauni, ce qu'on y dessine, et le cadre gradué des cartes marines.
+export function sheet(w, h, inside) {
   const tick = 26;
   const ruler = (n) => Math.max(2, Math.round(n / tick / 2) * 2);
   const [nx, ny] = [ruler(w - 16), ruler(h - 16)];
@@ -137,10 +146,7 @@ export function drawAtlas(map, l, { seed, path = [], open = [] }) {
   for (let i = 0; i < ny; i += 2) frame += `M8 ${r1(8 + ((h - 16) * (i + 1)) / ny)}v${r1((h - 16) / ny)}M${r1(w - 8)} ${r1(8 + ((h - 16) * i) / ny)}v${r1((h - 16) / ny)}`;
   return `<svg class="papier" viewBox="0 0 ${r1(w)} ${r1(h)}" aria-hidden="true">
     <defs><radialGradient id="jauni" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#f3e4c3" stop-opacity="0"/><stop offset="1" stop-color="#b98a4a" stop-opacity=".42"/></radialGradient></defs>
-    <rect width="100%" height="100%" fill="#f3e4c3"/><g opacity=".72">${lands}</g>${borders}
-    ${rose ? `<g class="rose" transform="translate(${pt(rose)})">${Array.from({ length: 16 }, (_, i) => `<path d="M0 0L${pt({ x: Math.cos((i * Math.PI) / 8) * 1600, y: Math.sin((i * Math.PI) / 8) * 1600 })}" class="rhumb"/>`).join('')}<circle r="19"/><circle r="12"/><path d="M0-23L4-4 23 0 4 4 0 23-4 4-23 0-4-4z" class="pointe"/><path d="M0-23L4-4 0 0zM23 0L4 4 0 0zM0 23L-4 4 0 0zM-23 0L-4-4 0 0z" fill="${INK}" stroke="none"/></g>` : ''}
-    <g class="iles">${isles}</g><g class="sondes">${depths}</g><g class="plume">${ink}</g><g class="noms" style="font-size:${r1(Math.min(10.5, lane / 8.6))}px">${label}</g>
-    <path d="${lines.loin || 'M0 0'}" class="route"/><path d="${lines.faite || 'M0 0'}" class="route faite"/><path d="${lines.ouverte || 'M0 0'}" class="route ouverte"/>
+    <rect width="100%" height="100%" fill="#f3e4c3"/>${inside}
     <rect width="100%" height="100%" fill="url(#jauni)"/>
     <rect x="8" y="8" width="${r1(w - 16)}" height="${r1(h - 16)}" class="cadre"/><path d="${frame}" class="gradue"/><rect x="13" y="13" width="${r1(w - 26)}" height="${r1(h - 26)}" class="cadre fin-trait"/>
   </svg>`;

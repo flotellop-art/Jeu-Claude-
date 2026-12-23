@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-3478a9697444';
+const CACHE = 'le-phare-8d84b475865f';
 const FILES = [
   './',
   'index.html',
@@ -106,6 +106,7 @@ const FILES = [
   'js/winds.js',
   'js/wishes.js',
   'js/wonders.js',
+  'js/worldmap.js',
   'vendor/three.min.js',
 ];
 

@@ -23,6 +23,7 @@ import { GUEST_TIME } from './surprises.js';
 import { FOES, MASTERS } from './bestiary.js';
 import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
+import { WORLD_SCREENS } from './worldmap.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
@@ -370,7 +371,7 @@ export class UI {
       <nav>
         <div class="mers">
           ${arrow(-1, 'Mer précédente')}
-          <div aria-live="polite"><b>${name}</b><span>${won ? `Maître vaincu${wind ? `, force ${wind}` : ''}` : guards.length ? `Maîtres vaincus : ${beaten(sea, seas)} sur ${needed(sea)}` : level}</span>
+          <div aria-live="polite"${known ? ' data-do="mers"' : ''}><b>${name}</b><span>${won ? `Maître vaincu${wind ? `, force ${wind}` : ''}` : guards.length ? `Maîtres vaincus : ${beaten(sea, seas)} sur ${needed(sea)}` : level}</span>
             <i>${SEA_IDS.map((id) => `<u class="${id === sea ? 'ici' : ''}${seas[id].won ? ' gagnee' : ''}"></u>`).join('')}</i></div>
           ${arrow(1, 'Mer suivante')}
           <p>${text}</p>
@@ -390,7 +391,7 @@ export class UI {
         <footer>
           <button class="lien" data-do="guide">${known ? 'Aide' : 'Comment jouer'}</button>
           ${known && !guards.length ? '<button class="lien" data-do="ile">L’île</button>' : ''}
-          ${known ? '<button class="lien" data-do="carnet">Carnet</button>' : ''}
+          ${known ? '<button class="lien" data-do="mers">Carte</button><button class="lien" data-do="carnet">Carnet</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
         ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}, avec ${KEEPERS[dayKeeper].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}${daily.streak > 1 && daily.day >= day ? `<br>${daily.streak} jours d’affilée` : ''}` : ''}</p>` : ''}
@@ -1117,4 +1118,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS);

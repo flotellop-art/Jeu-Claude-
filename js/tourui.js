@@ -93,8 +93,10 @@ export const TOUR_SCREENS = {
   },
   // Le bateau glisse jusqu'à l'étape.
   tourSail(id) {
+    this.sailTo(this.atlas?.place[id]);
+  },
+  sailTo(p) {
     const boat = this.screen.querySelector('.bernique');
-    const p = this.atlas?.place[id];
     if (!boat || !p) return;
     boat.classList.remove('a-quai');
     boat.classList.toggle('demi-tour', p.x < boat.offsetLeft - 1);

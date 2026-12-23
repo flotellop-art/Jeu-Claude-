@@ -676,6 +676,13 @@ function toTitle() {
   cloud.touch(0);
 }
 
+// Toutes les mers sur une seule carte.
+function showWorld() {
+  mode = 'mers';
+  aimed = saved().sea;
+  ui.world(saved(), { sea: daySea(today()), keeper: dayKeeper(today()) });
+}
+
 // Passe d'une mer à l'autre sur l'accueil, derrière un court fondu.
 let veil = 0;
 function changeSea(step) {
@@ -881,6 +888,22 @@ const actions = {
     mode = 'titre';
     toTitle();
     goToSea(id);
+  },
+  mers: showWorld,
+  viser: (id) => {
+    if (mode !== 'mers') return;
+    if (aimed === id && isOpen(id, saved().seas)) return actions.voguer(id);
+    aimed = id;
+    ui.worldSea(id, saved(), { sea: daySea(today()), keeper: dayKeeper(today()) });
+  },
+  // Le bateau traverse la carte, et l'accueil se lève sur l'autre mer.
+  voguer: (id) => {
+    if (mode !== 'mers') return;
+    if (id === saved().sea) return toTitle();
+    mode = 'route';
+    sound.play('cap');
+    ui.worldSail(id);
+    setTimeout(() => mode === 'route' && actions['mer-suivante'](id), calm.matches ? 60 : 950);
   },
   defi: () => {
     newRun({ day: today() });
@@ -1530,6 +1553,7 @@ function start(carried) {
   addEventListener('resize', () => {
     layout();
     if (mode === 'carte') ui.tourChart(run, lanterns());
+    if (mode === 'mers') showWorld();
     ui.measure();
     atelier.resize();
   });
