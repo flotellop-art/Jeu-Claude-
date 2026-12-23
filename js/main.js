@@ -395,11 +395,14 @@ function follow() {
   if (now === 'aube') return showDawn();
   if (now === 'visite') return showVisit();
   mode = 'aube';
-  sound.scene('aube', run.sea);
+  if (sound.sceneName !== 'carte') sound.scene('carte', 'route');
   const { path } = run.tour;
   if (now === 'trouvaille') return ui.tourPick(run, path.length ? stopOf(run).kind : 'depart');
   if (now === 'escale') return ui.tourPort(run, lanterns());
-  if (now === 'rencontre') return ui.tourMeet(run, lanterns());
+  if (now === 'rencontre') {
+    if (!run.tour.meeting.after) sound.play('lueur');
+    return ui.tourMeet(run, lanterns());
+  }
   mode = 'carte';
   aimed = null;
   ui.tourChart(run, lanterns());

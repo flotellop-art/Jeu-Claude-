@@ -445,6 +445,23 @@ export class Sound {
     }
   }
 
+  play_route(t, beat, i, low, chord, tune, s) {
+    // Gérard, le moteur de la Bernique, bat la mesure ; l'accordéon fait le reste.
+    for (let j = 0; j < 6; j++) {
+      this.drum(t + j * beat, j % 3 ? 0.028 : 0.06, 74);
+      if (j % 3 === 2) this.hiss(t + j * beat, 0.004, 0.018, 0.07, 'lowpass', 700, 0.8, 0, this.music);
+    }
+    this.bass(low + (low < 38 ? 12 : 0), t, 0.17, beat * 1.7);
+    this.bass(low + 7 - (low > 42 ? 12 : 0), t + beat * 3, 0.09, beat * 1.7);
+    for (const j of [1, 2, 4, 5]) if (Math.random() < s.arp) for (const m of chord) this.reed(m, t + j * beat, beat * 0.45, 0.009);
+    for (const [at, d, m] of tune) {
+      if (i % 32 >= 16) this.oboe(m, at, d * 0.88, 0.058);
+      else this.reed(m, at, d * 0.88, 0.06);
+      this.pluck(m + 12, at, 0.038);
+    }
+    if (!tune.length && s.arp) [0, 1, 2, 1, 2, 1].forEach((k, j) => this.pluck(chord[k] + 12, t + j * beat + rnd(0, 0.012), 0.045 * (j % 3 ? 0.7 : 1)));
+  }
+
   // Les grandes nuits ajoutent leur couleur à la musique de la mer.
   gala_plancton(t, beat, i, chord, { beats }) {
     const run = [chord[0], chord[2], chord[1], chord[2], chord[0] + 12, chord[1], chord[2], chord[1] + 12].map((m) => m + 24);
@@ -684,6 +701,14 @@ export class Sound {
       [50, 57, 62, 66].forEach((m) => this.tone('triangle', hz(m), t, 0.02, 0.09, 2.2));
       [74, 78, 81, 86, 90, 93, 98].forEach((m, i) => this.bell(m, t + 0.08 + i * 0.075, 0.07));
     } else if (name === 'exploit') [81, 86, 90, 93].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.08, 0.06));
+    else if (name === 'lueur') {
+      // Une lueur au loin : trois notes de verre qui ne se résolvent pas.
+      [67, 73, 78].forEach((m, i) => {
+        this.tone('sine', hz(m), t + i * 0.22, 0.012, 0.09, 2.2);
+        this.tone('sine', hz(m) * 2.76, t + i * 0.22, 0.004, 0.018, 0.9);
+      });
+      this.tone('sine', 196, t, 0.5, 0.05, 2.2, this.sfx, 1.06);
+    }
     else if (name === 'cap') {
       // Deux coups de corne, puis le moteur de la Bernique.
       for (const [k, d] of [[0, 0.13], [0.24, 0.42]]) for (const m of [50, 57.1]) this.tone('triangle', hz(m), t + k, 0.03, 0.1, d, this.sfx);
