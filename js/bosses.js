@@ -133,7 +133,7 @@ const leviathan = {
 
 export const BREACH_R = 7;
 const baleine = {
-  hp: 11, r: 5,
+  hp: 14, r: 5,
   spawn: (n) => ({ ...n.edgePoint(10), t: 4.5, state: 'dive' }),
   step(n, m, dt) {
     if (m.state === 'dive') {

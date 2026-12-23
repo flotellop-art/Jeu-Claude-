@@ -461,14 +461,14 @@ export class Night {
       const f = (1 - d / p.r) * k * this.mods.anchor * dt;
       const nx = (p.x - o.x) / d;
       const ny = (p.y - o.y) / d;
-      o.x += (nx * 4.4 - ny * p.spin * 5.4) * f;
-      o.y += (ny * 4.4 + nx * p.spin * 5.4) * f;
+      o.x += (nx * 3.7 - ny * p.spin * 5.4) * f;
+      o.y += (ny * 3.7 + nx * p.spin * 5.4) * f;
       o.h = wrap(o.h + p.spin * 1.1 * f);
     }
   }
 
   poolAt(o) {
-    return this.pools.find((p) => dist(o, p) < 2.3);
+    return this.pools.find((p) => dist(o, p) < 2);
   }
 
   freeze(s) {

@@ -15,6 +15,19 @@ function waypoint(s) {
   return PORT;
 }
 
+// Un joueur voit les tourbillons et passe à côté.
+function around(n, s, t) {
+  const h = Math.atan2(t.y - s.y, t.x - s.x);
+  for (const p of n.pools) {
+    const f = (p.x - s.x) * Math.cos(h) + (p.y - s.y) * Math.sin(h);
+    const lat = (p.x - s.x) * Math.sin(h) - (p.y - s.y) * Math.cos(h);
+    if (f < -2 || f > Math.min(26, dist(s, t)) || Math.abs(lat) > p.r * 0.8) continue;
+    const side = lat > 0 ? 1 : -1;
+    return { x: p.x - Math.sin(h) * side * p.r * 1.1, y: p.y + Math.cos(h) * side * p.r * 1.1 };
+  }
+  return t;
+}
+
 // skill 0 = débutant (lent, imprécis), 1 = habitué.
 export function makeBot(skill, seed = 1) {
   const rand = makeRng(seed);
@@ -76,7 +89,7 @@ function choose(n, skill) {
       u,
       go: () => {
         if (s.state !== 'sail') return null;
-        const t = waypoint(s);
+        const t = around(n, s, waypoint(s));
         const a = Math.atan2(t.y - s.y, t.x - s.x);
         const lead = Math.min(n.beam.R * 0.72, dist(s, t));
         return { x: s.x + Math.cos(a) * lead, y: s.y + Math.sin(a) * lead };

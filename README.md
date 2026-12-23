@@ -1,8 +1,14 @@
 # Le Phare
 
-Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tombe : dirige le faisceau du phare pour guider les navires entre les récifs jusqu'au port, et repousse ce qui rôde dans le noir. À chaque aube, choisis une amélioration. La septième nuit, le Léviathan arrive. Ensuite, la veille continue sans fin.
+Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tombe : dirige le faisceau du phare pour guider les navires entre les récifs jusqu'au port, et repousse ce qui rôde dans le noir. À chaque aube, choisis une amélioration. La septième nuit, le maître des lieux arrive. Ensuite, la veille continue sans fin.
 
-Chaque jour, le « Défi du jour » donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
+| Mer | Dangers | Maître |
+| --- | --- | --- |
+| Le Cap | récifs, ombres, phalènes, feux follets, krakens | le Léviathan |
+| La Banquise | icebergs qui dérivent et fondent à la lumière, givre, narvals | la Baleine blanche |
+| L'Archipel de feu | tourbillons, pluie de lave, pirates, méduses | la Tortue-volcan |
+
+Chaque jour, le « Défi du jour » choisit une mer et donne les mêmes nuits et les mêmes choix à chaque essai. Le carnet de bord garde les exploits et les totaux.
 
 ## Jouer en local
 
@@ -24,12 +30,14 @@ Ouvre ensuite http://localhost:8080.
 ## Organisation
 
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
-- `js/nights.js`, `js/upgrades.js` : contenu des nuits, météo, améliorations.
+- `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les trois mers, leurs nuits et leur météo, les améliorations.
+- `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/feats.js` : exploits du carnet de bord.
-- `js/scene.js`, `js/shaders.js`, `js/models.js` : image 3D. Tous les modèles sont construits par le code.
+- `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
+- `js/models.js`, `js/beasts.js` : îles, navires et monstres, tous construits par le code.
 - `js/ui.js`, `js/icons.js`, `css/style.css` : compteurs et écrans.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.
-- `js/audio.js` : sons et musique, synthétisés par le navigateur.
+- `js/audio.js`, `js/themes.js` : sons et musique, synthétisés par le navigateur.
 - `js/main.js` : boucle de jeu et commandes.
 
 ## Vérifier
@@ -37,6 +45,7 @@ Ouvre ensuite http://localhost:8080.
 ```
 npm test        # règles du jeu
 npm run bots    # difficulté, mesurée par des joueurs automatiques
+node tools/bots.mjs 16 0.56 0,1 glace    # parties, format d'écran, niveaux, mer
 node tools/upgrades.mjs    # effet de chaque amélioration
 ```
 

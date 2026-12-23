@@ -194,10 +194,15 @@ svg { display: block; }
 @media (max-height: 700px) and (max-width: 620px) {
   .titre h1 { font-size: 60px; }
   .titre header p { font-size: 18px; }
-  #ecran.titre { padding-top: calc(4vh + var(--haut)); padding-bottom: calc(3vh + var(--bas)); }
+  #ecran.titre { padding-top: calc(3vh + var(--haut)); padding-bottom: calc(2vh + var(--bas)); }
+  .titre nav { gap: 9px; }
   .panneau.jour .carte { gap: 10px; }
   .panneau.jour .carte h2 { font-size: 34px; }
   .choix button { padding: 9px 14px 10px 12px; }
+}
+@media (max-height: 600px) and (max-width: 620px) {
+  .titre:has(.deux > *) header p, .titre:has(.deux > *) nav > p { display: none; }
+  .mers p { min-height: 0; font-size: 15px; }
 }
 @media (max-width: 340px) {
   .titre h1 { font-size: 50px; }
@@ -205,12 +210,19 @@ svg { display: block; }
 @media (max-height: 480px) {
   .panneau.jour .gagnes { order: 9; }
   #ecran.titre { padding-top: calc(4vh + var(--haut)); }
-  .titre h1 { font-size: 64px; }
-  .titre header p { margin-top: 6px; font-size: 17px; }
-  .titre nav { grid-template-columns: 1fr 1fr; align-items: end; width: min(560px, 100%); }
-  .titre nav:has(.deux > :nth-child(2)) { grid-template-columns: 1fr; }
-  .titre nav .gros { width: min(300px, 100%); }
-  .titre footer { grid-column: 1 / -1; }
+  .titre h1 { font-size: 54px; }
+  .titre header p { margin-top: 4px; font-size: 16px; max-width: none; }
+  .titre nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 18px; width: min(660px, 100%); }
+  .titre nav .mers { grid-row: 1 / span 2; align-self: stretch; align-content: center; }
+  .titre nav .gros { align-self: end; }
+  .titre nav .deux { grid-column: 2; align-self: start; }
+  .titre nav footer { grid-column: 1; align-self: start; font-size: 15px; gap: 4px 16px; }
+  .titre nav > p { grid-column: 2; font-size: 14px; }
+  .titre .gros { min-height: 48px; }
+  .titre .deux { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+  .mers b { font-size: 21px; }
+  .titre .fin { min-height: 44px; padding: 6px 8px; font-size: 16px; }
+  .mers p { min-height: 0; font-size: 15px; }
   #conseil { bottom: calc(20px + var(--bas)); }
   .carte { gap: 10px; }
   .carte h2 { font-size: 34px; }
