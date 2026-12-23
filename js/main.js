@@ -690,7 +690,7 @@ function togglePause() {
 
 // Sur Android, un doigt qui part du bord de l'écran peut faire « retour ». Une étape d'historique le retient :
 // il met la nuit en pause ou referme l'écran ouvert, au lieu de quitter le jeu.
-let guarded = false;
+let guarded = !!history.state?.phare; // encore là après un rechargement
 function guard() {
   if (guarded || (mode === 'pause' && !ui.backButton()) || (mode === 'titre' && ui.onTitle())) return;
   try {
