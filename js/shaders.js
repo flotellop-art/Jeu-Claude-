@@ -109,6 +109,7 @@ uniform vec2 uFieldSize;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos;
+uniform vec2 uRoad;            // la route de la lune : sa force, son écart au phare
 uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur
 uniform float uPlankton;
 uniform vec2 uTide;            // niveau de la mer sur les toits d'Ys, de 0 à 1, et force des lumières du fond
@@ -141,6 +142,13 @@ void main() {
   // Reflets de lune
   vec3 R = reflect(-uMoonDir, N);
   col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn);
+  // La route de la lune : une bande de facettes qui s'allument et s'éteignent avec la houle.
+  float road = uRoad.x * (1.0 - uGlint) * (1.0 - uDawn);
+  if (road > 0.01) {
+    float off = (vW.x * 0.93 + vW.z * 0.37 + uRoad.y + 5.0 * sin(vW.z * 0.05)) / 14.0;
+    float wink = pow(max(dot(N, normalize(vec3(-0.30, 0.85, -0.42) + V)), 0.0), 90.0);
+    col += uMoonCol * (0.06 + wink) * exp(-off * off) * road * (1.0 - 0.7 * shade);
+  }
 
   if (uCosmos > 0.01) {
     // Les étoiles se reflètent dans l'eau, et un voile clair borde la chute.
@@ -410,6 +418,12 @@ void main() {
     p.xy += corner * center.w;
   }
   gl_Position = projectionMatrix * p;
+  if (kind < 0.5 && center.y < 6.0) {
+    // Au ras de l'eau, le bas d'un halo reste à la hauteur de son centre : sinon il trempe, et la vague le coupe net.
+    float dip = max(0.0, -corner.y * center.w * viewMatrix[1][1]) / max(0.35, viewMatrix[1][2]);
+    vec4 q = projectionMatrix * vec4(p.xy, p.z + dip, 1.0);
+    gl_Position.z = q.z / q.w * gl_Position.w;
+  }
 }`;
 export const PART_FRAG = /* glsl */ `
 precision mediump float;

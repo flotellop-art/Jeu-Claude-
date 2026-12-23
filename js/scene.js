@@ -189,7 +189,7 @@ export class World {
     g.setIndex(new BufferAttribute(idx, 1));
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
-      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uCosmos: this.cosmos, uTide: { value: new Vector2(0, 0) },
+      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uTide: { value: new Vector2(0, 0) },
       uTrail: { value: this.fieldTex }, uPlankton: { value: 0 },
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
@@ -270,6 +270,14 @@ export class World {
     }
     falling.uAspect.value = this.w / this.h;
     this.rain.visible = Math.max(falling.uRain.value, falling.uSnow.value, falling.uAsh.value) > 0.02;
+    // Par ciel dégagé, la lune trace une route sur l'eau, ailleurs chaque nuit.
+    const road = this.seaU.uRoad.value;
+    const veiled = sky.storm || sky.rain || sky.snow || sky.ash || (sky.mist ?? 0) > 0.2;
+    road.x += ((!night || veiled ? 0 : sky.clear ? 0.8 : 0.5) - road.x) * ease;
+    if (night && this.moonlit !== night) {
+      this.moonlit = night;
+      road.set(0, -(night.reefs[0]?.x ?? 14));
+    }
     const aurora = this.skyMat.uniforms.uAurora;
     aurora.value += ((sky.aurora ?? (this.seaId === 'glace' && !night ? 1 : 0)) - aurora.value) * ease;
     // Les mouettes sortent avec le jour.
