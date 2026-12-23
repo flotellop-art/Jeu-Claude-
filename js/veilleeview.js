@@ -1,15 +1,12 @@
 // L'image de « La Veillée » : une lanterne par note, le feu follet qui montre la suivante, et le salut.
 import { Mesh } from '../vendor/three.min.js';
 import { TAU } from './space.js';
-import { wisp } from './veillee.js';
+import { RAINBOW, tintOf, wisp } from './veillee.js';
 import { firework, lampionModel } from './galas.js';
 import { shade } from './models.js';
 import { arr, CREAM, FOAM, GOLD } from './fx.js';
 
-// Du grave à l'aigu, la couleur suit l'arc-en-ciel.
-const RAINBOW = ['#e8503a', '#f07a35', '#f0a53c', '#e8cf4a', '#9ccf55', '#4fc48a', '#48b9c9', '#5a9ad8', '#7f82e0', '#a874d8', '#d168c4', '#e8628f'];
 const FLAMES = RAINBOW.map(arr);
-const tintOf = (i, count) => Math.round((i / Math.max(1, count - 1)) * (RAINBOW.length - 1));
 const SOON = { doux: 2.1, vif: 1.5 }; // depuis combien de secondes on voit venir une note
 const SIZE = 1.3;
 const RISE = 5.2; // secondes entre la première et la dernière lanterne qui s'envole

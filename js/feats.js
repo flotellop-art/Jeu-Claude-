@@ -74,6 +74,7 @@ export const FEATS = [
   { id: 'chandelle', icon: 'partition', name: 'Prête-moi ta plume', text: 'Gagne une étoile à la Veillée.' },
   { id: 'unisson', icon: 'partition', name: 'Oreille absolue', text: 'À l’allure vive, joue un air de la Veillée sans rater une note.' },
   { id: 'repertoire', icon: 'partition', name: 'Tout le répertoire', text: 'Gagne une étoile sur chacun des douze airs de la Veillée.' },
+  { id: 'compositeur', icon: 'partition', name: 'De ma composition', text: 'Compose un air dans la boîte à musique, et gagne une étoile avec.' },
   { id: 'canard', icon: 'canard', name: 'Coin', text: 'Mène le canard géant jusqu’au port.' },
   { id: 'douane', icon: 'contrebandier', name: 'Rien à déclarer', text: 'Coince le contrebandier et repêche ses trois ballots.' },
   { id: 'regate', icon: 'regate', name: 'Haie d’honneur', text: 'Salue les cinq voiles d’une régate.' },

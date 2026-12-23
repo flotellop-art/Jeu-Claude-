@@ -13,7 +13,7 @@ import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } f
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { TALE, taleEarned, taleOpen } from './epilogue.js';
 import { FAMILY, MOVED, familyEarned, familyOpen } from './family.js';
-import { SONGS, SONG_IDS } from './songs.js';
+import { SONGS, SONG_IDS, songOf } from './songs.js';
 import { LEVELS, gradeOf, logSong, slide } from './veillee.js';
 import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
@@ -34,6 +34,7 @@ import { Cloud } from './cloud.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
+import { makeBoite } from './boite.js';
 import { makeFilm } from './film.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
@@ -317,40 +318,45 @@ function takeFamily(still) {
   if (still === 8) unlockFeat('immobiles');
 }
 
-// La Veillée : un air, une lanterne par note.
-function beginSong(song, level = saved().settings.allure) {
-  if (!SONGS[song] || !isOpen(SONGS[song].sea, saved().seas)) return;
-  const { sea, name, by, words } = SONGS[song];
+// La Veillée : un air, une lanterne par note. `it` : un air du carnet, ou un air de la boîte à musique.
+function beginSong(it, level = saved().settings.allure) {
+  const song = songOf(it);
+  if (!song || !isOpen(song.sea, saved().seas)) return;
   const known = saved().seen.veillee;
-  run = { tale: 'chant', concert: { song, level }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
-  world.setSea(sea);
+  run = { tale: 'chant', concert: { song: it, level }, seed: 7, sea: song.sea, keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 0, score: 0, owned: [] };
+  world.setSea(run.sea);
   world.visit = null;
   world.candid = false;
   canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 900);
   const rule = `Suis le feu follet : pose ta lumière sur la même lanterne que lui, en même temps que lui.${pointer.touch ? '' : '<br>À la souris, ou avec les flèches gauche et droite.'}`;
-  ui.taleHud({ name, text: known ? `${words}<br><i>${by}</i>` : rule });
+  ui.taleHud({ name: song.name, text: known ? `${song.words}<br><i>${song.by}</i>` : rule });
   openSea();
   lesson = 0;
   scolded = -9;
   input.s = undefined; // la place de la lumière sur le clavier de lanternes
   wait = Math.min(4.5, ui.taleIntro(known ? 3400 : 5200) / 1000 - 0.5);
-  sound.scene('chant', sea, night.plan.sky);
+  sound.scene('chant', run.sea, night.plan.sky);
 }
 
 function finishSong() {
-  const { song: id, level } = run.concert;
-  const { tale, notes } = night;
+  const { song: it, level } = run.concert;
   const { songs, seen } = saved();
-  const best = songs[id]?.[`${level}Part`] ?? 0;
-  const stars = gradeOf(tale.share);
-  const record = logSong(songs, id, level, tale.share) && best > 0;
-  if (stars) unlockFeat('chandelle');
-  if (level === 'vif' && tale.best === notes.length) unlockFeat('unisson');
-  if (SONG_IDS.every((k) => songs[k]?.doux || songs[k]?.vif)) unlockFeat('repertoire');
+  const { tale: { share, juste, presque, best: chain }, notes } = night;
+  const song = songOf(it);
+  const stars = gradeOf(share);
+  let [best, record, next] = [0, false];
+  if (song.own) boite.finish({ level, stars, part: Math.floor(share * 100 + 1e-6) });
+  else {
+    best = songs[it]?.[`${level}Part`] ?? 0;
+    record = logSong(songs, it, level, share) && best > 0;
+    if (stars) unlockFeat('chandelle');
+    if (level === 'vif' && chain === notes.length) unlockFeat('unisson');
+    if (SONG_IDS.every((k) => songs[k]?.doux || songs[k]?.vif)) unlockFeat('repertoire');
+    next = SONG_IDS.slice(SONG_IDS.indexOf(it) + 1).find((k) => isOpen(SONGS[k].sea, saved().seas));
+  }
   seen.veillee = true;
   findPaints();
   save();
-  const next = SONG_IDS.slice(SONG_IDS.indexOf(id) + 1).find((k) => isOpen(SONGS[k].sea, saved().seas));
   mode = 'fin';
   world.visit = null;
   world.candid = false;
@@ -359,7 +365,7 @@ function finishSong() {
   ui.hud(false);
   ui.taleHud();
   sound.scene(stars ? 'gagne' : 'titre', run.sea);
-  ui.songEnd({ id, level, share: tale.share, stars, juste: tale.juste, presque: tale.presque, chain: tale.best, count: notes.length, record, best, next, feats: newFeats });
+  ui.songEnd({ song, mine: boite.mine, level, share, stars, juste, presque, chain, count: notes.length, record, best, next, feats: newFeats });
   night = null;
   world.clear();
 }
@@ -866,6 +872,17 @@ const atelier = makeAtelier({
   rest: () => toTitle(),
 });
 
+const boite = makeBoite({
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  unlockFeat: (id) => unlockFeat(id),
+  play: (song) => beginSong(song),
+  rest: () => toTitle(),
+  songs: () => actions.veillee(),
+});
+
 const film = makeFilm({
   pointer, canvas,
   get mode() { return mode; },
@@ -884,6 +901,7 @@ const actions = {
   ...film.actions,
   ...strolls.actions,
   ...atelier.actions,
+  ...boite.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -1646,6 +1664,7 @@ export function advance(dt) {
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) (run.tale === 'famille' ? showFamily : ui.taleEnd.bind(ui))({ data: saved(), feats: newFeats });
   strolls.step(dt);
   film.step(dt);
+  boite.step(dt);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? night, dt);
@@ -1705,6 +1724,7 @@ function start(carried) {
     if (mode === 'mers') showWorld();
     ui.measure();
     atelier.resize();
+    boite.resize();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();

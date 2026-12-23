@@ -1,5 +1,5 @@
 // L'orchestre de la Veillée. `s` est le son du jeu (audio.js) ; tout passe par la musique, à l'heure dite.
-import { SONGS, unroll } from './songs.js';
+import { songOf, unroll } from './songs.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
@@ -57,8 +57,8 @@ export const STYLES = {
   choral(s, t, { beats, beat, at, i }) {
     s.pad(at(0).notes, t, beats * beat, 0.045);
     if (i >= 8) s.choir(at(0).notes.map((m) => m + 12), t, beats * beat * 0.8, 0.05);
-    for (const b of [0, 2]) s.bass(at(b).low, t + b * beat, 0.16, beat * 1.6);
-    if (i >= 16) for (const [b, v] of [[0, 0.34], [2, 0.2], [3, 0.14], [3.5, 0.18]]) s.drum(t + b * beat, v, 74);
+    for (let b = 0; b < beats; b += 2) s.bass(at(b).low, t + b * beat, 0.16, beat * 1.6);
+    if (i >= 16) for (const [b, v] of [[0, 0.34], [2, 0.2], [3, 0.14], [3.5, 0.18]]) b < beats && s.drum(t + b * beat, v, 74);
     else spread(t, beats, beat, beats, (b, h) => s.pluck(at(b).notes[b % 3] + 12, h, 0.03));
   },
   marche(s, t, { beats, beat, at, k }) {
@@ -77,7 +77,7 @@ export const STYLES = {
   cloches(s, t, { beats, beat, at }) {
     s.pad(at(0).notes, t, beats * beat, 0.03);
     s.tollBell(at(0).low, t, 0.05);
-    for (const b of [1, 3]) s.glass(at(b).notes[1] + 12, t + b * beat, 0.028, 1.6);
+    for (let b = 1; b < beats; b += 2) s.glass(at(b).notes[1] + 12, t + b * beat, 0.028, 1.6);
   },
   // Sur la pointe des pieds, puis de plus en plus fort
   sourd(s, t, { beats, beat, at, k }) {
@@ -96,9 +96,9 @@ export const STYLES = {
     spread(t, beats, beat, beats, (i, h) => s.harp([...at(0).notes, at(0).notes[0] + 12][[0, 1, 2, 3, 2, 1][i % 6]] + 12, h, 0.026));
   },
   turque(s, t, { beats, beat, at }) {
-    spread(t, beats, beat, 4, (i, h) => {
+    spread(t, beats, beat, beats * 2, (i, h) => {
       const { low, notes } = at(i / 2);
-      if (!i) {
+      if (i % 4 === 0) {
         s.bass(low, h, 0.2, beat * 0.5);
         s.dum(h, 0.24);
       } else {
@@ -116,10 +116,10 @@ export const STYLES = {
       s.harp(run[[0, 1, 2, 3, 2, 1, 0, 1][i % 8]] + 12, h, i % 4 ? 0.013 : 0.022);
     });
   },
-  valse(s, t, { beat, at }) {
+  valse(s, t, { beats, beat, at }) {
     s.bass(at(0).low, t, 0.18, beat);
-    for (const b of [1, 2]) for (const m of at(0).notes) s.pluck(m, t + b * beat, 0.03);
-    s.pad(at(0).notes, t, beat * 3, 0.022);
+    for (let b = 1; b < beats; b++) for (const m of at(0).notes) s.pluck(m, t + b * beat, 0.03);
+    s.pad(at(0).notes, t, beats * beat, 0.022);
   },
   galop(s, t, { beats, beat, at, k }) {
     for (let b = 0; b < beats; b++) {
@@ -134,11 +134,16 @@ export const STYLES = {
   },
 };
 
-const scores = {};
-const scoreOf = (id) => (scores[id] ??= unroll(SONGS[id]));
+// `song` : un air du carnet par son nom, ou un air écrit par le joueur.
+const scores = new WeakMap();
+function scoreOf(song) {
+  const it = songOf(song);
+  if (!scores.has(it)) scores.set(it, unroll(it));
+  return scores.get(it);
+}
 
 export function playMeasure(s, { song, i, wait }, now) {
-  const { style, beats, canon } = SONGS[song];
+  const { style, beats, canon } = songOf(song);
   const { bars, notes } = scoreOf(song);
   const { beat, chords } = bars[i];
   const t = now + wait;
@@ -151,7 +156,7 @@ export function playMeasure(s, { song, i, wait }, now) {
 
 // Ce que chante une lanterne. Ratée, elle le murmure : l'air ne se perd jamais tout à fait.
 export function playLantern(s, { song, notes, how }, now) {
-  const lead = LEADS[SONGS[song].lead];
+  const lead = LEADS[songOf(song).lead];
   for (const { at, d, m } of notes) {
     if (how === 'rate') s.wood(m - 12, now + at, 0.022);
     else lead(s, m, now + at, d, how === 'juste' ? 0.12 : 0.075);

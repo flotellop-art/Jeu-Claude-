@@ -488,6 +488,28 @@ label.regle.ferme { opacity: .6; }
 .film .fin { min-height: 48px; padding: 8px 18px; background: none; text-shadow: 0 1px 6px #04141c; pointer-events: auto; }
 .film i { display: inline-block; width: 12px; height: 12px; margin-right: 10px; border-radius: 50%; background: #ff6b57; animation: pouls 1.4s infinite; }
 #ecran.film-fini { background: #061a2366; }
+/* La boîte à musique : onze hauteurs, une colonne par demi-temps, et les mesures en petit dessous. */
+.portee { display: grid; grid-auto-rows: minmax(0, 1fr); width: 100%; height: 100%; max-height: 700px; border-radius: 16px; overflow: hidden; background: #0a2631; touch-action: none; -webkit-user-select: none; user-select: none; }
+.portee span { display: grid; place-items: center; font-size: 13px; opacity: .75; }
+.portee .maison { opacity: 1; font-weight: 700; color: var(--lampe); }
+.portee button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 0; background: #143a49; box-shadow: inset 0 0 0 .5px #0a2631; cursor: pointer; }
+.portee .pair { background: #184556; }
+.portee .barre { border-left: 2px solid #8fc3cf88; }
+.portee .sonne { background: #2f6b7d; }
+.portee .tient::before { content: ''; position: absolute; inset: 32% 0; background: var(--note); opacity: .5; }
+.portee .pose::before { content: ''; position: absolute; inset: 9% 6%; border-radius: 10px; background: var(--note); box-shadow: inset 0 0 0 2px #fff6; }
+.portee .pose.sonne::before { box-shadow: inset 0 0 0 3px #fff, 0 0 16px var(--note); }
+.portee button:focus-visible { outline: 3px solid var(--lampe); outline-offset: -3px; z-index: 1; }
+@media (max-aspect-ratio: 1/1) { .boite .casier .nuit { width: 92px; } }
+.mesures button { width: 82px; background: #164152; color: var(--creme); }
+.mesures svg, .ruban svg { display: block; width: 100%; height: 34px; }
+.mesures [aria-pressed="true"] { background: #245a6d; box-shadow: inset 0 0 0 3px var(--lampe); }
+.ecoute svg { width: 18px; height: 18px; margin: 0 7px -3px 0; }
+.ruban { padding: 12px 14px; border-radius: 18px; background: #0a2631; }
+.ruban svg { height: 84px; }
+@media (min-aspect-ratio: 1/1) { .ruban svg { height: min(300px, 60vh); } }
+@media (min-width: 621px) { .trois { grid-template-columns: repeat(3, minmax(0, 1fr)); } .trois .fin:last-child:nth-child(odd) { grid-column: auto; } }
+
 /* Le cabinet de curiosités : la mer sert d'atelier derrière la liste, qui la cache. */
 #ecran.panneau.plein { background: linear-gradient(#0d3442, #061a23); }
 .vitrine button { padding: 6px 6px 11px; align-content: start; }

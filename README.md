@@ -82,6 +82,10 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 
 ![La Veillée : trois airs, et leur salut](docs/veillee.jpg)
 
+Au bas de La Veillée, « La boîte à musique » sert à composer ses propres airs. On pose ses notes sur une grille, au doigt, à la souris ou au clavier, et la mer trouve les accords. Huit voix, dix accompagnements, cinq allures, trois couleurs de gamme, à trois ou à quatre temps, de quatre à seize mesures. L'air s'écoute, se joue comme les autres avec le feu follet, et s'envoie par un petit code à coller. On peut aussi demander un air au hasard, et le retoucher.
+
+![La boîte à musique : la grille, l'air joué en mer, et sa fiche](docs/boite.jpg)
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
@@ -148,6 +152,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
+- `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.

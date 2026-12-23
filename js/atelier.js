@@ -12,7 +12,7 @@ import {
 import { PlanChart, stamp } from './planchart.js';
 import { SeaChart, chartSize } from './seachart.js';
 import { copy } from './share.js';
-import { stars } from './stars.js';
+import { chips, stars, undoSvg } from './bits.js';
 import { pack, unpack } from './transfer.js';
 import { save, saved } from './save.js';
 import { lower, plural, typo } from './text.js';
@@ -20,7 +20,6 @@ import { lower, plural, typo } from './text.js';
 export const HEAD = 'MER1';
 const SIZES = ['Petit', 'Moyen', 'Gros'];
 const PAST = 60; // gestes qu'on peut annuler
-const undoSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M5 10h9a5.500 5.500 0 0 1 0 11h-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export function makeAtelier(app) {
   const $ = (q) => app.ui.screen.querySelector(q);
@@ -328,7 +327,6 @@ export function makeAtelier(app) {
   // --- Les navires et les monstres --------------------------------------------------
 
   const stepper = (name, arg, n, lo, hi, label) => `<div class="pas"><button data-do="${name}" data-arg="${arg}-1" aria-label="${label} : moins" ${n > lo ? '' : 'disabled'}>−</button><b>${n}</b><button data-do="${name}" data-arg="${arg}+1" aria-label="${label} : plus" ${n < hi ? '' : 'disabled'}>+</button></div>`;
-  const chips = (name, list, now) => `<div class="puces">${list.map(([id, label]) => `<button data-do="${name}" data-arg="${id}" aria-pressed="${id === now}">${label}</button>`).join('')}</div>`;
 
   // On n'invite que les maîtres qu'on a déjà vaincus.
   const beatenIn = (sea) => saved().seas[sea].won > 0 || gates.open;
@@ -390,6 +388,7 @@ export function makeAtelier(app) {
     if (!line || $('#colis').value !== text) return;
     const other = !found && text.includes('PHARE1');
     line.innerHTML = !text.trim() ? '' : typo(found ? `<b>${found.name}</b>. ${subtitle(found)}.<button class="gros" data-do="plan-lire">Ouvrir cette mer</button>`
+      : text.includes('AIR1') ? 'Ce code est celui d’un air. Il se colle dans La Veillée, tout en bas.'
       : other ? 'Ce code est celui d’une partie. Il se colle dans Réglages, Changer d’appareil.' : 'Ce code n’est pas complet. Copie le message du premier au dernier signe.');
     const leaf = $('.feuille');
     if (found) hang(leaf, found, 1, 200);

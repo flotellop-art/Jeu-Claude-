@@ -26,7 +26,7 @@ import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
 import { WORLD_SCREENS } from './worldmap.js';
 import { VEILLEE_SCREENS } from './veilleeui.js';
-import { stars } from './stars.js';
+import { stars } from './bits.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
@@ -1083,7 +1083,7 @@ export class UI {
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 

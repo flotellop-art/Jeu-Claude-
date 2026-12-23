@@ -93,6 +93,8 @@ const LIST = [
 
 export const SONGS = Object.fromEntries(LIST.map((s) => [s.id, s]));
 export const SONG_IDS = LIST.map((s) => s.id);
+// Un air du carnet se désigne par son nom ; un air de la boîte à musique, par lui-même.
+export const songOf = (it) => (typeof it === 'string' ? SONGS[it] : it);
 export const songsOf = (sea) => LIST.filter((s) => s.sea === sea);
 
 const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

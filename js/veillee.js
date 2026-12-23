@@ -3,14 +3,14 @@
 import { TAU, clamp, dist, toward } from './space.js';
 import { edge, talePlan } from './epilogue.js';
 import { SEAS } from './seas.js';
-import { SONGS, SONG_IDS, unroll } from './songs.js';
+import { SONG_IDS, songOf, unroll } from './songs.js';
 
 // `gap` : le temps le plus court entre deux lanternes, sauf si l'air a le sien.
 export const LEVELS = {
   doux: { name: 'Allure douce', gap: 0.85 },
   vif: { name: 'Allure vive', gap: 0.3 },
 };
-export const gapOf = (song, level) => SONGS[song].gaps?.[level] ?? LEVELS[level].gap;
+export const gapOf = (song, level) => songOf(song).gaps?.[level] ?? LEVELS[level].gap;
 export const EARLY = 0.16; // la lumière peut quitter la lanterne un rien avant le temps
 export const LATE = 0.24; // ou n'arriver qu'un rien après
 export const BARS_AHEAD = 0.14; // secondes d'avance pour l'orchestre
@@ -20,7 +20,11 @@ const BOW = 9; // puis le temps du salut
 const ROOM = 17; // l'écart le plus large entre deux lanternes
 const SPAN = [128, 412]; // d'un bout à l'autre du clavier, en degrés : le côté du port reste libre
 
-export const veilleePlan = ({ song }) => ({ ...talePlan(), sea: SONGS[song].sea, special: 'veillee', weather: 'veillee', sky: { swell: 0.35, spot: 0.68 }, salt: 0x50a6 });
+// Du grave à l'aigu, la couleur suit l'arc-en-ciel.
+export const RAINBOW = ['#e8503a', '#f07a35', '#f0a53c', '#e8cf4a', '#9ccf55', '#4fc48a', '#48b9c9', '#5a9ad8', '#7f82e0', '#a874d8', '#d168c4', '#e8628f'];
+export const tintOf = (i, count) => Math.round((i / Math.max(1, count - 1)) * (RAINBOW.length - 1));
+
+export const veilleePlan = ({ song }) => ({ ...talePlan(), sea: songOf(song).sea, special: 'veillee', weather: 'veillee', sky: { swell: 0.35, spot: 0.68 }, salt: 0x50a6 });
 
 export const gradeOf = (share) => GRADES.filter((g) => share >= g - 1e-9).length;
 export const starsOfSongs = (book) => SONG_IDS.reduce((n, id) => n + (book[id]?.doux ?? 0) + (book[id]?.vif ?? 0), 0);
@@ -69,7 +73,7 @@ export function keyboard(heights, { hw, hh }) {
 export const VEILLEE = {
   setup(n) {
     const { song, level } = n.concert;
-    const air = SONGS[song];
+    const air = songOf(song);
     const score = unroll(air);
     const notes = lanterns(score, gapOf(song, level));
     const heights = [...new Set(notes.map((o) => o.m))].sort((a, b) => a - b);
@@ -114,7 +118,7 @@ export const shareNow = ({ tale }) => (tale.done ? (tale.juste + tale.presque / 
 // L'orchestre : une mesure à la fois, annoncée un peu d'avance pour tomber juste.
 function conduct(n, tale) {
   const { bars } = tale.score;
-  while (tale.tick < SONGS[n.concert.song].beats && tale.t >= -tale.count + tale.tick * bars[0].beat - BARS_AHEAD) {
+  while (tale.tick < songOf(n.concert.song).beats && tale.t >= -tale.count + tale.tick * bars[0].beat - BARS_AHEAD) {
     n.emit('compte', { i: tale.tick, wait: Math.max(0, -tale.count + tale.tick * bars[0].beat - tale.t) });
     tale.tick++;
   }

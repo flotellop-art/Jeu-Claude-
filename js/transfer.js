@@ -20,7 +20,7 @@ export async function pack(data, head = HEAD) {
 }
 
 // Le code vient de l'extérieur : on n'en garde que des nombres, des drapeaux et des mots sans balise.
-const plain = (s) => s.length <= 80 && !/[<>&"`\\]/.test(s);
+const plain = (s) => s.length <= 160 && !/[<>&"`\\]/.test(s);
 export function clean(v, depth = 0) {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -30,13 +30,22 @@ export function clean(v, depth = 0) {
   return Object.fromEntries(Object.entries(v).filter(([k]) => plain(k) && k !== '__proto__').map(([k, x]) => [k, clean(x, depth + 1)]));
 }
 
-// Rend la sauvegarde contenue dans un code, ou null. Les messageries coupent parfois les lignes : on ignore les blancs.
-export async function unpack(code, head = HEAD) {
-  const text = code.replace(/\s+/g, '');
-  const at = text.indexOf(head);
+// Le code peut avoir été coupé en lignes par une messagerie, et suivi de quelques mots : ses signes de contrôle disent où il s'arrête.
+function bodyIn(code, head) {
+  const at = code.indexOf(head);
   if (at < 0) return null;
-  const body = text.slice(at + head.length + 6);
-  if (!body || text.slice(at + head.length, at + head.length + 6) !== check(body)) return null;
+  let text = '';
+  for (const piece of code.slice(at + head.length).trim().split(/\s+/)) {
+    text += piece;
+    if (text.length > 6 && text.slice(0, 6) === check(text.slice(6))) return text.slice(6);
+  }
+  return null;
+}
+
+// Rend la sauvegarde contenue dans un code, ou null.
+export async function unpack(code, head = HEAD) {
+  const body = bodyIn(code, head);
+  if (!body) return null;
   try {
     const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
     const data = JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw'))));

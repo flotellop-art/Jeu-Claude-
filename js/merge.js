@@ -3,6 +3,7 @@
 import { SEA_IDS } from './seas.js';
 import { TRIALS, logTrial } from './trials.js';
 import { bare } from './plans.js';
+import { bareAir } from './airs.js';
 import { dayAfter } from './share.js';
 import { complete } from './save.js';
 
@@ -59,14 +60,14 @@ export function merge(mine, theirs, base) {
   for (const k of ['coat', 'light', 'decor']) out.paint[k] = pick((d) => d.paint[k]);
   out.paint.known = best(a.paint.known, b.paint.known);
 
-  // Les mers dessinées : celles des deux, sauf celles que l'un des deux a jetées ou reprises.
-  const key = (plan) => JSON.stringify(bare(plan));
-  const [here, there, before] = [a, b, o].map((d) => new Map(d.plans.map((p) => [key(p), p])));
-  out.plans = [];
-  for (const k of new Set(late ? [...there.keys(), ...here.keys()] : [...here.keys(), ...there.keys()])) {
-    if (before.has(k) && !(here.has(k) && there.has(k))) continue;
-    const stars = Math.max(here.get(k)?.stars ?? 0, there.get(k)?.stars ?? 0);
-    out.plans.push({ ...JSON.parse(k), stars });
-  }
+  // Les mers dessinées et les airs composés : ceux des deux, sauf ceux que l'un des deux a jetés ou repris.
+  const gather = (list, strip, join) => {
+    const key = (it) => JSON.stringify(strip(it));
+    const [here, there, before] = [a, b, o].map((d) => new Map(d[list].map((it) => [key(it), it])));
+    const kept = new Set(late ? [...there.keys(), ...here.keys()] : [...here.keys(), ...there.keys()]);
+    return [...kept].filter((k) => !before.has(k) || (here.has(k) && there.has(k))).map((k) => ({ ...JSON.parse(k), ...join(here.get(k), there.get(k)) }));
+  };
+  out.plans = gather('plans', bare, (x, y) => ({ stars: Math.max(x?.stars ?? 0, y?.stars ?? 0) }));
+  out.airs = gather('airs', bareAir, (x, y) => ({ won: best(x?.won, y?.won) }));
   return complete(out);
 }
