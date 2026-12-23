@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-28d2fe606249';
+const CACHE = 'le-phare-f97fda7f10fc';
 const FILES = [
   './',
   'index.html',

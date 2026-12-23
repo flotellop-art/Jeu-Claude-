@@ -12,6 +12,7 @@ export const shared = {
   uMateCol: { value: new Color(0.62, 0.9, 1.0) },
   uFlare: { value: new Vector4(0, 0, 1, 0) }, // fusée éclairante : un rond sans traînée
   uBeamCol: { value: new Color(1.0, 0.93, 0.77) },
+  uHaze: { value: 1.35 },
   uAmbient: { value: new Color('#16303a') },
   uMoonCol: { value: new Color('#5f8c9c') },
   uMoonDir: { value: new Vector3(-0.45, 0.72, -0.53).normalize() },
@@ -253,7 +254,7 @@ void main() {
   float diff = 0.55 + 0.75 * max(dot(N, toLamp), 0.0);
   float spec = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
   vec3 beam = beamCol(vW.xz);
-  vec3 lit = (mix(uLit, vec3(1.0, 0.93, 0.80), 0.30) * (0.72 + 0.5 * tone) + 0.10) * diff * beam + beam * spec * 0.6;
+  vec3 lit = (mix(uLit, vec3(1.0, 0.92, 0.76), 0.48) * (0.72 + 0.5 * tone) + 0.10) * diff * beam + beam * spec * 0.6;
   lit = mix(lit, mix(uLit, vec3(1.0, 0.95, 0.86), 0.45) * beam * (0.52 + 0.56 * puff), uCloud * 0.85);
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
@@ -399,7 +400,7 @@ export const BEAM_VERT = /* glsl */ `
 attribute vec2 cone;           // angle autour de l'axe, avancée 0..1
 uniform vec3 uLamp;
 uniform vec4 uAim;
-varying float vT, vEdge;
+varying float vT, vEdge, vA;
 varying vec3 vW;
 void main() {
   float a = cone.x, t = cone.y;
@@ -414,19 +415,22 @@ void main() {
   vec3 v = normalize(cameraPosition - p);
   vEdge = abs(dot(n, normalize(v - dir * dot(v, dir))));
   vT = t;
+  vA = a;
   vW = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 export const BEAM_FRAG = /* glsl */ `
 precision highp float;
-varying float vT, vEdge;
+varying float vT, vEdge, vA;
 varying vec3 vW;
 uniform vec4 uAim;
 uniform vec3 uBeamCol;
 uniform float uTime, uStrength;
 void main() {
   float dust = 0.85 + 0.15 * sin(vW.x * 0.55 + uTime * 0.8) * sin(vW.z * 0.47 - uTime * 0.6 + vW.y * 0.4);
-  float a = pow(vEdge, 1.6) * mix(0.46, 0.07, pow(vT, 0.55)) * dust;
+  // Des rais plus vifs que d'autres, qui tournent lentement avec la lentille
+  float rays = 0.84 + 0.16 * sin(vA * 5.0 + uTime * 0.35) * sin(vA * 8.0 - uTime * 0.22);
+  float a = pow(vEdge, 1.5) * mix(0.5, 0.15, pow(vT, 0.6)) * dust * rays;
   gl_FragColor = vec4(uBeamCol, a * uAim.w * uStrength);
 }`;
 

@@ -224,7 +224,7 @@ export class World {
     g.setAttribute('position', new BufferAttribute(new Float32Array((cone.length / 2) * 3), 3));
     const make = (aim, col = shared.uBeamCol) => {
       const mesh = new Mesh(g, new ShaderMaterial({
-        uniforms: { uLamp: shared.uLamp, uAim: aim, uBeamCol: col, uTime: shared.uTime, uStrength: { value: 1 } },
+        uniforms: { uLamp: shared.uLamp, uAim: aim, uBeamCol: col, uTime: shared.uTime, uStrength: shared.uHaze },
         vertexShader: S.BEAM_VERT, fragmentShader: S.BEAM_FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
       }));
       mesh.frustumCulled = false;
@@ -268,6 +268,7 @@ export class World {
     mist.uDensity.value += ((sky.mist ?? 0) - mist.uDensity.value) * ease;
     mist.uMist.value.setRGB(...MIST[this.seaId]);
     this.mist.visible = mist.uDensity.value > 0.02;
+    shared.uHaze.value = 1.35 + mist.uDensity.value * 1.3; // dans la brume, le faisceau se voit de loin
     const falling = this.rain.material.uniforms;
     for (const [key, name] of [['uRain', 'rain'], ['uSnow', 'snow'], ['uAsh', 'ash']]) {
       // Sur l'accueil de la Banquise, il neige un peu. Au Cap aussi, à Noël.
