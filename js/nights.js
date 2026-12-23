@@ -2,6 +2,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { SEAS, WEATHER, LAST_NIGHT } from './seas.js';
 import { SPECIALS, specialFor } from './specials.js';
+import { turnFor } from './turns.js';
 
 export const SHIPS = {
   barque: { name: 'Barque', speed: 5.0, turn: 1.6, r: 1.8, points: 100, hull: 0 },
@@ -95,5 +96,7 @@ export function nightPlan(seed, night, sea = 'cap', twist = null, duo = false) {
   if (more > 1) for (const foe in plan.foes) plan.foes[foe] = Math.ceil(plan.foes[foe] * more);
   // Le maître de la mer lance ses propres bombes.
   if (plan.boss) [plan.boss, plan.bombs] = [boss, 0];
-  return { sea, night, weather, special, sky, salt, stars, tide, air, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, vents: 0, ...plan };
+  // Un temps imposé ne tourne pas, une grande nuit et un combat non plus.
+  const turn = special || plan.boss || twist?.calm || twist?.weather ? null : turnFor(seed ^ salt, night, sea, weather, weatherFor(seed, night + 1, sea));
+  return { sea, night, weather, special, sky, turn, salt, stars, tide, air, ice: 0, pools: 0, gates: 0, bombs: 0, roofs: 0, bells: 0, vents: 0, ...plan };
 }

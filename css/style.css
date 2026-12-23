@@ -93,7 +93,7 @@ svg { display: block; }
 #voeu.rate span { text-decoration: line-through; }
 #voeu.rate svg { filter: grayscale(1); }
 #legendes {
-  position: absolute; left: calc(12px + var(--gauche)); bottom: calc(58px + var(--bas)); display: grid; justify-items: start; gap: 3px; max-width: calc(100vw - 112px - var(--gauche) - var(--droite)); pointer-events: none;
+  position: absolute; left: calc(12px + var(--gauche)); bottom: calc(66px + var(--bas)); display: grid; justify-items: start; gap: 3px; max-width: calc(100vw - 112px - var(--gauche) - var(--droite)); pointer-events: none;
 }
 #legendes p { display: flex; align-items: center; gap: 7px; margin: 0; padding: 1px 11px 1px 9px; border-radius: 12px; background: #081f29d9; font-size: 15px; line-height: 22px; white-space: nowrap; }
 #legendes svg { width: 16px; height: 16px; flex: none; fill: var(--lampe); }
@@ -102,7 +102,7 @@ svg { display: block; }
 .main-gauche #legendes { left: auto; right: calc(12px + var(--droite)); justify-items: end; }
 .conte #legendes { bottom: calc(164px + var(--bas)); }
 #conseil {
-  position: absolute; left: 50%; bottom: calc(112px + var(--bas)); translate: -50% 0; width: max-content; max-width: min(88vw, 460px); padding: 10px 18px; border-radius: 22px;
+  position: absolute; left: 50%; bottom: calc(121px + var(--bas)); translate: -50% 0; width: max-content; max-width: min(88vw, 460px); padding: 10px 18px; border-radius: 22px;
   background: #fff3d9; color: var(--encre); font-weight: 500; font-size: 18px; line-height: 1.3; text-align: center; text-wrap: balance;
   opacity: 0; transition: opacity .25s, transform .25s; transform: translateY(10px); pointer-events: none;
 }
@@ -400,7 +400,7 @@ p.ferme { text-align: center; opacity: .75; }
 /* Sur ce fond sombre, les boutons s'éclaircissent. */
 .plein :is(.fin, .regle, .mers, .puces button, .possede span) { background: #164152; }
 .plein :is(.fin, .puces button):hover { background: #1f5468; }
-.plein .puces [aria-pressed="true"] { background: var(--lampe); }
+.plein .puces [aria-pressed="true"], .plein .puces [aria-pressed="true"]:hover { background: var(--lampe); }
 .cartes .pile:not(.bas) { grid-template-columns: 1fr 1fr; }
 .cartes .pile .gros { grid-column: 1 / -1; }
 .cartes .pile .fin { padding: 8px 12px; }

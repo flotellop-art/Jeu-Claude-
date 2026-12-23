@@ -1,6 +1,7 @@
 // L'atelier des mers : la liste des cartes, la planche où l'on dessine, les réglages de la nuit, et l'envoi par un code.
 // `app` est le jeu (main.js) : son état, ses écrans, et de quoi lancer une nuit.
 import { SEAS, SEA_IDS, WEATHER, gates, isOpen } from './seas.js';
+import { TURNS } from './turns.js';
 import { FOES, MASTERS } from './bestiary.js';
 import { ICONS, chevronSvg } from './icons.js';
 import { boundsFor } from './space.js';
@@ -342,6 +343,7 @@ export function makeAtelier(app) {
       <label class="nom" for="plan-nom">Nom de la mer<input id="plan-nom" type="text" maxlength="${NAME_LONG}" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
       <div class="mers">${arrow(-1, 'Mer précédente')}<div aria-live="polite"><b>${SEAS[plan.sea].name}</b><span>Changer de mer ôte ce qui n’y vit pas</span></div>${arrow(1, 'Mer suivante')}</div>
       <h3>Le ciel</h3>${chips('plan-ciel', skiesFor(plan.sea).map((id) => [id, WEATHER[id].name]), plan.sky)}<p class="note">${WEATHER[plan.sky].text}</p>
+      ${plan.boss ? '' : `<h3>Et au milieu de la nuit</h3>${chips('plan-puis', [['', 'Rien ne change'], ...TURNS[plan.sea].filter((id) => id !== plan.sky).map((id) => [id, WEATHER[id].name])], plan.then)}`}
       <h3>Les navires</h3>
       ${plan.boss ? `<p class="note">Avec ${lower(MASTERS[boss])}, ils arrivent sans fin, jusqu’à sa défaite.</p>` : `<div class="regle"><span>Combien</span>${stepper('plan-compte', 'navires', plan.ships, 3, SHIPS_MOST, 'Navires')}</div>`}
       ${chips('plan-rythme', PACES.map((p, i) => [String(i), p.name]), String(plan.pace))}
@@ -532,7 +534,8 @@ export function makeAtelier(app) {
       board.past = []; // les gestes d'avant parlaient d'une autre mer
       tune({ ...rest, boss: boss && beatenIn(sea) });
     },
-    'plan-ciel': (sky) => tune({ sky }),
+    'plan-ciel': (sky) => tune({ sky, then: plan.then === sky ? '' : plan.then }),
+    'plan-puis': (then) => tune({ then: then ?? '' }),
     'plan-compte': (n) => tune({ ships: Math.max(3, Math.min(SHIPS_MOST, plan.ships + signed(n)[1])) }),
     'plan-rythme': (i) => tune({ pace: Number(i) }),
     'plan-flotte': (i) => tune({ fleet: Number(i) }),

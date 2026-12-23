@@ -11,6 +11,7 @@ import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
 import { planSurprise, stepSurprise } from './surprises.js';
+import { makeTurn, setSky, skyLevels, stepTurn } from './turns.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -74,13 +75,12 @@ export class Night {
     this.lightning = 0;
     this.nextLightning = 6;
     this.scoreMul = mods.score * (sky.score ?? 1);
-    this.spotMul = sky.spot ?? 1;
-    this.memory = mods.memory * (sky.memory ?? 1);
-    const drift = this.rand.range(0, TAU);
-    const push = sky.push ?? 0;
+    this.drift = this.rand.range(0, TAU); // d'où vient le courant, quand il y en a
+    setSky(this, skyLevels(this, sky));
+    this.turn = makeTurn(this.plan);
     // Les capitaines sont plus pressés de nuit en nuit.
-    this.pace = (1 + Math.min(night - 1, 12) * 0.035) * (sky.pace ?? 1) * mods.pace;
-    this.current = { x: Math.cos(drift) * push, y: Math.sin(drift) * push };
+    this.haste = (1 + Math.min(night - 1, 12) * 0.035) * mods.pace;
+    this.pace = this.haste * (sky.pace ?? 1);
     const lamp = (a) => ({ a, r: Math.min(this.hw, this.hh) * 0.7, x: 0, y: 0, R: SPOT_R, held: false, dim: 0, off: 0, more: [] });
     this.beam = lamp(Math.PI / 2);
     // À deux, chaque gardien a son faisceau.
@@ -337,6 +337,7 @@ export class Night {
     this.flashTime = Math.max(0, this.flashTime - dt);
     dt = this.stepPowers(dt);
     this.time += dt;
+    stepTurn(this, dt);
     this.stepWeather(dt);
     if (this.tide) stepTide(this, dt);
     this.stepSpawns(dt);
@@ -499,13 +500,12 @@ export class Night {
   }
 
   stepReefs(dt) {
-    const floor = this.plan.sky.clear ? 0.55 : 0;
     for (const reef of this.reefs) {
       const lit = this.beams.some((b) => dist(reef, b) < b.R + reef.r)
         || this.beam.more.some((m) => dist(reef, m) < m.R + reef.r)
         || (this.flare && dist(reef, this.flare) < this.flare.R + reef.r);
       if (lit) reef.seen = Math.min(1, reef.seen + dt * 5);
-      else reef.seen = Math.max(floor, reef.seen - dt / this.memory);
+      else reef.seen = Math.max(this.glimmer, reef.seen - dt / this.memory);
     }
   }
 

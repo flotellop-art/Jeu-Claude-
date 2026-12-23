@@ -60,6 +60,7 @@ export const FEATS = [
   { id: 'douane', icon: 'contrebandier', name: 'Rien à déclarer', text: 'Coince le contrebandier et repêche ses trois ballots.' },
   { id: 'regate', icon: 'regate', name: 'Haie d’honneur', text: 'Salue les cinq voiles d’une régate.' },
   { id: 'imprevus', icon: 'couronne', name: 'Tout était prévu', text: 'Croise les cinq imprévus de la nuit.' },
+  { id: 'girouette', icon: 'courant', name: 'Ciel changeant', text: 'Termine sans naufrage une nuit où le temps tourne.' },
   { id: 'photo', icon: 'eye', name: 'Ne bougeons plus', text: 'Prends une photo au milieu d’une nuit.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
   { id: 'veille', icon: 'eye', name: 'Gardien de l’aube', text: 'Atteins la nuit 12.' },
@@ -114,6 +115,7 @@ export class Tracker {
       if (n.lives === 1) won.push('lueur');
     } else if (e.type === 'fin' && e.result === 'aube') {
       if (n.perfect) won.push('parfaite');
+      if (n.perfect && n.turn?.act === 'fait') won.push('girouette');
       if (n.night >= 5 && this.flashes === 0) won.push('sobre');
       if (n.night >= 11) won.push('veille');
     }

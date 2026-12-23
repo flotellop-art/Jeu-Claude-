@@ -5,6 +5,7 @@ import { SEAS, SEA_IDS, WEATHER } from './seas.js';
 import { ISLAND_R, clamp, dist } from './space.js';
 import { addBell, addRoof } from './tides.js';
 import { addVent } from './sky.js';
+import { TURNS } from './turns.js';
 import { DUELS, edgeAt } from './trials.js';
 import { TOWER_Y, fireSpots } from './bosses.js';
 
@@ -56,7 +57,7 @@ export const NAME_LONG = 26;
 export const newName = (rand) => `${pick(FIRST, rand)} ${pick(LAST, rand)}`;
 
 export function blankPlan(sea = 'cap', rand = Math.random) {
-  return { name: newName(rand), sea, sky: 'calme', ships: 8, pace: 0, fleet: 0, foes: {}, boss: false, seed: 1 + Math.floor(rand() * 99998), pieces: [] };
+  return { name: newName(rand), sea, sky: 'calme', then: '', ships: 8, pace: 0, fleet: 0, foes: {}, boss: false, seed: 1 + Math.floor(rand() * 99998), pieces: [] };
 }
 
 // --- Du plan à la mer ----------------------------------------------------------
@@ -159,7 +160,7 @@ export function trialFrom(plan) {
     text: plan.boss ? 'Le maître de cette mer t’y attend.' : 'Ramène tous les navires au port.',
     plan: {
       weather: plan.sky, sky, ships: plan.boss ? 99 : plan.ships, gap: pace.gap, cap: Math.min(pace.cap, plan.boss ? 3 : 9), types, foes, boss: plan.boss ? boss : false,
-      ice: plan.boss ? nights[6].ice ?? 0 : 0, bombs: sky.bombs ? 8 * sky.bombs : 0, tide: !!SEAS[plan.sea].tide,
+      turn: plan.boss ? null : plan.then, ice: plan.boss ? nights[6].ice ?? 0 : 0, bombs: sky.bombs ? 8 * sky.bombs : 0, tide: !!SEAS[plan.sea].tide,
     },
     place: (n) => place(n, plan),
     fleet: (n) => route(n, plan),
@@ -196,6 +197,7 @@ export function readPlan(raw) {
     name: name || newName(), sea, sky: skiesFor(sea).includes(raw.sky) ? raw.sky : 'calme', ships: whole(raw.ships, 3, SHIPS_MOST, 8),
     pace: whole(raw.pace, 0, PACES.length - 1), fleet: whole(raw.fleet, 0, FLEETS.length - 1), foes, boss: !!raw.boss, seed: whole(raw.seed, 1, 99999, 7), pieces,
   };
+  plan.then = TURNS[sea].includes(raw.then) && raw.then !== plan.sky ? raw.then : ''; // le temps qui vient au milieu de la nuit
   const stars = whole(raw.stars, 0, 3, 0);
   if (stars) plan.stars = stars;
   return plan;
@@ -231,6 +233,7 @@ export function drawLots(sea, size, rand = Math.random) {
   const foes = foesFor(sea);
   for (let i = 0; i < 2; i++) plan.foes[pick(foes, rand)] = 1 + Math.floor(rand() * 3);
   plan.sky = pick(skiesFor(sea), rand);
+  if (rand() < 0.35) plan.then = pick(TURNS[sea], rand);
   plan.ships = 7 + Math.floor(rand() * 6);
   plan.pace = Math.floor(rand() * 2);
   plan.fleet = Math.floor(rand() * 2);

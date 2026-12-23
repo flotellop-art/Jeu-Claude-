@@ -42,7 +42,7 @@ const WORDS = {
   gronde: [3, 'Ça gronde très fort'], surgit: [3, 'Elle surgit !'], remonte: [3, 'Quelque chose remonte'], brasier: [2, 'Un brasier s’allume'],
   souffle: [3, 'Un brasier soufflé'], fendu: [2, 'La pierre se fend'], leve: [3, 'Il lève la pince'], abat: [3, 'La pince s’abat'], surpris: [2, 'Un coup de cloche : surpris'],
   rentre: [2, 'Il rentre dans sa coquille'], immerge: [2, 'Une cloche sourde : il plonge'], emerge: [3, 'Une cloche sourde : il remonte'], eclair: [3, (e) => (e.own ? 'Il se foudroie !' : 'L’éclair tombe')],
-  bourrasque: [3, 'Une bourrasque'],
+  bourrasque: [3, 'Une bourrasque'], tourne: [2, 'La girouette grince'],
   // Les marées, les cloches, les hauteurs
   jusant: [2, 'La mer se retire'], flot: [2, 'La mer remonte'], cloche: [2, 'Une cloche d’Ys sonne'], carillon: [2, 'Toutes les cloches sonnent'],
   enfonce: [3, 'Il s’enfonce dans les nuages'], colonne: [1, 'L’air chaud souffle'], renverse: [3, 'Un navire bascule'], regonfle: [2, 'Tous les ballons se gonflent'],

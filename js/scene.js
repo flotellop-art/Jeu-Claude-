@@ -15,6 +15,7 @@ import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { syncFriends } from './sleepers.js';
 import { napping } from './epilogue.js';
 import { coatOf, lampOf, lightNow } from './paint.js';
+import { WindLines } from './windlines.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA, GOLD, SKY, PINK } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
@@ -79,6 +80,8 @@ export class World {
     this.gifts = new Map();
     this.sleigh = null;
     this.odd = new Map(); // les morceaux d'un imprévu
+    this.windLines = new WindLines();
+    this.gusts = 0; // secondes de vent levé, quand le temps tourne
     this.foes = new Map();
     this.boss = null;
     this.friends = new Map(); // maîtres apprivoisés, dans la dernière nuit puis sur l'accueil
@@ -777,6 +780,8 @@ export class World {
     for (const mesh of this.gala.parts) this.drop({ mesh });
     this.gala.tex?.dispose();
     this.gala = { parts: [] };
+    this.windLines.clear();
+    this.gusts = 0;
     if (this.bottle) this.bottle.visible = false;
     if (this.sleigh) this.sleigh.visible = false;
     if (this.tug) [this.tug.mesh.visible, this.tug.wake] = [false, []];
@@ -1484,6 +1489,10 @@ export class World {
         this.shake = Math.max(this.shake, 0.3);
       } else if (e.type === 'foudre') {
         this.lightningFx = 1;
+      } else if (e.type === 'tourne') {
+        this.gusts = 7;
+      } else if (e.type === 'temps') {
+        this.setPalette(e.to);
       } else if (e.type === 'fracas') {
         this.splash(e.x, e.y, 50, 15);
         for (let i = 0; i < 24; i++) {
@@ -1675,6 +1684,9 @@ export class World {
       this.syncBottle(night, dt);
       this.syncSleigh(night, dt);
       drawOdd(this, night, dt);
+      this.gusts = Math.max(0, this.gusts - dt);
+      const push = Math.hypot(night.current.x, night.current.y);
+      this.windLines.draw(this.ribbons, night, night.over ? 0 : Math.max(this.gusts > 0 ? 3 : 0, push), night.drift, dt);
       this.syncFoes(night, dt);
       this.syncBoss(night, dt);
     } else {

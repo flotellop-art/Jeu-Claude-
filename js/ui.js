@@ -391,6 +391,7 @@ export class UI {
     // Une grande nuit porte son nom en titre
     const great = !!night.plan.special;
     if (night.night > 1) lines.push(great && !place ? w.text : `<b>${w.name}.</b> ${w.text}`);
+    if (night.plan.turn) lines.push('<b>Le baromètre bouge.</b> Le temps va tourner cette nuit.');
     if (wind) lines.push(`<b>${wind}`);
     if (note) lines.push(`<b>${note}</b>`);
     for (const f of fresh) lines.push(`<b>${FOES[f].name}.</b> ${FOES[f].text}`);

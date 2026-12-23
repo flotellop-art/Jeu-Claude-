@@ -41,6 +41,8 @@ Sur l'île, l'atelier du peintre propose quatorze robes pour la tour et six coul
 
 Trente-six épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
+À partir de la quatrième nuit, une fois sur deux, le temps tourne : au milieu de la nuit, la brume se lève, l'orage éclate ou la lune se dégage. Le jeu prévient quelques secondes avant.
+
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
 
 La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se sont éteints la même nuit : à bord du bateau des balises, on choisit sa route sur une carte marine tirée au hasard, étape par étape, jusqu'à un maître visible dès le départ. Chaque colonne est une mer. On y croise des phares à rallumer, du gros temps, des grandes nuits, des épaves, des escales et des voiles inconnues. Douze trouvailles, introuvables ailleurs, changent les règles de tout le voyage. Certaines lueurs ne sont pas des phares : huit rencontres, chacune avec ses choix et leurs suites. Une Tournée dure une dizaine de minutes et se reprend où on l'a laissée. La terminer ouvre un vent plus fort pour la suivante.
@@ -92,6 +94,7 @@ Ouvre ensuite http://localhost:8080.
 
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
+- `js/turns.js` : le temps qui tourne au milieu d'une nuit. `js/windlines.js` : les traits du vent.
 - `js/tides.js` : la marée, les toits et les cloches de la baie d'Ys.
 - `js/sky.js`, `js/aloft.js` : l'altitude et les colonnes d'air chaud de la Mer de nuages, puis leur image.
 - `js/specials.js`, `js/galas.js` : les règles des grandes nuits, et ce qu'on en voit.

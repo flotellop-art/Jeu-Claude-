@@ -21,7 +21,8 @@ import { NightChart, showTime } from './nightchart.js';
 import { keeperOf } from './postcard.js';
 import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
-import { SEA_IDS, FIRST_SEAS, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
+import { lower } from './text.js';
+import { SEA_IDS, FIRST_SEAS, WEATHER, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
 import { adopt, complete, load, save, saved } from './save.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
@@ -990,6 +991,10 @@ function teach() {
     lesson = step + 0.5;
   };
   if (ship) say(1, pointer.touch ? 'Pose le doigt juste devant le navire.' : 'Place la lumière juste devant le navire.');
+  if (lesson === 1.5 && ship && night.time > pulse) {
+    pulse = night.time + 1.1;
+    world.ring(ship.x, ship.y, [1, 0.82, 0.5], 3, 9, 1);
+  }
   if (lesson === 1.5 && ship?.lit) lesson = 2;
   say(2, 'Il suit la lumière. Mène-le entre les feux rouge et vert du port.');
   if (lesson === 2.5 && night.time > pulse) {
@@ -1197,6 +1202,11 @@ function react(events) {
     } else if (e.type === 'bouteille') {
       if (!saved().seen.bouteille) ui.hint('Une bouteille à la mer ! Garde la lumière dessus pour la repêcher.', 6000);
       saved().seen.bouteille = true;
+    } else if (e.type === 'tourne') {
+      const { name, text } = WEATHER[e.to];
+      ui.hint(`Le temps tourne : ${lower(name)}. ${text}`, 7500);
+    } else if (e.type === 'temps') {
+      sound.weather(night.plan.sky);
     } else if (e.type === 'jusant') {
       if (!saved().seen.jusant) ui.hint('La mer se retire : les toits vont percer. La jauge, en haut, montre la marée.', 6500);
       saved().seen.jusant = true;

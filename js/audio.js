@@ -151,9 +151,16 @@ export class Sound {
     const t = this.ctx.currentTime;
     this.bar = 0;
     this.nextBar = t + 0.25;
-    this.wind.g.gain.setTargetAtTime(sky.snow || sky.storm ? 0.16 : sky.push ? 0.09 : sky.spot ? 0.015 : 0.03, t, 1.5);
     this.lava.g.gain.setTargetAtTime(sea === 'feu' ? 0.32 : 0, t, 1.5);
-    this.rain.g.gain.setTargetAtTime(sky.rain && ['nuit', 'boss'].includes(name) ? 0.07 : 0, t, 1.5);
+    this.weather(sky);
+  }
+  // Le vent et la pluie. Le temps peut tourner en pleine nuit, sans toucher à la musique.
+  weather(sky) {
+    this.sky = sky;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.wind.g.gain.setTargetAtTime(sky.snow || sky.storm ? 0.16 : sky.push ? 0.09 : sky.spot ? 0.015 : 0.03, t, 1.5);
+    this.rain.g.gain.setTargetAtTime(sky.rain && ['nuit', 'boss'].includes(this.sceneName) ? 0.07 : 0, t, 1.5);
   }
 
   // Joue `sounds` depuis l'abscisse `x` de la mer.
@@ -1250,6 +1257,12 @@ export class Sound {
         }
         this.hiss(t, 0.02, 0.4, 1.2, 'highpass', 900, 0.4, 3);
         [62, 69, 74, 78, 81, 86].forEach((m, i) => this.tone('triangle', hz(m), t + i * 0.018, 0.01, 0.09, 1.6));
+        break;
+      case 'tourne':
+        // Une girouette grince, puis le vent se lève.
+        for (const [at, f] of [[0, 620], [0.34, 540]]) this.tone('sawtooth', f, t + at, 0.08, 0.035, 0.3, this.sfx, 1.35);
+        this.hiss(t + 0.3, 0.9, 0.3, 3.2, 'bandpass', 420, 0.8, 2.4);
+        this.hiss(t + 0.8, 0.8, 0.1, 2.6, 'highpass', 2400, 0.5);
         break;
       case 'foudre': {
         const d = rnd(0.12, 0.5);
