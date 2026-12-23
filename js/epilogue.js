@@ -1,9 +1,9 @@
 // « La nuit du retour » : le dernier soir de l'histoire, une fois les cinq maîtres vaincus. On n'y perd rien.
 // La lumière ramène les navires perdus et réchauffe les monstres. À minuit la lampe s'éteint, et ce sont eux qui éclairent.
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward } from './space.js';
-import { SEAS, SEA_IDS, gates } from './seas.js';
+import { SEAS, TALE_SEAS, gates } from './seas.js';
 
-export const taleEarned = (seas) => SEA_IDS.every((id) => seas[id].won > 0);
+export const taleEarned = (seas) => TALE_SEAS.every((id) => seas[id].won > 0);
 export const taleOpen = (seas) => gates.open || taleEarned(seas);
 
 export const BERTH_R = 7; // rayon du cercle où un maître vient se coucher

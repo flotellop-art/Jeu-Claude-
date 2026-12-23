@@ -93,12 +93,33 @@ export const SEAS = {
     always: 'pie', extra: ['oubli', 'ombre', 'kraken', 'phalene'],
     endless: { reefs: 8, gates: 1, bombs: 7.5, types: { barque: 3, voilier: 3, cargo: 2, paquebot: 1 } },
   },
+  ciel: {
+    name: 'La Mer de nuages', level: 'Plus haut que tout', salt: 0xc1e1, boss: 'nuee', bossWeather: 'colere',
+    // Après la fin de l'histoire. Les navires y volent : la lumière les fait monter.
+    after: ['bout'], air: true,
+    text: 'Un phare au sommet d’une montagne. Ici, les navires volent, et ta lumière les porte.', to: 'la Mer de nuages',
+    victory: 'Barbe-d’Orage a fondu en pluie fine. Au matin, il y avait un arc-en-ciel par-dessus chaque cheminée.',
+    weather: ['coton', 'grandfroid', 'chauds', 'altitude', 'rousse', 'claire'],
+    nights: [
+      { ships: 8, gap: 7.4, cap: 3, reefs: 6, vents: 1, types: { ballon: 1 }, foes: {} },
+      { ships: 10, gap: 6.4, cap: 3, reefs: 7, vents: 1, types: { ballon: 3, avion: 1 }, foes: { nimbe: 3 } },
+      { ships: 11, gap: 5.7, cap: 4, reefs: 8, vents: 1, types: { ballon: 3, avion: 2, dirigeable: 1 }, foes: { nimbe: 2, tonnerre: 2 } },
+      { ships: 12, gap: 5.2, cap: 5, reefs: 9, vents: 1, types: { ballon: 3, avion: 2, dirigeable: 2 }, foes: { nimbe: 4, tonnerre: 2 } },
+      { ships: 13, gap: 4.9, cap: 5, reefs: 9, vents: 2, types: { ballon: 4, avion: 2, dirigeable: 2, palace: 1 }, foes: { nimbe: 4, tonnerre: 3, phalene: 5 } },
+      { ships: 14, gap: 4.7, cap: 5, reefs: 10, vents: 2, types: { ballon: 4, avion: 3, dirigeable: 2, palace: 1 }, foes: { nimbe: 5, tonnerre: 3, fantome: 2 } },
+      { ships: 99, gap: 5.4, cap: 4, reefs: 8, vents: 1, types: { ballon: 3, avion: 1, dirigeable: 1 }, foes: {}, boss: true },
+    ],
+    always: 'nimbe', extra: ['tonnerre', 'phalene', 'fantome'],
+    endless: { reefs: 9, vents: 2, types: { ballon: 4, avion: 3, dirigeable: 2, palace: 1 } },
+  },
 };
 
 export const SEA_IDS = Object.keys(SEAS);
 // Les dangers propres à une nuit, en dehors des monstres.
-export const hazards = (n, stars) => [n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
+export const hazards = (n, { stars, air }) => [air && 'altitude', n.ice && 'iceberg', n.pools && 'tourbillon', n.gates && 'porte', n.roofs && 'toit', n.bells && 'cloche', n.vents && 'colonne', n.bombs && (stars ? 'etoile' : 'lave')].filter(Boolean);
 export const FIRST_SEAS = SEA_IDS.filter((id) => !SEAS[id].after);
+// Les cinq mers de l'histoire. Celle des nuages vient après la fin.
+export const TALE_SEAS = SEA_IDS.filter((id) => !SEAS[id].air);
 // Combien de maîtres il faut vaincre pour ouvrir une mer, et combien l'ont été.
 export const needed = (id) => SEAS[id].needs ?? SEAS[id].after?.length ?? 0;
 export const beaten = (id, seas) => (SEAS[id].after ?? []).filter((k) => seas[k].won).length;
@@ -111,7 +132,7 @@ export const isOpen = (id, seas) => gates.open || beaten(id, seas) >= needed(id)
 //   storm : éclairs et rafales                                 pace : allure des navires
 //   clear : récifs visibles sans lumière                       foes, score : monstres, points
 //   reefs, ice : obstacles en plus                             melt, drift, bombs : glace et lave
-//   tide, low : vitesse de la marée, durée de la mer basse
+//   tide, low : vitesse de la marée, durée de la mer basse      cold : vitesse à laquelle les ballons refroidissent
 // et l'image : swell (houle), mist, rain, snow, ash, aurora.
 export const WEATHER = {
   calme: { name: 'Mer calme', text: 'Rien à signaler. Profites-en.' },
@@ -139,6 +160,12 @@ export const WEATHER = {
   filante: { name: 'Pluie d’étoiles', text: 'Elles tombent bien plus souvent. Gare dessous, puis repêche-les.', bombs: 0.55, swell: 0.8 },
   eclipse: { name: 'Éclipse', text: 'Le faisceau porte moins large, mais les navires rapportent moitié plus.', spot: 0.86, score: 1.5, swell: 0.6 },
   silence: { name: 'Grand silence', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5, swell: 0.35, mist: 0.25 },
+  coton: { name: 'Mer de coton', text: 'Le faisceau porte moins large et les pics s’effacent plus vite.', spot: 0.86, memory: 0.5, swell: 0.7, mist: 0.6 },
+  grandfroid: { name: 'Grand froid', text: 'Loin de la lumière, les navires redescendent bien plus vite.', cold: 1.5, snow: 0.45, swell: 0.7 },
+  chauds: { name: 'Vents chauds', text: 'Les navires restent en l’air plus longtemps, mais les monstres sortent en nombre.', cold: 0.65, foes: 1.5, score: 1.3, swell: 1.1 },
+  altitude: { name: 'Vent d’altitude', text: 'Il pousse tous les navires du même côté.', push: 1.4, swell: 1.4 },
+  claire: { name: 'Nuit claire', text: 'Les pics restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.6 },
+  colere: { name: 'Grand orage', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 1.5, rain: 0.35 },
   // Les grandes nuits (specials.js) : la cinquième de chaque partie, puis une sur cinq.
   plancton: { name: 'La mer de plancton', text: 'Promène la lumière sans hâte : l’eau garde sa trace, et les navires la suivent.', swell: 0.6 },
   lampions: { name: 'La fête des lampions', text: 'Allume-les au passage. Chacun montre le port aux navires, le temps d’une bougie.', swell: 0.5 },

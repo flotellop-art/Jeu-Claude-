@@ -4,7 +4,7 @@ import { Night, STEP, PORT, ISLAND_R, boundsFor, MAX_LIVES } from '../js/sim.js'
 import { BERTH_R, TALE, coilAt, napping, taleOpen } from '../js/epilogue.js';
 import { KEEPERS } from '../js/keepers.js';
 import { modsFrom } from '../js/upgrades.js';
-import { SEAS, SEA_IDS } from '../js/seas.js';
+import { SEAS, SEA_IDS, TALE_SEAS } from '../js/seas.js';
 import { FEATS, Tracker } from '../js/feats.js';
 import { complete } from '../js/save.js';
 import { makeTaleBot } from '../tools/bot.mjs';
@@ -28,7 +28,8 @@ const said = (events) => events.filter((e) => e.type === 'conte').map((e) => e.k
 test('la nuit du retour ne s’ouvre qu’une fois les cinq maîtres vaincus', () => {
   const seas = Object.fromEntries(SEA_IDS.map((id) => [id, { won: 1 }]));
   assert.ok(taleOpen(seas));
-  for (const id of SEA_IDS) assert.ok(!taleOpen({ ...seas, [id]: { won: 0 } }), id);
+  for (const id of TALE_SEAS) assert.ok(!taleOpen({ ...seas, [id]: { won: 0 } }), id);
+  assert.ok(taleOpen({ ...seas, ciel: { won: 0 } }), 'la mer de nuages vient après la fin');
 });
 
 test('elle se joue jusqu’au bout sur tous les écrans, sans rien perdre', () => {
@@ -145,7 +146,7 @@ test('le Léviathan se couche en rond dans son cercle', () => {
 
 test('le lendemain, les maîtres dorment près du phare', () => {
   for (const wide of [false, true]) {
-    for (const id of SEA_IDS) {
+    for (const id of TALE_SEAS) {
       const list = napping(id, wide);
       assert.equal(list.length, SEAS[id].boss === 'tour' ? 0 : 1, id);
       for (const m of list) assert.ok(m.sleep === 1 && m.warm === 1 && Math.hypot(m.x, m.y) > ISLAND_R + 2, id);

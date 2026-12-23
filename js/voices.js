@@ -14,6 +14,7 @@ export const VOICES = {
     victoire: 'Ouvre la fenêtre. Écoute. Plus rien ne gronde.',
     ys: 'Grand-mère parlait d’une clé de bronze. Je croyais qu’elle parlait de la nôtre. Je crois que c’est la même.',
     bout: 'La sœur d’Élise, c’était ma grand-mère. La clé est toujours sous la troisième marche.',
+    ciel: 'On a cherché Élise au nord, à l’ouest et au bout. Personne n’avait pensé à lever la tête. J’ai laissé un mot aux aigles.',
   },
   anselme: {
     aube: [
@@ -29,6 +30,7 @@ export const VOICES = {
     victoire: 'Je vais enfin pouvoir baisser le drapeau rouge. Il a déteint.',
     ys: 'J’ai entendu l’angélus sous la quille. J’ai enlevé ma casquette.',
     bout: 'Trois cents navires à quai demain. Il va me falloir une plus grande cloche.',
+    ciel: 'Un port sans une goutte d’eau. J’ai fait mettre des bouées quand même. On ne se refait pas.',
   },
   nour: {
     aube: [
@@ -44,6 +46,7 @@ export const VOICES = {
     victoire: 'Tu crois qu’on peut lui emprunter une écaille ? Pour la science.',
     ys: 'Il porte une cathédrale sur le dos et il court ! Il me faut les plans.',
     bout: 'Une tour qui avale la lumière ! Et on l’a cassée. Dommage. Enfin, non.',
+    ciel: 'Ça vole ! Avec une casserole, deux poulies et de l’air chaud ! Je l’avais dessiné à six ans, on m’avait dit de finir ma soupe.',
   },
   barnabe: {
     aube: [
@@ -59,6 +62,7 @@ export const VOICES = {
     victoire: 'Trente ans que je raconte cette histoire. Maintenant, elle est vraie.',
     ys: 'Un crabe. Trente ans de mer, et c’est un crabe qui m’a fait peur. Tu ne dis rien.',
     bout: 'Josette n’a rien eu à piquer. Elle a pleuré quand même. L’humidité, sans doute.',
+    ciel: 'Josette a le vertige. C’est elle qui le dit. Moi, je n’ai pas regardé en bas, voilà tout.',
   },
   yse: {
     aube: [
@@ -74,6 +78,7 @@ export const VOICES = {
     victoire: 'Je l’avais prise pour une constellation. Elle bougeait un peu trop.',
     ys: 'Ys. Ysé. Ma mère n’a jamais voulu m’expliquer. Maintenant, je sais nager autrement.',
     bout: 'Il y a une étoile de plus, ce soir. Elle n’est sur aucune carte.',
+    ciel: 'Trois mille mètres plus près des étoiles. Il y en a une qui m’a reconnue.',
   },
   corbin: {
     aube: [
@@ -89,6 +94,7 @@ export const VOICES = {
     victoire: 'C’est elle qui m’avait coulé. Nous sommes quittes.',
     ys: 'J’ai croisé les gens d’en bas. Ils dansent encore. Ils te remercient pour la lumière.',
     bout: 'Élise m’attend au bout de la jetée. Ne m’attendez pas pour dîner.',
+    ciel: 'J’ai traversé un nuage. Il s’est excusé. Enfin quelqu’un de poli.',
   },
 };
 

@@ -11,14 +11,15 @@ Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tom
 | L'Archipel de feu | tourbillons, pluie de lave, pirates, méduses | la Tortue-volcan |
 | La baie d'Ys | marée qui découvre les toits d'une ville engloutie, maisons qui marchent, sirènes, murènes | l'Ermite d'Ys |
 | Le Bout du monde | étoiles filantes, portes, pies voleuses, oubli | la Tour noire |
+| La Mer de nuages | navires volants que la lumière fait monter, pics, nimbes, oiseaux-tonnerre | Barbe-d'Orage |
 
-La baie d'Ys s'ouvre dès qu'un des trois premiers maîtres est vaincu, le Bout du monde quand ils le sont tous les trois.
+La baie d'Ys s'ouvre dès qu'un des trois premiers maîtres est vaincu, le Bout du monde quand ils le sont tous les trois. La Mer de nuages vient après la fin : le phare est au sommet d'une montagne, et les navires sont des ballons, des aéroplanes et des dirigeables. Éclairés, ils prennent de la hauteur et passent au-dessus des pics ; dans le noir, ils redescendent, jusqu'à se perdre dans les nuages.
 
 La cinquième nuit de chaque partie sort de l'ordinaire. Le plancton garde la trace de la lumière, des lampions flottent autour de l'île, le plus grand paquebot du monde passe au large, des baleines sautent, les fanaux s'éteignent, un convoi arrive en file… Il y a six grandes nuits, une seule par partie, puis une toutes les cinq nuits dans la veille sans fin.
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
-Les vingt-deux améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a onze, et le carnet montre les paires.
+Les vingt-quatre améliorations vont par paires. Réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a douze, et le carnet montre les paires.
 
 Une mer gagnée peut se rejouer par vent contraire : six forces, de la jolie brise à l'ouragan, qui s'ouvrent une à une et s'ajoutent.
 
@@ -26,17 +27,17 @@ Chaque nuit, le port fait un vœu : ramener tous les voiliers, garder son pouvoi
 
 Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'algues, un inspecteur… Chacun propose un marché, avec un gain et un prix, à prendre ou à laisser.
 
-Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les trente-cinq lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
+Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les quarante-deux lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
 
 Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses retours et ses naufrages ; au troisième retour, son capitaine laisse un mot.
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose treize robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose quatorze robes pour la tour et six couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 À deux, chacun mène sa lumière, dorée ou bleue, sur le même écran : deux doigts sur un téléphone ou une tablette, la souris et les flèches sur un ordinateur. La mer se remplit d'autant.
 
-Trente épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
+Trente-six épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
 
@@ -44,7 +45,7 @@ La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se so
 
 ![La carte de la Tournée](docs/tournee.jpg)
 
-Quand les cinq maîtres sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
+Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
@@ -72,6 +73,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
 - `js/tides.js` : la marée, les toits et les cloches de la baie d'Ys.
+- `js/sky.js`, `js/aloft.js` : l'altitude et les colonnes d'air chaud de la Mer de nuages, puis leur image.
 - `js/specials.js`, `js/galas.js` : les règles des grandes nuits, et ce qu'on en voit.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
@@ -88,7 +90,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
-- `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
+- `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.

@@ -282,7 +282,7 @@ function curtain({ wishless, ...intro }) {
   run.wish = wish?.id;
   ui.wish(wish);
   const { plan } = night;
-  const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan.stars));
+  const threats = Object.keys(plan.foes).concat(plan.boss || [], hazards(plan, plan));
   const fresh = threats.filter((f) => !saved().seen[f]);
   for (const f of fresh) saved().seen[f] = true;
   wait = Math.min(5.5, ui.nightIntro(night, fresh, { note: twistOf(run)?.note, wish: wish?.text, ...intro }) / 1000 - 0.8);
@@ -1198,7 +1198,7 @@ function logShip(id, home) {
   if (Object.keys(saved().fleet).filter((name) => isRegular(saved().fleet, name)).length >= 10) unlockFeat('habitues');
 }
 
-const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates', toit: 'Éventré par un toit', ermite: 'Heurté par une maison', murene: 'Mordu par une murène', ermitage: 'Écrasé par l’Ermite' };
+const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates', toit: 'Éventré par un toit', ermite: 'Heurté par une maison', nuages: 'Perdu dans les nuages', pic: 'Heurté par un pic', foudre: 'Foudroyé', murene: 'Mordu par une murène', ermitage: 'Écrasé par l’Ermite' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
   saved().feats[id] = today();

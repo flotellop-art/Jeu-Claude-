@@ -2,6 +2,7 @@
 import { Mesh, Group, ShaderMaterial, Vector3, Vector4, Color, DoubleSide } from '../vendor/three.min.js';
 import * as B from './beasts.js';
 import * as Y from './drowned.js';
+import { NUEE, SKY_FOES } from './aloft.js';
 import { waveAt, shared, BEAM_VERT, BEAM_FRAG } from './shaders.js';
 import { BREACH_R, DARK_HALF, SLAM_R } from './bosses.js';
 import { WARM, DANGER, WISP, VIOLET, ICE, LAVA, PINK, GOLD, CREAM, FOAM, arr } from './fx.js';
@@ -15,6 +16,7 @@ const INKY = [0.02, 0.012, 0.06];
 const INKY2 = [0.09, 0.05, 0.2];
 
 export const FOE_VIEWS = {
+  ...SKY_FOES,
   ombre: {
     make: (w) => new Mesh(w.model('ombre', B.shadeModel), w.objMat({ defines: { SHADE: 1 }, base: 0.9 })),
     draw(w, o, f, dt) {
@@ -289,6 +291,7 @@ FOE_VIEWS.murene = {
 };
 
 export const BOSS_VIEWS = {
+  nuee: NUEE,
   // Le crabe, sa grande pince et la cathédrale, en trois morceaux.
   ermitage: {
     make: (w) => [

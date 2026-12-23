@@ -60,5 +60,17 @@ export const LETTERS = {
       ['À qui lira', 'Quand la tour noire tombera, les navires perdus pourront rentrer. Je ne suis pas pressée : je ne suis plus seule. Mais il faut quelqu’un au Cap, et là-bas, et partout. La clé est sous la troisième marche. La lampe est propre. À toi.'],
     ],
   },
+  ciel: {
+    title: 'Lettres de Colombe',
+    list: [
+      ['Bureau du port, 4 avril', 'Je m’appelle Colombe et je distribue le courrier en ballon. C’est lent, mais aucun chien ne m’a jamais mordue. Ce matin, on m’a confié les lettres qui n’ont pas trouvé leur bouteille. Il y en a six mille. J’ai pris du saucisson.'],
+      ['À trois mille mètres, 9 avril', 'Au-dessus des nuages, il y a une autre mer. Personne ne me l’avait dit. Elle a des vagues, des écueils et du trafic : des aéroplanes, des dirigeables, et un palace où l’on m’a tendu une tasse de thé par le hublot. Il n’y manque qu’un phare.'],
+      ['Même altitude, 15 avril', 'Il y en a un. Tout en haut d’une montagne, éteint, avec un nid d’aigle dans la lentille. Le registre est resté ouvert à la dernière page : « Plus personne ne passe. Je descends voir s’il reste quelqu’un en bas. » L’encre a quatre-vingts ans. Les aigles m’ont laissée remettre de l’huile.'],
+      ['Au phare, 2 mai', 'La lumière réchauffe les ballons, et les voilà qui montent. J’ai mis trois semaines à comprendre qu’elle réchauffait aussi le café. Un gros nuage barbu reste planté à l’horizon. Il gronde chaque fois qu’un navire quitte le port. On dirait qu’il veut l’empêcher de partir.'],
+      ['Au phare, 20 mai', 'La mer s’évapore et fait les nuages, tout le monde sait cela. Les larmes aussi. Voilà des siècles qu’on pleure sur les quais, alors cela finit par faire quelqu’un. Il s’appelle Barbe-d’Orage. Il m’a dit son nom en pleine figure, avec un peu de grêle.'],
+      ['Au phare, 3 juin', 'Je lui lis les lettres. C’est mon métier, après tout : elles étaient pour ceux qui attendaient. Il écoute derrière le pic nord et fait semblant de dormir. À la quatre centième, il a plu tout doucement, une heure. Le lendemain, il était dans une colère noire. Un chagrin pareil ne se vide pas d’un coup.'],
+      ['À qui gardera la lampe', 'Il me reste deux mille adresses et le vent est bon. Je te laisse le phare, l’huile et les aigles, qui ont leurs habitudes. S’il souffle trop fort, éclaire-le jusqu’à ce qu’il pleuve. Il râlera. Ensuite, regarde bien entre les gouttes : il y a toujours un arc-en-ciel, et toujours un bout pour toi.'],
+    ],
+  },
 };
 export const letterCount = Object.values(LETTERS).reduce((n, s) => n + s.list.length, 0);

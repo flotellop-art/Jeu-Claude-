@@ -5,6 +5,7 @@ const PULSES = {
   foudre: 40, fracas: 70, impact: 45, abat: 45,
   perdu: [110, 45, 60], englouti: 60,
   boss: [50, 90, 50, 90, 140], rugit: 90, rage: 80,
+  enfonce: 30, renverse: [60, 30, 30], eclair: 60, colonne: 10, bourrasque: 45, regonfle: 20,
   victoire: [40, 60, 40, 60, 200],
 };
 const length = (p) => (Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : p);

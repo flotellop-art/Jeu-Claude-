@@ -8,6 +8,8 @@ import * as S from './shaders.js';
 import * as M from './models.js';
 import * as B from './beasts.js';
 import * as Y from './drowned.js';
+import * as H from './heights.js';
+import { airModel, drawStrike, handleSky, poseAir, syncVents, trailAir } from './aloft.js';
 import { village, movingParts, hearths, viewOf } from './village.js';
 import { FOE_VIEWS, BOSS_VIEWS } from './creatures.js';
 import { syncFriends } from './sleepers.js';
@@ -33,10 +35,10 @@ const CALM = new Color('#3b3a86');
 const MORNING = new Color(0.98, 0.65, 0.46);
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
-const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge } };
+const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks } };
 const GATES = [SKY, PINK];
 // Un peu plus de clarté sur l'île quand on la visite de nuit.
-const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25 };
+const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25, ciel: 0.3 };
 
 // La lumière du phare, plus dorée à deux pour se distinguer de la bleue.
 const GOLD_BEAM = [1, 0.8, 0.46];
@@ -72,6 +74,7 @@ export class World {
     this.stars = new Map();
     this.gates = new Map();
     this.bells = new Map();
+    this.vents = new Map();
     this.gifts = new Map();
     this.sleigh = null;
     this.foes = new Map();
@@ -86,6 +89,7 @@ export class World {
     this.sky = {};
     this.palNow = {};
     for (const k in this.pal) this.palNow[k] = hex(this.pal[k]);
+    this.cloud = { value: 0 }; // 1 au-dessus des nuages
     this.cosmos = { value: 0 }; // 1 au bout du monde : étoiles dans l'eau, voie lactée, mer qui tombe
     this.buildSky();
     this.buildSea();
@@ -189,7 +193,7 @@ export class World {
     g.setIndex(new BufferAttribute(idx, 1));
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
-      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uTide: { value: new Vector2(0, 0) },
+      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uTide: { value: new Vector2(0, 0) },
       uTrail: { value: this.fieldTex }, uPlankton: { value: 0 },
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
@@ -638,6 +642,11 @@ export class World {
     for (const o of this.movers) {
       if (o.spin) o.mesh.rotation[o.spin[0]] += o.spin[1] * dt;
       if (o.swing) o.mesh.rotation[o.swing[0]] = Math.sin(t * o.swing[2]) * o.swing[1];
+      if (o.glide) {
+        const k = 0.5 - 0.5 * Math.cos(t * o.glide[1]);
+        o.mesh.position.set(...o.at.map((v, i) => v + o.glide[0][i] * k));
+        this.glow.put(o.mesh.position.x, o.mesh.position.y - 1.3, o.mesh.position.z, 2.4, o.light, 0.6 * (1 - this.dawn));
+      }
       if (o.bob) {
         const [x, y, z] = o.at;
         o.mesh.position.y = y + waveAt(x, z, t) * 0.8;
@@ -680,6 +689,7 @@ export class World {
       this.far.position.set(...(far?.at ?? [0, 0, 0]));
       this.far.scale.setScalar(far?.size ?? 1);
       this.cosmos.value = sea === 'bout' ? 1 : 0;
+      this.cloud.value = sea === 'ciel' ? 1 : 0;
       this.skyMat.uniforms.uMoonDisc.value.set(...(sea === 'bout' ? [-0.29, 0.232, -0.928] : [0.34, 0.33, -0.88]));
       this.dropShips();
       this.soft.list.length = this.glow.list.length = 0; // la fumée du volcan ne suit pas sur la banquise
@@ -705,7 +715,7 @@ export class World {
   }
 
   clear() {
-    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs, this.stars, this.gates, this.bells, this.gifts]) {
+    for (const map of [this.ships, this.reefs, this.foes, this.ice, this.bombs, this.stars, this.gates, this.bells, this.vents, this.gifts]) {
       for (const o of map.values()) this.drop(o);
       map.clear();
     }
@@ -748,8 +758,9 @@ export class World {
       const h = (speed > 0 ? 0 : Math.PI) - yaw;
       return { id, type, x: along * Math.cos(yaw) - far * Math.sin(yaw), y: -along * Math.sin(yaw) - far * Math.cos(yaw), h, r: 2, v: Math.abs(speed), state: 'dock', bump: 0, bite: 0, held: 0 };
     };
-    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'], ys: ['barque', 'thonier'], bout: ['barque', 'cargo'] }[this.seaId];
-    return { ships: [pass(-1, 'voilier', 30, 2.4, 70), pass(-2, 'paquebot', 105, -3, 150), pass(-3, near, 52, -2, 60), pass(-4, big, 78, 2.2, 160)] };
+    const [near, big] = { cap: ['barque', 'cargo'], glace: ['barque', 'briseglace'], feu: ['pirogue', 'jonque'], ys: ['barque', 'thonier'], bout: ['barque', 'cargo'], ciel: ['ballon', 'dirigeable'] }[this.seaId];
+    const [fast, large] = this.cloud.value ? ['avion', 'palace'] : ['voilier', 'paquebot'];
+    return { ships: [pass(-1, fast, 30, 2.4, 70), pass(-2, large, 105, -3, 150), pass(-3, near, 52, -2, 60), pass(-4, big, 78, 2.2, 160)] };
   }
 
   drop(o) {
@@ -782,7 +793,10 @@ export class World {
       }
       for (const r of night.reefs) if (!this.reefs.has(r.id)) {
         const lamp = r.buoy && night.mods.lamps;
-        const mesh = new Mesh(r.roof ? Y.roof(r.r, r.shape, r.buoy ? M.perch(r.r, lamp) : null) : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp), this.objMat({ base: r.roof ? 0.8 : 0.62 }));
+        const make = () => (r.roof ? Y.roof(r.r, r.shape, r.buoy ? M.perch(r.r, lamp) : null)
+          : night.plan.air ? H.crag(r.r, r.shape, r.low, r.buoy ? (b, top) => M.signal(b, top, r.r, true, lamp) : null)
+            : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp));
+        const mesh = new Mesh(make(), this.objMat({ base: r.roof ? 0.8 : night.plan.air ? 0.95 : 0.62 }));
         mesh.position.set(r.x, 0, r.y);
         this.scene.add(mesh);
         this.reefs.set(r.id, { mesh, own: true, rise: r.born > 0 ? 0 : 1 });
@@ -792,7 +806,7 @@ export class World {
       if (i < S.MOST.reefs - 1) this.seaU.uSeen.value[i] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
-      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : 0.74) * (1 - r.seen);
+      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : 0.74) * (1 - r.seen);
       if (r.roof) this.tideRoof(r, night.tide);
     });
     this.seaU.uSeen.value[S.MOST.reefs - 1] = 0;
@@ -1076,7 +1090,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(this.model(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
+        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.model(s.type, M.shipModels[s.type]), this.objMat(s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 }));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
@@ -1085,7 +1099,7 @@ export class World {
       const t = this.time;
       const c = Math.cos(s.h);
       const n = Math.sin(s.h);
-      const y = this.pose(mesh, s, s.state === 'sink' ? Math.min(1, s.dockT / 2.6) : 0);
+      const y = this.cloud.value ? poseAir(this, o, s, dt, night) : this.pose(mesh, s, s.state === 'sink' ? Math.min(1, s.dockT / 2.6) : 0);
       this.frost(s, o, y);
       if (s.numb > 0 && Math.random() < dt * 24) this.spark(s.x + (Math.random() - 0.5) * 4, 2.5, s.y + (Math.random() - 0.5) * 4, VIOLET);
       const scale = s.state === 'dock' && s.inside ? Math.max(0.01, Math.min(1, (s.y - 10.6) / 5)) : s.post ? clamp01(s.age - 0.4) + 0.01 : 1;
@@ -1098,7 +1112,8 @@ export class World {
       mesh.visible = clear > 0.02;
       u.uHide.value += (Math.max(s.dark && !s.lit ? 0.7 : 0, 0.92 * (1 - clear)) - u.uHide.value) * Math.min(1, dt * (ink ? 12 : 5));
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
-      this.drawWake(s, o, dt, clear);
+      if (this.cloud.value) trailAir(this, s, o, y, dt);
+      else this.drawWake(s, o, dt, clear);
       if (clear < 0.4) continue;
       if (!s.ghost && !s.raft && s.state === 'sail' && !s.frozen && !s.dark && !s.lost) this.drawCourse(s);
       if (s.guide > 0 && !s.lit && s.state === 'sail') {
@@ -1211,7 +1226,7 @@ export class World {
       const at = (d, side) => {
         const x = s.x + c * d - n * side * w;
         const z = s.y + n * d + c * side * w;
-        return [x, waveAt(x, z, this.time) + 0.45, z];
+        return [x, this.cloud.value ? 0.9 : waveAt(x, z, this.time) + 0.45, z];
       };
       const fade = (k) => (danger ? a : a * (1 - k / steps));
       this.ribbons.quad(at(d0, -1), at(d0, 1), at(d1, 1), at(d1, -1), col, fade(i), fade(i + 1), d0 / 2.4, d1 / 2.4);
@@ -1319,6 +1334,11 @@ export class World {
   // --- Effets ----------------------------------------------------------------
 
   splash(x, z, n = 14, power = 8) {
+    // Au-dessus des nuages, rien n'éclabousse : la ouate se soulève.
+    if (this.cloud.value) {
+      for (let i = 0; i < n * 0.6; i++) this.puff(x + (Math.random() - 0.5) * power * 0.7, z + (Math.random() - 0.5) * power * 0.7, 0.8 + power * 0.08);
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = power * (0.3 + Math.random() * 0.7);
@@ -1329,7 +1349,11 @@ export class World {
     const a = Math.random() * Math.PI * 2;
     this.glow.add({ x: x + Math.cos(a), y, z: z + Math.sin(a), vx: Math.cos(a) * 3, vz: Math.sin(a) * 3, vy: 4 + Math.random() * 4, size: 0.9, grow: -0.8, life: 0.7, color, alpha: 1 });
   }
+  puff(x, z, size) {
+    this.soft.add({ x, y: 0.8, z, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 1.4 + Math.random() * 1.6, size: size * (0.7 + Math.random() * 0.6), grow: 1.6, life: 1.5, color: [0.84, 0.87, 1], alpha: 0.42 });
+  }
   bubble(x, z) {
+    if (this.cloud.value) return this.puff(x + (Math.random() - 0.5) * 3, z + (Math.random() - 0.5) * 3, 0.9);
     this.soft.add({ x: x + (Math.random() - 0.5) * 3, y: 0.35, z: z + (Math.random() - 0.5) * 3, size: 0.3, grow: 1.5, life: 0.8, color: FOAM, alpha: 0.7, kind: 2 });
   }
   shards(x, z, n) {
@@ -1346,6 +1370,7 @@ export class World {
     const gala = GALAS[night?.plan.special];
     for (const e of events) {
       gala?.handle?.(this, this.gala, e);
+      if (handleSky(this, e)) continue;
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
         for (let i = 0; i < 16; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
@@ -1584,6 +1609,8 @@ export class World {
       this.syncStars(night, dt);
       this.syncGates(night);
       this.syncBells(night, dt);
+      syncVents(this, night);
+      drawStrike(this, dt);
       this.drawSong(night);
       GALAS[night.plan.special]?.draw?.(this, night, this.gala, dt);
       this.syncBottle(night, dt);

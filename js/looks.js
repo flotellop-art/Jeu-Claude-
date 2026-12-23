@@ -47,9 +47,19 @@ export const PALETTES = {
     silence: { deep: '#141530', mid: '#30335a', lit: '#aebce0', foam: '#f2f2fc', ambient: '#454a70', moon: '#b0b4dc', top: '#0c0d22', horizon: '#56588a' },
     comete: { deep: '#061c30', mid: '#14485c', lit: '#86dcd8', foam: '#ecfffb', ambient: '#2a4e60', moon: '#88d0d4', top: '#030e1e', horizon: '#227080' },
   },
+  ciel: {
+    calme: { deep: '#1b2354', mid: '#6a78b4', lit: '#fbe6c4', foam: '#eef0ff', ambient: '#4c5688', moon: '#b8c4f0', top: '#0c1236', horizon: '#7f86c0' },
+    coton: { deep: '#3a4266', mid: '#8a93b8', lit: '#f6ead4', foam: '#f6f6ff', ambient: '#626b90', moon: '#c4cae4', top: '#2f3758', horizon: '#a4aac8' },
+    grandfroid: { deep: '#143058', mid: '#6a9cc4', lit: '#f2f4ea', foam: '#ffffff', ambient: '#47688c', moon: '#b4daf4', top: '#0a1c40', horizon: '#8cc0dc' },
+    chauds: { deep: '#3a1f4c', mid: '#a06a90', lit: '#ffdcae', foam: '#fff0e4', ambient: '#6e4c74', moon: '#f0b8b4', top: '#1c1034', horizon: '#dc8c84' },
+    altitude: { deep: '#0c2c60', mid: '#4a86c0', lit: '#f0f0d8', foam: '#f2faff', ambient: '#3a6090', moon: '#a4cdf4', top: '#071640', horizon: '#66a4d4' },
+    rousse: { deep: '#3a1830', mid: '#9c5460', lit: '#ffcf9c', foam: '#ffe8dc', ambient: '#6c3f50', moon: '#f09a80', top: '#200c22', horizon: '#c46660' },
+    claire: { deep: '#26347a', mid: '#94a8e0', lit: '#fff2d6', foam: '#ffffff', ambient: '#6474b0', moon: '#dce6ff', top: '#141f58', horizon: '#a8b4ea' },
+    colere: { deep: '#141a38', mid: '#4c5884', lit: '#f2e2c4', foam: '#e6eafa', ambient: '#3f4a72', moon: '#8f9cc8', top: '#090d24', horizon: '#5a6494' },
+  },
 };
 
-export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66] };
+export const MIST = { cap: [0.62, 0.72, 0.74], glace: [0.80, 0.88, 0.93], feu: [0.42, 0.36, 0.38], ys: [0.60, 0.70, 0.62], bout: [0.46, 0.43, 0.66], ciel: [0.78, 0.80, 0.93] };
 
 // Une grande nuit teinte les couleurs de la mer où elle tombe : [couleur, force].
 const TINTS = { plancton: ['#03142c', 0.6], lampions: ['#3a1440', 0.42], souveraine: ['#101c50', 0.42], baleines: ['#0a3c5c', 0.4], encre: ['#03050a', 0.74], convoi: ['#2c4a78', 0.34] };

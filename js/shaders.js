@@ -79,17 +79,34 @@ export const MOST = { reefs: 32, ice: 12, pools: 4, glows: 24 };
 export const ROOFS = 64; // ajouté au numéro d'un toit d'Ys
 
 export const SEA_VERT = /* glsl */ `
-varying vec3 vW;
-uniform float uTime, uCosmos;
+varying vec3 vW, vSoft;
+uniform float uTime, uCosmos, uCloud;
 uniform vec4 uPools[${MOST.pools}];
 ${WAVE}
+// Des bosses rondes et des creux pincés : le dos des nuages.
+float billow(vec2 p, float t) {
+  float a = abs(sin(p.x * 0.085 + 0.8 * sin(p.y * 0.052) + t * 0.05));
+  float b = abs(sin(p.y * 0.105 - t * 0.04 + 0.9 * sin(p.x * 0.061 + 1.0)));
+  float c = abs(sin((p.x + p.y) * 0.19 + t * 0.07));
+  float d = abs(sin((p.x * 0.9 - p.y) * 0.34 - t * 0.06 + 2.0));
+  return 1.5 * a + 1.4 * b + 0.8 * c + 0.5 * d - 3.5;
+}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   float far = smoothstep(120.0, 190.0, length(w.xz));
   // Le maillage est légèrement désordonné pour que les facettes ne s'alignent pas.
   vec2 j = vec2(sin(w.x * 12.9 + w.z * 78.2), sin(w.x * 39.3 + w.z * 11.1)) * 0.55 * (1.0 - far);
   w.xz += j;
-  w.y += wave(w.xz, uTime) * (1.0 - far);
+  float up = wave(w.xz, uTime) * (1.0 - far);
+  vSoft = vec3(0.0, 1.0, 0.0);
+  if (uCloud > 0.01) {
+    float k = smoothstep(9.0, 22.0, length(w.xz)) * (1.0 - 0.6 * far);
+    float y = billow(w.xz, uTime);
+    // La pente sur trois mètres : les nuages gardent leur rondeur sous les facettes.
+    vSoft = vec3((y - billow(w.xz + vec2(3.0, 0.0), uTime)) * k, 3.0, (y - billow(w.xz + vec2(0.0, 3.0), uTime)) * k);
+    up = mix(up, y * k, uCloud);
+  }
+  w.y += up;
   // L'eau se creuse au cœur des tourbillons.
   for (int i = 0; i < ${MOST.pools}; i++) {
     float k = max(0.0, 1.0 - length(w.xz - uPools[i].xy) / max(uPools[i].z, 0.01));
@@ -103,12 +120,12 @@ void main() {
 
 export const SEA_FRAG = /* glsl */ `
 precision highp float;
-varying vec3 vW;
+varying vec3 vW, vSoft;
 uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher, a : ombre des toits d'Ys
 uniform vec2 uFieldSize;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
-uniform float uGlint, uCosmos;
+uniform float uGlint, uCosmos, uCloud;
 uniform vec2 uRoad;            // la route de la lune : sa force, son écart au phare
 uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur
 uniform float uPlankton;
@@ -122,6 +139,7 @@ ${LIGHT}
 void main() {
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
   if (N.y < 0.0) N = -N;
+  N = normalize(mix(N, normalize(vSoft), 0.72 * uCloud));
   vec3 V = normalize(cameraPosition - vW);
   float dCam = length(cameraPosition - vW);
   vec2 uv = vW.xz / uFieldSize + 0.5;
@@ -138,16 +156,25 @@ void main() {
   }
   float facet = dot(N, normalize(vec3(-0.55, 0.9, 0.35)));
   float tone = smoothstep(0.72, 1.0, facet);
+  // Au-dessus des nuages, le relief fait la lumière : bosses claires, creux sombres.
+  float puff = smoothstep(-3.0, 0.4, vW.y);
+  tone = mix(tone, 0.3 * tone + 0.9 * puff - 0.1, uCloud);
   vec3 col = mix(uDeep, uMid, 0.12 + tone * mix(0.42, 0.75, uGlint));
   // Reflets de lune
   vec3 R = reflect(-uMoonDir, N);
-  col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn);
+  col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn) * (1.0 - uCloud);
+  if (uCloud > 0.01) {
+    vec3 soft = normalize(N + vec3(0.0, 0.8, 0.0));
+    float wisp = 0.5 + 0.5 * sin(vW.x * 0.21 + 2.0 * sin(vW.z * 0.13 + uTime * 0.05) + vW.z * 0.09);
+    vec3 cloud = mix(uDeep, uMid, clamp(puff * 0.85 + 0.12 * wisp, 0.0, 1.0)) + uMoonCol * (0.04 + 0.34 * puff * puff) * pow(max(dot(soft, uMoonDir), 0.0), 2.0);
+    col = mix(col, cloud, uCloud * (1.0 - uDawn));
+  }
   // La route de la lune : une bande de facettes qui s'allument et s'éteignent avec la houle.
   float road = uRoad.x * (1.0 - uGlint) * (1.0 - uDawn);
   if (road > 0.01) {
     float off = (vW.x * 0.93 + vW.z * 0.37 + uRoad.y + 5.0 * sin(vW.z * 0.05)) / 14.0;
     float wink = pow(max(dot(N, normalize(vec3(-0.30, 0.85, -0.42) + V)), 0.0), 90.0);
-    col += uMoonCol * (0.06 + wink) * exp(-off * off) * road * (1.0 - 0.7 * shade);
+    col += uMoonCol * (0.06 + wink) * exp(-off * off) * road * (1.0 - 0.7 * shade) * (1.0 - 0.7 * uCloud);
   }
 
   if (uCosmos > 0.01) {
@@ -227,6 +254,7 @@ void main() {
   float spec = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
   vec3 beam = beamCol(vW.xz);
   vec3 lit = (mix(uLit, vec3(1.0, 0.93, 0.80), 0.30) * (0.72 + 0.5 * tone) + 0.10) * diff * beam + beam * spec * 0.6;
+  lit = mix(lit, mix(uLit, vec3(1.0, 0.95, 0.86), 0.45) * beam * (0.52 + 0.56 * puff), uCloud * 0.85);
   col = mix(col, lit, clamp(L, 0.0, 1.0));
 
   // Fanaux des navires et feux du port
@@ -262,6 +290,9 @@ void main() {
     float rings = smoothstep(0.35, 0.85, sin((rock + wob) * 2.1 - uTime * 1.5));
     float edge = 1.0 - smoothstep(0.15, 0.9, rock + wob * 0.6 + 0.25 * sin(uTime * 1.3 + vW.x));
     float dry = 1.0 - smoothstep(0.12, 0.62, wet);
+    // Les nuages, eux, se pressent sans bruit contre la roche.
+    rings *= 1.0 - uCloud;
+    edge = mix(edge, 0.75 * (1.0 - smoothstep(-0.6, 2.8, rock + wob)), uCloud);
     float f = max(edge, rings * exp(-max(rock, 0.0) * 0.55) * 0.9) * dry;
     if (wet > 0.0 && dry < 1.0) {
       // Un toit noyé : sa masse claire sous l'eau, et l'écume qui se lève quand la mer se retire.
@@ -277,6 +308,7 @@ void main() {
   if (uDawn > 0.0) {
     float glare = pow(max(dot(reflect(-normalize(vec3(0.5, 0.42, -0.75)), N), V), 0.0), 7.0);
     vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
+    sunny = mix(sunny, mix(vec3(0.62, 0.56, 0.72), vec3(1.0, 0.86, 0.78), clamp(tone, 0.0, 1.0)), uCloud);
     col = mix(col, sunny, uDawn * (1.0 - 0.25 * clamp(L, 0.0, 1.0)));
   }
   gl_FragColor = vec4(fogged(col, dCam), 1.0);

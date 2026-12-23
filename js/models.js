@@ -14,6 +14,7 @@ const rgb = (c) => {
   return cache.get(c);
 };
 export const shade = (c, k) => rgb(c).map((v) => Math.min(1, v * k));
+const mix = (a, b, k) => rgb(a).map((v, i) => v + (rgb(b)[i] - v) * k);
 
 export class Builder {
   constructor() {
@@ -157,6 +158,7 @@ export const ISLES = {
   feu: { base: ['#221d2b', '#332a38', '#453642'], top: ['#4c6a3a', '#5f8243'], stones: ['#241f2d', '#3a303f', '#524049'], bands: ['#ffe2ae', '#2a2433'], roof: '#c79a52', cap: ['#8a3a1c', '#e8743b', '#c9572a'], pier: ['#4a3f4c', '#574a56', '#6d5c64'], dock: ['#a87842', '#cf9c5a'] },
   ys: { base: ['#584a50', '#8d7670', '#b8a096'], top: ['#64804e', '#83a05c'], stones: ['#5f5056', '#927b74', '#c0a89c'], bands: [CREAM, '#256f6c'], roof: '#46566a', cap: ['#174a48', '#2a7f7a', '#236b67'], pier: ['#8d7c78', '#9d8b85', '#bba89f'], dock: ['#8f6c4c', '#b5905f'] },
   bout: { base: ['#4a4562', '#6f6a8a', '#9b96b6'], top: ['#b3b0cc', '#cfccdf'], stones: ['#524d6c', '#7f7a9a', '#b8b4cf'], bands: [CREAM, '#4d3f92'], roof: '#39346a', cap: ['#8f6d30', '#e6b64e', '#c99a3c'], pier: ['#57443c', '#6a5446', '#8d715a'], dock: ['#5f4a3e', '#8d715a'] },
+  ciel: { base: ['#4a5470', '#747f9a', '#9ea8bc'], top: ['#6f9560', '#8ab06e'], stones: ['#56607c', '#8893ac', '#eef2f8'], bands: [CREAM, '#e08a2e'], roof: '#8a4a34', cap: ['#8a3f1c', '#e08a2e', '#c97426'], pier: ['#7c859c', '#8b94aa', '#c3cad8'], dock: ['#9a7048', '#c79a62'] },
 };
 
 function bush(b, x, z, r, rand, [low, mid, top] = ['#4f7350', '#5f8757', '#76a063']) {
@@ -214,12 +216,15 @@ function palm(b, x, z, r, rand) {
 
 // Ajoncs en fleur, hortensias bleus et hortensias roses.
 const HEATH = [['#4f7350', '#6f8f4a', '#f2c93c'], ['#47705a', '#6a86c4', '#9db4ec'], ['#47705a', '#c86f9a', '#f0a6c0']];
+// Gentianes et rhododendrons.
+const ALPINE = [['#4f7350', '#5a6ec4', '#8fa4f0'], ['#4a7050', '#d0587c', '#f09ab4']];
 // Ce qui pousse sur l'île de chaque mer, là où le village laisse de la place.
 export const plant = (sea) => (b, x, z, r, rand, i) => {
   if (sea === 'cap' || (sea === 'feu' && i % 2)) bush(b, x, z, r, rand);
   else if (sea === 'glace') fir(b, x, z, r);
   else if (sea === 'bout') silverTree(b, x, z, r, rand);
   else if (sea === 'ys') bush(b, x, z, r, rand, HEATH[i % 3]);
+  else if (sea === 'ciel') i % 3 ? bush(b, x, z, r * 0.8, rand, ALPINE[i % 2]) : fir(b, x, z, r);
   else palm(b, x, z, r, rand);
 };
 
@@ -257,6 +262,24 @@ function tower(b, y0, h, R, bands, coat) {
   if (draw === 'rayures') return skin(6, 16, (k, i) => colors[Math.floor(i / 2) % 2]);
   // Chaque losange tient sur deux rangs, autour de l'arête du milieu.
   if (draw === 'losanges') return skin(12, 12, (k, i, up) => colors[(k + up) % 2 ? 0 : 1 + ((i + (k + up) / 2) % 4)], { stagger: 0.5 });
+  if (draw === 'nuages') {
+    // Le bleu pâlit en descendant ; chaque nuage est fait de trois bosses posées sur une base plate.
+    skin(14, 16, (k) => mix(colors[0], colors[1], k / 13));
+    const rand = makeRng(5);
+    for (let i = 0; i < 13; i++) {
+      const [t, turn, size] = [0.07 + (i / 13) * 0.86, i * 2.4, rand.range(0.34, 0.6)];
+      for (const [da, k, up] of [[-0.95, 0.72, 0], [0.95, 0.8, 0], [0, 1, 0.12]]) {
+        const a = turn + (da * size) / R(t);
+        b.place([Math.cos(a) * (R(t) + 0.03 + up * 0.2), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * (R(t) + 0.03 + up * 0.2)], a, () => {
+          for (let j = 0; j < 6; j++) {
+            const [p, q] = [(j / 6) * Math.PI, ((j + 1) / 6) * Math.PI];
+            b.tri([0.05, 0, 0], [0.05, Math.sin(q) * size * k, -Math.cos(q) * size * k], [0.05, Math.sin(p) * size * k, -Math.cos(p) * size * k], colors[2], 0.35);
+          }
+        });
+      }
+    }
+    return undefined;
+  }
   if (draw === 'braises') {
     return skin(23, 16, (k) => (k % 6 === 5 ? colors[2] : colors[k % 2]), { glow: (k) => (k % 6 === 5 ? 0.8 : 0) });
   }
@@ -278,6 +301,8 @@ export function island(sea = 'cap', coat = null, lens = '#fff0c4') {
   const look = coat?.colors ? { ...ISLES[sea], cap: coat.cap } : ISLES[sea];
   const b = new Builder();
   const rand = makeRng(7);
+  // Au-dessus des nuages, l'île est la cime d'une montagne.
+  if (sea === 'ciel') b.lathe(0, 0, [{ y: -26, r: 27, color: '#38415e' }, { y: -9, r: 17.5, color: '#424c6a' }, { y: -1.8, r: 12.4, color: look.base[0] }], 13, { noise: 0.08, rand: makeRng(9), cap: false });
   // Socle rocheux
   b.lathe(0, 0, [
     { y: -2.2, r: 12.2, color: look.base[0] },
@@ -398,7 +423,7 @@ export function reef(r, shape, buoy, sea = 'cap', lamp = false) {
 }
 
 // Ce qui balise un écueil : le petit phare du chapelet, posé à la hauteur `top`, ou une simple bouée.
-function signal(b, top, r, buoy, lamp) {
+export function signal(b, top, r, buoy, lamp) {
   if (lamp) {
     b.lathe(0, 0, [
       { y: top - 1.4, r: 1.35, color: CREAM }, { y: top + 0.7, r: 1.12, color: CREAM }, { y: top + 0.7, r: 1.14, color: RED }, { y: top + 2.1, r: 0.98, color: RED },
@@ -734,4 +759,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6] };

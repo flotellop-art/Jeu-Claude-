@@ -4,12 +4,12 @@ import { COATS, LIGHTS, coatOf, earned, freshPaints, lampOf, lightNow, progress,
 import { FEATS } from '../js/feats.js';
 import { WONDERS } from '../js/upgrades.js';
 import { TRIALS } from '../js/trials.js';
-import { SEA_IDS } from '../js/seas.js';
+import { SEA_IDS, TALE_SEAS } from '../js/seas.js';
 import { ISLES, island } from '../js/models.js';
 import { complete } from '../js/save.js';
 
 const ALL = [...COATS, ...LIGHTS];
-const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: SEA_IDS.length };
+const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length };
 
 test('chaque teinte peut se gagner, et dit comment', () => {
   assert.equal(new Set(ALL.map((p) => p.id)).size, ALL.length);

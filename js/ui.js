@@ -1,5 +1,5 @@
 // Tout ce qui s'affiche par-dessus la mer : compteurs, conseils, écrans et repères.
-import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, chevronSvg } from './icons.js';
+import { ICONS, POWERS, lanternSvg, pauseSvg, arrowSvg, balloonSvg, chevronSvg } from './icons.js';
 import { SEAS, SEA_IDS, WEATHER, beaten, gates, hazards, isOpen, needed } from './seas.js';
 import { WONDERS, byId, partnerOf } from './upgrades.js';
 import { DEALS, VISITORS } from './visitors.js';
@@ -34,8 +34,8 @@ const stars = (n) => `<span class="etoiles" role="img" aria-label="${n} sur 3 é
 
 // Les dangers d'une mer, dans l'ordre où on les rencontre.
 function foesOf(sea) {
-  const { nights, extra, boss, stars } = SEAS[sea];
-  const met = nights.flatMap((n) => [...hazards(n, stars), ...Object.keys(n.foes)]);
+  const { nights, extra, boss } = SEAS[sea];
+  const met = nights.flatMap((n) => [...hazards(n, SEAS[sea]), ...Object.keys(n.foes)]);
   return [...new Set([...met, ...extra, boss])];
 }
 
@@ -129,7 +129,7 @@ export class UI {
     this.set('nuit-nom', n.tale ? TALE.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (!n.trial?.goal) this.set('nuit-reste', n.tale ? { retour: '24 décembre', minuit: 'minuit', noir: 'dix minutes', fin: '25 décembre' }[n.tale.act] : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
@@ -252,7 +252,7 @@ export class UI {
       if (!s.entered && out) {
         const x = Math.max(pad, Math.min(world.w - pad, p.x));
         const y = Math.max(world.insets.top + 14, Math.min(world.h - pad, p.y));
-        this.mark(`a${s.id}`, 'arrive', arrowSvg, x, y);
+        this.mark(`a${s.id}`, 'arrive', s.air ? balloonSvg : arrowSvg, x, y);
       } else if (s.danger < 2.6 && !s.lit) {
         const q = world.project(s.x, s.y, 7);
         this.mark(`d${s.id}`, 'alerte', '<i>!</i>', q.x, q.y - (s.order ? 48 : 18));

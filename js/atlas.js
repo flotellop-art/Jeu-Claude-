@@ -11,6 +11,7 @@ const PLACES = {
   feu: { name: 'Archipel', tint: '#f1cba6', trait: 'M3 31l12-17h10l12 17zM15 14c2 3 8 3 10 0M17 21l-2 6M23 21l3 7M20 10c-3-3 1-4-1-8M25 9c3-2 1-4 4-5' },
   ys: { name: 'Baie d’Ys', tint: '#c6d9b4', trait: 'M13 27V13l5-9 5 9v14M18 4V1M16 17h4M23 27v-7h9v7M20 13h-4M1 30c5-3 9-3 13 0s9 3 13 0 8-2 12 0M6 36c4-2 7-2 11 0' },
   bout: { name: 'Le Bout', tint: '#d2c5de', trait: 'M20 2l3 13 13 4-13 4-3 13-3-13-13-4 13-4zM33 5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z' },
+  ciel: { name: 'Les Nuages', tint: '#c3d6ee', trait: 'M13 14c0-14 16-14 16 0 0 5-4 7-5 10h-6c-1-3-5-5-5-10zM18 27h6v5h-6zM18 24v3M24 24v3M21 4c-3 6-3 13-1 20M21 4c3 6 3 13 1 20M2 34c0-4 6-5 7-1 2-3 6-2 6 1M27 34c1-4 6-4 7-1 3-1 5 0 5 2' },
 };
 
 const r1 = (v) => Math.round(v * 10) / 10;

@@ -438,4 +438,91 @@ const ermitage = {
   },
 };
 
-export const BOSSES = { leviathan, baleine, tortue, tour, ermitage };
+// --- Barbe-d'Orage : un nuage à visage d'ogre ----------------------------------------------
+// Il souffle le froid, puis charge un éclair et le lance où pointe la lumière. Pointée sur lui, il se foudroie.
+
+export const BOLT_R = 5.6;
+export const GALE = { reach: 36, half: 0.46 }; // longueur et demi-ouverture de son souffle
+const nuee = {
+  hp: 18, r: 6.5,
+  spawn: (n) => ({ ...n.edgePoint(12), t: 5, state: 'derive', orbit: n.rand.sign(), next: 'charge' }),
+  step(n, m, dt) {
+    if (m.state === 'dead') return;
+    if (m.state === 'derive') {
+      const ring = Math.max(ISLAND_R + 15, Math.min(n.hw, n.hh) * 0.8);
+      const a = Math.atan2(m.y, m.x) + 0.5 * m.orbit;
+      const goal = { x: Math.cos(a) * ring, y: Math.sin(a) * ring };
+      m.h = steer(m.h, toward(m, goal), 1.2 * dt);
+      go(m, m.rage ? 7.5 : 5.6, dt);
+      if (m.t > 0 || Math.abs(m.x) > n.hw - 3 || Math.abs(m.y) > n.hh - 3) return;
+      if (m.next === 'souffle') this.blow(n, m);
+      else this.gather(n, m, m.rage ? 1.7 : 2.1);
+    } else if (m.state === 'souffle') {
+      const s = this.near(n, m);
+      if (s) m.look = steer(m.look, toward(m, s), 0.5 * dt);
+      for (const k of n.ships) {
+        if (!n.prey(k) || dist(k, m) > GALE.reach || Math.abs(wrap(toward(m, k) - m.look)) > GALE.half) continue;
+        k.x += Math.cos(m.look) * 6 * dt;
+        k.y += Math.sin(m.look) * 6 * dt;
+        k.wet = 0.2;
+      }
+      if (m.t <= 0) this.drift(n, m, 'charge');
+    } else if (m.state === 'charge') {
+      if (m.t > 0.3) {
+        const p = prize(n, m);
+        m.aim = { x: p.x, y: p.y };
+      }
+      if (m.t <= 0) this.bolt(n, m);
+    } else if (m.state === 'stun') {
+      burn(n, m, dt, 1.6);
+      if (m.state === 'stun' && m.t <= 0) {
+        this.drift(n, m, 'souffle');
+        call(n, m, 'nimbe', 2);
+      }
+    }
+    if (n.reefs.length < 5) n.raiseReefs();
+  },
+  near(n, m) {
+    let best = null;
+    for (const s of n.ships) if (n.prey(s) && s.entered && (!best || dist(s, m) < dist(best, m))) best = s;
+    return best;
+  },
+  drift(n, m, next) {
+    [m.state, m.next, m.twice] = ['derive', next, false];
+    m.t = m.rage ? n.rand.range(1.4, 2.4) : n.rand.range(2.6, 4);
+    if (n.rand() < 0.3) m.orbit = -m.orbit;
+  },
+  blow(n, m) {
+    [m.state, m.t] = ['souffle', m.rage ? 3 : 2.6];
+    m.look = toward(m, this.near(n, m) ?? { x: 0, y: 0 });
+    n.emit('bourrasque', { x: m.x, y: m.y });
+  },
+  gather(n, m, time) {
+    [m.state, m.t] = ['charge', time];
+    n.emit('gronde', { x: m.x, y: m.y });
+  },
+  // L'éclair part. Un pic touché vole en éclats ; un navire touché tombe.
+  bolt(n, m) {
+    const { aim } = m;
+    const own = dist(aim, m) < m.r + 2.5;
+    n.emit('eclair', { x: aim.x, y: aim.y, own });
+    if (own) return stun(n, m, 3, 5);
+    for (const s of n.ships) if (n.prey(s) && dist(s, aim) < BOLT_R + s.r * 0.4) n.strike(s, aim, 'foudre');
+    for (const f of n.foes) if (!f.dead && dist(f, aim) < BOLT_R) n.kill(f, f.type, 60);
+    const rock = n.reefs.find((r) => dist(r, aim) < BOLT_R * 0.6 + r.r);
+    if (rock) n.breakReef(rock);
+    // Furieux, il en lance un second dans la foulée.
+    if (m.rage && !m.twice) {
+      m.twice = true;
+      this.gather(n, m, 0.9);
+    } else this.drift(n, m, 'souffle');
+    return null;
+  },
+  flash(n, m) {
+    if (m.state !== 'charge') return;
+    m.aim = { x: m.x, y: m.y };
+    this.bolt(n, m);
+  },
+};
+
+export const BOSSES = { leviathan, baleine, tortue, tour, ermitage, nuee };

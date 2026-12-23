@@ -6,6 +6,7 @@ import { windLives, windMods, windTwist } from '../js/winds.js';
 import { KEEPERS } from '../js/keepers.js';
 import { newRush, rushOffer, rushStage } from '../js/rush.js';
 import { ahead, landed, newTour, phase, sail, settleMeeting, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourTwist, work } from '../js/tour.js';
+import { airLeft } from '../js/sky.js';
 import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -42,6 +43,11 @@ const DETOURS = {
     return { x: Math.cos(a) * 38, y: Math.sin(a) * 38 };
   },
   porte: (s, n) => (Math.hypot(s.x, s.y) > 24 ? n.gates[0] : null),
+  // Pas assez d'air pour finir la route : on passe d'abord par une cheminée, celle qui rapproche du port.
+  froide(s, n) {
+    if (!s.air || s.vent || airLeft(n, s) * s.speed > dist(s, PORT) * 1.25 + 6) return null;
+    return n.vents.filter((v) => dist(v, s) < airLeft(n, s) * s.speed + 4).sort((a, b) => dist(a, PORT) + dist(a, s) * 0.5 - dist(b, PORT) - dist(b, s) * 0.5)[0] ?? null;
+  },
   brise: (s, n) => n.ice.filter((o) => o.r > 1.6 && Math.abs(o.x) < n.hw && Math.abs(o.y) < n.hh).sort((a, b) => dist(a, s) - dist(b, s))[0] ?? { x: 0, y: -30 },
   ordre: (s, n) => (s.order > n.due && dist(s, PORT) < 22 ? { x: s.x * 2, y: s.y * 2 } : null),
 };
@@ -126,6 +132,8 @@ function choose(n, skill, taken) {
     if (s.raft) u = 5;
     if (s.lit) u -= 2.2;
     if (!s.entered) u += 6;
+    // Un navire qui redescend passe avant ceux qui volent encore bien.
+    if (s.air && !s.lit) u = Math.min(u, 2.5 + (s.air.glide ? 9 : s.alt * 6) - s.fog);
     if (s.held) {
       const f = n.foes.find((k) => k.id === s.held);
       tasks.push({ on: f, u: 1.5, go: () => (f && !f.dead ? f : null) });
@@ -163,12 +171,12 @@ function choose(n, skill, taken) {
       continue;
     }
     if (f.type === 'kraken' && f.state === 'bubble') continue;
-    if (f.type === 'murene') {
+    if (f.type === 'murene' || f.type === 'tonnerre') {
       if (f.state === 'vise') tasks.push({ on: f, u: 0.8 + (1 - skill), go: () => (f.dead || f.state !== 'vise' ? null : f) });
       continue;
     }
     const near = Math.min(...n.ships.filter((s) => s.state === 'sail' && !s.ghost).map((s) => dist(s, f)), 99);
-    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' || f.type === 'ermite' ? near / 5 : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
+    const u = f.type === 'pie' ? (f.loot ? 2.5 : near / 6 + 1) : f.type === 'oubli' ? 3.5 + near / 7 : f.type === 'narval' ? 1 : f.type === 'ombre' || f.type === 'givre' || f.type === 'ermite' ? near / 5 : f.type === 'nimbe' ? (f.over ? 1.8 : near / 5 + 1) : f.type === 'feu' ? 2 + near / 7 : 3 + near / 5;
     tasks.push({ on: f, u: u + (1 - skill) * 1.5, go: () => (f.dead ? null : f) });
   }
   for (const o of n.stars) if (n.flash < n.mods.flashMax || n.trial?.goal) tasks.push({ on: o, u: 6, go: () => (o.t > 0 ? o : null) });
@@ -180,6 +188,8 @@ function choose(n, skill, taken) {
   const m = n.boss;
   // Surprendre l'Ermite pendant que sa pince est en l'air.
   if (m?.type === 'ermitage' && m.state === 'leve') tasks.push({ on: m, u: 0.4 + (1 - skill) * 0.8, go: () => (m.state === 'leve' || m.state === 'stun' ? m : null) });
+  // Regarder Barbe-d'Orage quand il charge son éclair : il se le prend.
+  if (m?.type === 'nuee' && m.state === 'charge') tasks.push({ on: m, u: 0.3 + (1 - skill) * 0.9, go: () => (m.state === 'charge' || m.state === 'stun' ? m : null) });
   if (m?.type === 'tour' && m.state === 'watch') {
     // Allume le brasier le plus éloigné du faisceau noir.
     const away = (f) => Math.abs(Math.atan2(Math.sin(Math.atan2(f.y - m.y, f.x - m.x) - m.a), Math.cos(Math.atan2(f.y - m.y, f.x - m.x) - m.a)));

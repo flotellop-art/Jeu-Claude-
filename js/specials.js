@@ -205,7 +205,7 @@ const convoi = {
     const size = Math.ceil(n.queue.length / 3);
     n.queue = n.queue.map((q, i) => {
       const [file, rank] = [Math.floor(i / size), i % size];
-      return { at: 1.5 + file * (size * 1.9 + 11) + rank * 1.9, type: q.type === 'souveraine' ? 'barque' : q.type, deg: dirs[file], train: true, head: rank === 0, with: { speed: pace, turn: 1.6 } };
+      return { at: 1.5 + file * (size * 1.9 + 11) + rank * 1.9, type: q.type === 'souveraine' ? (n.plan.air ? 'ballon' : 'barque') : q.type, deg: dirs[file], train: true, head: rank === 0, with: { speed: pace, turn: 1.6 } };
     });
   },
 };
@@ -213,9 +213,12 @@ const convoi = {
 export const SPECIALS = { plancton, lampions, souveraine, baleines, encre, convoi };
 export const SPECIAL_IDS = Object.keys(SPECIALS);
 
-// Celle d'une nuit donnée, ou null. Les six passent avant qu'une seule revienne.
-export function specialFor(seed, night, salt = 0) {
+// Pas de plancton dans les nuages.
+export const specialsOf = (air) => SPECIAL_IDS.filter((id) => !(air && id === 'plancton'));
+
+// Celle d'une nuit donnée, ou null. Toutes passent avant qu'une seule revienne.
+export function specialFor(seed, night, salt = 0, air = false) {
   if (!isGreat(night)) return null;
-  const order = makeRng(mixSeed(seed ^ salt, 0x6a1a)).shuffle(SPECIAL_IDS.slice());
+  const order = makeRng(mixSeed(seed ^ salt, 0x6a1a)).shuffle(specialsOf(air));
   return order[(night / 5 - 1) % order.length];
 }

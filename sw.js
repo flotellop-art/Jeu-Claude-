@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-6b07b208e393';
+const CACHE = 'le-phare-b9976f6e9aef';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const FILES = [
   'fonts/limelight.woff2',
   'icons/phare-192.png',
   'icons/phare-512.png',
+  'js/aloft.js',
   'js/atlas.js',
   'js/audio.js',
   'js/beasts.js',
@@ -23,6 +24,7 @@ const FILES = [
   'js/fx.js',
   'js/galas.js',
   'js/haptics.js',
+  'js/heights.js',
   'js/icons.js',
   'js/keepers.js',
   'js/letters.js',
@@ -46,6 +48,7 @@ const FILES = [
   'js/shaders.js',
   'js/share.js',
   'js/sim.js',
+  'js/sky.js',
   'js/sleepers.js',
   'js/space.js',
   'js/specials.js',

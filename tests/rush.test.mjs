@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RUSH, RUSH_KIT, logRush, newRush, rushOffer, rushOpen, rushStage } from '../js/rush.js';
-import { SEAS, SEA_IDS } from '../js/seas.js';
+import { SEAS, TALE_SEAS } from '../js/seas.js';
 import { byId } from '../js/upgrades.js';
 import { complete } from '../js/save.js';
 import { Night, boundsFor } from '../js/sim.js';
@@ -12,7 +12,7 @@ import { playRush } from '../tools/bot.mjs';
 const dawn = (over = {}) => ({ over: 'aube', time: 60.04, lives: 3, combo: 2, flash: 1, saved: 4, lost: 1, kills: 2, ...over });
 
 test('la Grande Veille passe par chaque mer une fois, et finit au Bout du monde', () => {
-  assert.deepEqual([...RUSH].sort(), [...SEA_IDS].sort());
+  assert.deepEqual([...RUSH].sort(), [...TALE_SEAS].sort());
   assert.equal(RUSH.at(-1), 'bout');
 });
 

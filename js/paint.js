@@ -1,6 +1,6 @@
 // L'atelier du peintre : les robes du phare et les couleurs de sa lumière.
 // Elles se gagnent en jouant et ne changent rien aux règles.
-import { SEA_IDS } from './seas.js';
+import { TALE_SEAS } from './seas.js';
 
 const CREAM = '#f3ead6';
 const got = (data, id) => !!data.feats[id];
@@ -9,7 +9,7 @@ const COUNTS = {
   étoiles: (d) => Object.values(d.trials).reduce((n, t) => n + (t.stars ?? 0), 0),
   navires: (d) => d.totals.saved,
   merveilles: (d) => Object.keys(d.wonders).length,
-  maîtres: (d) => SEA_IDS.filter((id) => d.seas[id].won > 0).length,
+  maîtres: (d) => TALE_SEAS.filter((id) => d.seas[id].won > 0).length,
 };
 
 // `need` : [compteur, nombre] ou l'identifiant d'un exploit. `how` dit comment y arriver.
@@ -24,10 +24,11 @@ export const COATS = [
   { id: 'arlequin', name: 'Arlequin', text: 'Cousu avec les pavillons des navires rentrés.', need: ['exploits', 20], how: 'Débloque vingt exploits.', draw: 'losanges', colors: ['#f6e9cf', '#d6433a', '#f0b445', '#2f7f8c', '#6a4f8f'], cap: ['#4a3768', '#6a4f8f', '#f0b445'] },
   { id: 'sapin', name: 'Sapin', text: 'Celui-là ne perd pas ses aiguilles.', need: 'cadeaux', how: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.', draw: 'guirlande', colors: ['#1f5a44', '#2b6e52'], cap: ['#8d2f2c', '#d6433a', '#f7f3e8'] },
   { id: 'noir', name: 'Phare noir', text: 'Il appartient à quelqu’un qui dort, maintenant. Rallume-le pour de bon.', need: 'tour', how: 'Au Bout du monde, abats le Phare noir.', draw: 'braises', colors: ['#2a2440', '#1d1930', '#a07bff'], cap: ['#17132a', '#3a2f63', '#241d42'] },
-  { id: 'pavois', name: 'Grand pavois', text: 'Une bande par mer, et la dernière pour toi.', need: ['maîtres', 5], how: 'Vaincs les cinq maîtres.', draw: 'bandes', colors: ['#d6433a', '#f2a23c', '#f3dc7a', '#3f9a7e', '#2f6fa8', '#5d4a9c'], cap: ['#3b2f6b', '#5d4a9c', CREAM] },
+  { id: 'pavois', name: 'Grand pavois', text: 'Une bande par mer. Il y en a une de trop, pour l’instant.', need: ['maîtres', 5], how: 'Vaincs les cinq maîtres.', draw: 'bandes', colors: ['#d6433a', '#f2a23c', '#f3dc7a', '#3f9a7e', '#2f6fa8', '#5d4a9c'], cap: ['#3b2f6b', '#5d4a9c', CREAM] },
   { id: 'or', name: 'Vieil or', text: 'Astiqué chaque matin par Mathurin, qui ne laisse le chiffon à personne.', need: 'rush', how: 'Vaincs les cinq maîtres de la Grande Veille.', draw: 'anneaux', rows: 7, shine: 0.3, colors: ['#f0c45c', '#cc9436'], cap: ['#7d531c', '#f2cd72', '#d9a441'] },
   { id: 'cardinale', name: 'Cardinale', text: 'Noir et jaune, comme les bouées d’Ursule. La brume le respecte.', need: 'tournee', how: 'Mène une Tournée jusqu’au bout.', draw: 'anneaux', rows: 5, colors: ['#ffc93c', '#262a33'], cap: ['#1b1f27', '#262a33', '#ffc93c'] },
   { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
+  { id: 'beautemps', name: 'Beau temps', text: 'Un bout de ciel bleu qu’on garde pour les jours de brume.', need: 'nuee', how: 'Dans la Mer de nuages, fais pleuvoir Barbe-d’Orage.', draw: 'nuages', colors: ['#bfe3f2', '#4f9fd0', '#ffffff'], cap: ['#2f6fa0', '#fff6e2', '#f2b53c'] },
 ];
 
 export const CREAM_LIGHT = [1, 0.93, 0.77];
@@ -85,6 +86,7 @@ export function swatch(p, sea) {
     case 'losanges': return `conic-gradient(from 45deg, ${p.colors[1]} 25%, ${p.colors[2]} 0 50%, ${p.colors[3]} 0 75%, ${p.colors[4]} 0)`;
     case 'guirlande': return `radial-gradient(circle at 30% 34%, #ffd45e 0 4px, #0000 5px), radial-gradient(circle at 68% 48%, #ff6a5a 0 4px, #0000 5px), radial-gradient(circle at 38% 72%, #8fe0ff 0 4px, #0000 5px), ${a}`;
     case 'etoiles': return `radial-gradient(circle at 30% 32%, #fff3c4 0 2px, #0000 3px), radial-gradient(circle at 66% 28%, #fff3c4 0 3px, #0000 4px), radial-gradient(circle at 52% 66%, #fff3c4 0 2px, #0000 3px), linear-gradient(${a}, ${b})`;
+    case 'nuages': return `radial-gradient(ellipse at 36% 40%, #fff 0 20%, #0000 22%), radial-gradient(ellipse at 56% 44%, #fff 0 15%, #0000 17%), radial-gradient(ellipse at 70% 74%, #fff 0 13%, #0000 15%), linear-gradient(${b}, ${a})`;
     case 'braises': return `repeating-linear-gradient(${a} 0 9px, ${p.colors[2]} 9px 11px)`;
     case 'bandes': return `linear-gradient(${p.colors.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
     default: return `repeating-linear-gradient(${a} 0 7px, ${b} 7px 14px)`;

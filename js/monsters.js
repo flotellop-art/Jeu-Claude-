@@ -1,6 +1,7 @@
 // Les monstres. Chacun a ses points, son apparition et sa façon d'agir ; `n` est la nuit en cours.
 // `spawn` renvoie null quand aucun endroit ne convient. `burns: false` : la lumière ne le blesse pas.
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
+import { aloft, knock } from './sky.js';
 
 const outward = (p) => Math.atan2(-p.y, -p.x);
 
@@ -453,4 +454,80 @@ const murene = {
   },
 };
 
-export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene };
+// --- La Mer de nuages --------------------------------------------------------------------
+
+// Un petit nuage noir se pose au-dessus d'un navire et lui pleut dessus : son air refroidit, même éclairé.
+const nimbe = {
+  points: 60,
+  spawn(n) {
+    const from = n.edgePoint(4);
+    return { ...from, h: outward(from), hp: 0.8, r: 2.2, over: 0 };
+  },
+  step(n, f, dt) {
+    let prey = n.ships.find((s) => s.id === f.over && n.prey(s));
+    if (!prey) {
+      f.over = 0;
+      let best = 1e9;
+      for (const s of n.ships) {
+        if (!n.prey(s) || !s.air || !s.entered || n.foes.some((o) => o !== f && o.over === s.id)) continue;
+        const d = dist(s, f) + (s.lit ? 25 : 0);
+        if (d < best) [best, prey] = [d, s];
+      }
+      const want = prey ? toward(f, prey) : outward(f) + 1.4;
+      f.h = steer(f.h, want + Math.sin(f.age * 1.3) * 0.3, 2.2 * dt);
+      go(f, f.h, (6.2 + Math.min(n.night, 14) * 0.16) * (f.lit ? 0.35 : 1), dt);
+      if (!prey || dist(prey, f) > 1.8) return;
+      f.over = prey.id;
+      n.emit('averse', { x: f.x, y: f.y, id: prey.id });
+    }
+    // Accroché, il suit son navire.
+    f.x += (prey.x - f.x) * Math.min(1, dt * 5);
+    f.y += (prey.y - f.y) * Math.min(1, dt * 5);
+    prey.wet = 0.25;
+  },
+};
+
+// L'oiseau-tonnerre plane, choisit un navire bien haut, crie, puis pique. Plus bas que les pics, on ne craint rien de lui.
+const STOOP = 30;
+const POISE = 1.35;
+const tonnerre = {
+  points: 120, reach: 3,
+  spawn(n) {
+    const from = n.edgePoint(5);
+    return { ...from, h: outward(from), hp: 1.2, r: 2.4, state: 'plane', t: n.rand.range(3, 5), turn: n.rand.sign() };
+  },
+  scare: (n, f) => f.state === 'vise' && ([f.state, f.t] = ['plane', 3]),
+  step(n, f, dt) {
+    f.t -= dt;
+    if (f.state === 'plane') {
+      const ring = Math.min(n.hw, n.hh) * 0.8;
+      const a = Math.atan2(f.y, f.x) + 0.5 * f.turn;
+      f.h = steer(f.h, Math.atan2(Math.sin(a) * ring - f.y, Math.cos(a) * ring - f.x), 1.6 * dt);
+      go(f, f.h, f.lit ? 4 : 8, dt);
+      if (f.lit) f.t = Math.max(f.t, 1.2);
+      if (f.t > 0) return;
+      let prey = null;
+      for (const s of n.ships) if (n.prey(s) && s.entered && aloft(s) && dist(s, f) < STOOP - 4 && (!prey || dist(s, f) < dist(prey, f))) prey = s;
+      if (!prey) return;
+      [f.state, f.t] = ['vise', POISE];
+      f.h = toward(f, { x: prey.x + Math.cos(prey.h) * prey.v * (POISE + 0.3), y: prey.y + Math.sin(prey.h) * prey.v * (POISE + 0.3) });
+      n.emit('guette', { x: f.x, y: f.y, id: f.id, kind: 'tonnerre' });
+    } else if (f.state === 'vise') {
+      if (f.lit) [f.state, f.t] = ['plane', 3];
+      else if (f.t <= 0) {
+        [f.state, f.t, f.hit] = ['pique', STOOP / 40, false];
+        n.emit('pique', { x: f.x, y: f.y, id: f.id });
+      }
+    } else {
+      go(f, f.h, 40, dt);
+      const s = !f.hit && n.ships.find((k) => n.prey(k) && aloft(k) && dist(k, f) < 2.4 + k.r * 0.6);
+      if (s) {
+        f.hit = true;
+        knock(n, s, f);
+      }
+      if (f.t <= 0) [f.state, f.t] = ['plane', n.rand.range(4, 6)];
+    }
+  },
+};
+
+export const MONSTERS = { ombre, phalene, feu, kraken, givre, narval, pirate, meduse, pie, oubli, ermite, sirene, murene, nimbe, tonnerre };

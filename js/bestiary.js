@@ -1,6 +1,6 @@
 // Les monstres et les dangers : leur nom, et ce qu'il faut en savoir.
 // Les maîtres, avec leur article.
-export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir' };
+export const MASTERS = { leviathan: 'Le Léviathan', baleine: 'La Baleine blanche', tortue: 'La Tortue-volcan', ermitage: 'L’Ermite d’Ys', tour: 'Le Phare noir', nuee: 'Barbe-d’Orage' };
 
 // `seas` : les mers où il se montre.
 export const FOES = {
@@ -30,4 +30,9 @@ export const FOES = {
   tortue: { name: 'Tortue-volcan', text: 'Brûle son cratère quand il s’ouvre, ou envoie des pirates contre sa carapace.' },
   ermitage: { name: 'Ermite d’Ys', text: 'Il dort au fond à marée haute. Brûle-le quand il lève la pince, avant qu’elle retombe.' },
   tour: { name: 'Phare noir', text: 'Allume ensemble les quatre brasiers pour le fendre, puis brûle-le. Son faisceau noir les souffle.' },
+  altitude: { name: 'Altitude', text: 'Dans la lumière, un navire monte et passe par-dessus les pics arrondis. Dans le noir, il redescend, puis se perd dans les nuages.' },
+  colonne: { name: 'Air chaud', text: 'Au-dessus des cheminées de braise, un navire remonte sans lumière. Fais-y passer ceux que tu dois laisser.' },
+  nimbe: { name: 'Nimbes', text: 'Ils suivent un navire et lui pleuvent dessus : trempé, il ne monte plus. Dissipe-les vite.' },
+  tonnerre: { name: 'Oiseaux-tonnerre', text: 'Un trait rouge annonce leur piqué. Éclaire-les avant, sinon le navire retombe sur les nuages.' },
+  nuee: { name: 'Barbe-d’Orage', text: 'Son éclair tombe sur ta lumière. Pointe-la sur lui au bon moment : il se foudroie, et tu peux le brûler.' },
 };

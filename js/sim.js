@@ -9,6 +9,7 @@ import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
+import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
 import { ECHO_WAIT, TOW_SPEED, burst, insure, moored, stepEcho, stepLamps, stepTug } from './wonders.js';
 import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, wrap, dist, steer, toward } from './space.js';
 
@@ -91,6 +92,7 @@ export class Night {
     this.stars = []; // étoiles tombées, à repêcher
     this.gates = []; // portes d'étoiles, par paires
     this.bells = []; // cloches d'Ys, sur leurs bouées
+    this.vents = []; // colonnes d'air chaud, au-dessus des nuages
     this.tide = this.plan.tide ? makeTide(this.plan, mods) : null;
     this.fires = this.plan.boss === 'tour' ? fireSpots(this.hw, this.hh) : [];
     this.nextBomb = trial?.first ?? (trial ? 4 : 10);
@@ -98,6 +100,7 @@ export class Night {
     if (this.plan.roofs) makeRoofs(this, this.plan.roofs);
     this.makeReefs(this.plan.roofs + this.plan.reefs);
     if (this.plan.bells) makeBells(this, this.plan.bells);
+    if (this.plan.vents) makeVents(this, this.plan.vents);
     this.makeGates(this.plan.gates);
     this.makeIce(this.plan.ice);
     this.queueShips();
@@ -166,6 +169,7 @@ export class Night {
 
   addReef(x, y, r) {
     const reef = { id: this.nextId++, x, y, r, seen: this.plan.sky.clear || this.memory === Infinity ? 1 : 0, buoy: false, shape: Math.floor(this.rand() * 1e6), born: this.time };
+    if (this.plan.air) reef.low = reef.id % 3 !== 0; // deux pics sur trois se survolent
     this.reefs.push(reef);
     return reef;
   }
@@ -266,6 +270,7 @@ export class Night {
       speed: spec.speed * this.pace, v: spec.speed, turn: spec.turn,
       hull: spec.hull + this.mods.hull, state: 'sail', alert: 0, lit: false, danger: 99, held: 0, bite: 0,
       dockT: 0, entered: false, hp: 2.4, age: 0, bump: 0, frozen: 0, cold: 0, numb: 0, pass: false, dark: 0, lost: 0, gate: 0, guide: 0, tow: false,
+      air: this.plan.air && type !== 'fantome' && type !== 'canot' ? spec.air ?? {} : null, alt: 1, fog: 0, heat: 0, wet: 0, over: false, // altitude, et secondes passées sur les nuages
       fear: 99, close: false, // secondes avant le choc quand la lumière l'a rattrapé, et sauvetage de justesse déjà compté
       order: q.order ?? 0, sent: 0, ahead: q.train && !q.head ? this.tail ?? 0 : 0, // numéro à l'entrée du port, renvoi, et navire à suivre dans un convoi
       ...q.with,
@@ -818,6 +823,7 @@ export class Night {
     if (seen) s.alert = this.mods.alert;
     else s.alert = Math.max(0, s.alert - dt);
     if (s.frozen > 0 && this.stepFrozen(s, dt, seen && this.recall <= 0)) return;
+    if (s.air && stepAir(this, s, dt, s.lit || (seen && this.recall <= 0))) return;
     s.numb = Math.max(0, s.numb - dt);
     s.lost = Math.max(0, s.lost - dt);
     // La lumière rend sa lanterne à un navire volé.
@@ -870,8 +876,9 @@ export class Night {
     s.lured = lured;
 
     // Éclairé ou tout juste éclairé, l'équipage voit les rochers. Une bouée suffit toujours.
-    const all = this.ahead;
-    const near = s.ram ? this.hazards.filter((o) => !o.r0) : this.hazards;
+    const high = aloft(s); // en altitude, seuls comptent les pics les plus hauts
+    const all = high ? this.ahead.filter((o) => !o.low) : this.ahead;
+    const near = s.ram ? this.hazards.filter((o) => !o.r0) : high ? this.hazards.filter((o) => !o.low) : this.hazards;
     const known = this.phase > 0 ? [ISLAND] : s.alert > 0 ? near : all.filter((o) => o.buoy);
     if (known.length && !lured) {
       const base = want ?? s.h;
@@ -887,6 +894,7 @@ export class Night {
     if (s.bite > 0) v *= 0.45;
     if (s.held || s.frozen > 0) v = 0;
     if (s.numb > 0) v *= 0.15;
+    if (s.fog > 0) v *= 0.55;
     if (s.tow) v = Math.max(v, TOW_SPEED);
     s.v += (v - s.v) * Math.min(1, dt * 3);
     const drift = s.held ? 0 : 1;
@@ -899,8 +907,14 @@ export class Night {
     if (!s.raft && !s.pass && !s.tow && !this.mods.cage && this.poolAt(s)) return this.sink(s, 'tourbillon');
 
     // Temps avant le choc sur la route actuelle : sert aux alertes à l'écran.
-    const free = this.clearance(s, s.h, 60, all, 0);
+    let free = this.clearance(s, s.h, 60, all, 0);
+    if (high) {
+      // Un pic que l'on n'aura plus la hauteur de survoler.
+      const low = this.clearance(s, s.h, 60, this.ahead.filter((o) => o.low), 0);
+      if (low < free && low / Math.max(1, s.v) > above(this, s)) free = low;
+    }
     s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
+    if (s.air) s.danger = Math.min(s.danger, airLeft(this, s));
     if (!s.lit) s.fear = s.danger;
     else if (s.fear < CLOSE_CALL && s.danger > 3 && !s.close && !s.raft) this.closeCall(s);
 
@@ -909,9 +923,15 @@ export class Night {
       else if (!s.ram) return this.dock(s);
     }
     let through = false;
+    let over = false;
     for (const o of this.solid) {
       const d = dist(s, o);
       if (d >= o.r * 0.92 + s.r * 0.75) continue;
+      // En altitude, il passe par-dessus un pic ordinaire, et finit toujours de le passer.
+      if (o.low && (high || s.over)) {
+        over = true;
+        continue;
+      }
       // Un navire fantôme le reste tant qu'il est dans la roche. Seule l'île l'arrête.
       if (s.pass && o !== ISLAND) {
         through = true;
@@ -922,6 +942,8 @@ export class Night {
       else if (s.tow) this.shove(s, o, d);
       else return this.crash(s, o, d);
     }
+    if (over && !s.over) this.emit('survol', { x: s.x, y: s.y, id: s.id });
+    s.over = over;
     if (this.phase <= 0 && !through) s.pass = false;
   }
 
@@ -1013,6 +1035,7 @@ export class Night {
     this.score += points;
     this.flash = Math.min(this.mods.flashMax, this.flash + 0.2 * this.mods.recharge);
     this.emit('port', { id: s.id, x: s.x, y: s.y, points, combo: this.combo, kind: s.type });
+    if (this.mods.updraft) updraft(this);
     if (this.mods.insure && this.combo % this.mods.insure === 0) insure(this, s);
   }
 
@@ -1035,7 +1058,7 @@ export class Night {
       this.emit('choc', { id: s.id, x: s.x, y: s.y });
       return;
     }
-    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.roof ? 'toit' : 'recif');
+    this.sink(s, MONSTERS[o.type]?.rock ? o.type : o.roof ? 'toit' : this.plan.air && o !== ISLAND ? 'pic' : 'recif');
   }
 
   sink(s, cause) {

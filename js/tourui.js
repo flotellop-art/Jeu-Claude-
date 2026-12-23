@@ -84,7 +84,7 @@ export const TOUR_SCREENS = {
     const kind = STOPS[stop.kind];
     const done = run.tour.path.includes(stop.id);
     const sky = WEATHER[stop.weather];
-    const foes = plan && !plan.boss ? [...Object.keys(plan.foes), ...hazards(plan, plan.stars)] : [];
+    const foes = plan && !plan.boss ? [...Object.keys(plan.foes), ...hazards(plan, plan)] : [];
     const about = stop.kind === 'maitre' ? FOES[stop.boss].text : plan ? `<b>${sky.name}.</b> ${sky.text}` : kind.text;
     const sights = foes.length || (plan && !plan.boss) ? `<p class="menaces"><span>${ICONS.navire}${plan.ships}</span>${foes.map((f) => `<span role="img" aria-label="${FOES[f].name}">${ICONS[f]}</span>`).join('')}</p>` : '';
     const go = open ? `<button class="gros" data-do="cap" data-arg="${stop.id}">${stop.kind === 'maitre' ? 'L’affronter' : 'Mettre le cap'}</button>` : `<p class="loin">${done ? 'Tu y es déjà passé.' : stop.row <= run.tour.path.length ? 'La Bernique ne fait pas demi-tour.' : 'Trop loin pour l’instant.'}</p>`;

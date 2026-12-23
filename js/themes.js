@@ -1,4 +1,4 @@
-// La musique des cinq mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
+// La musique des six mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
 // `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
@@ -128,7 +128,30 @@ const route = {
   ],
 };
 
-export const THEMES = { cap, glace, feu, ys, bout, route };
+const F6 = [41, [57, 60, 65]];
+const G6 = [43, [59, 62, 67]];
+const Am6 = [45, [57, 60, 64]];
+const Dm6 = [38, [57, 62, 65]];
+const C6 = [36, [55, 60, 64]];
+const C7 = [36, [58, 60, 64]];
+const Em6 = [40, [55, 59, 64]];
+const Bb6 = [46, [58, 62, 65]];
+
+// La Mer de nuages : une valse de célesta et de flûte, en fa. Le si reste naturel, et l'air ne touche plus terre.
+const ciel = {
+  beats: 3, bright: (m) => m,
+  bpm: { titre: 122, nuit: 102, boss: 176, aube: 126, gagne: 138, perdu: 74 },
+  chords: [F6, G6, Am6, F6, Dm6, G6, C6, C7, F6, G6, Em6, Am6, Dm6, Bb6, C7, F6],
+  boss: [Dm6, Bb6, Gm4, A7, F6, Am6, G6, C7],
+  tune: [
+    [[0, 2, 72], [2, 1, 77]], [[0, 2, 79], [2, 1, 83]], [[0, 1.5, 84], [1.5, 0.5, 83], [2, 1, 79]], [[0, 2, 81], [2, 1, 77]],
+    [[0, 1.5, 77], [1.5, 0.5, 76], [2, 1, 74]], [[0, 2, 79], [2, 1, 74]], [[0, 1, 76], [1, 1, 79], [2, 1, 84]], [[0, 2, 82], [2, 1, 79]],
+    [[0, 2, 81], [2, 1, 84]], [[0, 2, 86], [2, 1, 83]], [[0, 1.5, 83], [1.5, 0.5, 81], [2, 1, 79]], [[0, 2, 76], [2, 1, 72]],
+    [[0, 1, 74], [1, 1, 77], [2, 1, 81]], [[0, 1.5, 82], [1.5, 0.5, 81], [2, 1, 77]], [[0, 1, 79], [1, 1, 76], [2, 1, 72]], [[0, 3, 77]],
+  ],
+};
+
+export const THEMES = { cap, glace, feu, ys, bout, ciel, route };
 
 // Ce que joue chaque moment de la partie.
 export const SCENES = {

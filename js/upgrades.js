@@ -24,6 +24,8 @@ export const BASE_MODS = {
   compass: 0, // les navires gardent leur cap dans l'oubli
   ebb: 1, // durée de la mer basse
   clapper: 1, // vitesse à laquelle une cloche peut resonner
+  sag: 1, // vitesse à laquelle les navires volants redescendent
+  float: 1, // secondes tenues à la surface des nuages
   pace: 1, // allure des capitaines
   score: 1,
   mercy: 0, // naufrages pardonnés chaque nuit
@@ -39,6 +41,7 @@ export const BASE_MODS = {
   cage: 0, // les méduses rechargent le pouvoir
   stars: 0, // secondes de route offertes à tous par une étoile repêchée
   carillon: 0, // toutes les cloches sonnent quand la mer se retire
+  updraft: 0, // une arrivée au port regonfle tous les navires
 };
 
 export const UPGRADES = [
@@ -63,6 +66,8 @@ export const UPGRADES = [
   { id: 'boussole', icon: 'compass', name: 'Boussoles d’Élise', text: 'Les navires gardent leur cap dans l’oubli, et leur lanterne ne se vole plus.', max: 1, from: 2, seas: ['bout'], apply: (m) => (m.compass = 1) },
   { id: 'almanach', icon: 'tide', name: 'Almanach des marées', text: 'La mer basse dure presque deux fois moins longtemps.', max: 1, seas: ['ys'], apply: (m) => (m.ebb = 0.55) },
   { id: 'battant', icon: 'bell', name: 'Battants d’argent', text: 'Les cloches portent plus loin et sonnent deux fois plus souvent.', max: 1, seas: ['ys'], apply: (m) => (m.clapper = 2) },
+  { id: 'bruleur', icon: 'bruleur', name: 'Brûleurs de cuivre', text: 'Dans le noir, les navires redescendent presque deux fois moins vite.', max: 1, seas: ['ciel'], apply: (m) => (m.sag = 0.55) },
+  { id: 'lest', icon: 'lest', name: 'Sacs de lest', text: 'Un navire posé sur les nuages tient deux fois plus longtemps.', max: 1, seas: ['ciel'], apply: (m) => (m.float = 2) },
   { id: 'prime', icon: 'coin', name: 'Prime d’armateur', text: 'Chaque navire rapporte 30 % de points en plus.', max: 3, apply: (m) => (m.score *= 1.3) },
   { id: 'lanterne', icon: 'lantern', name: 'Lanterne de secours', text: 'Tu retrouves une lanterne.', max: 99, heal: 1, apply: () => {} },
 ];
@@ -80,6 +85,7 @@ export const WONDERS = [
   { id: 'cage', needs: ['ancre', 'fusible'], seas: ['feu'], icon: 'cage', name: 'Cage à foudre', text: 'Une décharge de méduse recharge ton pouvoir, et les tourbillons ne prennent plus personne.', apply: (m) => ([m.cage, m.anchor] = [1, 0]) },
   { id: 'constellation', needs: ['filet', 'boussole'], seas: ['bout'], icon: 'constellation', name: 'Constellation', text: 'Une étoile repêchée ramène tous les navires vers le port pendant 6 secondes.', apply: (m) => (m.stars = 6) },
   { id: 'carillon', needs: ['almanach', 'battant'], seas: ['ys'], icon: 'carillon', name: 'Carillon d’Ys', text: 'Quand la mer se retire, toutes les cloches sonnent et mettent chaque navire sur la route du port.', apply: (m) => (m.carillon = 1) },
+  { id: 'braise', needs: ['bruleur', 'lest'], seas: ['ciel'], icon: 'braise', name: 'Ciel de braise', text: 'Chaque arrivée au port regonfle d’un coup tous les autres navires.', apply: (m) => (m.updraft = 1) },
 ].map((w) => ({ ...w, max: 1, wonder: true }));
 
 export const byId = Object.fromEntries([...UPGRADES, ...WONDERS].map((u) => [u.id, u]));
