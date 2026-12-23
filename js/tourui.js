@@ -4,6 +4,8 @@ import { ICONS, chevronSvg, lanternSvg } from './icons.js';
 import { SEAS, WEATHER, hazards } from './seas.js';
 import { FOES, MASTERS } from './bestiary.js';
 import { FINDS, PORT_WORK, PRICE, ROWS, STOPS, ahead, chartOf, findOf, has, stopOf } from './tour.js';
+import { MEETINGS, MEETING_IDS } from './meetings.js';
+import { VIGNETTES } from './vignettes.js';
 import { drawAtlas, layout } from './atlas.js';
 import { windName } from './winds.js';
 import { fmt, lower, many, plural, typo } from './text.js';
@@ -26,12 +28,13 @@ const URSULE = {
 const SOURCES = {
   depart: ['La Tournée', 'Cette nuit, tous les phares de la côte se sont éteints d’un coup. Le bateau des balises passe te prendre pour les rallumer. Emporte une chose, une seule.'],
   epave: ['', 'Les coffres sont encore au sec. Tu n’as de place que pour une chose.'],
+  lueur: ['Rapporté à bord', 'Ursule a fait de la place dans la cale. Prends une chose, une seule.'],
   gros: ['Au grenier du phare', 'Sous la bâche, quelqu’un a laissé deux choses. Tu peux en prendre une.'],
   escale: ['Le bric-à-brac du port', 'Tes jetons sont sur le comptoir. Choisis.'],
 };
 
 const isLit = (stop) => STOPS[stop.kind].night;
-const icon = (stop, done) => ICONS[stop.kind === 'maitre' ? stop.boss : stop.kind === 'grande' ? stop.weather : { nuit: done ? 'allume' : 'phare', gros: done ? 'allume' : 'gros', escale: 'anchor', epave: 'epave', voile: 'sail' }[stop.kind]];
+const icon = (stop, done) => ICONS[stop.kind === 'maitre' ? stop.boss : stop.kind === 'grande' ? stop.weather : { nuit: done ? 'allume' : 'phare', gros: done ? 'allume' : 'gros', escale: 'anchor', epave: 'epave', voile: 'sail', lueur: 'lueur' }[stop.kind]];
 const title = (stop) => (stop.kind === 'maitre' ? MASTERS[stop.boss] : stop.name);
 
 // La carte et ses étapes, pour une place donnée. `still` : une image, sans rien à toucher.
@@ -86,7 +89,7 @@ export const TOUR_SCREENS = {
     const sights = foes.length || (plan && !plan.boss) ? `<p class="menaces"><span>${ICONS.navire}${plan.ships}</span>${foes.map((f) => `<span role="img" aria-label="${FOES[f].name}">${ICONS[f]}</span>`).join('')}</p>` : '';
     const go = open ? `<button class="gros" data-do="cap" data-arg="${stop.id}">${stop.kind === 'maitre' ? 'L’affronter' : 'Mettre le cap'}</button>` : `<p class="loin">${done ? 'Tu y es déjà passé.' : stop.row <= run.tour.path.length ? 'La Bernique ne fait pas demi-tour.' : 'Trop loin pour l’instant.'}</p>`;
     this.screen.querySelector('aside').innerHTML = typo(`<h3>${title(stop)}</h3><p class="lieu">${stop.kind === 'maitre' ? SEAS[stop.sea].name : `${kind.name}, ${SEAS[stop.sea].name}`}</p>
-      <p>${about}</p>${sights}<p class="gain">${kind.gain}</p>${go}`);
+      <p>${about}</p>${sights}${open && plan && run.tour.next ? `<p class="promis">${run.tour.next.note}</p>` : ''}<p class="gain">${kind.gain}</p>${go}`);
   },
   // Le bateau glisse jusqu'à l'étape.
   tourSail(id) {
@@ -116,6 +119,17 @@ export const TOUR_SCREENS = {
   },
   findList(run) {
     return run.tour.finds.length ? `<div class="possede">${run.tour.finds.map((id) => `<span>${ICONS[id]}${findOf[id].name}</span>`).join('')}</div>` : '';
+  },
+
+  // Une rencontre : deux ou trois choix, puis ce qui s'ensuit.
+  tourMeet(run, max) {
+    const { id, args, after } = run.tour.meeting;
+    const { title: name, text, choices } = MEETINGS[id];
+    const cost = (c) => (c.cost ? `<em>${c.cost(args, run, (find) => findOf[find].name)}</em>` : '');
+    this.show('panneau', `<section class="carte rencontre"><header><i class="medaillon">${VIGNETTES[id]}</i><div><h2>${name}</h2><blockquote>${after ?? text}</blockquote></div></header>
+      ${after ? '<div class="pile"><button class="gros" data-do="route">Reprendre la route</button></div>'
+    : `<div class="choix">${choices.map((c, i) => `<button data-do="rencontre" data-arg="${i}" ${c.can && !c.can(run, max) ? 'disabled' : ''}>${ICONS[c.icon]}<b>${c.label}</b><span>${c.gain(args)}</span>${cost(c)}</button>`).join('')}</div>`}
+      ${strip(run, max)}</section>`);
   },
 
   // L'escale : une chose à faire, parfois deux.
@@ -153,8 +167,11 @@ export const TOUR_SCREENS = {
   // Dans le carnet : les trouvailles déjà tenues en main.
   tourFinds(book) {
     const got = FINDS.filter((f) => book.finds[f.id]).length;
+    const met = MEETING_IDS.filter((id) => book.met[id]).length;
     this.show('panneau', `<section class="carte etroite"><header><h2>Trouvailles</h2><p>Elles flottent dans les épaves et dorment dans les greniers. ${got} sur ${FINDS.length}.</p></header>
       <ul class="guide merveilles">${FINDS.map((f) => (book.finds[f.id] ? `<li>${ICONS[f.id]}<p><b>${f.name}.</b> ${f.text}</p></li>` : `<li class="verrou">${ICONS.mystere}<p><b>À trouver</b></p></li>`)).join('')}</ul>
+      <header><h3>Rencontres</h3><p>Certaines lueurs, sur la carte, ne sont pas des phares. ${met} sur ${MEETING_IDS.length}.</p></header>
+      <ul class="croisees">${MEETING_IDS.map((id) => `<li class="${book.met[id] ? '' : 'ombre'}"><i class="medaillon">${VIGNETTES[id]}</i>${book.met[id] ? MEETINGS[id].title : '<span aria-label="Pas encore croisée">?</span>'}</li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   },
 };

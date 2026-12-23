@@ -5,6 +5,7 @@ import { SEAS, SEA_IDS, LAST_NIGHT, isOpen } from './seas.js';
 import { SPECIAL_IDS } from './specials.js';
 import { COATS } from './paint.js';
 import { offer } from './upgrades.js';
+import { decide, meet } from './meetings.js';
 
 export const ROWS = 7; // étapes avant le maître ; la dernière est toujours une escale
 export const LEVELS = [2, 3, 4, 4, 5, 5]; // la nuit d’une partie ordinaire à laquelle ressemble chaque étape
@@ -19,6 +20,7 @@ export const STOPS = {
   escale: { name: 'Escale', text: 'Un port, de la soupe et un quai qui ne bouge pas.', gain: 'Rallume deux lanternes, forge une amélioration ou achète une trouvaille' },
   epave: { name: 'Épave', finds: 3, text: 'Elle flotte encore. Personne à bord, mais les coffres sont pleins.', gain: 'Une trouvaille, sans tenir de nuit' },
   voile: { name: 'Une voile', text: 'Quelqu’un approche et agite un mouchoir.', gain: 'Un marché, à prendre ou à laisser' },
+  lueur: { name: 'Une lueur', text: 'Quelque chose brille là-bas. Ce n’est pas un phare.', gain: 'Une rencontre, et un choix' },
   maitre: { name: 'Le maître', night: true, cards: 0, gain: 'Toute la côte se rallume' },
 };
 
@@ -39,7 +41,7 @@ export const FINDS = [
   { id: 'grelot', name: 'Grelot du chat', text: 'Le premier naufrage de chaque nuit ne coûte pas de lanterne.', mods: (m) => (m.mercy = 1) },
   { id: 'loupe', name: 'Loupe d’horloger', text: 'Ton rond de lumière est 40 % plus large, mais la lentille tourne plus lentement.', mods: (m) => ([m.spot, m.swing] = [m.spot * 1.4, m.swing * 0.75]) },
   { id: 'sardines', name: 'Boîte de sardines', text: 'À l’escale, tu as le temps de faire deux choses.' },
-  { id: 'pavillon', name: 'Pavillon jaune', text: 'Quatre navires de moins chaque nuit : ils te croient en quarantaine.', twist: (t) => (t.ships -= 4) },
+  { id: 'pavillon', name: 'Pavillon jaune', text: 'Trois navires de moins chaque nuit : ils te croient en quarantaine.', twist: (t) => (t.ships -= 3) },
 ];
 export const findOf = Object.fromEntries(FINDS.map((f) => [f.id, f]));
 
@@ -47,7 +49,7 @@ export const tourSeas = (seas) => SEA_IDS.filter((id) => isOpen(id, seas));
 export const tourOpen = (seas) => SEA_IDS.some((id) => seas[id].won > 0);
 
 // Les étapes qui remplissent la carte, une fois le premier et le dernier rang posés. Les premières y sont toujours.
-const BAG = ['epave', 'grande', 'gros', 'voile', 'nuit', 'nuit', 'gros', 'escale', 'nuit', 'grande', 'nuit', 'voile', 'nuit', 'gros', 'nuit', 'epave', 'nuit', 'nuit', 'grande', 'nuit'];
+const BAG = ['epave', 'grande', 'gros', 'lueur', 'voile', 'nuit', 'gros', 'lueur', 'nuit', 'escale', 'nuit', 'grande', 'nuit', 'gros', 'nuit', 'lueur', 'nuit', 'voile', 'nuit', 'epave'];
 
 // Dessine la carte : une colonne par mer, des routes qui ne se croisent jamais.
 export function chart(seed, seas) {
@@ -88,7 +90,7 @@ export function chart(seed, seas) {
   // Jamais deux étapes sans nuit à la suite, ni deux routes pareilles au même carrefour.
   const fits = (s, kind) => {
     if (!STOPS[kind].night && [...from(s), ...s.to.map((id) => at[id])].some(quiet)) return false;
-    if (kind !== 'nuit' && s.row === 2 && kind !== 'voile') return false;
+    if (s.row === 2 && !['nuit', 'voile', 'lueur'].includes(kind)) return false;
     return kind === 'nuit' || !from(s).some((o) => o.kind === kind || o.to.some((id) => at[id].kind === kind));
   };
   const blank = rand.shuffle(stops.filter((s) => !s.kind));
@@ -101,7 +103,7 @@ export function chart(seed, seas) {
   const coats = COATS.slice(1);
   for (const s of stops) {
     const { night } = STOPS[s.kind];
-    s.name = s.kind === 'voile' ? 'Une voile à l’horizon' : names[night ? 'phare' : s.kind === 'escale' ? 'port' : 'epave'].pop();
+    s.name = s.kind === 'voile' ? 'Une voile à l’horizon' : s.kind === 'lueur' ? 'Une lueur sur l’eau' : names[night ? 'phare' : s.kind === 'escale' ? 'port' : 'epave'].pop();
     if (!night) continue;
     s.level = LEVELS[s.row - 1];
     s.weather = s.row === 1 ? 'calme' : s.kind === 'grande' ? specials[0] : rand.pick(SEAS[s.sea].weather);
@@ -124,7 +126,7 @@ export function chartOf(run) {
 }
 
 export const newTour = (seed, keeper, lives, seas, force = 0) => {
-  const run = { tour: { seas, path: [], finds: [], out: false, pick: null, port: null }, seed, sea: seas[0], keeper, force, night: 1, lives, combo: 0, flash: 1, score: 0, owned: [], tokens: 0, stats: { saved: 0, lost: 0, kills: 0 }, dawn: null, visit: null };
+  const run = { tour: { seas, path: [], finds: [], out: false, pick: null, port: null, meeting: null, next: null }, seed, sea: seas[0], keeper, force, night: 1, lives, combo: 0, flash: 1, score: 0, owned: [], tokens: 0, stats: { saved: 0, lost: 0, kills: 0 }, dawn: null, visit: null };
   run.sea = chartOf(run).cols[0];
   run.tour.pick = findOffer(run, 3);
   return run;
@@ -146,8 +148,8 @@ export function ahead(run) {
 
 // Où en est la Tournée ? L'ordre compte : la nuit, puis ce qu'elle rapporte, puis la carte.
 export function phase(run) {
-  const { out, pick, port } = run.tour;
-  return out ? 'nuit' : run.dawn ? 'aube' : pick ? 'trouvaille' : run.visit ? 'visite' : port ? 'escale' : 'carte';
+  const { out, pick, port, meeting } = run.tour;
+  return out ? 'nuit' : meeting ? 'rencontre' : run.dawn ? 'aube' : pick ? 'trouvaille' : run.visit ? 'visite' : port ? 'escale' : 'carte';
 }
 
 // Met le cap sur une étape. `hail` prépare le visiteur d'une voile.
@@ -162,16 +164,22 @@ export function sail(run, id, hail) {
   if (STOPS[stop.kind].night) tour.out = true;
   if (stop.kind === 'epave') tour.pick = findOffer(run, 3);
   if (stop.kind === 'escale') tour.port = { left: has(run, 'sardines') ? 2 : 1, done: [] };
+  if (stop.kind === 'lueur') tour.meeting = meet(run);
   if (stop.kind === 'voile') run.visit = hail?.(run) ?? null;
   return stop;
 }
 
 // Des trouvailles qu'on n'a pas encore. Le même coffre contient toujours les mêmes.
-export function findOffer(run, n) {
+export function findOffer(run, n, not = '') {
   const rand = makeRng(mixSeed(run.seed ^ 0xf1d5, run.tour.path.length * 10 + run.tour.finds.length));
-  const list = rand.shuffle(FINDS.filter((f) => !run.tour.finds.includes(f.id))).slice(0, n).map((f) => f.id);
+  const list = rand.shuffle(FINDS.filter((f) => f.id !== not && !run.tour.finds.includes(f.id))).slice(0, n).map((f) => f.id);
   return list.length ? list : null;
 }
+// Répond à une rencontre. Ses cadeaux attendent qu'on ait lu la suite.
+export const settleMeeting = (run, i, max) => decide(run, i, max, {
+  find: (n, not) => (run.tour.pick = findOffer(run, n, not)),
+  cards: (n) => (run.dawn = { forge: 'mer', extra: n > 1 ? n : 0, of: n }),
+});
 export function take(run, id) {
   const { tour } = run;
   if (!tour.pick?.includes(id)) return false;
@@ -188,8 +196,10 @@ export function tourMods(m, run) {
   if (stopOf(run)?.kind === 'gros') m.pace *= 1.08;
   return m;
 }
-export function tourTwist(twist, run, { kind, weather } = stopOf(run)) {
+export function tourTwist(twist, run, { kind, weather, row } = stopOf(run)) {
   const t = { ...twist, foes: twist?.foes ?? 1, ships: twist?.ships ?? 0, reefs: twist?.reefs ?? 0, weather };
+  const { next } = run.tour;
+  if (next && row <= run.tour.path.length + 1) [t.foes, t.ships] = [t.foes * (next.foes ?? 1), t.ships + (next.ships ?? 0)];
   if (kind === 'gros') [t.foes, t.ships, t.reefs] = [t.foes * 1.4, t.ships + 3, t.reefs + 1];
   for (const id of run.tour.finds) findOf[id].twist?.(t);
   return t;
@@ -201,6 +211,7 @@ export function landed(run, night, maxLives, extra = 0) {
   const { tour } = run;
   const stop = stopOf(run);
   tour.out = false;
+  tour.next = null;
   run.score += night.score;
   [run.lives, run.combo, run.flash] = [night.lives, night.combo, night.flash];
   for (const k of ['saved', 'lost', 'kills']) run.stats[k] += night[k];

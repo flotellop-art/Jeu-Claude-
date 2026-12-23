@@ -490,7 +490,7 @@ p.ferme { text-align: center; opacity: .75; }
 .bernique.a-quai { margin-top: -17px; }
 .demi-tour svg { scale: -1 1; }
 @keyframes roulis { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
-.tournee aside { display: grid; align-content: center; justify-items: center; gap: 5px; height: 246px; overflow: auto; padding: 10px 14px; border-radius: 20px; background: #0c2a36; text-align: center; font-size: 16px; line-height: 1.3; }
+.tournee aside { display: grid; align-content: safe center; justify-items: center; gap: 5px; height: 246px; overflow: auto; padding: 10px 14px; border-radius: 20px; background: #0c2a36; text-align: center; font-size: 16px; line-height: 1.3; }
 .tournee aside h3 { margin: 0; font: 400 23px/1.15 Limelight, serif; }
 .tournee aside p { margin: 0; text-wrap: balance; }
 .tournee aside b { font-weight: 600; color: var(--lampe); }
@@ -500,6 +500,8 @@ p.ferme { text-align: center; opacity: .75; }
 .menaces { display: flex; justify-content: center; gap: 8px; font-weight: 600; }
 .menaces span { display: flex; align-items: center; gap: 4px; }
 .menaces svg { width: 26px; height: 26px; }
+.tournee .promis { color: #a9e2dc; font-size: 15px; }
+@media (max-height: 400px) { .tournee aside:has(.promis) .gain { display: none; } }
 .tournee .gain { color: var(--lampe); }
 .tournee aside .gros { min-height: 46px; margin-top: 3px; padding: 6px 30px; font-size: 18px; }
 .tournee .loin { opacity: .7; }
@@ -508,6 +510,20 @@ p.ferme { text-align: center; opacity: .75; }
 .souvenir .allumee { box-shadow: 0 0 0 3px #ffd76a88, 0 0 18px 8px #ffd15a; }
 .choix button:disabled { opacity: .5; translate: none; background: var(--creme); }
 @media (min-width: 621px) { .choix:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rencontre header { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.rencontre header div { display: grid; gap: 8px; }
+.medaillon { width: 164px; height: 164px; border-radius: 50%; overflow: hidden; border: 4px solid #0c2a36; outline: 2px solid var(--lampe); box-shadow: 0 6px 26px #04141c99; }
+.medaillon svg { display: block; width: 100%; height: 100%; }
+.rencontre blockquote { margin: 0; max-width: 30em; font-size: 20px; line-height: 1.38; text-wrap: balance; text-shadow: 0 2px 12px #04141c; }
+@media (max-height: 700px) { .medaillon { width: 116px; height: 116px; } }
+@media (max-height: 480px) { .rencontre header { grid-template-columns: auto 1fr; align-items: center; gap: 20px; width: min(680px, 100%); margin-inline: auto; text-align: left; } }
+.croisees { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 18px 10px; margin: 0; padding: 0; list-style: none; }
+.croisees li { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; font-size: 16px; line-height: 1.2; text-wrap: balance; }
+.croisees .medaillon { width: 104px; height: 104px; }
+.croisees .ombre .medaillon { outline-color: #ffffff44; }
+.croisees .ombre svg { filter: brightness(0) opacity(.45); }
+.rencontre .choix { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.rencontre .pile { justify-items: center; }
 .lettre.bord { background: #0c2a36; color: var(--creme); }
 .bord h3 { color: var(--lampe); }
 .soute { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }

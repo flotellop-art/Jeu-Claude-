@@ -5,7 +5,7 @@ import { answer, settle, twistOf, visitFor } from '../js/visitors.js';
 import { windLives, windMods, windTwist } from '../js/winds.js';
 import { KEEPERS } from '../js/keepers.js';
 import { newRush, rushOffer, rushStage } from '../js/rush.js';
-import { ahead, landed, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourTwist, work } from '../js/tour.js';
+import { ahead, landed, newTour, phase, sail, settleMeeting, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourTwist, work } from '../js/tour.js';
 import { makeRng } from '../js/rng.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -321,6 +321,9 @@ export function playTour({ seed, skill, keeper = 'rosalie', aspect = 0.5, seas =
       const { visit } = run;
       run.visit = null;
       answer(run, visit, rand() < 0.5 ? 0 : 1, { maxLives: max() });
+    } else if (now === 'rencontre') {
+      for (const i of rand.shuffle([0, 1, 2])) if (settleMeeting(run, i, max())) break;
+      run.tour.meeting = null;
     } else if (now === 'escale') {
       if (!(run.lives <= max() - 2 && work(run, 'reparer', max())) && !work(run, 'acheter', max()) && !work(run, 'forger', max())) work(run, 'reparer', max()) || (run.tour.port = null);
     } else {

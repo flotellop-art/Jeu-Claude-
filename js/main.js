@@ -12,7 +12,8 @@ import { TOP_WIND, WINDS, openWind, windLives, windMods, windName, windTwist } f
 import { DEALS, USUAL, answer, settle, twistOf, visitFor } from './visitors.js';
 import { taleOpen } from './epilogue.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
-import { FINDS, STOPS, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
+import { MEETING_IDS } from './meetings.js';
+import { FINDS, STOPS, settleMeeting, ahead, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, stopSeed, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from './tour.js';
 import { nightPlan } from './nights.js';
 import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
@@ -398,6 +399,7 @@ function follow() {
   const { path } = run.tour;
   if (now === 'trouvaille') return ui.tourPick(run, path.length ? stopOf(run).kind : 'depart');
   if (now === 'escale') return ui.tourPort(run, lanterns());
+  if (now === 'rencontre') return ui.tourMeet(run, lanterns());
   mode = 'carte';
   aimed = null;
   ui.tourChart(run, lanterns());
@@ -440,7 +442,6 @@ function finishStop() {
   const opened = openWind(book) > before ? openWind(book) : 0;
   if (opened) book.blow = opened;
   if (won) unlockFeat('tournee');
-  if (Object.keys(book.finds).length === FINDS.length) unlockFeat('coffres');
   meetKeepers();
   save();
   mode = 'fin';
@@ -701,6 +702,9 @@ const actions = {
   },
   trouver: (id) => {
     if (!take(run, id)) return;
+    const { finds } = saved().tour;
+    finds[id] = 1;
+    if (Object.keys(finds).length === FINDS.length) unlockFeat('coffres');
     sound.play('choix');
     follow();
   },
@@ -727,6 +731,18 @@ const actions = {
     if (what === 'partir') run.tour.port = null;
     else if (!work(run, what, lanterns())) return;
     if (what === 'reparer') sound.play('choix');
+    follow();
+  },
+  rencontre: (i) => {
+    if (!settleMeeting(run, Number(i), lanterns())) return;
+    const { met } = saved().tour;
+    met[run.tour.meeting.id] = 1;
+    if (Object.keys(met).length === MEETING_IDS.length) unlockFeat('rencontres');
+    sound.play('marche');
+    follow();
+  },
+  route: () => {
+    run.tour.meeting = null;
     follow();
   },
   trouvailles: () => ui.tourFinds(saved().tour),

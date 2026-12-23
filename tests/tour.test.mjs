@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FINDS, LEVELS, PRICE, ROWS, STOPS, ahead, chart, chartOf, has, landed, logTour, newTour, phase, sail, stopOf, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from '../js/tour.js';
+import { FINDS, LEVELS, PRICE, ROWS, STOPS, ahead, chart, chartOf, has, landed, logTour, newTour, phase, sail, settleMeeting, stopOf, take, tourLives, tourMods, tourOffer, tourOpen, tourSeas, tourTwist, work } from '../js/tour.js';
+import { MEETINGS, MEETING_IDS, meet } from '../js/meetings.js';
+import { VIGNETTES } from '../js/vignettes.js';
+import { ICONS } from '../js/icons.js';
 import { SEAS, SEA_IDS } from '../js/seas.js';
 import { nightPlan } from '../js/nights.js';
 import { SPECIAL_IDS } from '../js/specials.js';
@@ -33,7 +36,7 @@ const until = (run, kind) => {
     if (stop.kind === kind) return stop;
     if (run.tour.out) dawn(run);
     Object.assign(run, { dawn: null, visit: null });
-    Object.assign(run.tour, { pick: null, port: null });
+    Object.assign(run.tour, { pick: null, port: null, meeting: null });
   }
 };
 
@@ -78,12 +81,13 @@ test('jamais deux étapes sans nuit à la suite, et de quoi choisir sur chaque c
     for (const kind of ['epave', 'grande', 'gros']) assert.ok(stops.some((s) => s.kind === kind), `pas de ${kind}, graine ${seed}`);
   });
   assert.ok(count.voile > 250);
+  assert.ok(count.lueur > 450);
 });
 
 test('chaque étape a un nom à elle, un ciel de sa mer et une robe connue', () => {
   seeds.forEach((seed, i) => {
     const { stops } = chart(seed, seasFor(i));
-    const names = stops.filter((s) => s.kind !== 'voile' && s.kind !== 'maitre').map((s) => s.name);
+    const names = stops.filter((s) => !['voile', 'lueur', 'maitre'].includes(s.kind)).map((s) => s.name);
     assert.ok(names.every(Boolean), `sans nom, graine ${seed}`);
     assert.equal(new Set(names).size, names.length);
     for (const s of stops.filter((o) => !quiet(o))) {
@@ -212,6 +216,79 @@ test('une voile amène toujours quelqu’un, sauf l’horloger et son baromètre
   assert.ok(met > 30);
 });
 
+test('une lueur est une rencontre : un choix, sa conséquence, puis la route', () => {
+  const seen = new Set();
+  for (const seed of seeds.slice(0, 120)) {
+    const run = start(seed);
+    [run.owned, run.tour.finds] = [['lentille'], ['bourse']];
+    if (!until(run, 'lueur')) continue;
+    assert.equal(phase(run), 'rencontre');
+    const { id } = run.tour.meeting;
+    seen.add(id);
+    const i = MEETINGS[id].choices.findIndex((c) => !c.can || c.can(run, 5));
+    assert.ok(settleMeeting(run, i, 5));
+    assert.ok(run.tour.meeting.after.length > 20);
+    assert.equal(settleMeeting(run, i, 5), false, 'on ne choisit qu’une fois');
+    assert.equal(phase(run), 'rencontre', 'on lit la suite avant le cadeau');
+    run.tour.meeting = null;
+    assert.ok(['aube', 'trouvaille', 'carte'].includes(phase(run)));
+  }
+  assert.ok(seen.size >= MEETING_IDS.length - 1, [...seen].join(' '));
+});
+
+test('chaque choix d’une rencontre se lit, se paie et ne coule personne', () => {
+  for (const [id, { title, text, make, choices }] of Object.entries(MEETINGS)) {
+    assert.ok(VIGNETTES[id] && title && text.length < 190, id);
+    choices.forEach((c, i) => {
+      assert.ok(ICONS[c.icon], `${id} ${i}`);
+      let done = 0;
+      for (const seed of seeds.slice(0, 40)) for (const [lives, tokens] of [[1, 0], [1, 3], [3, 1], [5, 2]]) {
+        const run = start(seed);
+        run.tour.path = ['1-0', '2-0'];
+        Object.assign(run, { lives, tokens, flash: 0, owned: ['lentille', 'lentille'] });
+        run.tour.finds = ['sardines', 'poupe'];
+        run.tour.meeting = { id, args: make ? make(run, Object.assign(() => 0.4, { pick: (l) => l[0] })) : {} };
+        assert.ok(run.tour.meeting.args, id);
+        const said = [c.gain(run.tour.meeting.args), c.cost?.(run.tour.meeting.args, run, (f) => f) ?? 'rien'];
+        assert.ok(said.every((s) => s && !/undefined|NaN/.test(s)), `${id} ${i} ${said}`);
+        const before = [run.lives, run.tokens, run.owned.length, run.tour.finds.length];
+        if (!settleMeeting(run, i, 5)) {
+          assert.deepEqual([run.lives, run.tokens, run.owned.length, run.tour.finds.length], before);
+          continue;
+        }
+        done += 1;
+        assert.ok(run.lives >= 1 && run.lives <= 5 && run.tokens >= 0, `${id} ${i}`);
+        assert.ok(!/undefined|NaN/.test(run.tour.meeting.after));
+      }
+      assert.ok(done > 0, `${id} ${i} jamais possible`);
+    });
+    assert.ok(choices.some((c) => !c.can), `${id} : toujours une issue`);
+  }
+});
+
+test('on ne revoit une rencontre qu’après toutes les autres', () => {
+  for (const seed of seeds.slice(0, 40)) {
+    const run = start(seed);
+    run.owned = ['lentille'];
+    run.tour.finds = ['bourse'];
+    const ids = MEETING_IDS.map((_, i) => ((run.tour.path = Array(i).fill('x')), meet(run).id));
+    assert.equal(new Set(ids).size, MEETING_IDS.length);
+  }
+});
+
+test('ce qu’on promet en route vaut pour la nuit suivante, pas pour les autres', () => {
+  const run = start();
+  sail(run, ahead(run)[0].id);
+  run.tour.next = { foes: 0.5, ships: 3 };
+  assert.equal(tourTwist(null, run).foes, 0.5);
+  assert.equal(tourTwist(null, run).ships, 3);
+  const far = chartOf(run).stops.find((s) => s.row === 5 && s.kind === 'nuit');
+  assert.equal(tourTwist(null, run, far).ships, 0, 'une étape lointaine n’est pas la nuit suivante');
+  dawn(run);
+  run.dawn = null;
+  assert.equal(run.tour.next, null);
+});
+
 test('les trouvailles font ce qu’elles disent', () => {
   const run = start();
   sail(run, ahead(run)[0].id);
@@ -222,7 +299,7 @@ test('les trouvailles font ce qu’elles disent', () => {
   assert.equal(mods('moulin').recharge, 2);
   assert.equal(mods('grelot').mercy, 1);
   assert.ok(mods('loupe').spot > 1.3 && mods('loupe').swing < 1);
-  assert.equal(tourTwist({ ships: 5 }, with_('pavillon')).ships, 1);
+  assert.equal(tourTwist({ ships: 5 }, with_('pavillon')).ships, 2);
   assert.equal(tourLives(5, with_('poupe')), 6);
   run.dawn = {};
   assert.equal(tourOffer(with_('jumelles'), 5).length, 4);
