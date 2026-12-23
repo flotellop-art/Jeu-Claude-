@@ -463,6 +463,19 @@ export class World {
     const yaw = i < 0 ? 0.42 : viewOf(this.seaId, i).yaw + 0.25;
     v.yaw += Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
   }
+  // Une chose seule au large, pour le cabinet. `frame` : sa place et sa taille, relues à chaque image.
+  startShow(frame, { yaw, elev }) {
+    this.visit = { yaw, elev, spot: -1, idle: 0, zoom: 1, frame };
+    this.visiting = 1;
+    const { s, dist, eye } = this.frameVisit(this.w / this.h);
+    Object.assign(this.visitCam, { yaw: yaw - 0.5, elev: elev + 0.15, dist: dist * 1.25 }).target.set(s.x, eye, s.z);
+  }
+  // Rapproche ou éloigne la caméra : `k` au-dessus de 1 rapproche.
+  zoomVisit(k) {
+    const v = this.visit;
+    v.zoom = Math.max(0.6, Math.min(2.6, (v.zoom ?? 1) * k));
+    v.idle = 0;
+  }
   turnVisit(dx, dy) {
     const v = this.visit;
     v.yaw -= dx * 0.008;
@@ -471,12 +484,13 @@ export class World {
   }
   // Ce qu'on cadre pendant la visite, pour une image `wide` fois plus large que haute.
   frameVisit(wide) {
-    const { spot, tower } = this.visit;
+    const { spot, tower, frame, zoom = 1 } = this.visit;
     const near = spot >= 0;
     // Un coin du village, la tour chez le peintre, ou l'île entière.
-    const [across, tall, eye] = near ? [5.2, 6.5, 5] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
+    const f = frame?.();
+    const [across, tall, eye] = f ? [f.wide / 1.7, f.tall / 1.4, f.eye] : near ? [5.2, 6.5, 5] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
     const half = Math.tan((this.titleFov * Math.PI) / 360);
-    return { half, near, eye, s: near ? viewOf(this.seaId, spot) : { x: 0, z: 0 }, dist: Math.max(across / (half * wide), tall / half) };
+    return { half, near, eye, s: f ?? (near ? viewOf(this.seaId, spot) : { x: 0, z: 0 }), dist: Math.max(across / (half * wide), tall / half) / zoom };
   }
   // Une photo de la visite, sans les menus, aux dimensions demandées.
   photo(w, h) {
@@ -497,6 +511,25 @@ export class World {
     this.render();
     return out;
   }
+  // Une vignette carrée de la pièce en scène, dans un coin de l'image. Le menu la cache pendant ce temps.
+  thumb(size) {
+    const { eye, s, dist } = this.frameVisit(1);
+    const { renderer, camera } = this;
+    const side = Math.min(size / this.quality, this.w, this.h);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    this.setCam(camera, new Vector3(s.x, eye, s.z), dist, this.visit.elev, this.visit.yaw);
+    camera.updateMatrixWorld(true);
+    renderer.setViewport(0, 0, side, side);
+    this.render();
+    const out = document.createElement('canvas');
+    out.width = out.height = size;
+    const px = side * this.quality;
+    out.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, size, size);
+    renderer.setViewport(0, 0, this.w, this.h);
+    camera.aspect = this.w / this.h;
+    return out;
+  }
   // Avance la promenade. Renvoie sa part dans le cadrage, de 0 à 1.
   followVisit(dt) {
     this.visiting += ((this.visit ? 1 : 0) - this.visiting) * Math.min(1, dt * 3);
@@ -513,7 +546,7 @@ export class World {
       const aside = flat ? dist * half * wide * 0.3 : 0;
       const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, eye - (flat ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2)), s.z + Math.sin(c.yaw) * aside);
       const e = Math.min(1, dt * 3.2);
-      c.target.lerp(goal, e);
+      c.target.lerp(goal, v.frame ? Math.min(1, dt * 9) : e);
       c.dist += (dist - c.dist) * e;
       c.elev += (v.elev - c.elev) * Math.min(1, dt * 7);
       c.yaw += (v.yaw - c.yaw) * Math.min(1, dt * (v.idle < 0.3 ? 12 : 3.2));

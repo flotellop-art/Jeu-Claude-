@@ -1,0 +1,347 @@
+// Le cabinet de curiosités : chaque navire, chaque bête et chaque chose de la mer, seul en scène, à regarder de près.
+// Une scène est une vraie nuit, vidée, où une seule chose prend la pose. Rien n'y suit les règles du jeu.
+import { Night, BOMB_TIME } from './sim.js';
+import { SHIPS } from './nights.js';
+import { SEAS } from './seas.js';
+import { FLEET } from './fleet.js';
+import { modsFrom } from './upgrades.js';
+import { boundsFor } from './space.js';
+import { addBell, addRoof } from './tides.js';
+import { addVent } from './sky.js';
+
+// La ronde que font les nageurs, à l'est de l'île. Les autres se tiennent en son point de départ :
+// de là, on a le phare derrière la pièce et le soleil dans le dos.
+const RING = { x: 48, y: 30, r: 22 };
+const START = -Math.PI / 2;
+const HOME = { x: RING.x, y: RING.y - RING.r };
+const cycle = (t, of) => (t % of) / of;
+// Un va-et-vient : monte, tient, redescend.
+const swell = (t, of) => Math.min(1, Math.max(0, 1.6 * Math.sin((t / of) * Math.PI * 2 - 1)));
+
+// --- Les navires -------------------------------------------------------------------
+
+const sail = (type, speed = SHIPS[type]?.speed ?? 5) => ({
+  put: (n) => n.spawnShip(type, { ...HOME, h: 0, quiet: true, with: { state: 'dock', air: n.plan.air ? {} : null } }),
+  poses: [
+    { name: 'En route', v: speed },
+    { name: 'À l’arrêt', cue: () => ({ type: 'corne', kind: type }) },
+  ],
+});
+const inFog = { name: 'Dans les nuages', v: 3, set: (s) => Object.assign(s, { state: 'sail', alt: 0, fog: 1 }) };
+const flying = (type) => {
+  const show = sail(type);
+  return { ...show, poses: [...show.poses, inFog] };
+};
+
+// Le cadre : largeur, hauteur, et hauteur où regarder.
+const ship = (id, sea, [wide, tall, eye], note, show = sail(id)) => ({ id, room: 'navires', sea, name: SHIPS[id].name, note, wide, tall, eye, ...show });
+
+const NAVIRES = [
+  ship('barque', 'cap', [9, 8, 2.8], 'Douze planches, une voile de poche et beaucoup d’optimisme. C’est toujours elle qui arrive la première.'),
+  ship('voilier', 'cap', [11, 14, 5], 'Rapide et susceptible. Il vire au moindre souffle, et à la moindre remarque.'),
+  ship('cargo', 'cap', [15, 11, 3], 'Il tourne comme une armoire. Sa coque épaisse lui pardonne un récif, pas deux.'),
+  ship('paquebot', 'cap', [17, 12, 3.6], 'Trois cents passagers, un orchestre, et des virages qu’il faut commencer la veille.'),
+  ship('canot', 'cap', [7, 6, 1.8], 'Ce qui reste d’un navire quand on a de la chance. Ramène-le vite : il prend l’eau.'),
+  ship('fantome', 'cap', [11, 14, 5], 'Personne à la barre, un fanal vert, et toujours pressé d’arriver. Surtout, ne le laisse pas accoster.', {
+    put: (n) => n.spawnShip('fantome', { ...HOME, h: 0, quiet: true, with: { state: 'dock' } }),
+    poses: [
+      { name: 'En route', v: 3.5 },
+      { name: 'Il se dissipe', v: 2, set: (s, t) => (s.hp = 2.4 * (1 - swell(t, 6))) },
+    ],
+  }),
+  ship('souveraine', 'cap', [24, 17, 5.4], 'Elle ne sort que les grandes nuits. Deux mille passagers, quatre orchestres, et trente navires qui lui ouvrent la route.'),
+  ship('corbin', 'cap', [16, 19, 7], 'Il manquait à l’appel depuis très longtemps. Tu l’as ramené.'),
+  ship('briseglace', 'glace', [14, 10, 3], 'Il passe à travers les icebergs. Il ne les contourne que par politesse.'),
+  ship('pirogue', 'feu', [9, 11, 3.8], 'Taillée dans un seul arbre. Elle se faufile partout, même là où tu n’avais rien demandé.'),
+  ship('jonque', 'feu', [13, 14, 4.6], 'Des voiles en éventail et une cale pleine de thé. Lourde, solide, jamais pressée.'),
+  ship('thonier', 'ys', [12, 14, 5], 'Deux perches, dix lignes, et un capitaine qui jure en breton quand la marée descend.'),
+  ship('ballon', 'ciel', [9, 13, 6.6], 'Il va où va le vent, et prétend que c’était prévu.', flying('ballon')),
+  ship('avion', 'ciel', [11, 8, 4.8], 'De la toile, du fil de fer et une hélice. Le plus rapide du ciel, et le seul qui plane.', flying('avion')),
+  ship('dirigeable', 'ciel', [14, 12, 6.8], 'Une baleine avec un moteur. Il monte lentement, tourne lentement, et arrive content.', flying('dirigeable')),
+  ship('palace', 'ciel', [18, 14, 7], 'Quarante chambres, un piano, et la meilleure vue du monde. Il faut juste éviter de l’approcher de trop près.', flying('palace')),
+];
+
+// --- Les bêtes ---------------------------------------------------------------------
+
+// `more` : ce que la bête a en propre. `lure` : où est la lampe, si ce n'est pas sur elle.
+// Elle est toujours assez vieille pour être tout à fait sortie de l'eau.
+const beast = (id, sea, name, [wide, eye], note, poses, more = {}, lure) => ({
+  id, room: 'betes', sea, name, note, wide, tall: wide * 0.8, eye, poses, lure,
+  put: (n) => Object.assign(n.spawnFoe(id, { hp: 1 }), { ...HOME, h: 0, hp: 1, maxHp: 1, age: 9, life: 9, ...more }),
+});
+const lit = (name, set, v = 0) => ({ name, v, set: (f, t, n) => ((f.lit = true), set?.(f, t, n)) });
+// Elle s'use dans la lumière, puis se reforme.
+const fades = (f, t) => (f.hp = 1 - 0.75 * swell(t, 5));
+
+const BETES = [
+  beast('ombre', 'cap', 'Ombre', [9, 1.6], 'On ne sait pas ce que c’est. On sait seulement que ça a faim, et que ça déteste la lumière.', [
+    { name: 'Elle rôde', v: 5 }, lit('Dans la lumière', fades, 1.4),
+  ]),
+  beast('phalene', 'cap', 'Phalène', [8, 4.4], 'Un papillon grand comme une voile. Elle ne te veut aucun mal : elle aime trop ta lampe, c’est tout.', [
+    { name: 'Elle vole', v: 7 }, lit('Dans la lumière', null, 4),
+  ], { phase: 0 }),
+  beast('feu', 'cap', 'Feu follet', [12, 3.6], 'Il danse au-dessus d’un récif et se fait passer pour un port. Les marins fatigués tombent toujours dans le panneau.', [
+    { name: 'Il attire' }, lit('Dans la lumière', fades),
+  ]),
+  beast('kraken', 'cap', 'Kraken', [16, 4.6], 'Personne n’a jamais vu le reste. À en juger par les bras, personne n’y tient.', [
+    { name: 'Il surgit', cue: () => ({ type: 'kraken' }), set: (f) => (f.state = 'up') },
+    { name: 'Il tient une barque', cue: () => ({ type: 'gronde' }), set: (f, t, n) => {
+      [f.state, f.prey] = ['up', 1];
+      if (!n.ships.length) n.spawnShip('barque', { ...HOME, h: 0.6, quiet: true, with: { state: 'dock', held: f.id } });
+    } },
+    { name: 'L’eau bouillonne', set: (f) => (f.state = 'bubble') },
+  ], { state: 'up', prey: 0 }),
+  beast('givre', 'glace', 'Givre', [8, 3.2], 'Un flocon qui a mal tourné. Il souffle sur un navire, et le navire devient une boule à neige.', [
+    { name: 'Il flotte', v: 2 }, lit('Dans la lumière', fades),
+    { name: 'Un navire pris', cue: () => ({ type: 'gel' }), set: (f, t, n) => {
+      Object.assign(f, { x: HOME.x + 5, y: HOME.y - 5 });
+      if (!n.ships.length) n.spawnShip('barque', { ...HOME, h: 0.6, quiet: true, with: { frozen: 5, lost: 0, v: 0 } });
+    } },
+  ]),
+  beast('narval', 'glace', 'Narvals', [14, 0.8], 'Ils chargent par trois, en ligne, sans regarder. Entre eux, ils appellent ça une course.', [
+    { name: 'Ils prennent leur élan', set: (f, t) => Object.assign(f, { state: 'mark', t: 3.4 * (1 - cycle(t, 3.4)) }) },
+    { name: 'Ils chargent', v: 22, cue: () => ({ type: 'ruee' }), set: (f) => (f.state = 'rush') },
+  ], { state: 'mark', t: 3.4 }),
+  beast('pirate', 'feu', 'Pirates', [13, 3.8], 'Des lunettes noires, et la vue basse. Dans la lumière, ils foncent tout droit : à toi de choisir sur quoi.', [
+    { name: 'En maraude', v: 5 }, lit('Éblouis', null, 7),
+  ]),
+  beast('meduse', 'feu', 'Méduse', [10, 1.6], 'Elle boit la lumière, et la rend d’un seul coup. C’est la seule qu’il vaut mieux laisser dans le noir.', [
+    { name: 'Elle dérive', v: 1 },
+    { name: 'Elle se charge', set: (f, t) => (f.charge = cycle(t, 3)) },
+  ], { charge: 0, rest: 0 }),
+  beast('ermite', 'ys', 'Ermite', [11, 3.4], 'Il a emménagé dans une maison d’Ys. Il a gardé les rideaux. Au moindre rayon, il ferme les volets.', [
+    { name: 'Il déménage', v: 2, set: (f) => (f.tuck = 0) },
+    { name: 'Il rentre chez lui', set: (f, t) => ((f.lit = true), (f.tuck = Math.min(1, t * 3))) },
+  ], { tuck: 0 }),
+  beast('sirene', 'ys', 'Sirène', [8.5, 4], 'Elle chante juste, c’est bien le problème. Même ta lampe tourne la tête.', [
+    { name: 'Elle écoute', set: (f) => (f.song = 0) },
+    { name: 'Elle chante', cue: () => ({ type: 'chant' }), set: (f) => (f.song = 1) },
+  ], { song: 0 }, [6, 6]),
+  beast('murene', 'ys', 'Murène', [14, 2.6], 'Locataire du dernier étage. Elle ne sort que pour les visites, et les visites ne ressortent pas.', [
+    { name: 'Elle guette', set: (f) => Object.assign(f, { state: 'guet', x: f.home.x, y: f.home.y }) },
+    { name: 'Elle vise', cue: () => ({ type: 'guette' }), set: (f, t) => Object.assign(f, { state: 'vise', t: 1.15 * (1 - cycle(t, 1.6)), x: f.home.x, y: f.home.y }) },
+    { name: 'Elle bondit', cue: () => ({ type: 'bond' }), set: (f, t) => {
+      const far = 15 * Math.max(0, Math.sin(cycle(t, 2.4) * Math.PI * 1.5));
+      Object.assign(f, { state: 'bond', x: f.home.x + Math.cos(f.h) * far, y: f.home.y + Math.sin(f.h) * far });
+    } },
+  ], { home: { ...HOME }, h: 0.5, state: 'guet', t: 1 }),
+  beast('pie', 'bout', 'Pie de nuit', [9, 5], 'Tout ce qui brille est à elle. Elle a une collection de lanternes que personne n’a encore trouvée.', [
+    { name: 'Elle cherche', v: 8, set: (f) => (f.loot = 0) },
+    { name: 'Elle a volé', v: 9, cue: () => ({ type: 'vol' }), set: (f) => (f.loot = 1) },
+  ], { loot: 0 }),
+  beast('oubli', 'bout', 'Oubli', [18, 1], 'Une tache de rien. On y entre avec un cap, on en sort sans savoir ce qu’on était venu… quoi, déjà ?', [
+    { name: 'Il s’étale' }, lit('Dans la lumière', (f, t) => (f.r = 7 - 3.5 * swell(t, 5))),
+  ], { r: 7 }),
+  beast('nimbe', 'ciel', 'Nimbe', [10, 5.8], 'Un petit nuage gris qui cherche un ami. Quand il en trouve un, il pleure dessus de joie.', [
+    { name: 'Il cherche', v: 3, set: (f) => (f.over = 0) },
+    { name: 'Il a trouvé', cue: () => ({ type: 'averse' }), set: (f, t, n) => {
+      f.over = (n.ships[0] ?? n.spawnShip('ballon', { ...HOME, h: 0, quiet: true, with: { state: 'dock' } })).id;
+    } },
+    lit('Dans la lumière', fades),
+  ], { over: 0 }),
+  beast('tonnerre', 'ciel', 'Oiseau-tonnerre', [13, 7.6], 'Il annonce toujours son piqué. Ce n’est pas de la politesse, c’est de l’orgueil.', [
+    { name: 'Il plane', v: 8, set: (f) => (f.state = 'plane') },
+    { name: 'Il vise', set: (f, t) => Object.assign(f, { state: 'vise', t: 1.35 * (1 - cycle(t, 1.6)) }) },
+    { name: 'Il pique', v: 20, cue: () => ({ type: 'pique' }), set: (f) => (f.state = 'pique') },
+  ], { state: 'plane', turn: 1, t: 1 }),
+];
+
+// --- Les maîtres -------------------------------------------------------------------
+
+const master = (id, sea, name, [wide, eye, tall = wide * 0.8], note, poses, more = {}) => ({
+  id, room: 'maitres', sea, name, note, wide, tall, eye, poses,
+  put: (n) => Object.assign(n.spawnFoe(id), { ...HOME, h: 0, rage: false, burned: false, aim: { ...HOME }, ...more }),
+});
+const dazed = (more) => ({ name: 'Sonné', cue: () => ({ type: 'blesse' }), set: (b, t) => Object.assign(b, { state: 'stun', lit: t % 5 > 3.4, ...more }) });
+// Sa trace le suit : pour un serpent posé d'un coup sur la ronde, il faut l'inventer.
+const coil = () => Array.from({ length: 50 }, (_, i) => {
+  const a = START - (i + 1) / RING.r;
+  return { x: RING.x + Math.cos(a) * RING.r, y: RING.y + Math.sin(a) * RING.r };
+});
+
+const MAITRES = [
+  master('leviathan', 'cap', 'Le Léviathan', [28, 2.4], 'Il était là avant le phare. La première nuit où quelqu’un a allumé une lampe, il a ouvert un œil.', [
+    { name: 'Il nage', v: 9, set: (b) => (b.state = 'swim') },
+    { name: 'Il vise', cue: () => ({ type: 'gronde' }), set: (b) => Object.assign(b, { state: 'aim', aim: { x: b.x + Math.cos(b.h) * 40, y: b.y + Math.sin(b.h) * 40 } }) },
+    { name: 'Il charge', v: 26, cue: () => ({ type: 'rugit' }), set: (b) => (b.state = 'charge') },
+    dazed(),
+  ], { trail: coil() }),
+  master('baleine', 'glace', 'La Baleine blanche', [23, 2.6], 'Elle a renversé onze navires et chanté pour un douzième. On n’a jamais su ce qu’il avait de plus.', [
+    { name: 'Elle fait surface', v: 5, cue: () => ({ type: 'surgit' }), set: (b) => (b.state = 'float') },
+    { name: 'Elle nage dessous', v: 8, set: (b) => (b.state = 'dive') },
+    { name: 'Elle remonte', set: (b, t) => Object.assign(b, { state: 'rise', t: 1.45 * (1 - cycle(t, 1.45)) }) },
+    dazed(),
+  ]),
+  master('tortue', 'feu', 'La Tortue-volcan', [23, 3.6], 'Trois villages ont vécu sur son dos sans le savoir. Elle les a prévenus longtemps à l’avance, à sa façon.', [
+    { name: 'Elle nage', v: 4, set: (b) => (b.state = 'swim') },
+    { name: 'Son cratère s’ouvre', cue: () => ({ type: 'gronde' }), set: (b, t) => Object.assign(b, { state: 'erupt', lit: t % 5 > 3.4 }) },
+    dazed(),
+  ]),
+  master('ermitage', 'ys', 'L’Ermite d’Ys', [23, 8.5, 26], 'Quand la ville a coulé, tout le monde est parti. Lui a pris la cathédrale.', [
+    { name: 'Il marche', v: 3, set: (b) => Object.assign(b, { state: 'marche', deep: false }) },
+    { name: 'Il lève la pince', cue: () => ({ type: 'leve' }), set: (b, t) => Object.assign(b, { state: 'leve', t: 1.8 * (1 - cycle(t, 2.2)), aim: { x: b.x + Math.cos(b.h) * 13, y: b.y + Math.sin(b.h) * 13 } }) },
+    { name: 'Il rentre', cue: () => ({ type: 'rentre' }), set: (b) => (b.state = 'coquille') },
+    dazed(),
+  ]),
+  master('tour', 'bout', 'Le Phare noir', [27, 8.6, 32], 'Un phare qui éteint. Quelqu’un l’a bâti, quelqu’un l’a gardé, et personne n’a osé demander pourquoi.', [
+    { name: 'Il veille', set: (b, t) => Object.assign(b, { state: 'watch', blind: 0, a: 1.2 + t * 0.35 }) },
+    { name: 'Les brasiers prennent', cue: () => ({ type: 'brasier' }), set: (b, t, n) => {
+      Object.assign(b, { state: 'watch', blind: 1 });
+      n.fires.forEach((f, i) => Object.assign(f, { on: t % 9 > 2 + i, burn: Math.max(0, Math.min(1, (t % 9) - 1 - i)) }));
+    } },
+    { name: 'Il se fend', cue: () => ({ type: 'fendu' }), set: (b, t) => Object.assign(b, { state: 'stun', lit: t % 5 > 3.4 }) },
+  ], { a: 1.2, blind: 0 }),
+  master('nuee', 'ciel', 'Barbe-d’Orage', [24, 6.4], 'Il a grondé le premier ballon pour son bruit. Depuis, il gronde tout le monde, par principe.', [
+    { name: 'Il dérive', v: 4, set: (b) => (b.state = 'derive') },
+    { name: 'Il charge', cue: () => ({ type: 'gronde' }), set: (b, t) => Object.assign(b, { state: 'charge', t: 2.1 * (1 - cycle(t, 2.4)), aim: { x: b.x - 8, y: b.y + 15 } }) },
+    { name: 'Il souffle', cue: () => ({ type: 'bourrasque' }), set: (b) => Object.assign(b, { state: 'souffle', look: 1.3 }) },
+    dazed(),
+  ], { look: 1.3 }),
+];
+
+// --- Les choses --------------------------------------------------------------------
+
+const thing = (id, sea, name, [wide, eye, tall = wide * 0.8], note, put, poses = [{ name: '' }]) => ({ id, room: 'choses', sea, name, note, wide, tall, eye, put, poses });
+
+const CHOSES = [
+  thing('bouteille', 'cap', 'Bouteille à la mer', [7, 1], 'Quelqu’un écrit, quelqu’un lit. Entre les deux, il y a la mer, et maintenant il y a toi.', (n) => (n.bottle = { ...HOME, t: 30, held: 0 }), [
+    { name: 'Elle flotte' }, { name: 'Tu la repêches', cue: () => ({ type: 'lettre' }), set: (o, t) => (o.held = 0.9 * cycle(t, 1.6)) },
+  ]),
+  thing('remorqueur', 'cap', 'Le Vaillant', [9, 2], 'Le plus petit bateau du port, et le seul qui n’attend pas qu’on lui demande.', (n) => (n.tug = { ...HOME, h: 0, v: 4, r: 1.3, state: 'quai', ship: null }), [
+    { name: 'En route', v: 5 }, { name: 'À l’arrêt', cue: () => ({ type: 'appareille' }) },
+  ]),
+  thing('traineau', 'cap', 'Le traîneau', [16, 5.4], 'Il passe une fois l’an, toujours très vite. Il perd des paquets. On n’a jamais prouvé que c’était un accident.', (n) => (n.sleigh = { ...HOME, side: 1 }), [
+    { name: 'Il file', cue: () => ({ type: 'traineau' }) },
+  ]),
+  thing('iceberg', 'glace', 'Iceberg', [12, 2.6], 'Neuf dixièmes sous l’eau. Le dernier dixième suffit largement.', (n) => Object.assign(n.addIce(HOME, 4.2, 0), { vx: 0, vy: 0, seen: 1 }), [
+    { name: 'Il dérive', set: (o) => (o.r = 4.2) }, { name: 'Il fond', set: (o, t) => Object.assign(o, { lit: true, r: 4.2 - 2.2 * swell(t, 6) }) },
+  ]),
+  thing('tourbillon', 'feu', 'Tourbillon', [28, 0], 'La mer a enlevé la bonde. Personne ne sait où ça mène, et plusieurs capitaines ont promis d’écrire.', (n) => (n.pools.push({ id: 1, ...HOME, r: 12, spin: 1 }), n.pools[0])),
+  thing('lave', 'feu', 'Bombe de lave', [16, 4], 'Le volcan ne vise pas. C’est justement ce qui inquiète.', (n) => (n.bombs.push({ id: 1, ...HOME, r: 4.8, t: BOMB_TIME }), n.bombs[0]), [
+    { name: 'Elle tombe', shot: 2.67, every: [BOMB_TIME, (o) => ({ type: 'impact', x: o.x, y: o.y })], set: (o, t) => (o.t = BOMB_TIME * (1 - cycle(t, BOMB_TIME))) },
+  ]),
+  thing('toit', 'ys', 'Toit d’Ys', [12, 2.8], 'Sous l’eau, il y a encore une chambre, un lit fait, et une fenêtre restée ouverte.', (n) => addRoof(n, HOME.x, HOME.y, 4.4), [
+    { name: 'À marée basse', set: (o, t, n) => Object.assign(n.tide, { level: Math.max(0, 1 - t * 0.7), phase: 'basse' }) },
+    { name: 'La mer monte', cue: () => ({ type: 'flot' }), set: (o, t, n) => Object.assign(n.tide, { level: Math.min(1, t * 0.25), phase: 'flot' }) },
+  ]),
+  thing('cloche', 'ys', 'Cloche d’Ys', [9.5, 3.4], 'Elle a suivi la ville sous les vagues. Il suffit de l’éclairer pour qu’elle se souvienne de l’heure.', (n) => (addBell(n, HOME), n.bells[0]), [
+    { name: 'Elle attend' }, { name: 'Elle sonne', every: [3.4, (o) => ({ type: 'cloche', id: o.id, x: o.x, y: o.y, reach: 16 })], cue: (o) => ({ type: 'cloche', id: o.id, x: o.x, y: o.y, reach: 16 }) },
+  ]),
+  thing('porte', 'bout', 'Porte d’étoiles', [14, 1], 'On entre ici, on sort là-bas. Au milieu, un matelot jure avoir vu son propre bateau lui faire signe.', (n) => (n.gates.push({ ...HOME, pair: 0 }, { x: HOME.x - 62, y: HOME.y - 34, pair: 0 }), n.gates[0])),
+  thing('etoile', 'bout', 'Étoile tombée', [9, 1.6], 'Fais un vœu, puis repêche-la : elle est encore chaude, et ta lampe a faim.', (n) => (n.stars.push({ id: 1, ...HOME, t: 9, held: 0 }), n.stars[0]), [
+    { name: 'Elle flotte' }, { name: 'Tu la repêches', cue: () => ({ type: 'etoile' }), set: (o, t) => (o.held = cycle(t, 1.6)) },
+  ]),
+  thing('colonne', 'ciel', 'Air chaud', [14, 4], 'Une montagne qui ronfle. Son souffle porte les navires, même quand ta lumière est ailleurs.', (n) => (addVent(n, HOME), n.vents[0])),
+];
+
+export const ROOMS = { navires: 'Navires', betes: 'Bêtes', maitres: 'Maîtres', choses: 'Choses de la mer' };
+// Ce qui est à plat se regarde de plus haut.
+const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5 };
+export const PIECES = [...NAVIRES, ...BETES, ...MAITRES, ...CHOSES];
+export const pieceOf = (id) => PIECES.find((p) => p.id === id);
+
+// Ce que l'on a déjà croisé. Vaincre le maître d'une mer en montre tout, sauf ce qui vient d'ailleurs.
+const ELSEWHERE = {
+  corbin: (d) => d.tale > 0,
+  souveraine: (d) => !!d.fleet['La Souveraine'],
+  remorqueur: (d) => !!d.wonders.vaillant,
+  traineau: (d) => !!d.seen.traineau,
+  bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
+};
+export function met(piece, data, all = false) {
+  if (all) return true;
+  const own = ELSEWHERE[piece.id];
+  if (own) return own(data);
+  if (data.seas[piece.sea].won > 0 || data.seen[piece.id]) return true;
+  return piece.room === 'navires' && FLEET.some((s) => s.type === piece.id && data.fleet[s.name]);
+}
+export const FULL = 40; // pièces à réunir pour l'exploit : le traîneau ne passe qu'à Noël
+export const collected = (data, all) => PIECES.filter((p) => met(p, data, all));
+
+// Le registre d'un type de navire : combien de retours, combien de naufrages.
+export function voyages(piece, book) {
+  const list = FLEET.filter((s) => s.type === piece.id && book[s.name]).map((s) => book[s.name]);
+  return { saved: list.reduce((n, s) => n + s.saved, 0), lost: list.reduce((n, s) => n + s.lost, 0) };
+}
+
+// --- La scène ----------------------------------------------------------------------
+
+export class Stage {
+  constructor(piece) {
+    this.piece = piece;
+    const night = new Night({ seed: 4, night: 1, sea: piece.sea, mods: modsFrom([], 'rosalie'), lives: 3, bounds: boundsFor(1.7) });
+    for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'queue', 'foeQueue']) night[k].length = 0;
+    Object.assign(night, { boss: null, bottle: null, sleigh: null, tug: null });
+    if (night.tide) Object.assign(night.tide, { level: piece.room === 'maitres' ? 0 : 1, phase: 'haute' });
+    if (piece.id === 'feu') night.addReef(HOME.x, HOME.y, 3.6).seen = 1;
+    if (piece.id === 'murene') addRoof(night, HOME.x, HOME.y, 4.2).seen = 1;
+    if (piece.id === 'murene') night.tide.level = 0;
+    if (piece.id === 'tour') night.fires = [[-13, 9], [13, 9], [-20, -3], [20, -3]].map(([x, y]) => ({ x: HOME.x + x, y: HOME.y + y, burn: 0, on: false }));
+    this.night = night;
+    this.item = piece.put(night);
+    if (piece.id === 'toit') this.item.seen = 1;
+    this.angle = START;
+    night.takeEvents();
+    this.strike(0);
+  }
+
+  // Prend la pose `i`. Ce qui accompagnait la précédente s'en va.
+  strike(i) {
+    const { night, item, piece } = this;
+    this.i = i;
+    this.pose = piece.poses[i];
+    this.t = 0;
+    this.beat = 0;
+    if (piece.room === 'betes') night.ships.length = 0;
+    if ('lit' in item) item.lit = false;
+    if (piece.room === 'navires') Object.assign(item, { state: 'dock', alt: 0.8, fog: 0 });
+    if (item.held !== undefined && piece.room === 'choses') item.held = 0;
+    if (item.maxHp && piece.room === 'betes') Object.assign(item, { hp: 1, prey: 0, charge: 0 });
+    if (!this.pose.v) this.angle = START;
+    this.step(0);
+    const cue = this.pose.cue?.(item);
+    if (cue) night.events.push({ x: item.x, y: item.y, ...cue });
+  }
+
+  step(dt) {
+    const { night, item, pose, piece } = this;
+    this.t += dt;
+    night.time += dt;
+    const v = pose.v ?? 0;
+    this.angle += (v / RING.r) * dt;
+    if ('x' in item && item.home === undefined) {
+      const [c, s] = [Math.cos(this.angle), Math.sin(this.angle)];
+      Object.assign(item, { x: RING.x + c * RING.r, y: RING.y + s * RING.r });
+      if ('h' in item) item.h = this.angle + Math.PI / 2;
+      if ('v' in item) item.v = v;
+      if (item.trail && v) {
+        const last = item.trail[0];
+        if (Math.hypot(last.x - item.x, last.y - item.y) > 1) item.trail.unshift({ x: item.x, y: item.y });
+        item.trail.length = Math.min(item.trail.length, 60);
+      }
+    }
+    if ('age' in item) item.age = Math.max(9, item.age + dt);
+    pose.set?.(item, this.t, night);
+    if (pose.every && Math.floor(this.t / pose.every[0]) > this.beat) {
+      this.beat = Math.floor(this.t / pose.every[0]);
+      night.events.push(pose.every[1](item));
+    }
+    // La lampe le suit, sans jamais lui faire de mal.
+    const [ax, ay] = piece.lure ?? [0, 0];
+    Object.assign(night.beam, { x: item.x + ax, y: item.y + ay, R: Math.max(8, piece.wide * 0.55), held: true });
+  }
+
+  // D'où la regarder d'abord : de trois quarts, face à elle. L'ogre des nuages se tourne toujours vers le sud.
+  get yaw() {
+    return this.piece.id === 'nuee' ? 0.35 : Math.PI / 2 - (this.item.h ?? 0) - 0.75;
+  }
+  get elev() {
+    return ABOVE[this.piece.id] ?? 0.3;
+  }
+  // Ce que la caméra regarde.
+  get frame() {
+    const { wide, tall, eye } = this.piece;
+    const { x, y } = this.piece.id === 'murene' ? HOME : this.item;
+    return { x, z: y, wide, tall, eye };
+  }
+}

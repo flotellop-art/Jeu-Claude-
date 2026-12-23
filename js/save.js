@@ -46,3 +46,8 @@ export function save() {
   }
 }
 export const saved = () => data;
+// Une partie venue d'un autre appareil remplace celle d'ici.
+export function adopt(raw) {
+  data = complete(raw);
+  save();
+}

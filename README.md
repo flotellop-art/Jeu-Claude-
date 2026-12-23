@@ -49,6 +49,12 @@ Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un d
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
+Le carnet ouvre aussi le cabinet de curiosités : les quarante-huit navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
+
+![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
+
+La partie reste dans le navigateur. Pour la continuer sur un autre appareil, « Changer d'appareil », dans les réglages, la met dans un code à copier d'un côté et à coller de l'autre.
+
 Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes.
 
 ## Jouer en local
@@ -91,6 +97,8 @@ Ouvre ensuite http://localhost:8080.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
+- `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
+- `js/save.js`, `js/transfer.js` : la partie enregistrée, et le code qui l'emporte ailleurs.
 - `js/noel.js` : décor de Noël et traîneau.
 - `js/ui.js`, `js/icons.js`, `js/bestiary.js`, `js/text.js`, `css/style.css` : compteurs, écrans, et ce qu'on dit des monstres.
 - `js/quality.js` : finesse de l'image adaptée à l'appareil.

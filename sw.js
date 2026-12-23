@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-a15dc7758c52';
+const CACHE = 'le-phare-86fa50f82030';
 const FILES = [
   './',
   'index.html',
@@ -16,6 +16,7 @@ const FILES = [
   'js/beasts.js',
   'js/bestiary.js',
   'js/bosses.js',
+  'js/cabinet.js',
   'js/creatures.js',
   'js/drowned.js',
   'js/epilogue.js',
@@ -57,6 +58,7 @@ const FILES = [
   'js/tides.js',
   'js/tour.js',
   'js/tourui.js',
+  'js/transfer.js',
   'js/trials.js',
   'js/ui.js',
   'js/upgrades.js',

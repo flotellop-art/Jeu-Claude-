@@ -20,6 +20,7 @@ import { MAX_LIVES } from './sim.js';
 import { FOES, MASTERS } from './bestiary.js';
 import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
+import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -435,6 +436,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
+      <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
       <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}</div>
       <ul class="guide">${feats.map((f) => `<li class="${data.feats[f.id] ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${f.name}.</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
@@ -736,6 +738,38 @@ export class UI {
       <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }
 
+  // Le cabinet de curiosités : tout ce que l'on a croisé en mer, rangé par vitrine.
+  // `thumbs` : les vignettes déjà prises ; les autres arrivent une à une.
+  cabinet(list, thumbs, at) {
+    const icon = (p) => (p.room === 'navires' && !ICONS[p.id] ? (SEAS[p.sea].air ? ICONS.colonne : ICONS.navire) : ICONS[p.id] ?? ICONS.lettre);
+    const card = (p) => (list.includes(p)
+      ? `<li><button data-do="piece" data-arg="${p.id}"><i id="vue-${p.id}">${thumbs.has(p.id) ? '' : icon(p)}</i><b>${p.name}</b></button></li>`
+      : `<li class="ferme">${ICONS.mystere}<small>${SEAS[p.sea].name}</small></li>`);
+    this.show('panneau plein', `<section class="carte"><header><h2>Cabinet de curiosités</h2><p>Tout ce que tu as croisé en mer, à regarder de près. ${plural(list.length, 'pièce', 'pièces')} sur ${PIECES.length}.</p></header>
+      ${Object.entries(ROOMS).map(([id, name]) => `<h3>${name}</h3><ul class="epreuves vitrine">${PIECES.filter((p) => p.room === id).map(card).join('')}</ul>`).join('')}
+      <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
+    for (const p of list) if (thumbs.has(p.id)) this.thumb(p.id, thumbs.get(p.id));
+    if (at) $(`vue-${at}`).scrollIntoView({ block: 'center' }); // on revient où l'on était
+  }
+  thumb(id, canvas) {
+    $(`vue-${id}`)?.replaceChildren(canvas);
+  }
+
+  // Une pièce du cabinet, en grand sur sa mer.
+  piece({ piece, pose, i, list, book, day }) {
+    const go = (k) => list[(i + k + list.length) % list.length].id;
+    const { saved, lost } = voyages(piece, book);
+    const trips = saved ? `${plural(saved, 'retour', 'retours')}${lost ? `, ${plural(lost, 'naufrage', 'naufrages')}` : ''}` : SEAS[piece.sea].name;
+    this.legend(`
+      <div class="mers piece">
+        <button class="fleche" data-do="piece" data-arg="${go(-1)}" aria-label="Pièce précédente">${chevronSvg}</button>
+        <div aria-live="polite"><b>${piece.name}</b><span>${piece.room === 'navires' ? trips : SEAS[piece.sea].name}</span></div>
+        <button class="fleche" data-do="piece" data-arg="${go(1)}" aria-label="Pièce suivante">${chevronSvg}</button>
+        <p>${piece.note}</p>
+      </div>
+      <div class="deux">${piece.poses.length > 1 ? `<button class="fin" data-do="pose">${piece.poses[(piece.poses.indexOf(pose) + 1) % piece.poses.length].name}</button>` : ''}<button class="fin" data-do="piece-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="cabinet">Retour au cabinet</button></div>`);
+  }
+
   // Les grandes nuits déjà tenues. Les autres gardent leur surprise.
   greatNights(held) {
     const got = SPECIAL_IDS.filter((id) => held[id]).length;
@@ -840,15 +874,46 @@ export class UI {
   onSettings() {
     return !!this.screen.querySelector('#r-tranquille');
   }
-  settings(settings, installable) {
+  settings(settings, { install, carry }) {
     this.show('panneau', `<section class="carte etroite"><header><h2>Réglages</h2></header>
       <div class="pile"><label class="regle" for="r-tranquille"><span>Mer tranquille<small>Tout ralentit, les points comptent moitié moins.</small></span><input type="checkbox" id="r-tranquille" data-set="tranquille" ${settings.tranquille ? 'checked' : ''}></label>
         <label class="regle" for="r-ouvert"><span>Tout ouvrir<small>Mers, gardiens et modes, tout de suite.</small></span><input type="checkbox" id="r-ouvert" data-set="ouvert" ${settings.ouvert ? 'checked' : ''}></label></div>
       ${this.toggles(settings)}
       <div class="pile hote"><claude-share hidden><button type="button" class="fin">Partager le jeu</button></claude-share><claude-comment hidden><button type="button" class="fin">Laisser un commentaire</button></claude-comment></div>
-      ${installable ? '<div class="pile"><button class="fin" data-do="installer">Installer sur l’écran d’accueil</button></div>' : ''}
+      ${install ? '<div class="pile"><button class="fin" data-do="installer">Installer sur l’écran d’accueil</button></div>' : ''}
+      ${carry ? '<div class="pile"><button class="fin" data-do="transfert">Changer d’appareil</button></div>' : ''}
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
     this.bindToggles();
+  }
+
+  // La partie tient dans un code : on le copie ici, on le colle là-bas.
+  transfer() {
+    this.show('panneau', `<section class="carte etroite"><header><h2>Changer d’appareil</h2><p>Ta partie reste dans ce navigateur. Pour la continuer ailleurs, copie son code, envoie-le-toi, puis ouvre cette page sur l’autre appareil et colle-le.</p></header>
+      <div class="pile"><button class="fin" data-do="emporter">Copier le code de ma partie</button></div>
+      <label class="colis" for="colis">Un code venu d’ailleurs<textarea id="colis" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="PHARE…"></textarea></label>
+      <p id="colis-dit" role="status"></p>
+      <div class="pile bas"><button class="gros" data-do="reglages" data-retour>Retour</button></div></section>`);
+    $('colis').addEventListener('input', () => this.on.action('coller'));
+  }
+  pasted() {
+    return $('colis').value;
+  }
+  carried(ok, code) {
+    const b = this.screen.querySelector('[data-do="emporter"]');
+    if (!b) return;
+    b.textContent = ok ? 'Code copié' : 'Copie le code ci-dessous';
+    if (ok) return;
+    $('colis').value = code;
+    $('colis').select();
+  }
+  // Ce que contient le code collé, avant de l'accepter.
+  parcel(data) {
+    if (!$('colis')) return;
+    const { totals, feats, seas } = data ?? {};
+    $('colis-dit').innerHTML = !this.pasted().trim() ? '' : typo(data
+      ? `${plural(totals.saved, 'navire sauvé', 'navires sauvés')}, ${plural(Object.keys(feats).length, 'exploit', 'exploits')}, ${plural(SEA_IDS.filter((id) => seas[id].won).length, 'maître vaincu', 'maîtres vaincus')}. Cette partie remplacera celle d’ici.<button class="gros" data-do="adopter">Reprendre cette partie</button>`
+      : 'Ce code n’est pas complet. Copie-le en entier, du premier au dernier signe.');
+    if (data) $('colis-dit').scrollIntoView({ block: 'end' });
   }
 
   guide(touch, sea, keeper) {

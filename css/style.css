@@ -249,6 +249,12 @@ i.teinte.teinte { width: 24px; height: 24px; margin: 3px; flex: none; opacity: 1
 .regle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 4px 20px; border-radius: 24px; background: #0c2a36d9; }
 .regle small { display: block; font-size: 15px; line-height: 1.25; opacity: .85; }
 .regle:has(small) { padding-block: 9px; }
+.colis { display: grid; gap: 6px; margin-top: 18px; }
+.colis textarea { width: 100%; box-sizing: border-box; padding: 12px 16px; border: 0; border-radius: 18px; background: var(--creme); color: #0c2a36; font: 16px/1.35 ui-monospace, monospace; resize: none; overflow-wrap: anywhere; }
+#colis-dit { min-height: 1.4em; margin: 10px 0 0; scroll-margin-bottom: 96px; }
+#colis-dit .gros { width: 100%; margin-top: 12px; }
+/* Un code valable est là : le bouton qui compte n'est plus « Retour ». */
+.carte:has([data-do="adopter"]) .bas .gros { background: #0c2a36d9; color: var(--creme); }
 .regle input { appearance: none; width: 54px; height: 32px; margin: 0; border-radius: 16px; background: #ffffff33; position: relative; cursor: pointer; transition: background .2s; flex: none; }
 .regle input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--creme); transition: translate .2s; }
 .regle input:checked { background: var(--mer); }
@@ -323,6 +329,14 @@ button.gardien:hover { background: #fff; }
 .epreuves .ferme { opacity: .6; }
 .epreuves small { font-size: 14px; line-height: 1.25; text-wrap: balance; }
 p.ferme { text-align: center; opacity: .75; }
+/* Le cabinet de curiosités : la mer sert d'atelier derrière la liste, qui la cache. */
+#ecran.panneau.plein { background: linear-gradient(#0d3442, #061a23); }
+.vitrine button { padding: 6px 6px 11px; align-content: start; }
+.vitrine i { display: grid; width: 100%; aspect-ratio: 1; place-items: center; border-radius: 14px; background: #ffffff0f; overflow: hidden; }
+.vitrine i svg { width: 44%; opacity: .55; }
+.vitrine canvas { position: static; width: 100%; height: 100%; animation: entre .4s; }
+.vitrine .ferme { align-content: center; }
+.vitrine .ferme svg { width: 34%; }
 .veillee { display: grid; grid-template-columns: 56px 1fr; gap: 10px 14px; align-items: center; padding: 14px 16px; border-radius: 20px; background: #0c2a36d9; }
 .veillee > svg { width: 56px; height: 56px; }
 .carte .veillee h3 { margin: 0 0 4px; text-align: left; }
@@ -375,7 +389,8 @@ p.ferme { text-align: center; opacity: .75; }
   .choix svg { width: 54px; height: 54px; grid-row: 1 / span 3; align-self: center; }
   .choix b { font-size: 19px; }
   .carte { gap: 15px; }
-  .epreuves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .epreuves:not(.vitrine) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vitrine b { font-size: 16px; }
   .gardiens { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .carte:has(.gardiens) h2 { font-size: 34px; }
   .gardien { grid-template-columns: 70px 1fr; gap: 12px; padding: 11px 14px 12px 11px; min-height: 0; align-items: start; }
