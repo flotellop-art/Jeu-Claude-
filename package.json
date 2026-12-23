@@ -1,0 +1,12 @@
+{
+  "name": "le-phare",
+  "version": "0.1.0",
+  "description": "Le Phare : guider les navires au port avec le faisceau d'un phare.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "bots": "node tools/bots.mjs"
+  }
+}

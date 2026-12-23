@@ -1,0 +1,397 @@
+// Assemble le jeu : boucle, commandes, enchaînement des nuits.
+import { Night, STEP, boundsFor, MAX_LIVES } from './sim.js';
+import { World } from './scene.js';
+import { UI } from './ui.js';
+import { Sound } from './audio.js';
+import { modsFrom, offer, byId } from './upgrades.js';
+import { LAST_NIGHT } from './nights.js';
+import { load, save, saved } from './save.js';
+
+const canvas = document.getElementById('mer');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const input = { x: 0, y: 40, held: false, flash: false };
+const pointer = { id: null, x: 0, y: 0, touch: matchMedia('(pointer: coarse)').matches, keys: new Set(), byKeys: false };
+
+let world;
+let ui;
+let sound;
+let run = null; // partie en cours
+let night = null;
+let mode = 'titre'; // titre, nuit, pause, aube, fin
+let back = 'titre'; // écran où revenir depuis l'aide
+let acc = 0;
+let wait = 0; // attente avant la nuit, le temps de lire l'annonce
+let endWait = 0;
+let lesson = 0;
+
+// --- Partie ------------------------------------------------------------------
+
+function newRun(start = 1) {
+  run = { seed: (Math.random() * 2 ** 32) >>> 0, night: start, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, won: start > LAST_NIGHT };
+  beginNight();
+}
+
+function beginNight() {
+  saved().run = structuredClone(run);
+  save();
+  world.resize();
+  night = new Night({ ...run, mods: modsFrom(run.owned), bounds: boundsFor(world.playAspect()) });
+  world.beginNight(night);
+  world.viewGoal = 1;
+  mode = 'nuit';
+  acc = 0;
+  endWait = 0;
+  input.flash = false;
+  ui.hide();
+  ui.quiet();
+  ui.last = {};
+  ui.hud(true);
+  ui.updateHud(night, run.score);
+  const threats = Object.keys(night.plan.foes).concat(night.plan.boss ? ['leviathan'] : []);
+  const fresh = threats.filter((f) => !saved().seen[f]);
+  for (const f of fresh) saved().seen[f] = true;
+  wait = Math.min(5.5, ui.nightIntro(night, fresh) / 1000 - 0.8);
+  lesson = run.night === 1 ? 1 : 0;
+  sound.scene(night.plan.boss ? 'boss' : 'nuit', night.plan.weather);
+}
+
+function finishNight() {
+  run.score += night.score;
+  run.lives = night.lives;
+  run.combo = night.combo;
+  run.flash = night.flash;
+  run.stats.saved += night.saved;
+  run.stats.lost += night.lost;
+  run.stats.kills += night.kills;
+  ui.quiet();
+  ui.hud(false);
+  const data = saved();
+  const record = run.score > data.best;
+  if (night.over === 'naufrage') {
+    if (record) [data.best, data.bestNight] = [run.score, run.night];
+    data.run = null;
+    save();
+    mode = 'fin';
+    world.viewGoal = 0;
+    sound.scene('perdu');
+    ui.end({ won: false, night: run.night, score: run.score, record, stats: run.stats, owned: run.owned });
+    night = null;
+    world.clear();
+    return;
+  }
+  world.dawnGoal = 1;
+  if (run.night === LAST_NIGHT && !run.won) {
+    run.won = true;
+    data.won += 1;
+    if (record) [data.best, data.bestNight] = [run.score, run.night];
+    data.run = null;
+    save();
+    mode = 'fin';
+    world.viewGoal = 0;
+    sound.scene('gagne');
+    ui.end({ won: true, night: run.night, score: run.score, record, stats: run.stats, owned: run.owned });
+    return;
+  }
+  showDawn();
+}
+
+function showDawn() {
+  mode = 'aube';
+  sound.scene('aube');
+  const picks = offer(run.seed, run.night, run.owned, run.lives, MAX_LIVES);
+  ui.dawn({
+    night: run.night, saved: night.saved, total: night.saved + night.lost, points: night.score, perfect: night.perfect,
+    picks, owned: run.owned, count: (id) => run.owned.filter((o) => o === id).length,
+  });
+}
+
+function choose(id) {
+  if (mode !== 'aube' || !byId[id]) return;
+  if (byId[id].heal) run.lives = Math.min(MAX_LIVES, run.lives + byId[id].heal);
+  else run.owned.push(id);
+  if (id === 'huile') run.flash += 1;
+  run.night += 1;
+  sound.play('choix');
+  beginNight();
+}
+
+function toTitle() {
+  mode = 'titre';
+  night = null;
+  world.clear();
+  world.setPalette('calme');
+  world.viewGoal = 0;
+  world.dawnGoal = 0;
+  ui.quiet();
+  ui.hud(false);
+  sound.scene('titre');
+  ui.title(saved());
+}
+
+const actions = {
+  nouvelle: () => newRun(),
+  reprendre: () => {
+    run = structuredClone(saved().run);
+    if (run) beginNight();
+    else newRun();
+  },
+  veille: () => newRun(LAST_NIGHT + 1),
+  continuer: () => showDawn(),
+  choisir: (id) => choose(id),
+  titre: () => toTitle(),
+  guide: () => {
+    back = mode;
+    ui.guide(pointer.touch);
+  },
+  reglages: () => {
+    back = mode;
+    ui.settings(saved().settings);
+  },
+  retour: () => (back === 'pause' ? showPause() : toTitle()),
+  'continuer-nuit': () => {
+    ui.hide();
+    mode = 'nuit';
+    sound.duck(false);
+  },
+};
+
+function showPause() {
+  mode = 'pause';
+  sound.duck(true);
+  ui.pause({ settings: saved().settings, owned: run.owned });
+}
+
+function togglePause() {
+  if (mode === 'nuit') showPause();
+  else if (mode === 'pause') actions['continuer-nuit']();
+}
+
+function setting(key, on) {
+  saved().settings[key] = on;
+  save();
+  applySettings();
+}
+function applySettings() {
+  const s = saved().settings;
+  sound.levels(s);
+  world.reduced = !s.secousses || calm.matches;
+}
+
+// --- Leçons de la première nuit --------------------------------------------------
+
+function teach() {
+  if (!lesson || !night) return;
+  const ship = night.ships.find((s) => s.state === 'sail');
+  const say = (step, text) => {
+    if (lesson !== step) return;
+    ui.hint(text, 0);
+    lesson = step + 0.5;
+  };
+  if (ship) say(1, pointer.touch ? 'Pose le doigt juste devant le navire.' : 'Place la lumière juste devant le navire.');
+  if (lesson === 1.5 && ship?.lit) lesson = 2;
+  say(2, 'Il suit la lumière. Mène-le entre les feux rouge et vert du port.');
+  if (lesson === 2.5 && night.saved > 0) lesson = 3;
+  if (lesson === 3) {
+    ui.hint('Bravo ! Sans lumière, un navire garde son cap : oriente-le, puis occupe-toi du suivant.', 6000);
+    lesson = 4;
+  }
+  if (lesson === 4 && night.saved > 2) {
+    ui.hint(pointer.touch ? 'En cas d’urgence, touche l’éclair : il montre tout et tous les équipages évitent les récifs.' : 'En cas d’urgence, appuie sur Espace : l’éclat montre tout et tous les équipages évitent les récifs.', 6500);
+    lesson = 0;
+  }
+}
+
+// --- Commandes -------------------------------------------------------------------
+
+function aim(e) {
+  const r = canvas.getBoundingClientRect();
+  pointer.x = e.clientX - r.left;
+  pointer.y = e.clientY - r.top;
+  // Au doigt, la lumière se place un peu au-dessus pour rester visible.
+  if (e.pointerType === 'touch') pointer.y -= 58 * Math.min(1, Math.max(0, (r.height - pointer.y) / 130));
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  sound?.unlock();
+  pointer.touch = e.pointerType === 'touch';
+  pointer.byKeys = false;
+  if (e.pointerType === 'touch' && pointer.id !== null && pointer.id !== e.pointerId) {
+    input.flash = true;
+    return;
+  }
+  if (e.button === 2) input.flash = true;
+  pointer.id = e.pointerId;
+  input.held = true;
+  aim(e);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' && e.pointerId !== pointer.id) return;
+  if (e.pointerType !== 'touch') input.held = true;
+  pointer.byKeys = false;
+  aim(e);
+});
+const release = (e) => {
+  if (e.pointerId !== pointer.id && e.pointerType === 'touch') return;
+  pointer.id = null;
+  if (e.pointerType === 'touch') input.held = false;
+};
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('pointerleave', (e) => {
+  if (e.pointerType !== 'touch') input.held = false;
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('pointerdown', () => sound?.unlock(), true);
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+addEventListener('keydown', (e) => {
+  sound?.unlock();
+  if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
+  if (mode !== 'nuit') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) input.flash = true;
+  } else if (ARROWS[e.code]) {
+    e.preventDefault();
+    if (!pointer.byKeys && night) [input.x, input.y] = [night.beam.x, night.beam.y];
+    pointer.byKeys = true;
+    pointer.keys.add(e.code);
+    input.held = true;
+  }
+});
+addEventListener('keyup', (e) => pointer.keys.delete(e.code));
+
+function readInput(dt) {
+  if (pointer.byKeys) {
+    for (const k of pointer.keys) {
+      input.x += ARROWS[k][0] * 58 * dt;
+      input.y += ARROWS[k][1] * 58 * dt;
+    }
+    input.x = Math.max(-night.hw, Math.min(night.hw, input.x));
+    input.y = Math.max(-night.hh, Math.min(night.hh, input.y));
+  } else {
+    const p = world.pick(pointer.x, pointer.y);
+    input.x = p.x;
+    input.y = p.y;
+  }
+}
+
+// --- Événements de la nuit ---------------------------------------------------------
+
+function react(events) {
+  world.handle(events);
+  for (const e of events) {
+    sound.event(e, night);
+    if (e.type === 'port' || e.type === 'brule') {
+      const p = world.project(e.x, e.y, 6);
+      ui.float(`+${e.points}`, Math.max(40, Math.min(world.w - 40, p.x)), p.y);
+    } else if (e.type === 'perdu') {
+      const p = world.project(e.x, e.y, 6);
+      ui.float(e.cause === 'fantome' ? 'Le fantôme éteint une lanterne' : 'Naufrage', clampX(p.x), p.y, 'rouge');
+      navigator.vibrate?.(120);
+    } else if (e.type === 'sauvetage') {
+      const p = world.project(e.x, e.y, 6);
+      ui.float('Équipage sauvé', clampX(p.x), p.y);
+    } else if (e.type === 'fin') {
+      endWait = e.result === 'aube' ? 1.5 : 2.4;
+      if (e.result === 'aube') world.dawnGoal = 1;
+    }
+  }
+}
+const clampX = (x) => Math.max(110, Math.min(world.w - 110, x));
+
+// --- Boucle --------------------------------------------------------------------------
+
+let last = 0;
+let slow = 0;
+let fast = 0;
+function tuneQuality(ms) {
+  // Baisse la finesse si l'appareil peine, la remonte s'il est à l'aise.
+  if (ms > 100) return;
+  if (ms > 23) [slow, fast] = [slow + 1, 0];
+  else [slow, fast] = [Math.max(0, slow - 0.5), fast + 1];
+  const max = Math.min(2, devicePixelRatio || 1);
+  if (slow > 40 && world.quality > 0.8) {
+    world.setQuality(Math.max(0.8, world.quality * 0.82));
+    slow = 0;
+  } else if (fast > 900 && world.quality < max && !world.capped) {
+    world.setQuality(Math.min(max, world.quality * 1.15));
+    world.capped = world.quality >= max;
+    fast = 0;
+  }
+}
+
+export function advance(dt) {
+  if (mode === 'nuit' && night) {
+    readInput(dt);
+    if (wait > 0) {
+      wait -= dt;
+      night.moveBeam(dt, input);
+      input.flash = false;
+    } else {
+      acc += dt;
+      while (acc >= STEP) {
+        acc -= STEP;
+        night.step(STEP, input);
+        input.flash = false;
+      }
+    }
+    react(night.takeEvents());
+    teach();
+    ui.updateHud(night, run.score);
+    ui.updateMarks(night, world);
+    if (night.over) {
+      endWait -= dt;
+      if (endWait <= 0) finishNight();
+    }
+  }
+  if (mode !== 'pause') world.update(night, dt);
+  sound.update(dt, night, input);
+}
+
+function frame(now) {
+  if (!globalThis.phare.stopped) requestAnimationFrame(frame);
+  const ms = now - last;
+  last = now;
+  const dt = Math.min(0.05, Math.max(0, ms / 1000));
+  tuneQuality(ms);
+  advance(dt);
+  world.render();
+}
+
+function layout() {
+  const style = getComputedStyle(document.documentElement);
+  const safe = (k) => parseFloat(style.getPropertyValue(k)) || 0;
+  world.insets = { top: 58 + safe('--haut'), bottom: 14 };
+  world.resize();
+}
+
+function start(carried) {
+  load(carried?.save);
+  try {
+    world = new World(canvas);
+  } catch (err) {
+    console.error(err);
+    document.body.insertAdjacentHTML('beforeend', '<p class="panne">Le Phare a besoin de la 3D (WebGL 2). Active l’accélération graphique ou essaie un autre navigateur.</p>');
+    return;
+  }
+  sound = new Sound();
+  ui = new UI({ pause: togglePause, flash: () => (input.flash = mode === 'nuit'), action: (name, arg) => actions[name]?.(arg), setting });
+  applySettings();
+  layout();
+  addEventListener('resize', layout);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && mode === 'nuit') showPause();
+    sound.hidden(document.hidden);
+  });
+  toTitle();
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+
+// Une nouvelle version de la page garde la partie en cours.
+globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer }; }, actions, stopped: false };
+const hot = globalThis.claude?.hot;
+hot?.snapshot?.(() => ({ save: saved() }));
+if (hot?.ready) hot.ready(start);
+else start(hot?.data);

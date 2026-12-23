@@ -1,0 +1,346 @@
+// Tous les matériaux partagent la même lumière : lune, faisceau du phare, éclat et aube.
+import { Vector2, Vector3, Vector4, Color } from '../vendor/three.min.js';
+
+export const shared = {
+  uTime: { value: 0 },
+  uLamp: { value: new Vector3(0, 19.4, 0) },
+  uSpot: { value: new Vector4(0, 40, 9, 0) }, // x, z, rayon, intensité
+  uSpot2: { value: new Vector4(0, 0, 0, 0) },
+  uBeamCol: { value: new Color(1.0, 0.945, 0.83) },
+  uAmbient: { value: new Color('#16303a') },
+  uMoonCol: { value: new Color('#5f8c9c') },
+  uMoonDir: { value: new Vector3(-0.45, 0.72, -0.53).normalize() },
+  uFlash: { value: 0 },
+  uDawn: { value: 0 },
+  uSunCol: { value: new Color('#ffb37a') },
+  uFog: { value: new Color('#0a1c24') },
+  uFogRange: { value: new Vector2(300, 900) },
+};
+
+export const LIGHT = /* glsl */ `
+uniform float uTime, uFlash, uDawn;
+uniform vec3 uLamp, uBeamCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
+uniform vec4 uSpot, uSpot2;
+uniform vec2 uFogRange;
+
+float spotAt(vec2 p, vec4 s) {
+  if (s.w <= 0.0) return 0.0;
+  float d = length(p - s.xy) / s.z;
+  float core = 1.0 - smoothstep(0.90, 1.04, d);
+  core *= 0.86 + 0.14 * smoothstep(0.0, 0.9, d);
+  // Traînée sous le faisceau, du phare jusqu'au rond.
+  vec2 ax = s.xy;
+  float len = max(length(ax), 0.001);
+  ax /= len;
+  float along = dot(p, ax);
+  float side = abs(p.x * ax.y - p.y * ax.x);
+  float t = clamp(along / len, 0.0, 1.0);
+  float w = mix(1.6, s.z * 0.92, t);
+  float streak = (1.0 - smoothstep(w * 0.35, w, side)) * step(0.0, along) * (1.0 - smoothstep(len, len + s.z * 0.5, along));
+  return s.w * max(core, streak * 0.24 * (0.35 + 0.65 * t));
+}
+float beamAt(vec2 p) {
+  return max(spotAt(p, uSpot), spotAt(p, uSpot2) * 0.55);
+}
+vec3 fogged(vec3 c, float d) {
+  return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d));
+}
+`;
+
+// La houle, identique dans le shader et en JavaScript (pour faire flotter les objets).
+const WAVE = /* glsl */ `
+uniform float uSwell;
+float wave(vec2 p, float t) {
+  return uSwell * (0.42 * sin(p.x * 0.19 + t * 0.9) + 0.36 * sin(p.y * 0.23 - t * 0.75 + 1.3)
+    + 0.26 * sin((p.x + p.y) * 0.33 + t * 1.25) + 0.16 * sin((p.x * 0.8 - p.y) * 0.61 - t * 1.6));
+}
+`;
+export const swell = { value: 1 };
+export function waveAt(x, y, t) {
+  return swell.value * (0.42 * Math.sin(x * 0.19 + t * 0.9) + 0.36 * Math.sin(y * 0.23 - t * 0.75 + 1.3)
+    + 0.26 * Math.sin((x + y) * 0.33 + t * 1.25) + 0.16 * Math.sin((x * 0.8 - y) * 0.61 - t * 1.6));
+}
+
+export const SEA_VERT = /* glsl */ `
+varying vec3 vW;
+uniform float uTime;
+${WAVE}
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  float far = smoothstep(120.0, 190.0, length(w.xz));
+  // Le maillage est légèrement désordonné pour que les facettes ne s'alignent pas.
+  vec2 j = vec2(sin(w.x * 12.9 + w.z * 78.2), sin(w.x * 39.3 + w.z * 11.1)) * 0.55 * (1.0 - far);
+  w.xz += j;
+  w.y += wave(w.xz, uTime) * (1.0 - far);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+export const SEA_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vW;
+uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher
+uniform vec2 uFieldSize;
+uniform float uSeen[20];
+uniform vec3 uDeep, uMid, uLit, uFoam;
+uniform float uGlint;
+uniform vec4 uGlows[10];       // x, z, rayon, intensité des fanaux
+uniform vec3 uGlowCols[10];
+${LIGHT}
+void main() {
+  vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
+  if (N.y < 0.0) N = -N;
+  vec3 V = normalize(cameraPosition - vW);
+  float dCam = length(cameraPosition - vW);
+  vec2 uv = vW.xz / uFieldSize + 0.5;
+  bool inside = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
+  float rock = 16.0, shade = 0.0, seen = 0.0;
+  if (inside) {
+    vec4 f = texture2D(uField, uv);
+    rock = f.r * 20.0 - 4.0;
+    shade = f.g;
+    int id = int(texelFetch(uField, ivec2(uv * vec2(textureSize(uField, 0))), 0).b * 255.0 + 0.5);
+    if (id < 20) seen = uSeen[id];
+  }
+  float facet = dot(N, normalize(vec3(-0.55, 0.9, 0.35)));
+  float tone = smoothstep(0.72, 1.0, facet);
+  vec3 col = mix(uDeep, uMid, 0.12 + tone * mix(0.42, 0.75, uGlint));
+  // Reflets de lune
+  vec3 R = reflect(-uMoonDir, N);
+  col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn);
+
+  float L = beamAt(vW.xz);
+  L *= 1.0 - 0.82 * shade;
+  L = max(L, uFlash * 0.85);
+  vec3 toLamp = normalize(uLamp - vW);
+  float diff = 0.55 + 0.75 * max(dot(N, toLamp), 0.0);
+  float spec = pow(max(dot(reflect(-toLamp, N), V), 0.0), 18.0);
+  vec3 lit = (uLit * (0.72 + 0.5 * tone) + 0.14) * diff * uBeamCol + uBeamCol * spec * 0.6;
+  col = mix(col, lit, clamp(L, 0.0, 1.0));
+
+  // Fanaux des navires et feux du port
+  for (int i = 0; i < 10; i++) {
+    if (uGlows[i].w <= 0.0) continue;
+    float g = max(0.0, 1.0 - length(vW.xz - uGlows[i].xy) / uGlows[i].z);
+    col += uGlowCols[i] * g * g * uGlows[i].w * (0.45 + 0.8 * tone);
+  }
+
+  // Écume autour des rochers
+  if (rock < 7.0) {
+    float wob = sin(vW.x * 1.7 + vW.z * 0.9) * 0.35 + sin(vW.z * 2.3 - vW.x) * 0.25;
+    float rings = smoothstep(0.35, 0.85, sin((rock + wob) * 2.1 - uTime * 1.5));
+    float edge = 1.0 - smoothstep(0.15, 0.9, rock + wob * 0.6 + 0.25 * sin(uTime * 1.3 + vW.x));
+    float f = max(edge, rings * exp(-max(rock, 0.0) * 0.55) * 0.9);
+    float vis = 0.09 + 0.5 * seen + 0.95 * L + 0.6 * uDawn;
+    col = mix(col, uFoam, clamp(f * vis, 0.0, 1.0));
+    // Un récif repéré garde un liseré phosphorescent.
+    col += vec3(0.10, 0.34, 0.32) * seen * exp(-abs(rock - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn);
+  }
+  // Aube
+  vec3 sunny = mix(uLit * 0.62, uSunCol, 0.30 + 0.40 * pow(max(dot(reflect(-normalize(vec3(0.5, 0.35, -0.8)), N), V), 0.0), 6.0)) * (0.7 + 0.45 * tone);
+  col = mix(col, sunny, uDawn * 0.85);
+  gl_FragColor = vec4(fogged(col, dCam), 1.0);
+}`;
+
+// Objets en facettes : couleur par sommet, `glow` pour ce qui brille tout seul.
+export const OBJ_VERT = /* glsl */ `
+attribute vec3 color;
+attribute float glow;
+attribute vec2 bend;           // x : hauteur relative, y : phase (tentacules, voiles, ailes)
+varying vec3 vW, vCol;
+varying float vGlow;
+uniform float uTime;
+uniform float uBend;
+void main() {
+  vec3 p = position;
+  #ifdef TENTACLE
+    float t = bend.x;
+    float a = bend.y;
+    float curl = t * t * (3.4 + 1.3 * sin(uTime * 1.9 + a * 3.0));
+    vec2 out2 = vec2(cos(a), sin(a));
+    float inward = mix(1.0, -1.35, uBend);
+    p.xz += out2 * curl * inward + vec2(-out2.y, out2.x) * sin(uTime * 2.6 + t * 4.0 + a) * t * 1.3;
+    p.y -= t * t * 1.6 * (0.6 + 0.4 * sin(uTime * 1.4 + a));
+  #endif
+  #ifdef WING
+    float flap = sin(uTime * 17.0 + bend.y) * 0.9 + 0.25;
+    p.y += abs(p.z) * flap * bend.x;
+    p.z *= 1.0 - 0.25 * abs(flap) * bend.x;
+  #endif
+  #ifdef SHADE
+    p.y += sin(uTime * 4.0 - p.x * 0.9) * 0.35 * bend.x;
+    p.z += sin(uTime * 5.0 - p.x * 1.1) * 0.45 * bend.x;
+  #endif
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  vW = w.xyz;
+  vCol = color;
+  vGlow = glow;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+export const OBJ_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vW, vCol;
+varying float vGlow;
+uniform float uSeen1, uOpacity, uHurt, uBase;
+uniform vec3 uTint;
+${LIGHT}
+void main() {
+  vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
+  vec3 V = normalize(cameraPosition - vW);
+  if (dot(N, V) < 0.0) N = -N;
+  vec3 toLamp = normalize(vec3(uLamp.x, max(uLamp.y, vW.y + 3.0), uLamp.z) - vW);
+  float L = max(beamAt(vW.xz), uFlash * 0.9);
+  float dl = 0.30 + 0.85 * max(dot(N, toLamp), 0.0);
+  float top = 0.5 + 0.5 * N.y;
+  vec3 base = vCol * uTint;
+  vec3 col = base * (uAmbient * (0.8 + 0.9 * top) + uMoonCol * max(dot(N, uMoonDir), 0.0) * 0.75) * uBase;
+  col += base * uBeamCol * L * dl * 1.12;
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  col += uBeamCol * rim * L * 0.22;
+  vec3 sunDir = normalize(vec3(0.5, 0.45, -0.75));
+  vec3 day = base * (vec3(0.55, 0.55, 0.62) + uSunCol * 0.75 * max(dot(N, sunDir), 0.0));
+  col = mix(col, day, uDawn * 0.9);
+  // Mémoire des récifs : un reflet froid qui s'efface.
+  col += vec3(0.10, 0.30, 0.29) * uSeen1 * (0.35 + 0.65 * top) * (1.0 - clamp(L, 0.0, 1.0)) * (1.0 - uDawn);
+  col = mix(col, vCol * 1.25, vGlow * (1.0 - 0.55 * uDawn));
+  col = mix(col, vec3(1.0, 0.45, 0.30), uHurt * 0.75);
+  gl_FragColor = vec4(fogged(col, length(cameraPosition - vW)), uOpacity);
+}`;
+
+// Le faisceau : un cône additif de la lanterne jusqu'au rond de lumière.
+export const BEAM_VERT = /* glsl */ `
+attribute vec2 cone;           // angle autour de l'axe, avancée 0..1
+uniform vec3 uLamp;
+uniform vec4 uAim;
+varying float vT, vEdge;
+varying vec3 vW;
+void main() {
+  float a = cone.x, t = cone.y;
+  vec3 target = vec3(uAim.x, 0.2, uAim.y);
+  vec3 rim0 = uLamp + vec3(cos(a), sin(a) * 0.6, sin(a)) * 0.75;
+  vec3 rim1 = target + vec3(cos(a), 0.0, sin(a)) * uAim.z * 0.98;
+  vec3 p = mix(rim0, rim1, t);
+  vec3 axis = mix(uLamp, target, t);
+  vec3 n = normalize(p - axis);
+  vec3 dir = normalize(target - uLamp);
+  n = normalize(n - dir * dot(n, dir));
+  vec3 v = normalize(cameraPosition - p);
+  vEdge = abs(dot(n, normalize(v - dir * dot(v, dir))));
+  vT = t;
+  vW = p;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+export const BEAM_FRAG = /* glsl */ `
+precision highp float;
+varying float vT, vEdge;
+varying vec3 vW;
+uniform vec4 uAim;
+uniform vec3 uBeamCol;
+uniform float uTime, uStrength;
+void main() {
+  float dust = 0.85 + 0.15 * sin(vW.x * 0.55 + uTime * 0.8) * sin(vW.z * 0.47 - uTime * 0.6 + vW.y * 0.4);
+  float a = pow(vEdge, 1.6) * mix(0.46, 0.07, pow(vT, 0.55)) * dust;
+  gl_FragColor = vec4(uBeamCol, a * uAim.w * uStrength);
+}`;
+
+// Particules : halos, étincelles, embruns.
+export const PART_VERT = /* glsl */ `
+attribute vec2 corner;
+attribute vec4 center;         // position, taille
+attribute vec4 tint;
+attribute float kind;          // 0 halo, 1 goutte, 2 anneau posé sur l'eau
+varying vec2 vC;
+varying vec4 vTint;
+varying float vKind;
+void main() {
+  vC = corner;
+  vTint = tint;
+  vKind = kind;
+  vec4 p;
+  if (kind > 1.5) p = viewMatrix * vec4(center.xyz + vec3(corner.x, 0.0, corner.y) * center.w, 1.0);
+  else {
+    p = viewMatrix * vec4(center.xyz, 1.0);
+    p.xy += corner * center.w;
+  }
+  gl_Position = projectionMatrix * p;
+}`;
+export const PART_FRAG = /* glsl */ `
+precision mediump float;
+varying vec2 vC;
+varying vec4 vTint;
+varying float vKind;
+void main() {
+  float d = length(vC);
+  float a;
+  if (vKind > 1.5) a = smoothstep(0.62, 0.82, d) * (1.0 - smoothstep(0.88, 1.0, d));
+  else if (vKind > 0.5) a = 1.0 - smoothstep(0.55, 0.95, d);
+  else { a = max(0.0, 1.0 - d); a = a * a * (0.55 + 0.45 * a); }
+  gl_FragColor = vec4(vTint.rgb, a * vTint.a);
+}`;
+
+// Rubans posés sur l'eau : sillages et lignes de cap.
+export const RIBBON_VERT = /* glsl */ `
+attribute vec4 tint;
+attribute float dash;
+varying vec3 vW;
+varying vec4 vTint;
+varying float vDash;
+void main() {
+  vW = position;
+  vTint = tint;
+  vDash = dash;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}`;
+export const RIBBON_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vW;
+varying vec4 vTint;
+varying float vDash;
+${LIGHT}
+void main() {
+  if (vDash >= 0.0 && fract(vDash - uTime * 0.55) > 0.52) discard;
+  float L = vDash >= 0.0 ? 1.0 : 0.30 + 0.9 * max(max(beamAt(vW.xz), uFlash), uDawn);
+  gl_FragColor = vec4(vTint.rgb, vTint.a * min(L, 1.0));
+}`;
+
+export const SKY_VERT = /* glsl */ `
+varying vec3 vD;
+void main() {
+  vD = position;
+  vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0);
+  gl_Position = p.xyww;
+}`;
+export const SKY_FRAG = /* glsl */ `
+precision highp float;
+varying vec3 vD;
+uniform vec3 uTop, uHorizon, uMoonDir, uMoonDisc, uSunCol;
+uniform float uTime, uDawn;
+float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vD);
+  float h = clamp(d.y, 0.0, 1.0);
+  vec3 col = mix(uHorizon, uTop, pow(h, 0.55));
+  // Étoiles
+  vec2 sp = vec2(atan(d.z, d.x) * 34.0, d.y * 46.0);
+  vec2 cell = floor(sp);
+  float s = hash(vec3(cell, 1.0));
+  vec2 off = 0.25 + 0.5 * vec2(hash(vec3(cell, 2.0)), hash(vec3(cell, 3.0)));
+  vec2 sd = (fract(sp) - off) * vec2(sqrt(max(0.05, 1.0 - d.y * d.y)) * 1.35, 1.0);
+  float star = step(0.80, s) * (1.0 - smoothstep(0.02, 0.05 + 0.09 * fract(s * 31.0), length(sd))) * (0.55 + 0.45 * sin(uTime * 1.6 + s * 900.0));
+  col += vec3(0.9, 0.95, 1.0) * star * smoothstep(0.05, 0.35, h) * (1.0 - uDawn);
+  // Lune
+  vec3 m = normalize(uMoonDisc);
+  float md = length(d - m);
+  col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn);
+  float disc = 1.0 - smoothstep(0.058, 0.061, md);
+  float crater = 0.90 + 0.10 * sin(d.x * 160.0) * sin(d.y * 130.0 + 1.0);
+  col = mix(col, vec3(0.98, 0.95, 0.84) * crater, disc * (1.0 - uDawn));
+  // Nuages en bandes
+  float band = sin(d.x * 9.0 + sin(d.y * 26.0) * 1.6 + uTime * 0.03) * sin(d.y * 42.0 + d.x * 5.0);
+  col = mix(col, uHorizon * 1.12, smoothstep(0.35, 0.8, band) * 0.35 * (1.0 - smoothstep(0.10, 0.42, h)));
+  col = mix(col, mix(vec3(1.0, 0.62, 0.42), vec3(0.55, 0.72, 0.80), pow(h, 0.5)), uDawn);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+export const seaWave = WAVE;

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Phare</title>
+<meta name="claude:search" content="Le Phare est un jeu d'adresse en 3D qui se joue dans le navigateur, au doigt ou à la souris. On dirige le faisceau d'un phare, la nuit, pour guider des navires entre les récifs jusqu'au port et brûler des monstres marins, avec une amélioration à choisir à chaque aube. Style low poly, mer sombre et lumière chaude ; proche de Flight Control et des jeux roguelike courts.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2b38">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="mer" aria-label="La mer vue du phare"></canvas>
+<div id="reperes" aria-hidden="true"></div>
+
+<header id="hud" hidden>
+  <div id="lanternes" role="img" aria-label="Lanternes"></div>
+  <div id="nuit"><b id="nuit-nom"></b><span id="nuit-reste"></span></div>
+  <div id="score"><b id="score-val">0</b><span id="serie"></span></div>
+  <button id="btn-pause" type="button" aria-label="Pause"></button>
+</header>
+<div id="boss" hidden><span>Léviathan</span><i><b></b></i></div>
+<button id="btn-eclat" type="button" hidden aria-label="Éclat : tout éclairer un instant"></button>
+<p id="conseil" role="status" aria-live="polite"></p>
+<div id="annonce" aria-hidden="true"></div>
+
+<main id="ecran"></main>
+
+<noscript><p class="panne">Le Phare a besoin de JavaScript pour s'allumer.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
