@@ -1,11 +1,12 @@
 // L'image des imprévus (surprises.js) : canard, dauphins, oies, voiles de régate, contrebandier, fanion de l'invité.
-// `w` est le monde (scene.js).
+// Les commissions sont dans errandview.js ; le dormeur, le sous-marin et l'orchestre dans drifters.js. `w` est le monde (scene.js).
 import { Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
 import { CREAM, DANGER, FOAM, GOLD, WARM } from './fx.js';
 import { GUEST_TIME, SPIS } from './surprises.js';
 import { ERRAND_FX, drawErrand } from './errandview.js';
+import { DRIFT_FX, makeDrifters } from './drifters.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -160,6 +161,7 @@ function part(w, key, geo, make, opts) {
 }
 
 const DRAW = {
+  ...makeDrifters(part),
   canard(w, n, o, dt) {
     const t = w.time;
     const d = part(w, 'canard', 'canard', duckModel, { base: 1.7 });
@@ -277,6 +279,7 @@ export function drawOdd(w, night, dt) {
 // Ce que les événements des imprévus font jaillir.
 export const ODD_FX = {
   ...ERRAND_FX,
+  ...DRIFT_FX,
   coin(w, e) {
     w.ring(e.x, e.y, GOLD, 3, 16, 0.6);
     for (let i = 0; i < 8; i++) w.spark(e.x, 5, e.y, GOLD);

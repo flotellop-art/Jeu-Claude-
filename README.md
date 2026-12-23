@@ -27,7 +27,7 @@ Chaque nuit, le port fait un vœu : ramener tous les voiliers, garder son pouvoi
 
 Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'algues, un inspecteur… Chacun propose un marché, avec un gain et un prix, à prendre ou à laisser.
 
-Au milieu de certaines nuits, un imprévu passe : un canard géant à mener au port, des dauphins qui raccompagnent les navires, une régate à saluer, un contrebandier à coincer, un invité pressé. L'ignorer ne coûte rien.
+Au milieu de certaines nuits, un imprévu passe : un canard géant à mener au port, des dauphins qui raccompagnent les navires, une régate à saluer, un contrebandier à coincer, un invité pressé, un dormeur à ne surtout pas éclairer, un sous-marin qui joue à cache-cache, un orchestre qui attend de la lumière. L'ignorer ne coûte rien.
 
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les quarante-deux lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
 
@@ -53,7 +53,7 @@ Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un d
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
-Le carnet ouvre aussi le cabinet de curiosités : les cinquante-quatre navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
+Le carnet ouvre aussi le cabinet de curiosités : les cinquante-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
 
@@ -96,7 +96,7 @@ Ouvre ensuite http://localhost:8080.
 
 - `js/sim.js` : les règles d'une nuit, sans affichage, avancées par petits pas de temps.
 - `js/seas.js`, `js/nights.js`, `js/upgrades.js` : les mers, leurs nuits et leur météo, les améliorations.
-- `js/turns.js` : le temps qui tourne au milieu d'une nuit. `js/windlines.js` : les traits du vent.
+- `js/turns.js` : le temps qui tourne au milieu d'une nuit. `js/windlines.js` : les traits du vent. `js/breeze.js` : la manche à air et tout ce qui penche avec elle.
 - `js/tides.js` : la marée, les toits et les cloches de la baie d'Ys.
 - `js/sky.js`, `js/aloft.js` : l'altitude et les colonnes d'air chaud de la Mer de nuages, puis leur image.
 - `js/specials.js`, `js/galas.js` : les règles des grandes nuits, et ce qu'on en voit.
@@ -116,7 +116,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
-- `js/surprises.js`, `js/oddities.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
+- `js/surprises.js`, `js/oddities.js`, `js/drifters.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
 - `js/seachart.js` : le papier des cartes marines.
 - `js/nightlog.js`, `js/nightchart.js` : le journal de la nuit et la carte marine qu'on en tire à l'aube.
 - `js/plans.js`, `js/planchart.js`, `js/atelier.js` : les mers dessinées, leur règle, leur carte et l'atelier où on les trace.

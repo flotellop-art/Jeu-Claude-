@@ -234,6 +234,18 @@ const CHOSES = [
   thing('contrebandier', 'cap', 'Le contrebandier', [11, 1.8, 8], 'Il transporte des choses, d’un endroit à un autre, pour quelqu’un. C’est tout ce qu’il dira.', passing('contrebandier', { v: 8, r: 1.8, held: 0, t: 20, caught: false }), [
     { name: 'Tous feux éteints', v: 8, set: (o) => (o.caught = false) }, { name: 'Coincé', cue: () => ({ type: 'pris' }), set: (o) => (o.caught = true) },
   ]),
+  thing('dormeur', 'cap', 'Le dormeur', [10, 2.6, 9], 'Il s’est couché chez lui, un soir de grande marée. Sa maison est restée. On lui rapporte son courrier au réveil.', passing('dormeur', { v: 0, r: 2, wake: 0, up: false }), [
+    { name: 'Il ronfle', v: 2, every: [3.4, (o) => ({ type: 'ronfle', x: o.x, y: o.y })], cue: () => ({ type: 'ronfle' }), set: (o) => Object.assign(o, { wake: 0, up: false }) },
+    { name: 'Réveillé', v: 5, cue: () => ({ type: 'reveil' }), set: (o) => Object.assign(o, { wake: 1, up: true }) },
+  ]),
+  thing('sousmarin', 'cap', 'Le sous-marin de poche', [13, 3.6, 10], 'Un seul marin à bord, qui fait tout, même le guet. Il cherche quelqu’un avec qui jouer depuis onze ans.', passing('sousmarin', { v: 0, r: 2, state: 'surface', t: 2, held: 0 }), [
+    { name: 'En surface', v: 3, cue: () => ({ type: 'surface' }), set: (o) => Object.assign(o, { state: 'surface', t: 2 }) },
+    { name: 'Au guet', cue: () => ({ type: 'periscope' }), set: (o, t) => Object.assign(o, { state: 'epie', t: 5.5 * (1 - cycle(t, 5.5)) }) },
+  ]),
+  thing('orchestre', 'cap', 'L’orchestre à la dérive', [13, 3, 11], 'Engagé pour une noce, sur l’autre rive. La noce est finie depuis longtemps, mais personne n’a dit d’arrêter.', passing('orchestre', { v: 0, r: 2.8, lit: false, done: false, n: 0 }), [
+    { name: 'Ils attendent', v: 2, set: (o) => Object.assign(o, { lit: false, n: 0 }) },
+    { name: 'En musique', v: 2, every: [0.3, (o) => ({ type: 'note', x: o.x, y: o.y, i: o.n++ })], cue: () => ({ type: 'ovation' }), set: (o) => (o.lit = true) },
+  ]),
   thing('iceberg', 'glace', 'Iceberg', [12, 2.6], 'Neuf dixièmes sous l’eau. Le dernier dixième suffit largement.', (n) => Object.assign(n.addIce(HOME, 4.2, 0), { vx: 0, vy: 0, seen: 1 }), [
     { name: 'Il dérive', set: (o) => (o.r = 4.2) }, { name: 'Il fond', set: (o, t) => Object.assign(o, { lit: true, r: 4.2 - 2.2 * swell(t, 6) }) },
   ]),
@@ -267,7 +279,7 @@ const ELSEWHERE = {
   souveraine: (d) => !!d.fleet['La Souveraine'],
   remorqueur: (d) => !!d.wonders.vaillant,
   traineau: (d) => !!d.seen.traineau,
-  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'regate', 'contrebandier'].map((id) => [id, (d) => !!d.seen[id]])),
+  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
   bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
 };
 export function met(piece, data, all = false) {

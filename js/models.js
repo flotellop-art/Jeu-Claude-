@@ -367,6 +367,8 @@ export function island(sea = 'cap', coat = null, lens = '#fff0c4') {
     b.pole(Math.cos(a) * 1.4, yg + 0.6, Math.sin(a) * 1.4, 2.0, 0.07, '#2f3a43');
   }
   b.lathe(0, 0, [{ y: yg + 2.45, r: 1.85, color: look.cap[0] }, { y: yg + 2.7, r: 1.75, color: look.cap[1] }, { y: yg + 3.6, r: 0.85, color: look.cap[2] }, { y: yg + 4.0, r: 0.2, color: CREAM }, { y: yg + 5.0, r: 0.08, color: CREAM }], 12);
+  // Le mât de la manche à air
+  b.pole(-6.3, 1.2, 14.2, 4.5, 0.09, look.pier[0]);
   // Port : deux jetées au sud
   for (const s of [-1, 1]) {
     for (let i = 0; i < 6; i++) {

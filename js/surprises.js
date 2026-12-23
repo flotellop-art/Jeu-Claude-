@@ -9,6 +9,12 @@ export const GUEST_TIME = 32; // secondes de patience de l'invité
 const DUCK_TIME = 30; // secondes avant que le canard se dégonfle
 const ESCORT = 14; // secondes d'escorte d'un dauphin
 const CAUGHT = 1.3; // secondes de lumière pour arrêter le contrebandier
+export const WAKE = 1.1; // secondes de lumière qui réveillent le dormeur
+const SNOOZE = 10; // autour de son lit, les monstres piquent du nez
+const PEEK = 5.5; // secondes où le périscope reste dehors
+export const PEEKS = 6; // fois où il se montre, au plus
+const TUNE = 3.2; // secondes de lumière pour que l'orchestre finisse son morceau
+const HEARD = 34; // jusqu'où les navires l'entendent
 
 const round = (n, points) => Math.round((points * n.scoreMul) / 10) * 10;
 function reward(n, points, flash = 0) {
@@ -279,7 +285,146 @@ const invite = {
   },
 };
 
-export const SURPRISES = { canard, dauphins, regate, contrebandier, invite };
+// --- Le dormeur --------------------------------------------------------------------------
+// Un pêcheur dérive dans son lit. Lui, il ne faut surtout pas l'éclairer : son sommeil est contagieux.
+
+const dormeur = {
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout', 'ciel'],
+  start(n) {
+    const { side, y } = lane(n);
+    n.emit('dormeur', { x: -side * n.hw, y });
+    return { side, lane: y, x: -side * (n.hw + 5), y, h: side > 0 ? 0 : Math.PI, v: 4.2, r: 2, wake: 0, snore: 2, lit: false, up: false };
+  },
+  step(n, o, dt) {
+    if (o.up) {
+      // Réveillé en sursaut, il rame vers le large en grommelant.
+      o.v += (9 - o.v) * Math.min(1, dt * 2);
+      sail(n, o, Math.atan2(o.y, o.x), 2, dt);
+      return !outside(n, o, 6);
+    }
+    o.lit = !!n.lightOn(o, o.r * 0.4) || n.flashTime > 0;
+    const before = o.wake;
+    o.wake = o.lit ? o.wake + dt / WAKE : Math.max(0, o.wake - dt * 0.2);
+    if (before < 0.5 && o.wake >= 0.5) n.emit('grogne', { x: o.x, y: o.y });
+    if (o.wake >= 1) {
+      o.up = true;
+      n.emit('reveil', { x: o.x, y: o.y });
+      return true;
+    }
+    o.snore -= dt;
+    if (o.snore <= 0) {
+      o.snore = 3.4;
+      n.emit('ronfle', { x: o.x, y: o.y });
+    }
+    for (const f of n.foes) {
+      const kind = MONSTERS[f.type];
+      if (!f.dead && !kind.rock && !kind.hidden?.(f) && dist(f, o) < SNOOZE + f.r) f.stun = Math.max(f.stun, 0.5);
+    }
+    sail(n, o, toward(o, { x: o.x + o.side * 16, y: o.lane + Math.sin(o.x * 0.08) * 4 }), 0.9, dt);
+    if (o.side * o.x < n.hw - 3) return true;
+    n.emit('songe', { x: o.x, y: o.y, points: reward(n, 250, 1) });
+    return false;
+  },
+};
+
+// --- Le sous-marin de poche --------------------------------------------------------------
+// Il joue à cache-cache. Trouvé trois fois, il fait surface et tire sa torpille sur le monstre le plus proche.
+
+const sousmarin = {
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout'],
+  start(n) {
+    const o = { x: 0, y: 0, h: 0, v: 0, r: 2, state: 'plonge', t: 1.4, found: 0, seen: 0, held: 0 };
+    hide(n, o);
+    n.emit('sousmarin', { x: o.x, y: o.y });
+    return o;
+  },
+  step(n, o, dt) {
+    o.t -= dt;
+    if (o.state === 'plonge') {
+      if (o.t > 0) return true;
+      if (o.seen >= PEEKS) {
+        n.emit('cachette', { x: o.x, y: o.y });
+        return false;
+      }
+      [o.state, o.t, o.held] = ['epie', PEEK, 0];
+      o.seen++;
+      n.emit('periscope', { x: o.x, y: o.y });
+    } else if (o.state === 'epie') {
+      o.h = wrap(o.h + 1.3 * dt); // il regarde partout
+      o.held = n.lightOn(o, 1) ? o.held + dt : 0;
+      if (o.held > 0.18) {
+        o.found++;
+        n.emit('vu', { x: o.x, y: o.y, count: o.found, of: 3, points: reward(n, 30) });
+        if (o.found === 3) {
+          [o.state, o.t, o.shot] = ['surface', 6, false];
+          n.emit('surface', { x: o.x, y: o.y, points: reward(n, 150, 1) });
+          return true;
+        }
+      } else if (o.t > 0) return true;
+      [o.state, o.t] = ['plonge', 2];
+      hide(n, o);
+    } else {
+      // En surface : un salut, la torpille, et il redescend.
+      const prey = o.shot ? null : n.foes.filter((f) => !f.dead && !MONSTERS[f.type].rock && !MONSTERS[f.type].hidden?.(f)).sort((a, b) => dist(a, o) - dist(b, o))[0];
+      if (prey) o.h = steer(o.h, toward(o, prey), 2.6 * dt);
+      if (prey && o.t < 4.4) {
+        o.shot = true;
+        n.emit('torpille', { x: o.x, y: o.y, to: { x: prey.x, y: prey.y } });
+        MONSTERS[prey.type].end?.(n, prey);
+        n.kill(prey, prey.type, MONSTERS[prey.type].points);
+      }
+      return o.t > 0;
+    }
+    return true;
+  },
+};
+// Une nouvelle cachette : en eau libre, loin de la précédente et de la lumière.
+function hide(n, o) {
+  const { fun } = n;
+  let best = null;
+  for (let i = 0; i < 40; i++) {
+    const p = { x: fun.range(-n.hw + 7, n.hw - 7), y: fun.range(-n.hh + 9, n.hh - 9) };
+    if (Math.hypot(p.x, p.y) < ISLAND_R + 9 || dist(p, PORT) < 13 || n.reefs.concat(n.ice).some((r) => dist(r, p) < r.r + 4)) continue;
+    const far = Math.min(dist(p, o), dist(p, n.nearBeam(p)), 34);
+    if (!best || far > best.far) best = { ...p, far };
+  }
+  if (best) [o.x, o.y] = [best.x, best.y];
+  else [o.x, o.y] = [n.hw - 8, -n.hh + 10];
+}
+
+// --- L'orchestre -------------------------------------------------------------------------
+// Une barge et ses musiciens, qui ne jouent que s'ils voient leur partition. Tous ceux qui les entendent trouvent le port.
+
+const orchestre = {
+  seas: ['cap', 'glace', 'feu', 'ys', 'bout'],
+  start(n) {
+    const { side, y } = lane(n);
+    n.emit('orchestre', { x: -side * n.hw, y });
+    return { side, lane: y, x: -side * (n.hw + 6), y, h: side > 0 ? 0 : Math.PI, v: 3.6, r: 2.8, lit: false, tune: 0, beat: 0, bar: 0, done: false };
+  },
+  step(n, o, dt) {
+    o.lit = !!n.lightOn(o, o.r * 0.5);
+    if (!o.done) o.tune = o.lit ? o.tune + dt : Math.max(0, o.tune - dt * 0.15);
+    const plays = o.lit || o.done;
+    if (plays) {
+      o.beat -= dt;
+      if (o.beat <= 0) {
+        o.beat += 0.3;
+        n.emit('note', { x: o.x, y: o.y, i: o.bar++ });
+      }
+      for (const s of n.ships) if (n.prey(s) && s.entered && !s.held && dist(s, o) < HEARD) s.guide = Math.max(s.guide, 0.7);
+    } else o.beat = Math.max(0, o.beat - dt);
+    if (o.tune >= TUNE && !o.done) {
+      o.done = true;
+      n.emit('ovation', { x: o.x, y: o.y, points: reward(n, 200, 0.5) });
+    }
+    o.v += ((o.lit ? 2.6 : o.done ? 5 : 3.6) - o.v) * Math.min(1, dt);
+    sail(n, o, toward(o, { x: o.x + o.side * 16, y: o.lane }), 0.8, dt);
+    return o.side * o.x < n.hw + 7;
+  },
+};
+
+export const SURPRISES = { canard, dauphins, regate, contrebandier, invite, dormeur, sousmarin, orchestre };
 export const SURPRISE_IDS = Object.keys(SURPRISES);
 
 // Ce qu'on en dit à la première rencontre, puis aux suivantes.
@@ -289,6 +434,9 @@ const SAYS = {
   regate: ['Une régate ! Salue les cinq voiles de ta lumière avant qu’elles sortent.', 'La régate passe : cinq voiles à saluer.'],
   contrebandier: ['Un contrebandier file tous feux éteints. Garde la lumière sur lui pour le coincer.', 'Le contrebandier est de sortie.'],
   invite: ['Un invité de marque, et pressé : fais vite rentrer le navire à la couronne.', 'Un invité de marque arrive, et il est pressé.'],
+  dormeur: ['Un dormeur dérive dans son lit. Chut : garde ta lumière loin de lui.', 'Le dormeur repasse. Surtout, ne le réveille pas.'],
+  sousmarin: ['Un petit sous-marin joue à cache-cache. Éclaire son périscope trois fois.', 'Le sous-marin de poche veut rejouer.'],
+  orchestre: ['Un orchestre dérive dans le noir. Éclaire sa partition : sa musique guide les navires.', 'L’orchestre repasse, et il attend ta lumière.'],
 };
 const LOCAL = {
   glace: { dauphins: ['Des bélugas ! Éclaire-les : chacun raccompagnera un navire.', 'Les bélugas repassent.'] },

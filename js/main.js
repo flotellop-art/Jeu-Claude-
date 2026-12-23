@@ -1222,7 +1222,8 @@ function react(events) {
     } else if (SURPRISES[e.type]) meet(e.type);
     else if (ODD_SAYS[e.type]) {
       const p = world.project(e.x, e.y, 8);
-      ui.float(ODD_SAYS[e.type](e), p.x, p.y);
+      const words = ODD_SAYS[e.type](e);
+      if (words) ui.float(words, p.x, p.y);
       if (e.type === 'audience') earnToken('Invité ravi');
     } else if (e.type === 'lettre') {
       const i = saved().letters[night.plan.sea] ?? 0;
@@ -1283,6 +1284,13 @@ const ODD_SAYS = {
   file: () => 'Il a filé',
   audience: (e) => `Pile à l’heure ! +${e.points}`,
   impatient: () => 'Trop tard, il boude',
+  grogne: () => 'Hmmf… la lumière !',
+  reveil: () => 'Réveillé, et fâché',
+  songe: (e) => `Il dort toujours ! +${e.points}`,
+  vu: (e) => (e.count < e.of ? `Coucou ! ${e.count} sur ${e.of}` : ''),
+  surface: (e) => `Trouvé ! +${e.points}`,
+  cachette: () => 'Il a gagné, il s’en va',
+  ovation: (e) => `Bravo ! +${e.points}`,
   courrier: () => 'Le bateau-poste !',
   livre: () => 'Courrier livré',
   plongeuse: () => 'Sidonie plonge',

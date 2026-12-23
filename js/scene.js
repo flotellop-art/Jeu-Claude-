@@ -16,6 +16,7 @@ import { syncFriends } from './sleepers.js';
 import { napping } from './epilogue.js';
 import { coatOf, lampOf, lightNow } from './paint.js';
 import { WindLines } from './windlines.js';
+import { Breeze } from './breeze.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA, GOLD, SKY, PINK } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
 import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
@@ -127,6 +128,8 @@ export class World {
     this.ribbons = new Ribbons(this.scene);
     this.soft = new Particles(this.scene, false);
     this.glow = new Particles(this.scene, true);
+    this.breeze = new Breeze();
+    this.breeze.hang(this);
     this.bakeField([]);
     this.resize();
   }
@@ -717,7 +720,7 @@ export class World {
         this.glow.put(x, y, z, (small ? 1.7 : 3.2) * k, WARM, 0.75 * (1 - this.dawn * 0.6));
         if (!small && Math.random() < dt * 5) this.glow.add({ x, y, z, vx: (Math.random() - 0.5) * 0.8, vy: 1.6 + Math.random(), vz: (Math.random() - 0.5) * 0.8, size: 0.13, life: 1.2, color: LAVA, alpha: 1 });
       } else if (Math.random() < dt * 1.7) {
-        this.soft.add({ x, y, z, vx: 0.45 + Math.random() * 0.2, vy: 0.8, vz: -0.15, size: 0.35, grow: 0.38, life: 4.2, color: this.dawn > 0.5 ? [0.96, 0.93, 0.9] : [0.45, 0.52, 0.6], alpha: 0.32 });
+        this.soft.add({ x, y, z, ...this.breeze.carry(0.5 + Math.random() * 0.2), vy: 0.8, size: 0.35, grow: 0.38, life: 4.2, color: this.dawn > 0.5 ? [0.96, 0.93, 0.9] : [0.45, 0.52, 0.6], alpha: 0.32 });
       }
     }
   }
@@ -1297,7 +1300,7 @@ export class World {
     const [c, n] = [Math.cos(g.h), Math.sin(g.h)];
     this.glow.put(g.x + c * 0.6, y + 4.6, g.y + n * 0.6, 3.4 + Math.sin(t * 6) * 0.2, GOLD, 0.95);
     this.addSeaGlow(g.x + c * 2, g.y + n * 2, 8, 0.5, GOLD);
-    if (g.v > 2 && Math.random() < dt * 9) this.soft.add({ x: g.x - c * 1.1, y: y + 3.8, z: g.y - n * 1.1, vy: 2.4, vx: 0.8, size: 0.7, grow: 1.3, life: 1.6, color: [0.62, 0.66, 0.7], alpha: 0.4 });
+    if (g.v > 2 && Math.random() < dt * 9) this.soft.add({ x: g.x - c * 1.1, y: y + 3.8, z: g.y - n * 1.1, vy: 2.4, ...this.breeze.carry(0.9), size: 0.7, grow: 1.3, life: 1.6, color: [0.62, 0.66, 0.7], alpha: 0.4 });
     if (g.state !== 'tire') return;
     // L'amarre : une corde qui pend un peu entre les deux bateaux.
     const s = g.ship;
@@ -1685,7 +1688,9 @@ export class World {
     this.ribbons.begin();
     this.animateVillage(dt);
     this.twinkle();
-    if (this.cock) this.cock.rotation.y = 0.5 + Math.sin(this.time * 0.23) * 0.7 + Math.sin(this.time * 0.9) * 0.15;
+    this.breeze.step(night, this.gusts, this.time, dt);
+    // Le coq regarde d'où vient le vent.
+    if (this.cock) this.cock.rotation.y = Math.PI - this.breeze.a + Math.sin(this.time * 0.9) * 0.1;
 
     this.blackout = Math.max(0, this.blackout - dt);
     const lampOn = (1 - this.dawn) * (1 - out) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);

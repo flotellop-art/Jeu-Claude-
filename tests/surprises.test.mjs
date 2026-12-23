@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Night, STEP, boundsFor } from '../js/sim.js';
-import { GUEST_TIME, SURPRISES, SURPRISE_IDS, surpriseFor } from '../js/surprises.js';
+import { GUEST_TIME, PEEKS, SURPRISES, SURPRISE_IDS, surpriseFor } from '../js/surprises.js';
 import { PORT, dist } from '../js/space.js';
 import { SEA_IDS } from '../js/seas.js';
 import { modsFrom } from '../js/upgrades.js';
@@ -41,7 +41,7 @@ test('un imprévu passe certaines nuits, jamais la première, et les inconnus d�
     const id = surpriseFor(seed, 3, 'cap');
     assert.equal(id, surpriseFor(seed, 3, 'cap'));
     if (id) [some] = [some + 1, met.add(id)];
-    const last = surpriseFor(seed, 3, 'cap', { canard: true, dauphins: true, regate: true, invite: true });
+    const last = surpriseFor(seed, 3, 'cap', Object.fromEntries(SURPRISE_IDS.filter((k) => k !== 'contrebandier').map((k) => [k, true])));
     assert.ok(last === null || last === 'contrebandier');
     assert.ok(surpriseFor(seed, 3, 'cap', {}), 'le premier ne se fait pas attendre');
     const sky = surpriseFor(seed, 4, 'ciel');
@@ -189,6 +189,78 @@ test('l’invité rapporte s’il arrive à temps, et ne coûte rien sinon', () 
   const late = play(m, GUEST_TIME + 8, (k) => k.ships[0] && lead(k.ships[0], { x: k.ships[0].x > 0 ? 34 : -34, y: -50 }));
   assert.equal(count(late, 'impatient') + count(late, 'audience'), 1);
   assert.equal(m.lives, 40);
+});
+
+test('laissé tranquille, le dormeur traverse et endort les bêtes ; éclairé, il se réveille', () => {
+  const n = soon(quiet(make('dormeur', { flash: 0 })));
+  play(n, 2);
+  n.foes.push({ id: 900, type: 'ombre', x: n.odd.x + 6, y: n.odd.y, h: 0, hp: 9, maxHp: 9, r: 1, age: 0, stun: 0, dead: false });
+  play(n, 0.2);
+  assert.ok(n.foes[0].stun > 0, 'le monstre pique du nez');
+  n.foes = [];
+  const events = play(n, 45);
+  assert.equal(count(events, 'songe'), 1);
+  assert.ok(count(events, 'ronfle') > 3);
+  assert.equal(n.flash, 1);
+
+  // Un coup de lumière en passant le fait seulement grogner.
+  const m = soon(quiet(make('dormeur', { flash: 0 })));
+  let touched = false;
+  let seen = play(m, 8, (k) => {
+    touched ||= k.odd?.wake > 0.6;
+    return touched || k.time < 3 ? null : k.odd;
+  });
+  assert.equal(count(seen, 'grogne'), 1);
+  assert.equal(count(seen, 'reveil'), 0);
+  seen = play(m, 40, (k) => k.odd);
+  assert.equal(count(seen, 'reveil'), 1);
+  assert.equal(count(seen, 'songe'), 0);
+  assert.equal(m.lives, 40);
+});
+
+test('le grand éclat réveille aussi le dormeur', () => {
+  const n = soon(quiet(make('dormeur')));
+  play(n, 3);
+  n.usePower();
+  assert.equal(count(play(n, 3), 'reveil'), 1);
+});
+
+test('trouvé trois fois, le sous-marin fait surface et torpille un monstre', () => {
+  for (const sea of SURPRISES.sousmarin.seas) for (const shape of [0.5, 1.8]) {
+    const n = soon(quiet(make('sousmarin', { sea, flash: 0, bounds: boundsFor(shape) })));
+    const spots = [];
+    const watch = (k) => {
+      if (k.odd?.state === 'epie' && k.odd.seen > spots.length) {
+        const { x, y } = k.odd;
+        spots.push({ x, y });
+        assert.ok(Math.abs(x) < k.hw - 5 && Math.abs(y) < k.hh - 5, 'on le voit en entier');
+        assert.ok(k.reefs.every((r) => dist(r, k.odd) > r.r + 3), 'jamais dans un récif');
+      }
+      if (k.odd?.state === 'surface' && !k.foes.length && !k.odd.shot) k.foes.push({ id: 900, type: 'ombre', x: -30, y: -30, h: 0, hp: 9, maxHp: 9, r: 1, age: 0, stun: 0, dead: false });
+      return k.odd?.state === 'epie' ? k.odd : null;
+    };
+    const events = play(n, 40, watch);
+    assert.deepEqual([count(events, 'vu'), count(events, 'surface'), count(events, 'torpille')], [3, 1, 1], `${sea} ${shape}`);
+    assert.ok(count(events, 'brule') === 1 && n.flash === 1);
+    assert.ok(dist(spots[0], spots[1]) > 12 && dist(spots[1], spots[2]) > 12, 'il change de cachette');
+  }
+  const n = soon(quiet(make('sousmarin')));
+  const alone = play(n, 70);
+  assert.deepEqual([count(alone, 'periscope'), count(alone, 'cachette'), n.odd], [PEEKS, 1, null]);
+});
+
+test('éclairé, l’orchestre joue et sa musique ramène les navires', () => {
+  const n = soon(quiet(make('orchestre', { flash: 0 })));
+  n.reefs = [];
+  play(n, 5);
+  const s = n.spawnShip('barque', { x: n.odd.x, y: n.odd.y - 18, h: -Math.PI / 2, with: { entered: true } });
+  const events = play(n, 5, (k) => k.odd);
+  assert.ok(count(events, 'note') > 12);
+  assert.equal(count(events, 'ovation'), 1);
+  assert.ok(s.guide > 0, 'il a entendu la musique');
+  const dark = soon(quiet(make('orchestre')));
+  assert.equal(count(play(dark, 45), 'note'), 0);
+  assert.equal(dark.odd, null);
 });
 
 test('les imprévus aident plutôt qu’ils ne gênent un gardien qui les ignore', () => {

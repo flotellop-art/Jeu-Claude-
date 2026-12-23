@@ -5,6 +5,18 @@ const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const EARSHOT = 34; // au-delà, un son vient tout à fait du côté
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+// L'air de l'orchestre à la dérive, en la mineur : un accord par mesure, une ou deux notes par temps.
+const [LAM, MI7, REM] = [[45, 60, 64], [40, 62, 68], [50, 62, 65]];
+const JAVA = {
+  chords: [LAM, LAM, MI7, MI7, MI7, MI7, LAM, LAM, REM, REM, LAM, LAM, MI7, MI7, LAM, LAM],
+  tune: [
+    [76], [81], [84], [83], [81], [76], [80], [83], [86], [84, 86], [84, 83], [80],
+    [76], [80], [83], [86], [84], [83], [84], [81], [76], [81], [81, 83], [84, 85],
+    [86], [89], [88], [86, 88], [86, 84], [81], [84], [88], [86], [84, 86], [84, 83], [81],
+    [83], [80], [76], [83], [86], [84, 83], [81], [84], [88], [93], [81], [],
+  ],
+};
+
 export class Sound {
   constructor(ctx = null) {
     this.settings = { son: true, musique: true };
@@ -14,6 +26,7 @@ export class Sound {
     this.bar = 0;
     this.nextBar = 0;
     this.ducked = false;
+    this.guests = 0; // jusqu'à quand un orchestre de passage joue à la place du nôtre
     this.lastLit = new Set();
     this.lastTing = 0;
     this.lastZap = 0;
@@ -129,7 +142,7 @@ export class Sound {
     const k = this.ducked ? 0.35 : 1;
     this.sfx.gain.setTargetAtTime(s.son ? 0.9 : 0, t, 0.08);
     this.air.gain.setTargetAtTime(s.son ? 0.5 * k : 0, t, 0.15);
-    this.music.gain.setTargetAtTime(s.musique ? 0.5 * k : 0, t, 0.15);
+    this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * (this.guests ? 0.12 : 1) : 0, t, 0.15);
   }
   duck(on) {
     this.ducked = on;
@@ -146,7 +159,8 @@ export class Sound {
     this.sea = sea;
     this.sky = sky;
     this.warned.clear();
-    if (this.ducked) this.duck(false);
+    this.guests = 0;
+    this.duck(false);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.bar = 0;
@@ -344,7 +358,7 @@ export class Sound {
     this.hiss(t, 0.008, v, 0.05, 'highpass', 5200, 0.6, 0, this.music);
   }
   // Accordéon doux : deux anches légèrement désaccordées
-  reed(m, t, dur, v) {
+  reed(m, t, dur, v, to = this.music) {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.value = Math.min(3200, hz(m) * 4);
@@ -353,7 +367,7 @@ export class Sound {
     g.gain.linearRampToValueAtTime(v, t + 0.09);
     g.gain.setValueAtTime(v * 0.9, t + Math.max(0.1, dur - 0.1));
     g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.14);
-    f.connect(g).connect(this.music);
+    f.connect(g).connect(to);
     for (const c of [-5, 6]) {
       const o = this.osc('sawtooth', hz(m), t, dur + 0.2);
       o.detune.value = c;
@@ -669,6 +683,13 @@ export class Sound {
     while (this.nextBar < now + 0.35) this.nextBar += this.playBar(this.nextBar);
     this.feel(night, dt);
     this.follow(night, now);
+    if (this.guests && now > this.guests) this.giveWay(0);
+  }
+  // Notre musique se tait tant que d'autres jouent.
+  giveWay(until) {
+    const change = !this.guests !== !until;
+    this.guests = until;
+    if (change) this.levels(this.settings);
   }
 
   // Le danger ressenti : navires menacés, monstres proches, lanternes éteintes.
@@ -801,10 +822,67 @@ export class Sound {
         this.fanfare(t, [[72, 0, 0.05], [76, 0.16, 0.05], [79, 0.32, 0.36]], 0.045);
         [84, 88, 91, 96].forEach((m, i) => this.bell(m, t + 0.34 + i * 0.08, 0.07));
         break;
+      case 'dormeur':
+        // Un bâillement, puis le début d'une berceuse
+        this.tone('triangle', 330, t, 0.35, 0.14, 0.7, this.sfx, 0.5);
+        this.hiss(t, 0.4, 0.07, 0.7, 'bandpass', 900, 1.2, 0.5);
+        [76, 79, 72, 76, 74].forEach((m, i) => this.bell(m, t + 0.9 + i * 0.24, 0.05));
+        break;
+      case 'ronfle':
+        for (let i = 0; i < 13; i++) this.hiss(t + i * 0.055, 0.012, 0.08 + i * 0.02, 0.045, 'bandpass', 420 + i * 16, 3);
+        this.tone('sine', 1250, t + 1, 0.12, 0.05, 0.6, this.sfx, 0.55);
+        break;
+      case 'grogne': [0, 0.17].forEach((at, i) => this.roar(t + at, 230 + i * 50, 0.2, 0.24)); break;
+      case 'reveil':
+        // Le réveille-matin
+        for (let i = 0; i < 18; i++) this.bell(i % 2 ? 95 : 98, t + i * 0.045, 0.035);
+        this.roar(t + 0.75, 190, 0.35, 0.16);
+        break;
+      case 'songe': [72, 76, 79, 84, 83, 79, 88].forEach((m, i) => this.bell(m, t + i * 0.13, 0.08)); break;
+      case 'sousmarin': for (const [at, v] of [[0, 0.2], [0.5, 0.08], [1, 0.03]]) this.tone('sine', 1180, t + at, 0.004, v, 0.9, this.sfx, 0.96); break;
+      case 'periscope':
+        this.tone('sine', 1180, t, 0.004, 0.1, 0.5, this.sfx, 0.96);
+        for (let i = 0; i < 6; i++) this.tone('sine', 420 + i * 60, t + 0.05 + i * 0.05, 0.004, 0.1, 0.05, this.sfx, 1.5);
+        break;
+      case 'vu': [79, 83].forEach((m, i) => this.tone('square', hz(m + (e.count - 1) * 2), t + i * 0.1, 0.004, 0.14, 0.12)); break;
+      case 'surface':
+        this.hiss(t, 0.05, 0.3, 0.9, 'bandpass', 1500, 0.8, 0.4);
+        // Le klaxon du bord
+        this.horn(233, t + 0.35, 0.12, 0.07);
+        this.horn(370, t + 0.55, 0.2, 0.09);
+        this.horn(233, t + 0.85, 0.3, 0.07);
+        break;
+      case 'torpille':
+        this.hiss(t, 0.02, 0.3, 0.4, 'bandpass', 700, 1.4, 2.4);
+        this.hiss(t + 0.35, 0.002, 0.5, 0.5, 'lowpass', 1500, 0.7, 0.2);
+        this.tone('triangle', 160, t + 0.35, 0.002, 0.4, 0.4, this.sfx, 0.35);
+        break;
+      case 'cachette': [[0, 1180], [0.35, 990], [0.7, 790]].forEach(([at, f]) => this.tone('sine', f, t + at, 0.004, 0.1, 0.4, this.sfx, 0.94)); break;
+      case 'orchestre':
+        // On s'accorde
+        [69, 57, 76, 69, 64].forEach((m, i) => this.reed(m, t + i * 0.22, 0.6 - i * 0.06, 0.035, this.sfx));
+        break;
+      case 'note': this.waltz(e.i, t); break;
+      case 'ovation':
+        [57, 64, 69, 73, 76, 81].forEach((m) => this.reed(m, t, 0.7, 0.03, this.sfx));
+        for (let i = 0; i < 60; i++) this.hiss(t + 0.35 + rnd(0, 1.5), 0.002, 0.11 * rnd(0.5, 1), 0.03, 'bandpass', rnd(1100, 2300), 1.6);
+        break;
       case 'impatient': this.fanfare(t, [[63, 0, 0.12], [62, 0.3, 0.12], [61, 0.6, 0.12], [60, 0.9, 0.5]], 0.035); break;
       default: return false;
     }
     return true;
+  }
+  // La java de la barge, un temps à la fois : la basse, les accords, et l'accordéon.
+  waltz(i, t) {
+    this.giveWay(t + 1.1);
+    const bar = Math.floor(i / 3) % JAVA.chords.length;
+    const [root, ...chord] = JAVA.chords[bar];
+    if (i % 3 === 0) {
+      this.tone('triangle', hz(root), t, 0.006, 0.26, 0.3);
+      this.hiss(t, 0.002, 0.08, 0.05, 'lowpass', 900);
+    } else for (const m of chord) this.reed(m, t, 0.05, 0.024, this.sfx);
+    const now = JAVA.tune[i % JAVA.tune.length];
+    now.forEach((m, k) => m && this.reed(m, t + (k * 0.3) / now.length, now.length > 1 ? 0.1 : 0.24, 0.075, this.sfx));
   }
   // Grelots au trot : `n` foulées de quatre coups.
   sleighBells(t, n, v) {

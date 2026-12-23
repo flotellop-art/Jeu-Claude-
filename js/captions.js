@@ -54,6 +54,9 @@ const WORDS = {
   dauphins: [2, (e, night) => (night?.plan?.air ? 'Des oies cacardent' : 'Des dauphins sifflent')], regate: [2, 'La fanfare de la régate'], salut: [1, 'Un voilier salue'],
   regatiers: [2, 'Toute la régate salue'], arrivee: [2, 'Coup de canon : arrivée'], contrebandier: [2, 'Des pas de loup'], pris: [2, 'Coup de sifflet : pris !'],
   file: [1, 'Il a filé'], invite: [2, 'Une fanfare : un invité'], audience: [2, 'La fanfare remercie'], impatient: [2, 'La fanfare s’impatiente'],
+  dormeur: [2, 'Un bâillement, puis on ronfle'], ronfle: [1, 'Ça ronfle'], grogne: [2, 'Ça grogne sous la couette'], reveil: [2, 'Un réveille-matin sonne'], songe: [2, 'Une berceuse s’éloigne'],
+  sousmarin: [2, 'Ping… un sonar'], periscope: [2, 'Ping !'], vu: [1, 'Bip-bip : repéré'], surface: [2, 'Un klaxon fait surface'], torpille: [2, 'Une torpille file'], cachette: [1, 'Le sonar s’éloigne'],
+  orchestre: [2, 'Un orchestre s’accorde'], note: [1, 'Une java, à l’accordéon'], ovation: [2, 'Des applaudissements'],
   // Les commissions
   courrier: [2, 'Cornet de la poste'], livre: [2, 'Deux coups de tampon'], plongeuse: [2, 'Plouf : Sidonie plonge'], corde: [1, 'Trois coups sur la corde'], coffre: [2, 'Un vieux coffre grince'],
   miaou: [2, 'Miaou'], griffe: [1, 'Trois coups de griffe'],
