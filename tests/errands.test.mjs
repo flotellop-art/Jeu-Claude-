@@ -77,7 +77,9 @@ test('la plongée : la lumière compte en plusieurs fois, et la bouée se pose e
     assert.ok(o.x !== undefined, sea);
     assert.ok(Math.hypot(o.x, o.y) > 24 && Math.abs(o.x) < n.hw && Math.abs(o.y) < n.hh);
     assert.ok(Math.hypot(o.x - PORT.x, o.y - PORT.y) >= 20);
-    assert.ok(n.reefs.every((r) => Math.hypot(r.x - o.x, r.y - o.y) >= r.r + 6));
+    const room = sea === 'meca' ? 0.5 : 6; // là, elle se pose entre deux roues, où aucun pignon ne passe
+    const clear = () => n.reefs.every((r) => Math.hypot(r.x - o.x, r.y - o.y) >= r.r + room);
+    assert.ok(clear(), sea);
     const on = () => ({ x: o.x, y: o.y, held: true });
     run(n, 5, on);
     const half = o.held;
@@ -86,6 +88,7 @@ test('la plongée : la lumière compte en plusieurs fois, et la bouée se pose e
     assert.equal(o.held, half);
     const seen = run(n, DIVE_TIME - half + 0.8, on).map((e) => e.type);
     assert.ok(o.done && seen.includes('corde') && seen.includes('coffre'), sea);
+    assert.ok(clear(), sea);
   }
 });
 
@@ -143,7 +146,7 @@ test('les pigeons mettent chaque navire en route, les pétards vident la mer', (
   for (const sea of SEA_IDS) {
     const [plain, bang] = [nightPlan(3, 4, sea), nightPlan(3, 4, sea, DEALS.petard.night)];
     assert.equal(bang.reefs, Math.max(0, plain.reefs - 4));
-    const beast = plain.air ? 'nimbe' : plain.dry ? 'djinn' : plain.glass ? 'marteau' : 'kraken';
+    const beast = plain.air ? 'nimbe' : plain.dry ? 'djinn' : plain.glass ? 'marteau' : plain.gears ? 'aimant' : 'kraken';
     assert.equal(bang.foes[beast], (plain.foes[beast] ?? 0) + 3);
   }
 });

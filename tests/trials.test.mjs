@@ -20,10 +20,10 @@ const quiet = (id) => {
   return n;
 };
 
-test('quarante-huit épreuves, six par mer, dont un duel', () => {
-  assert.equal(TRIALS.length, 48);
-  assert.equal(TOP_STARS, 144);
-  assert.equal(new Set(TRIALS.map((t) => t.id)).size, 48);
+test('cinquante-quatre épreuves, six par mer, dont un duel', () => {
+  assert.equal(TRIALS.length, 54);
+  assert.equal(TOP_STARS, 162);
+  assert.equal(new Set(TRIALS.map((t) => t.id)).size, 54);
   for (const sea of SEA_IDS) {
     assert.equal(trialsOf(sea).length, 6);
     assert.deepEqual(trialsOf(sea).map((t) => !!t.duel), [false, false, false, false, false, true]);

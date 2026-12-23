@@ -156,7 +156,7 @@ export const SEAS = {
     // La neuvième : quelqu'un l'a fabriquée. De grandes roues tournent sous l'eau, et les navires sont des jouets à ressort.
     after: ['miroir'], gears: true,
     text: 'Quelqu’un a fabriqué une neuvième mer. Tout y tourne, tout y tictaque, et il faut tout remonter.', to: 'la Mer mécanique',
-    victory: 'Minuit a sonné treize fois, puis s’est arrêté. Pour la première fois, ici, il fait jour.',
+    victory: 'Minuit a sonné treize fois, puis s’est arrêtée. Pour la première fois, ici, il fait jour.',
     weather: ['tictac', 'rouille', 'heure', 'vapeur', 'laiton', 'emballe'],
     nights: [
       { ships: 8, gap: 6.4, cap: 3, reefs: 5, types: { ferblanc: 1 }, foes: {} },

@@ -24,7 +24,7 @@ test('la brume cache les mers fermées, et la route rouge s’arrête au dernier
   const { seas } = complete({});
   const l = worldLayout(370, 530);
   const fogs = () => drawWorld(l, seas).match(/fermee/g)?.length ?? 0;
-  assert.equal(fogs(), 5);
+  assert.equal(fogs(), 6);
   assert.match(drawWorld(l, seas), /d="M0 0" class="route faite"/);
   for (const id of SEA_IDS) seas[id].won = 1;
   assert.equal(fogs(), 0);

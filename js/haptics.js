@@ -11,6 +11,7 @@ const PULSES = {
   enfonce: 30, renverse: [60, 30, 30], eclair: 60, colonne: 10, bourrasque: 45, tourne: [12, 60, 25], regonfle: 20,
   enlise: [30, 60, 30], caravane: [10, 30, 10], tournoie: [12, 30, 12, 30, 12], gueule: 60, gobe: [70, 30, 40], anneau: [20, 25, 45], ressort: 55, noue: [15, 30, 15],
   fele: 12, fend: [40, 20, 20], recolle: [10, 20, 14], jumeaux: [12, 40, 12], eclats: [70, 20, 30], toc: 26, plume: [16, 40, 26], bat: 70, ailes: 30, elan: [15, 30, 15, 30, 15], essor: 55, sursaut: 40, filon: 12,
+  cran: 18, rebours: [20, 40, 20, 40, 60], cale: [16, 60, 10], perpetuel: [10, 20, 14, 20, 30], grignote: [8, 20, 8, 20, 8], retient: 24, craque: [80, 30, 40], balaie: 40, sonne: 60, enfourche: [12, 30, 12], manege: [18, 40, 18, 40, 18],
   racines: 24, bouquet: [10, 25, 10], jardin: [18, 40, 18, 40, 18], envol: 18, hale: 12, ficelle: 40, couple: [12, 30, 12], bal: [18, 40, 18, 40, 18],
   victoire: [40, 60, 40, 60, 200],
 };

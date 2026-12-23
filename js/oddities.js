@@ -1,9 +1,10 @@
-// L'image des imprévus (surprises.js) : canard, dauphins, oies, fennecs, patineurs, voiles de régate, contrebandier, fanion de l'invité.
+// L'image des imprévus (surprises.js) : canard, dauphins, oies, fennecs, patineurs, poissons de fer-blanc, voiles de régate, contrebandier, fanion de l'invité.
 // Les commissions sont dans errandview.js ; le dormeur, le sous-marin et l'orchestre dans drifters.js. `w` est le monde (scene.js).
 import { Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
 import { skated, skater, sledged } from './crystal.js';
+import { tinFish } from './clockwork.js';
 import { fennec, trailer } from './desert.js';
 import { CREAM, DANGER, FOAM, GOLD, WARM } from './fx.js';
 import { GUEST_TIME, SPIS } from './surprises.js';
@@ -190,9 +191,10 @@ const DRAW = {
     const air = w.cloud.value > 0;
     const dry = w.sand.value > 0;
     const glass = w.glass.value > 0;
+    const tin = w.gears.value > 0;
     const white = w.seaId === 'glace';
     for (const d of o.list) {
-      const k = glass ? part(w, `d${d.id}`, `patineur-${d.id}`, () => skater(d.id), { base: 1.75, defines: { SHADE: 1 } }) : dry ? part(w, `d${d.id}`, 'fennec', fennec, { base: 1.8 }) : air ? part(w, `d${d.id}`, 'oie', gooseModel, { defines: { WING: 1 }, flap: 7 + d.id * 0.3, base: 1.9 }) : part(w, `d${d.id}`, white ? 'beluga' : 'dauphin', () => dolphinModel(white), { base: 1.7 });
+      const k = tin ? part(w, `d${d.id}`, `ferraille-${d.id}`, () => tinFish(d.id), { base: 1.8 }) : glass ? part(w, `d${d.id}`, `patineur-${d.id}`, () => skater(d.id), { base: 1.75, defines: { SHADE: 1 } }) : dry ? part(w, `d${d.id}`, 'fennec', fennec, { base: 1.8 }) : air ? part(w, `d${d.id}`, 'oie', gooseModel, { defines: { WING: 1 }, flap: 7 + d.id * 0.3, base: 1.9 }) : part(w, `d${d.id}`, white ? 'beluga' : 'dauphin', () => dolphinModel(white), { base: 1.7 });
       const m = k.mesh;
       m.rotation.order = 'YXZ';
       if (air) {
@@ -284,7 +286,7 @@ const DRAW = {
   },
 };
 // Hauteur de la couronne au-dessus de chaque navire.
-const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, briseglace: 8, pirogue: 6, jonque: 9.6, thonier: 10.4, souveraine: 14, ballon: 9, avion: 5, dirigeable: 7.5, palace: 9.5, felouque: 11.5, char: 11, roulotte: 9.5, serail: 12.5, gondole: 7.5, aviron: 5.5, catamaran: 13, opera: 15 }, { get: (o, k) => o[k] ?? 9 });
+const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, briseglace: 8, pirogue: 6, jonque: 9.6, thonier: 10.4, souveraine: 14, ballon: 9, avion: 5, dirigeable: 7.5, palace: 9.5, felouque: 11.5, char: 11, roulotte: 9.5, serail: 12.5, gondole: 7.5, aviron: 5.5, catamaran: 13, opera: 15, ferblanc: 6.5, grenouille: 6, tortillard: 6.5, boite: 10.5 }, { get: (o, k) => o[k] ?? 9 });
 
 export function drawOdd(w, night, dt) {
   for (const o of w.odd.values()) o.used = false;

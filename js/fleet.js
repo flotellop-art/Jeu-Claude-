@@ -226,10 +226,10 @@ const NAMES = {
   grenouille: {
     'Rainette': 'Hop.',
     'La Princesse': 'Embrasse-moi, on ne sait jamais.',
-    'Saute-Mouton': 'Je n’ai pas vu de mouton. J’ai sauté quand même.',
+    'Saute-Flaque': 'Une mer, une flaque… Vu de haut, c’est pareil.',
     'Coâ Neuf': 'Et toi, coâ de neuf ?',
     'Bond d’Achat': 'En solde depuis 1902.',
-    'Tête en l’air': 'Une seconde sur deux.',
+    'Petit Bond': 'Un grand pas pour une grenouille.',
     'Le Ressort Principal': 'Sans moi, rien ne part.',
     'Nénuphar': 'C’est là que j’habite. Je ne suis jamais arrivée à m’y poser.',
   },

@@ -342,6 +342,46 @@ function tower(b, y0, h, R, bands, coat) {
     for (let i = 0; i < 5; i++) vein(0.1 + (i % 2) * 0.08, (i / 5) * TAU + 0.4, rand.range(-0.5, 0.5), 0.1, 22);
     return undefined;
   }
+  if (draw === 'rouages') {
+    // De l'émail bleu nuit cerclé de laiton, et trois trains de pignons qui montent en s'engrenant.
+    skin(24, 20, (k, i) => (k === 1 || k === 22 ? colors[1] : k === 2 || k === 21 ? colors[2] : shade(colors[0], 0.94 + ((k * 7 + i * 5) % 5) * 0.03)));
+    // Un point de la paroi, à (u, v) du centre d'un pignon.
+    const wall = (t, a, u, v, out) => {
+      const up = t + v / h;
+      const r = R(up) + out;
+      return [Math.cos(a + u / R(up)) * r, y0 + 0.5 + (h - 0.5) * up, Math.sin(a + u / R(up)) * r];
+    };
+    const cog = (t, a, r, color, turn) => {
+      const teeth = Math.round(r * 9);
+      const n = teeth * 4;
+      const at = (k, far, out) => wall(t, a, Math.cos(turn + (k / n) * TAU) * far, Math.sin(turn + (k / n) * TAU) * far, out);
+      const edge = (k) => (k % 4 < 2 ? r + 0.1 : r - 0.1);
+      for (let k = 0; k < n; k++) {
+        b.quad(at(k + 1, edge(k), 0.05), at(k, edge(k), 0.05), at(k, r * 0.7, 0.05), at(k + 1, r * 0.7, 0.05), color, 0.2);
+        b.tri(at(k, r * 0.34, 0.07), wall(t, a, 0, 0, 0.07), at(k + 1, r * 0.34, 0.07), shade(color, 1.12), 0.2);
+      }
+      for (let k = 0; k < 5; k++) {
+        const m = (k / 5) * n;
+        b.quad(at(m + 1.4, r * 0.3, 0.06), at(m - 1.4, r * 0.3, 0.06), at(m - 0.7, r * 0.74, 0.06), at(m + 0.7, r * 0.74, 0.06), color, 0.2);
+      }
+    };
+    const sizes = [1.25, 0.72, 1.0, 0.62, 1.1, 0.7, 0.9, 0.6, 0.95, 0.62];
+    for (let c = 0; c < 3; c++) {
+      let [t, a, was] = [0.17 + c * 0.015, (c / 3) * TAU + 0.5, 0];
+      for (let i = 0; i < 10; i++) {
+        const r = sizes[(i + c * 3) % 10];
+        if (was) {
+          const lean = (i % 2 ? 1 : -1) * 0.72;
+          a += (Math.sin(lean) * (r + was)) / R(t);
+          t += (Math.cos(lean) * (r + was)) / h;
+        }
+        if (t * h > h * 0.88 - r) break;
+        cog(t, a, r, colors[(i + c) % 3 === 1 ? 2 : 1], i * 0.4);
+        was = r;
+      }
+    }
+    return undefined;
+  }
   if (draw === 'braises') {
     return skin(23, 16, (k) => (k % 6 === 5 ? colors[2] : colors[k % 2]), { glow: (k) => (k % 6 === 5 ? 0.8 : 0) });
   }

@@ -33,7 +33,7 @@ export const SHIPS = {
   opera: { name: 'Opéra flottant', speed: 5.0, turn: 0.85, r: 3.3, points: 420, hull: 0 },
   // La Mer mécanique : des jouets, qu'un ressort fait avancer.
   ferblanc: { name: 'Bateau de fer-blanc', speed: 5.4, turn: 1.7, r: 1.9, points: 120, hull: 0 },
-  grenouille: { name: 'Grenouille à ressort', speed: 7.4, turn: 2.0, r: 1.8, points: 180, hull: 0, hops: true },
+  grenouille: { name: 'Grenouille à ressort', speed: 7.4, turn: 2.0, r: 1.8, points: 180, hull: 0 },
   tortillard: { name: 'Tortillard', speed: 4.6, turn: 1.2, r: 2.7, points: 260, hull: 1 },
   boite: { name: 'Boîte à musique', speed: 5.1, turn: 0.9, r: 3.2, points: 420, hull: 0 },
   // Une grande nuit

@@ -11,7 +11,8 @@ import { addVent } from './sky.js';
 import { addMire } from './dunes.js';
 import { WARN } from './mirror.js';
 import { tailOf } from './bosses.js';
-import { KNOCK, MIRAGES } from './monsters.js';
+import { CALL, KNOCK, MIRAGES } from './monsters.js';
+import { addGear } from './gears.js';
 
 // La ronde que font les nageurs, à l'est de l'île. Les autres se tiennent en son point de départ :
 // de là, on a le phare derrière la pièce et le soleil dans le dos.
@@ -35,6 +36,16 @@ const inFog = { name: 'Dans les nuages', v: 3, set: (s) => Object.assign(s, { st
 const flying = (type) => {
   const show = sail(type);
   return { ...show, poses: [...show.poses, inFog] };
+};
+
+// Un jouet : sa clé se détend, puis la lumière la remonte.
+const toy = (type) => {
+  const show = sail(type);
+  const wound = (spring, bright) => ({ state: 'sail', entered: true, spring, lit: bright });
+  return { ...show, poses: [...show.poses,
+    { name: 'Son ressort se détend', set: (s, t) => Object.assign(s, wound(Math.max(0, 1 - (t % 7) / 5.5), false)) },
+    { name: 'Tu le remontes', cue: () => ({ type: 'retend' }), set: (s, t) => Object.assign(s, wound(Math.min(1, (t % 3) / 2), t % 3 < 2)) },
+  ] };
 };
 
 // Le cadre : largeur, hauteur, et hauteur où regarder.
@@ -71,6 +82,10 @@ const NAVIRES = [
   ship('aviron', 'miroir', [14, 5, 1.2], 'Huit rameurs qui respirent ensemble, et un barreur qui crie pour neuf. Ils s’entraînent pour une course annulée.'),
   ship('catamaran', 'miroir', [14, 15, 5.6], 'Deux coques, pour ne pas s’ennuyer. Quand l’une a peur, l’autre la rassure.'),
   ship('opera', 'miroir', [19, 16, 5.4], 'Trois cents fauteuils, un lustre et une diva. On y joue le même air depuis toujours, à l’endroit puis à l’envers.'),
+  ship('ferblanc', 'meca', [12, 8, 2.4], 'Peint à la main, monté de travers, increvable. Il fait le tour du bassin, puis il attend qu’on s’occupe de lui.', toy('ferblanc')),
+  ship('grenouille', 'meca', [10, 9, 2.6], 'Elle ne navigue pas, elle saute. On lui a expliqué la différence. Elle a sauté.', toy('grenouille')),
+  ship('tortillard', 'meca', [16, 9, 2.6], 'Une locomotive qui a demandé la mer. Il suit des rails que personne d’autre ne voit, et siffle dans les virages.', toy('tortillard')),
+  ship('boite', 'meca', [17, 14, 4.8], 'Un couvercle étoilé, un sapin, et trente-deux notes. Quand le ressort faiblit, la valse devient une berceuse.', toy('boite')),
 ];
 
 // --- Les bêtes ---------------------------------------------------------------------
@@ -82,6 +97,12 @@ const beast = (id, sea, name, [wide, eye], note, poses, more = {}, lure) => ({
   put: (n) => Object.assign(n.spawnFoe(id, { hp: 1 }), { ...HOME, h: 0, hp: 1, maxHp: 1, age: 9, life: 9, ...more }),
 });
 const lit = (name, set, v = 0) => ({ name, v, set: (f, t, n) => ((f.lit = true), set?.(f, t, n)) });
+// Un jouet au bout d'un aimant, à `far` de lui.
+const tug = (n, f, pull, far) => {
+  const s = n.ships[0] ?? n.spawnShip('ferblanc', { ...HOME, h: -0.5, quiet: true, with: { state: 'sail', entered: true, v: 0, spring: 1 } });
+  Object.assign(s, { x: f.x + far * 0.86, y: f.y + far * 0.5 });
+  f.pull = pull;
+};
 // Elle s'use dans la lumière, puis se reforme.
 const fades = (f, t) => (f.hp = 1 - 0.75 * swell(t, 5));
 
@@ -185,6 +206,24 @@ const BETES = [
       Object.assign(f, { state: 'cogne', across: f.h, hits: Math.floor(t / KNOCK) % 4, t: KNOCK * (1 - cycle(t, KNOCK)) });
     } },
   ], { state: 'nage', hits: 0, t: 1, across: 0 }),
+  beast('souris', 'meca', 'Souris mécanique', [9, 2.2], 'Le fromage ne l’intéresse pas. Elle mange les ressorts, par le petit bout, en commençant par le tien.', [
+    { name: 'Elle trotte', v: 8, set: (f) => Object.assign(f, { on: 0, force: 1 }) },
+    { name: 'Elle ronge un ressort', cue: () => ({ type: 'grignote' }), set: (f, t, n) => {
+      const s = n.ships[0] ?? n.spawnShip('ferblanc', { ...HOME, h: 0, quiet: true, with: { state: 'sail', entered: true, v: 0 } });
+      s.spring = Math.max(0, 1 - (t % 6) / 5);
+      Object.assign(f, { on: s.id, x: HOME.x - 2.2, y: HOME.y, h: 0 });
+    } },
+    lit('Dans la lumière', fades, 1),
+  ], { on: 0, rise: 1, force: 1, rest: 0 }),
+  beast('aimant', 'meca', 'Aimant', [16, 3], 'Il attire tout le monde et ne garde personne. La lumière lui fait perdre le nord, et il rend tout d’un coup.', [
+    { name: 'Il attire', cue: () => ({ type: 'attire' }), set: (f, t, n) => tug(n, f, 1, 8.5 - 3.5 * swell(t, 6)) },
+    { ...lit('Dans la lumière', (f, t, n) => tug(n, f, -1, 5 + 4.5 * swell(t, 6))) },
+  ], { pull: 1, caught: 0 }),
+  beast('coucou', 'meca', 'Coucou', [14, 3.6], 'Il annonce l’heure à coups de bec. Il se trompe souvent d’heure, et jamais de navire.', [
+    { name: 'La porte est close', set: (f) => Object.assign(f, { state: 'ferme', out: 0, t: 1 }) },
+    { name: 'Elle s’ouvre', cue: () => ({ type: 'ouvre' }), set: (f, t) => Object.assign(f, { state: 'ouvre', out: 0, t: CALL * (1 - cycle(t, CALL * 1.4)) }) },
+    { name: 'L’oiseau jaillit', every: [1.5, (f) => ({ type: 'coucou', x: f.x, y: f.y })], cue: () => ({ type: 'coucou' }), set: (f, t) => Object.assign(f, { state: 'bondit', out: 0.42 * Math.max(0, Math.sin(cycle(t, 1.5) * Math.PI * 1.6)), t: 0.2 }) },
+  ], { rise: 1, state: 'ferme', out: 0, t: 1, wheel: 1 }),
 ];
 
 // --- Les maîtres -------------------------------------------------------------------
@@ -204,6 +243,11 @@ const coil = (gap = 1, count = 50) => Array.from({ length: count }, (_, i) => {
 const beside = (b, far, front = false) => {
   const a = b.h + (front ? 0 : -Math.PI / 2);
   return { x: b.x + Math.cos(a) * far, y: b.y + Math.sin(a) * far, h: b.h + (front ? Math.PI : 0), lit: false };
+};
+
+const ticking = (b, state, a) => {
+  b.hands.forEach((k, i) => Object.assign(k, { a: a * (i ? 0.4 : 1) - 1.2 + i * 2, reach: 0, lit: false, strain: 0 }));
+  return Object.assign(b, { state, open: 0, waves: [] });
 };
 
 const MAITRES = [
@@ -256,10 +300,22 @@ const MAITRES = [
     { name: 'Il lève les ailes', cue: () => ({ type: 'ailes' }), set: (b, t) => Object.assign(b, { state: 'battement', up: 0, t: 1.5 * (1 - cycle(t, 2)), wing: Math.max(0.2, cycle(t, 2)), image: beside(b, 9) }) },
     { name: 'Il s’envole', v: 17, cue: () => ({ type: 'essor' }), set: (b, t) => Object.assign(b, { state: 'essor', wing: 1, up: 0.35 + 0.65 * swell(t, 5), image: beside(b, 11) }) },
   ], { wing: 0, up: 0, burnt: 0, dazzle: 0, both: false, image: { ...HOME, h: 0, lit: false } }),
+  // Ici, ses grandes aiguilles restent rentrées : on les voit tourner sur le cadran.
+  master('minuit', 'meca', 'Minuit', [23, 7.4, 21], 'L’horloger l’a réglée pour que la nuit ne finisse jamais. Elle a toujours été ponctuelle, et c’est tout le problème.', [
+    { name: 'Elle compte', set: (b, t) => ticking(b, 'marche', t * 0.5) },
+    { name: 'Elle sonne', cue: () => ({ type: 'sonne' }), every: [4, (b) => ({ type: 'sonne', x: b.x, y: b.y })], set: (b, t) => Object.assign(ticking(b, 'marche', t * 0.5), { waves: [{ r: cycle(t, 4) * 60 }] }) },
+    { name: 'Son ressort a lâché', cue: () => ({ type: 'craque' }), set: (b, t) => Object.assign(ticking(b, 'ouvert', 0.6), { open: Math.min(1, t * 2), lit: t % 5 > 3.4 }) },
+  ], { waves: [], open: 0, way: 1, dazzle: 0 }),
 ];
 
 // Une ligne brisée, d'un bord à l'autre de la vitrine.
 const FAULT = [0.6, -0.5, 1.1, 0, -1.2, -0.3, 0.9, 0.2, -0.8].map((k, i) => ({ x: HOME.x + (i - 4) * 2.2, y: HOME.y + k }));
+
+// Un pignon tourne sur place, et sa roue tourne dessous.
+const rolling = (o, n, t, hold) => {
+  for (const q of n.wheels) Object.assign(q, { a: q.way * q.w * t * 1.6, hold: hold ? 2.4 * n.mods.ratchet : 0, lit: hold && q.i === o.wheel, run: hold ? 0 : 1 });
+  o.spin = n.wheels[o.wheel].way * t * 0.75;
+};
 
 // --- Les choses --------------------------------------------------------------------
 
@@ -292,6 +348,7 @@ const CHOSES = [
   thing('oie', 'ciel', 'Oie sauvage', [13, 8.6], 'Elle vole depuis le Nord sans carte, sans phare et sans poser de questions. Elle juge un peu les autres.', passing('dauphins', SWIMMER), swims('Elle')),
   thing('fennec', 'sable', 'Fennec', [8, 1.6], 'Il entend un navire à dix lieues et une boîte de sardines à vingt. Il raccompagne surtout les secondes.', passing('dauphins', SWIMMER), swims('Il')),
   thing('patineur', 'miroir', 'Patineur', [8.5, 2.6], 'Il a appris à patiner ici, où l’on ne tombe jamais seul. Il te fera un signe, et l’autre aussi.', passing('dauphins', SWIMMER), swims('Il')),
+  thing('poisson', 'meca', 'Poisson à ressort', [7.6, 1.5], 'Trois tours de clé, et il file tout droit. Au bout, il faut le retourner : les virages n’étaient pas dans la notice.', passing('dauphins', SWIMMER), swims('Il')),
   thing('regate', 'cap', 'Voile de régate', [9, 3.4, 10], 'Deux équipiers, trois mètres de coque et un grand spi. Ils ne savent pas où est l’arrivée, mais ils y vont vite.', passing('regate', { id: 0, spi: 0, v: 5, r: 1.5, held: 0, gust: 0, seen: false }), [
     { name: 'Au large', v: 5, set: (o) => (o.gust = 0) }, { name: 'Dans le vent', v: 9, set: (o) => (o.gust = 1) }, { name: 'Les cinq spis', v: 4, set: (o, t) => Object.assign(o, { gust: 0.3, spi: Math.floor(t / 1.6) % 5 }) },
   ]),
@@ -335,11 +392,15 @@ const CHOSES = [
     { name: 'Il s’ouvre', cue: () => ({ type: 'fend' }), set: (c, t) => Object.assign(c, { age: WARN + cycle(t, 7.9) * 7.9, open: true, gold: 0, heal: 0 }) },
     { name: 'Recollé à l’or', cue: () => ({ type: 'recolle' }), set: (c, t) => Object.assign(c, { open: false, gold: 9, heal: 0 }) },
   ]),
+  thing('rouage', 'meca', 'Grand pignon', [16, 1.6], 'Il pèse autant que la mairie et tourne depuis plus longtemps qu’elle. Personne n’a jamais trouvé la première roue.', (n) => Object.assign(addGear(n, HOME, 4), { seen: 1 }), [
+    { name: 'Il tourne', set: (o, t, n) => rolling(o, n, t, false) },
+    { name: 'Ta lumière le retient', cue: (o) => ({ type: 'cran', wheel: o.wheel }), set: (o, t, n) => rolling(o, n, 0, true) },
+  ]),
 ];
 
 export const ROOMS = { navires: 'Navires', betes: 'Bêtes', maitres: 'Maîtres', choses: 'Choses de la mer' };
 // Ce qui est à plat se regarde de plus haut.
-const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5, mire: 0.7, felure: 0.7 };
+const ABOVE = { tourbillon: 0.85, porte: 0.5, oubli: 0.5, mire: 0.7, felure: 0.7, rouage: 0.62 };
 export const PIECES = [...NAVIRES, ...BETES, ...MAITRES, ...CHOSES];
 export const pieceOf = (id) => PIECES.find((p) => p.id === id);
 
@@ -349,7 +410,7 @@ const ELSEWHERE = {
   souveraine: (d) => !!d.fleet['La Souveraine'],
   remorqueur: (d) => !!d.wonders.vaillant,
   traineau: (d) => !!d.seen.traineau,
-  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'patineur', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
+  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'patineur', 'poisson', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
   bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
 };
 export function met(piece, data, all = false) {
@@ -435,9 +496,9 @@ export class Stage {
     Object.assign(night.beam, { x: item.x + ax, y: item.y + ay, R: Math.max(8, piece.wide * 0.55), held: true });
   }
 
-  // D'où la regarder d'abord : de trois quarts, face à elle. L'ogre des nuages se tourne toujours vers le sud.
+  // D'où la regarder d'abord : de trois quarts, face à elle. L'ogre des nuages et l'horloge se tournent toujours vers le sud.
   get yaw() {
-    return this.piece.id === 'nuee' ? 0.35 : Math.PI / 2 - (this.item.h ?? 0) - 0.75;
+    return this.piece.id === 'nuee' || this.piece.id === 'minuit' ? 0.35 : Math.PI / 2 - (this.item.h ?? 0) - 0.75;
   }
   get elev() {
     return ABOVE[this.piece.id] ?? 0.3;

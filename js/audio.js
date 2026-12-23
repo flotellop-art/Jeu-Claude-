@@ -30,6 +30,7 @@ export class Sound {
     this.lastLit = new Set();
     this.lastTing = 0;
     this.lastZap = 0;
+    this.lastWind = 0;
     this.warned = new Set();
     this.tension = 0; // 0 : mer calme, 1 : tout va mal
     if (ctx) this.build(ctx);
@@ -627,6 +628,35 @@ export class Sound {
     }
   }
 
+  // Un cran de rouage : tic, puis tac.
+  tick(t, v, tac = false, to = this.music) {
+    this.hiss(t, 0.001, v, 0.024, 'bandpass', tac ? 2500 : 3500, 7, 0, to);
+    this.tone('triangle', tac ? 1180 : 1580, t, 0.001, v * 0.34, 0.03, to);
+  }
+  play_meca(t, beat, i, low, chord, tune, s) {
+    // Un automate : le balancier bat la mesure, des cordes pincées, et un petit orgue à manivelle
+    this.pad(chord, t, beat * 4, 0.03 * s.pad);
+    const root = low + (low < 38 ? 12 : 0);
+    [root, root + 7, root, chord[1] - 12].forEach((m, b) => {
+      this.bass(m, t + b * beat, b % 2 ? 0.075 : 0.13, beat * 0.42);
+      this.tick(t + b * beat, s.soft ? 0.05 : 0.07, b % 2 === 1);
+    });
+    if (s.arp) {
+      // La boîte à musique : toujours la même figure, un cran plus loin à chaque mesure
+      const comb = [0, 2, 1, 2, 0, 2, 1, 2];
+      for (let j = 0; j < 8; j++) if (j % 4 === 0 || Math.random() < s.arp * 0.8) this.pluck(chord[comb[(j + i) % 8]] + (j % 4 === 0 ? 24 : 12), t + j * 0.5 * beat, 0.044 * (j % 2 ? 0.7 : 1));
+    }
+    for (const [at, d, m] of tune) {
+      if (s.soft) this.pluck(m, at, 0.09);
+      else {
+        this.reed(m, at, d * 0.6, 0.044);
+        this.flute(m + 12, at, d * 0.5, 0.028);
+        this.wood(m, at, 0.04);
+      }
+    }
+    if (i % 8 === 7) for (let j = 0; j < 9; j++) this.tick(t + (3 + j / 9) * beat, 0.02 + j * 0.004, j % 2 === 1); // on remonte la clé
+  }
+
   play_route(t, beat, i, low, chord, tune, s) {
     // Gérard, le moteur de la Bernique, bat la mesure ; l'accordéon fait le reste.
     for (let j = 0; j < 6; j++) {
@@ -699,6 +729,16 @@ export class Sound {
     turn.forEach((k, j) => this.glass(chord[k] + (j === (i % 2 ? 0 : 3) ? 36 : 24), t + j * 0.5 * beat, 0.024, 0.9));
     if (i % 4 === 3) [0, 1, 2].forEach((k) => this.flute(chord[k] + 24, t + k * beat, beat * 0.7, 0.024));
   }
+  gala_manege(t, beat, i, chord, { beats }) {
+    // L'orgue de foire : trois tuyaux qui soufflent à contretemps, un tambourin, et le grelot des chevaux
+    for (let b = 0; b < beats; b++) {
+      for (const m of chord) this.reed(m + 12, t + (b + 0.5) * beat, beat * 0.28, 0.012);
+      this.shaker(t + b * beat, b % 2 ? 0.03 : 0.012);
+    }
+    const run = i % 2 ? [2, 1, 0, 1] : [0, 1, 2, 1];
+    run.forEach((k, j) => this.flute(chord[k] + 24, t + j * beat * (beats / 4), beat * 0.4, 0.024));
+    if (i % 4 === 3) for (let j = 0; j < 4; j++) this.glass(chord[j % 3] + 36, t + j * 0.25 * beat, 0.018, 0.8);
+  }
   gala_retour(t, beat, i, chord, { beats }) {
     // Des flocons de verre et un chœur très doux
     if (i % 2 === 0) this.choir([chord[0], chord[2], chord[1] + 12], t, beat * beats * 1.9, 0.045);
@@ -764,6 +804,26 @@ export class Sound {
       this.oboe(m, t + b * beat, d * beat * 0.9, 0.056);
       this.bow(m - 12, t + b * beat, d * beat * 0.95, 0.07);
       this.glass(this.below(m, chord), t + (b + 1) * beat, 0.05, 0.9);
+    }
+  }
+
+  fight_meca(t, beat, i, low, chord, lead) {
+    // Minuit approche : le balancier s'affole, les archets montent par demi-tons, et l'horloge compte les mesures
+    for (let j = 0; j < 8; j++) this.tick(t + j * 0.5 * beat, j % 4 ? 0.05 : 0.09, j % 2 === 1);
+    if (i % 4 === 3) for (let j = 0; j < 8; j++) this.tick(t + (2 + j / 4) * beat, 0.03 + j * 0.007, j % 2 === 1);
+    const base = low + (low < 40 ? 12 : 0);
+    [0, 12, 0, 7, 0, 12, i % 2 ? 11 : 8, 7].forEach((n, j) => this.bow(base + n, t + j * 0.5 * beat, 0.36 * beat, j % 4 ? 0.07 : 0.14));
+    this.bass(base, t, 0.26, 0.4);
+    this.bass(base, t + 2 * beat, 0.18, 0.3);
+    this.drum(t, 0.46, 74);
+    this.drum(t + 2 * beat, 0.3, 74);
+    this.drum(t + 3.5 * beat, 0.16, 112);
+    if (i % 4 === 0) this.tollBell(48, t, 0.075);
+    if (i % 2 === 0) this.pad(chord, t, beat * 8, 0.045);
+    for (const [b, d, m] of lead) {
+      this.oboe(m, t + b * beat, d * beat * 0.7, 0.062);
+      this.wood(m, t + b * beat, 0.09);
+      this.pluck(m + 12, t + b * beat, 0.045);
     }
   }
 
@@ -856,6 +916,13 @@ export class Sound {
       for (const s of night.ships) {
         if (s.ghost && s.lit) burning = 1;
         if (s.state !== 'sail' || s.ghost || s.raft) continue;
+        // La clé d'un jouet qu'on remonte : des crans de plus en plus aigus
+        if (s.lit && s.spring != null && s.spring < 1 && !s.forever && now - this.lastWind > 0.1) {
+          this.lastWind = now;
+          const up = s.spring;
+          this.from(s.x, () => this.tone('triangle', 520 + up * 900, now, 0.001, 0.045, 0.035, this.sfx));
+          this.hiss(now, 0.001, 0.07, 0.02, 'bandpass', 2300 + up * 1700, 6);
+        }
         if (s.lit && !this.lastLit.has(s.id)) {
           this.lastLit.add(s.id);
           if (now - this.lastTing > 0.25) {
@@ -901,6 +968,12 @@ export class Sound {
     const air = !!night?.plan.air;
     const dry = !!night?.plan.dry;
     const glass = !!night?.plan.glass;
+    const gears = !!night?.plan.gears;
+    // Un poisson de fer-blanc : sa clé qui tourne, et sa queue qui claque
+    const whirr = (at, k = 1) => {
+      for (let i = 0; i < 7; i++) this.tick(at + i * 0.045, 0.2 * (1 - i * 0.08), i % 2 === 1, this.sfx);
+      this.tone('triangle', 740 * k, at, 0.004, 0.09, 0.3, this.sfx, 1.35);
+    };
     // Des enfants qui rient, et leurs patins
     const giggle = (at, k = 1) => {
       for (let i = 0; i < 4; i++) this.tone('triangle', (980 - i * 90) * k * rnd(0.96, 1.05), at + i * 0.085, 0.008, 0.09, 0.07, this.sfx, 1.12);
@@ -920,7 +993,8 @@ export class Sound {
         for (let i = 0; i < 26; i++) this.tone('sawtooth', 150 + i * 5 + rnd(-12, 12), t + i * 0.08, 0.004, 0.05, 0.06, this.sfx, 0.8);
         break;
       case 'dauphins':
-        if (glass) [0, 0.45, 0.8].forEach((at, i) => giggle(t + at, 1 + i * 0.12));
+        if (gears) [0, 0.3, 0.62, 0.86].forEach((at, i) => whirr(t + at, 1 + i * 0.12));
+        else if (glass) [0, 0.45, 0.8].forEach((at, i) => giggle(t + at, 1 + i * 0.12));
         else if (dry) [0, 0.11, 0.3, 0.62, 0.71, 0.95].forEach((at, i) => yip(t + at, i % 2 ? 1.2 : 1));
         else if (air) for (let i = 0; i < 7; i++) this.horn([349, 392, 330][i % 3] * rnd(0.97, 1.03), t + i * 0.26 + rnd(0, 0.06), 0.02, 0.05);
         else for (let i = 0; i < 6; i++) {
@@ -930,6 +1004,7 @@ export class Sound {
         break;
       case 'escorte':
         if (air) this.horn(440, t, 0.03, 0.05);
+        else if (gears) whirr(t, 1.1);
         else if (glass) giggle(t, 1.1);
         else if (dry) [0, 0.12].forEach((at, i) => yip(t + at, 1 + i * 0.25));
         else {
@@ -1190,7 +1265,7 @@ export class Sound {
         this.bell(83, t + 0.16, 0.08);
         this.bell(90, t + 0.26, 0.07);
         break;
-      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, souveraine: 55, corbin: 131, ballon: 349, avion: 185, dirigeable: 110, palace: 87, felouque: 247, char: 330, roulotte: 156, serail: 104, gondole: 277, aviron: 370, catamaran: 196, opera: 116 }[e.kind] ?? 160, t, 0.38, 0.045); break;
+      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, souveraine: 55, corbin: 131, ballon: 349, avion: 185, dirigeable: 110, palace: 87, felouque: 247, char: 330, roulotte: 156, serail: 104, gondole: 277, aviron: 370, catamaran: 196, opera: 116, ferblanc: 466, grenouille: 311, tortillard: 415, boite: 147 }[e.kind] ?? 160, t, 0.38, 0.045); break;
       case 'perdu':
         this.crash(t, 0.5);
         [62, 58, 53].forEach((m, i) => this.horn(hz(m - 12), t + 0.25 + i * 0.22, 0.16, 0.06));
@@ -1222,6 +1297,9 @@ export class Sound {
         } else if (e.kind === 'mirage') [86, 87, 90].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.16, 0.12, 0.05, 0.9, this.sfx, 1.02));
         else if (e.kind === 'double') [330, 247].forEach((f, i) => this.tone('sawtooth', f, t + i * 0.3, 0.26, 0.055, 0.05, this.sfx, 1.03)); // une corne qui s'enfle, puis coupe net
         else if (e.kind === 'gerris') for (let i = 0; i < 6; i++) this.hiss(t + i * 0.07 + (i > 2 ? 0.14 : 0), 0.004, 0.34, 0.05, 'bandpass', 4300 - i * 180, 7, 0.7); // six pattes sur du verre
+        else if (e.kind === 'souris') [0, 0.09, 0.26].forEach((d, i) => this.squeak(t + d, 1500 + i * 180, 0.1)); // et ses petites roues
+        else if (e.kind === 'aimant') [98, 98.7].forEach((f) => this.tone('sawtooth', f, t, 0.3, 0.07, 1.1, this.sfx, 1.5)); // un bourdon qui monte
+        else if (e.kind === 'coucou') [[79, 0], [75, 0.3]].forEach(([m, d]) => this.tone('sine', hz(m), t + d, 0.03, 0.09, 0.24, this.sfx, 0.99));
         else if (e.kind === 'marteau') {
           this.tone('sine', 150, t, 0.5, 0.2, 1.4, this.sfx, 0.7);
           this.hiss(t, 0.5, 0.18, 1.2, 'bandpass', 380, 2, 1.6);
@@ -1271,6 +1349,7 @@ export class Sound {
         else if (e.who === 'baleine') this.whale(t, 0.16);
         else if (e.who === 'ver') this.roar(t, 58, 1.6, 0.14);
         else if (e.who === 'narcisse') this.swan(t, 0.1);
+        else if (e.who === 'minuit') [0, 0.5, 1, 1.5].forEach((d, i) => this.tollBell([67, 63, 65, 58][i], t + d, 0.06, this.sfx));
         else if (e.who === 'tortue') this.tone('sine', 62, t, 0.4, 0.3, 2, this.sfx, 0.7);
         else [0, 1.1, 2.2].forEach((d) => this.tollBell(43, t + d, 0.06, this.sfx));
         break;
@@ -1327,6 +1406,81 @@ export class Sound {
       case 'regonfle':
         this.hiss(t, 0.1, 0.2, 0.9, 'bandpass', 320, 0.8, 4);
         [65, 72, 77, 81, 84, 89].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.06, 0.01, 0.055, 0.9));
+        break;
+      // La Mer mécanique
+      case 'cran':
+        // Une roue retenue : un cliquet tombe dans une dent
+        this.tick(t, 0.5, true, this.sfx);
+        this.tone('sine', 190, t, 0.002, 0.3, 0.16, this.sfx, 0.6);
+        this.bell(70 + (e.wheel ?? 0) * 2, t + 0.03, 0.045);
+        break;
+      case 'repart':
+        if (e.kind === 'minuit') {
+          for (let i = 0; i < 12; i++) this.tick(t + i * (0.13 - i * 0.004), 0.3, i % 2 === 1, this.sfx);
+          this.tollBell(48, t + 1.1, 0.12, this.sfx);
+        } else [0, 0.09, 0.16].forEach((d, i) => this.tick(t + d, 0.36 + i * 0.1, i % 2 === 1, this.sfx));
+        break;
+      case 'rebours':
+        // Toutes les roues s'arrêtent, soupirent, et repartent à l'envers
+        for (let i = 0; i < 10; i++) this.tick(t + i * 0.06 + i * i * 0.008, 0.34 - i * 0.02, i % 2 === 1, this.sfx);
+        this.tone('sine', 230, t, 0.03, 0.26, 0.9, this.sfx, 0.4);
+        [63, 67, 72, 75].forEach((m, i) => this.bell(m, t + 1.35 + i * 0.09, 0.07));
+        break;
+      case 'ralentit': [79, 77, 74].forEach((m, i) => this.tone('sine', hz(m), t + i * (0.16 + i * 0.05), 0.006, 0.06, 0.3, this.sfx, 0.97)); break; // l'air se traîne
+      case 'cale':
+        // Tic… tac… puis rien
+        [0, 0.3, 0.72].forEach((d, i) => this.tick(t + d, 0.36 - i * 0.09, i % 2 === 1, this.sfx));
+        this.tone('triangle', 330, t + 0.74, 0.004, 0.16, 0.5, this.sfx, 0.5);
+        break;
+      case 'retend': [72, 79, 84].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.055, 0.004, 0.07, 0.4)); break;
+      case 'perpetuel': [72, 75, 79, 84, 87, 91, 96].forEach((m, i) => this.bell(m, t + i * 0.05, 0.05)); break;
+      case 'grignote':
+        for (let i = 0; i < 5; i++) this.hiss(t + i * 0.055, 0.001, 0.34, 0.025, 'bandpass', 3300 + (i % 2) * 700, 6);
+        this.squeak(t + 0.3, 1700, 0.09);
+        break;
+      case 'attire':
+        [123, 124.2].forEach((f) => this.tone('sawtooth', f, t, 0.12, 0.09, 0.5, this.sfx, 1.35));
+        this.knock(t + 0.5, 1);
+        break;
+      case 'ouvre': // le volet du chalet
+        this.hiss(t, 0.05, 0.4, 0.16, 'bandpass', 1100, 5, 1.7);
+        this.tick(t + 0.2, 0.6, true, this.sfx);
+        break;
+      case 'coucou': [[82, 0], [78, 0.27]].forEach(([m, d]) => {
+        this.tone('sine', hz(m), t + d, 0.015, 0.12, 0.2, this.sfx, 0.985);
+        this.tone('triangle', hz(m), t + d, 0.02, 0.05, 0.16, this.sfx, 0.985);
+        this.hiss(t + d, 0.01, 0.08, 0.12, 'bandpass', hz(m), 2);
+      }); break;
+      case 'retient': // l'aiguille force contre la lumière
+        this.tone('sawtooth', 92, t, 0.05, 0.16, 0.5, this.sfx, 1.3);
+        [0, 0.12, 0.26].forEach((d, i) => this.tick(t + d, 0.42, i % 2 === 1, this.sfx));
+        break;
+      case 'craque':
+        // Le grand ressort lâche
+        this.crash(t, 0.55);
+        for (let i = 0; i < 3; i++) this.tone('sawtooth', 300 + i * 90, t + i * 0.12, 0.003, 0.12, 0.42, this.sfx, i % 2 ? 0.35 : 2.6);
+        for (let i = 0; i < 10; i++) this.tick(t + 0.2 + i * 0.05, 0.3 - i * 0.02, i % 2 === 1, this.sfx);
+        this.tollBell(44, t + 0.1, 0.16, this.sfx);
+        break;
+      case 'balaie': this.hiss(t, 0.12, 0.34, 0.5, 'bandpass', 700, 1.4, 1.8); this.tone('sine', 140, t, 0.01, 0.3, 0.3, this.sfx, 0.7); break;
+      case 'sonne': // un des douze coups
+        this.tollBell(48, t, 0.24, this.sfx);
+        this.tollBell(60, t + 0.02, 0.07, this.sfx);
+        this.hiss(t, 0.4, 0.14, 1.3, 'lowpass', 420, 0.7, 0.4);
+        break;
+      // Le grand manège
+      case 'hennit':
+        for (let i = 0; i < 7; i++) this.tone('sawtooth', (900 - i * 62) * (i % 2 ? 1.12 : 1), t + i * 0.06, 0.008, 0.11, 0.06, this.sfx, 0.92);
+        this.sleighBells(t + 0.35, 1, 0.05);
+        break;
+      case 'enfourche':
+        [0, 0.13, 0.26].forEach((d, i) => this.hiss(t + d, 0.001, 0.4 - i * 0.05, 0.05, 'bandpass', 900 + (i % 2) * 300, 4)); // trois coups de sabot
+        [75, 79, 84].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.06, 0.06));
+        break;
+      case 'manege':
+        [60, 63, 67, 72, 75, 79, 84, 87, 91].forEach((m, i) => this.bell(m, t + i * 0.055, 0.055));
+        [48, 60, 67, 72].forEach((m) => this.reed(m, t + 0.5, 1.6, 0.034, this.sfx));
+        this.sleighBells(t + 0.4, 3, 0.05);
         break;
       // La Mer miroir
       case 'fele':
@@ -1486,7 +1640,7 @@ export class Sound {
         this.crash(t, 0.6);
         this.hiss(t + 0.1, 0.25, 0.16, 1.3, 'lowpass', 900, 0.5, 0.4);
         break;
-      case 'corne': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, ballon: 349, avion: 185, dirigeable: 110, palace: 87, felouque: 247, char: 330, roulotte: 156, serail: 104, gondole: 277, aviron: 370, catamaran: 196, opera: 116 }[e.kind] ?? 160, t, 0.3, 0.04); break;
+      case 'corne': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, ballon: 349, avion: 185, dirigeable: 110, palace: 87, felouque: 247, char: 330, roulotte: 156, serail: 104, gondole: 277, aviron: 370, catamaran: 196, opera: 116, ferblanc: 466, grenouille: 311, tortillard: 415, boite: 147 }[e.kind] ?? 160, t, 0.3, 0.04); break;
       case 'cloche':
         this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t, 0.17, this.sfx);
         this.tollBell([50, 53, 55, 57][(e.id ?? 0) % 4], t + 0.75, 0.085, this.sfx);
@@ -1694,6 +1848,11 @@ export class Sound {
           // Un glas, et la nuit qui se retire
           for (const d of [0, 1.1, 2.2]) this.bell(38, t + d, 0.28);
           this.hiss(t, 1.4, 0.3, 1.6, 'lowpass', 260, 0.7, 0.4);
+        } else if (e.kind === 'minuit') {
+          // Le mécanisme se réveille, puis l'horloge sonne
+          for (let i = 0; i < 16; i++) this.tick(t + i * 0.11, 0.1 + i * 0.016, i % 2 === 1, this.sfx);
+          [0, 1.05, 2.1].forEach((d, i) => this.tollBell(48, t + 1.8 + d, 0.24 - i * 0.05, this.sfx));
+          this.tone('sine', 70, t, 0.8, 0.3, 1.6, this.sfx, 0.7);
         } else if (e.kind === 'narcisse') {
           // Un chant très doux, puis le même, plus bas, dans le verre
           this.swan(t, 0.3);
@@ -1711,6 +1870,11 @@ export class Sound {
           this.swan(t, 0.34, 1.05);
           break;
         }
+        if (e.kind === 'minuit') {
+          [0, 0.24, 0.48].forEach((d) => this.tollBell(46, t + d, 0.13, this.sfx));
+          for (let i = 0; i < 12; i++) this.tick(t + i * 0.055, 0.24, i % 2 === 1, this.sfx);
+          break;
+        }
         if (e.kind === 'tour') this.bell(35, t, 0.3);
         this.roar(t, e.kind === 'tour' ? 41 : 62, 1.3, 0.34);
         break;
@@ -1723,13 +1887,24 @@ export class Sound {
         this.crash(t, 0.7);
         this.bell(50, t, 0.2);
         break;
-      case 'blesse': night?.boss?.type === 'narcisse' ? this.swan(t + 0.05, 0.2, 1.3) : this.roar(t + 0.05, 150, 0.7, 0.24); break;
+      case 'blesse':
+        if (night?.boss?.type === 'narcisse') this.swan(t + 0.05, 0.2, 1.3);
+        else if (night?.boss?.type === 'minuit') {
+          this.crash(t, 0.35);
+          [0, 0.07, 0.16].forEach((d, i) => this.tone('sawtooth', 520 - i * 120, t + d, 0.002, 0.1, 0.3, this.sfx, 2.2)); // un ressort saute
+          this.tollBell(55, t + 0.05, 0.1, this.sfx);
+        } else this.roar(t + 0.05, 150, 0.7, 0.24);
+        break;
       case 'recif': this.hiss(t, 0.1, 0.5, 1, 'lowpass', 900, 0.4, 0.4); break;
       case 'victoire':
         if (night?.boss?.type === 'narcisse') {
           // Deux cygnes s'appellent, et la mer se remet à respirer.
           [0, 0.7, 1.5, 2.1].forEach((d, i) => this.swan(t + d, 0.24 - i * 0.04, i % 2 ? 1.26 : 1));
           this.shore.gain.setTargetAtTime(1.3, t + 0.8, 1.6);
+        } else if (night?.boss?.type === 'minuit') {
+          // Les rouages ralentissent… et l'horloge se remet à l'heure, tout doucement.
+          for (let i = 0; i < 9; i++) this.tick(t + i * 0.1 + i * i * 0.012, 0.36 - i * 0.03, i % 2 === 1, this.sfx);
+          [79, 75, 77, 70].forEach((m, i) => this.tollBell(m - 12, t + 2.1 + i * 0.42, 0.13, this.sfx));
         } else this.roar(t, 58, 3, 0.4);
         [62, 66, 69, 74, 78, 81, 86].forEach((m, i) => this.bell(m, t + 0.9 + i * 0.12, 0.1));
         break;

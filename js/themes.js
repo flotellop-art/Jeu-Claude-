@@ -1,4 +1,4 @@
-// La musique des huit mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
+// La musique des neuf mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
 // `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
@@ -191,7 +191,30 @@ const miroir = {
   tune: [...there, ...backwards(there, 3)],
 };
 
-export const THEMES = { cap, glace, feu, ys, bout, ciel, sable, miroir, route };
+const Fm = [41, [56, 60, 65]];
+const Ab = [44, [56, 60, 63]];
+const Bb7 = [46, [56, 62, 65]];
+const G7 = [43, [55, 59, 65]];
+
+// La Mer mécanique : une ritournelle d'automate, en do mineur, réglée comme une horloge.
+const meca = {
+  beats: 4, bright: minor([3, 8, 10]),
+  bpm: { titre: 116, nuit: 96, boss: 148, aube: 112, gagne: 124, perdu: 60 },
+  chords: [Cm, Ab, Fm, G7, Cm, Eb, Fm, G7, Ab, Bb7, Eb, Cm, Fm, Ab, G7, Cm],
+  boss: [Cm, Cm, Ab, Ab, Fm, Fm, G7, G7],
+  tune: [
+    [[0, 0.5, 72], [0.5, 0.5, 75], [1, 0.5, 79], [1.5, 0.5, 75], [2, 1, 84], [3, 1, 79]], [[0, 0.5, 80], [0.5, 0.5, 79], [1, 0.5, 77], [1.5, 0.5, 75], [2, 2, 72]],
+    [[0, 0.5, 77], [0.5, 0.5, 80], [1, 0.5, 84], [1.5, 0.5, 80], [2, 1, 77], [3, 1, 72]], [[0, 0.5, 74], [0.5, 0.5, 77], [1, 0.5, 79], [1.5, 0.5, 83], [2, 2, 79]],
+    [[0, 0.5, 72], [0.5, 0.5, 75], [1, 0.5, 79], [1.5, 0.5, 75], [2, 1, 84], [3, 1, 87]], [[0, 0.5, 86], [0.5, 0.5, 84], [1, 0.5, 82], [1.5, 0.5, 79], [2, 2, 75]],
+    [[0, 0.5, 80], [0.5, 0.5, 79], [1, 0.5, 77], [1.5, 0.5, 75], [2, 1, 77], [3, 1, 80]], [[0, 0.5, 79], [0.5, 0.5, 77], [1, 0.5, 74], [1.5, 0.5, 71], [2, 2, 67]],
+    [[0, 1.5, 84], [1.5, 0.5, 82], [2, 1, 80], [3, 1, 75]], [[0, 1.5, 82], [1.5, 0.5, 80], [2, 1, 77], [3, 1, 74]],
+    [[0, 0.5, 79], [0.5, 0.5, 82], [1, 0.5, 87], [1.5, 0.5, 82], [2, 2, 79]], [[0, 0.5, 75], [0.5, 0.5, 79], [1, 0.5, 84], [1.5, 0.5, 79], [2, 2, 75]],
+    [[0, 0.5, 77], [0.5, 0.5, 80], [1, 0.5, 84], [1.5, 0.5, 80], [2, 1, 89], [3, 1, 84]], [[0, 0.5, 87], [0.5, 0.5, 84], [1, 0.5, 80], [1.5, 0.5, 75], [2, 2, 80]],
+    [[0, 0.5, 79], [0.5, 0.5, 83], [1, 0.5, 86], [1.5, 0.5, 83], [2, 0.5, 79], [2.5, 0.5, 77], [3, 0.5, 74], [3.5, 0.5, 71]], [[0, 1, 72], [1, 1, 79], [2, 2, 84]],
+  ],
+};
+
+export const THEMES = { cap, glace, feu, ys, bout, ciel, sable, miroir, meca, route };
 
 // Ce que joue chaque moment de la partie.
 export const SCENES = {

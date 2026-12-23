@@ -2,6 +2,7 @@
 // une scaphandrière à éclairer, un chat qui chasse. `n` est la nuit en cours ; leur hasard est à part.
 import { makeRng, mixSeed } from './rng.js';
 import { ISLAND_R, PORT, dist, toward } from './space.js';
+import { RIMS } from './gears.js';
 import { MONSTERS } from './monsters.js';
 
 export const DIVE_TIME = 15; // secondes de lumière pour remonter le coffre
@@ -60,9 +61,15 @@ const plongee = {
 function calm(n, luck) {
   for (let i = 0; i < 80; i++) {
     const p = { x: luck.range(-n.hw + 9, n.hw - 9), y: luck.range(-n.hh + 10, n.hh - 10) };
-    const far = Math.hypot(p.x, p.y);
+    let far = Math.hypot(p.x, p.y);
+    if (n.wheels.length) {
+      // Entre deux grandes roues : aucun pignon n'y passe jamais.
+      const rim = RIMS.reduce((a, b) => (Math.abs(b - far) < Math.abs(a - far) ? b : a));
+      [p.x, p.y, far] = [(p.x * rim) / far, (p.y * rim) / far, rim];
+      if (Math.abs(p.x) > n.hw - 6 || Math.abs(p.y) > n.hh - 8) continue;
+    }
     if (far < ISLAND_R + 13 || far > 56 || dist(p, PORT) < 20) continue;
-    if (n.reefs.concat(n.ice).some((r) => dist(r, p) < r.r + 6) || n.pools.some((r) => dist(r, p) < r.r + 4)) continue;
+    if ((n.wheels.length ? n.ice : n.reefs.concat(n.ice)).some((r) => dist(r, p) < r.r + 6) || n.pools.some((r) => dist(r, p) < r.r + 4)) continue;
     return p;
   }
   return null;

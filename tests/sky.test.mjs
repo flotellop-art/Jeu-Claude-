@@ -44,7 +44,7 @@ test('la Mer de nuages s’ouvre après le Bout du monde, et vient après l’hi
   const seas = Object.fromEntries(SEA_IDS.map((id) => [id, { won: 0 }]));
   assert.ok(!isOpen('ciel', seas));
   assert.ok(isOpen('ciel', { ...seas, bout: { won: 1 } }));
-  assert.deepEqual(TALE_SEAS, SEA_IDS.filter((id) => !['ciel', 'sable', 'miroir'].includes(id)));
+  assert.deepEqual(TALE_SEAS, SEA_IDS.filter((id) => !['ciel', 'sable', 'miroir', 'meca'].includes(id)));
   assert.equal(complete({}).seas.ciel.won, 0);
 });
 
@@ -204,7 +204,7 @@ test('les cartes de l’altitude ne sortent que là-haut', () => {
 });
 
 test('pas de plancton dans les nuages, ni en partie, ni sur la carte', () => {
-  assert.ok(SPECIAL_IDS.every((id) => ['cap', 'ciel', 'sable', 'miroir'].some((sea) => specialsOf(sea).includes(id))));
+  assert.ok(SPECIAL_IDS.every((id) => ['cap', 'ciel', 'sable', 'miroir', 'meca'].some((sea) => specialsOf(sea).includes(id))));
   for (let seed = 0; seed < 200; seed++) {
     assert.notEqual(nightPlan(seed, 5, 'ciel').special, 'plancton');
     for (const s of chart(seed, SEA_IDS).stops) if (s.kind === 'grande' && SEAS[s.sea].air) assert.notEqual(s.weather, 'plancton');

@@ -277,7 +277,7 @@ const LIST = {
   ],
   meca: [
     {
-      id: 'assiettes', name: 'Les assiettes chinoises', text: 'Dix jouets en mer, et leurs ressorts presque à plat. Cours de l’un à l’autre.', by: 'temps', best: [44, 58], limit: 170,
+      id: 'manivelle', name: 'À bout de ressort', text: 'Dix jouets en mer, et leurs ressorts presque à plat. Cours de l’un à l’autre.', by: 'temps', best: [44, 58], limit: 170,
       reefs: 3, sky: { clear: true, rust: 1.25 }, fleet: () => fleet(['ferblanc', 'grenouille'], [1, 1, 1.5, 1.5, 2, 2, 2.5, 2.5, 3, 3], [-90, 180, 0, -45, -135, 25, 155, -70, -110, 5], { with: { spring: 0.55 } }),
     },
     {

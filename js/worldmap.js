@@ -32,12 +32,10 @@ const FOG = '<path d="M14 72c-9-14 6-26 19-18 4-18 34-19 39-2 15-7 30 7 21 20z" 
 
 // Le voyage serpente : de bas en haut sur une feuille debout, en deux rangs sur une feuille couchée.
 export function worldLayout(w, h) {
-  const wide = w > h * 1.12;
-  const cols = wide ? 5 : 2;
-  const rows = Math.ceil(SEA_IDS.length / cols);
   const pad = 22;
-  const [cw, ch] = [(w - pad * 2) / cols, (h - pad * 2) / rows];
-  const k = Math.min(cw / 134, (ch - 20) / 92, 1.9);
+  // Autant de colonnes qu'il en faut pour que les îles soient les plus grandes possible.
+  const [k, cols] = [2, 3, 4, 5].map((n) => [Math.min((w - pad * 2) / n / 134, ((h - pad * 2) / Math.ceil(SEA_IDS.length / n) - 20) / 92, 1.9), n]).reduce((a, b) => (b[0] > a[0] + 0.01 ? b : a));
+  const [cw, ch] = [(w - pad * 2) / cols, (h - pad * 2) / Math.ceil(SEA_IDS.length / cols)];
   const place = {};
   for (const [i, id] of SEA_IDS.entries()) {
     const row = Math.floor(i / cols);
@@ -83,7 +81,7 @@ export const WORLD_SCREENS = {
     const box = this.screen.querySelector('.atlas');
     const l = worldLayout(box.clientWidth, box.clientHeight);
     const at = ({ x, y }) => `left:${r1(x)}px;top:${r1(y)}px`;
-    const size = `width:${r1(Math.min(l.cw, 126 * l.k))}px;height:${r1(96 * l.k + 20)}px`;
+    const size = `width:${r1(Math.min(l.cw, Math.max(126 * l.k, l.cw < 150 ? 0 : 156)))}px;height:${r1(96 * l.k + 20)}px`;
     box.innerHTML = `${drawWorld(l, seas)}${SEA_IDS.map((id) => `<button class="escale" style="${at({ x: l.place[id].x, y: l.place[id].y + 9 })};${size}" data-do="viser" data-arg="${id}" aria-pressed="false" aria-label="${SEAS[id].name}, ${state(id, seas[id], seas)}">${seas[id].won ? `<i class="dormeur">${ICONS[SEAS[id].boss]}</i>` : ''}</button>`).join('')}
       <i class="bernique" style="${at(this.moored(l.place[sea], l))}">${ICONS.navire}</i>`;
     box.style.setProperty('--k', Math.min(1, l.k).toFixed(2));
