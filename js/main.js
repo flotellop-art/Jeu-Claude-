@@ -65,8 +65,7 @@ import { makeArts } from './artui.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
-import { isEve } from './noel.js';
-import { decorFor, feastOn } from './feasts.js';
+import { decorFor, mottoOn } from './feasts.js';
 import { paintNews } from './paint.js';
 import { current, freshPages } from './almanac.js';
 import { closeDay } from './today.js';
@@ -130,7 +129,7 @@ const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) 
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
 const showTitle = () => {
-  ui.title(saved(), today(), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''), world.noel);
+  ui.title(saved(), today(), mottoOn() || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''), world.noel);
   world.lampAt = ui.clearing();
 };
 

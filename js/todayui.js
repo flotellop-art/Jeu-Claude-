@@ -49,7 +49,7 @@ export const TODAY_SCREENS = {
         <h2>Aujourd’hui</h2><p>${season(now)}<br>${moonSvg(phase)} ${moonName(phase)}${full ? '' : `, pleine ${nights === 1 ? 'demain soir' : `dans ${nights} soirs`}`}.</p></header>
       ${this.feats(feats)}
       <div class="cote">${doors.join('')}</div>
-      <p>${n === CHORES.length ? 'Quatre sur quatre. Le phare te doit un café.' : `${n || 'Rien'} sur ${CHORES.length} pour l’instant. ${n ? 'La journée n’est pas finie.' : 'Il n’est jamais trop tard, il est seulement tard.'}`}${pleins.n ? ` ${plural(pleins.n, 'journée pleine', 'journées pleines')} au carnet.` : ''}</p>
+      <p>${n === CHORES.length ? 'Quatre sur quatre. Le phare te doit un café.' : `${n || 'Rien'} sur ${CHORES.length} pour l’instant. ${n ? 'La journée n’est pas finie.' : now.getHours() < 5 || now.getHours() > 20 ? 'Il n’est jamais trop tard, il est seulement tard.' : 'La mer a tout son temps.'}`}${pleins.n ? ` ${plural(pleins.n, 'journée pleine', 'journées pleines')} au carnet.` : ''}</p>
       <section class="bulletin"><h3>Le bulletin de mer</h3>${bulletin(day, seas).map(({ name, text }) => `<p><b>${name}</b> ${text}</p>`).join('')}</section>
       <div class="pile bas"><button class="gros" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
   },

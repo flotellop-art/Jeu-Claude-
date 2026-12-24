@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEASTS, decorFor, decors, daysTo, easter, feastOn, nextFeast } from '../js/feasts.js';
+import { FEASTS, decorFor, decors, daysTo, easter, feastOn, mottoOn, nextFeast } from '../js/feasts.js';
 import { isNoel } from '../js/noel.js';
 import { DECORS, buildDecor, buildPart } from '../js/decor.js';
 
@@ -39,6 +39,16 @@ test('on compte les jours jusqu’à la fête, pas jusqu’à son décor', () =>
   assert.deepEqual([left('paques', 2027, 2, 14), left('juillet', 2027, 4, 1), left('halloween', 2027, 9, 1), left('rois', 2026, 12, 31)], [42, 104, 60, 6]);
 });
 
+test('l’accueil a un mot pour la veille et pour le jour même', () => {
+  const word = (y, m, d) => mottoOn(new Date(y, m - 1, d, 20));
+  assert.deepEqual([[2026, 12, 23], [2026, 12, 26], [2026, 9, 10]].map((d) => word(...d)), ['', '', '']);
+  assert.match(word(2026, 12, 24), /^Veille de Noël/);
+  assert.match(word(2026, 12, 25), /^Joyeux Noël/);
+  assert.match(word(2026, 12, 31), /^Dernière nuit/);
+  assert.match(word(2027, 1, 1), /^Bonne année/);
+  assert.equal(word(2027, 2, 13), word(2027, 2, 14));
+});
+
 test('le choix du joueur passe avant le calendrier', () => {
   const day = new Date(2026, 9, 31);
   assert.equal(decorFor('date', day).id, 'halloween');
@@ -53,7 +63,7 @@ test('l’atelier peut tout montrer', () => {
   assert.equal(list.length, FEASTS.length + 2);
   assert.match(list[0].text, /Halloween, le 24 octobre/);
   for (const f of list) {
-    assert.ok(f.name && f.text.length < 96 && !/['"]/.test(f.text + f.name + (f.motto ?? '')), f.id);
+    assert.ok(f.name && f.text.length < 96 && !/['"]/.test([f.text, f.name, f.motto, f.eve, f.onDay].join('')), f.id);
     assert.ok(!/["()']/.test(f.swatch.slice(f.swatch.indexOf('(') + 1, -1)), f.id);
   }
 });

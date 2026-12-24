@@ -2,7 +2,6 @@
 import { Builder, TAU } from './models.js';
 
 export const isNoel = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 18) || (d.getMonth() === 0 && d.getDate() <= 2);
-export const isEve = (d = new Date()) => d.getMonth() === 11 && d.getDate() === 24;
 
 const BULBS = ['#ff6a4d', '#ffd15c', '#7fe0a0', '#7fc8ff', '#ff9ad0'];
 const LIGHTS = [[1, 0.36, 0.25], [1, 0.78, 0.32], [0.42, 0.9, 0.55], [0.42, 0.74, 1], [1, 0.55, 0.8]];
