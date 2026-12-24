@@ -10,7 +10,8 @@ import { portrait } from './portraits.js';
 import { of, plural } from './text.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const both = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : names[0]);
+export const headline = (names) => (names.length > 1 ? 'Égalité !' : `${names[0]} gagne !`);
+export const both = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : names[0]);
 
 // Le compte d'un jeu, en toutes lettres puis en grand.
 export const words = (game, score) => (game.tenths ? `${(score / 10).toFixed(1).replace('.', ',')} ${score < 20 ? 'seconde' : 'secondes'}` : plural(score, ...game.unit));
@@ -46,28 +47,31 @@ export const badge = (coat, lit = false) => `<svg class="ecusson" viewBox="0 0 4
 
 const LOW = 30; // hauteur d'un phare sans étage
 const HIGH = 176; // et du plus haut possible
-// Les phares de tous, côte à côte. `from` : leurs étages d'avant, d'où ils poussent. `won` : ceux qui s'allument.
-function towers(party, now, from = now, won = []) {
+export const STAGE = { w: 360, h: 256, top: 14, ground: 236 }; // le dessin des phares, du ciel à la mer
+const rise = (party, floor) => LOW + (floor * (HIGH - LOW)) / summit(party);
+// Où écrire le nom et les étages d'un phare. À cinq ou six, un nom sur deux descend d'une ligne.
+export const signs = (party, i, floor) => ({ x: (STAGE.w / party.crew.length) * (i + 0.5), name: STAGE.ground + 25 + (party.crew.length > 4 && i % 2 ? 17 : 0), count: STAGE.ground - rise(party, floor) - 34 });
+
+// Les phares de tous, côte à côte. `from` : leurs étages d'avant, d'où ils poussent. `won` : ceux qui s'allument. `bare` : sans les mots, avec cette marge de chaque côté, pour l'affiche.
+export function towers(party, now, { from = now, won = [], bare = 0 } = {}) {
   const n = party.crew.length;
-  const [w, ground] = [360, 236];
+  const { w, ground } = STAGE;
   const gap = w / n;
-  const unit = (HIGH - LOW) / summit(party);
   const beams = [];
   const cols = party.crew.map((p, i) => {
     const coat = COATS[p.coat];
-    const x = gap * (i + 0.5);
-    const h = LOW + now[i] * unit;
+    const { x, name, count } = signs(party, i, now[i]);
+    const h = rise(party, now[i]);
     const lit = won.includes(i);
-    const low = n > 4 && i % 2 ? 17 : 0; // à cinq ou six, les noms se décalent
-    if (lit) beams.push(`<g class="eventail" transform="translate(${x.toFixed(1)} ${(ground - h - 9).toFixed(1)})"><path d="M0 0L-210 -40V40z"/><path d="M0 0L210 -40V40z"/></g>`);
+    if (lit) beams.push(`<g class="eventail" fill="url(#t-feu)" transform="translate(${x.toFixed(1)} ${(ground - h - 9).toFixed(1)})"><path d="M0 0L-210 -40V40z"/><path d="M0 0L210 -40V40z"/></g>`);
     return `<g transform="translate(${x.toFixed(1)} ${ground})">
-      <g clip-path="url(#t-sol)"><g class="pousse" style="--creux: ${((now[i] - from[i]) * unit).toFixed(1)}px; --rang: ${i}"><g transform="translate(0 ${(-h).toFixed(1)})">${shaft(coat, h + 60, lit)}</g></g></g>
+      <g clip-path="url(#t-sol)"><g class="pousse" style="--creux: ${(h - rise(party, from[i])).toFixed(1)}px; --rang: ${i}"><g transform="translate(0 ${(-h).toFixed(1)})">${shaft(coat, h + 60, lit)}</g></g></g>
       <ellipse cy="3" rx="${Math.min(26, gap * 0.44).toFixed(1)}" ry="6" fill="#22333b"/>
-      <text y="${25 + low}">${esc(p.name)}</text><text class="etages" y="${(-h - 34).toFixed(1)}">${now[i]}</text></g>`;
+      ${bare ? '' : `<text y="${name - ground}">${esc(p.name)}</text><text class="etages" y="${(count - ground).toFixed(1)}">${now[i]}</text>`}</g>`;
   });
-  return `<svg class="phares" viewBox="0 -14 360 ${n > 4 ? 298 : 282}" role="img" aria-label="${party.crew.map((p, i) => `${esc(p.name)} : ${plural(now[i], 'étage', 'étages')}`).join(', ')}">
+  return `<svg class="phares" xmlns="http://www.w3.org/2000/svg" viewBox="${-bare} -${STAGE.top} ${w + bare * 2} ${bare ? STAGE.h + STAGE.top : n > 4 ? 298 : 282}" role="img" aria-label="${party.crew.map((p, i) => `${esc(p.name)} : ${plural(now[i], 'étage', 'étages')}`).join(', ')}">
     <defs>${party.crew.map((p) => weave(COATS[p.coat])).join('')}${SHADE}<radialGradient id="t-feu" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="200"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".95"/><stop offset=".3" stop-color="#ffd58a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient><clipPath id="t-sol"><path d="M-400 -400h800v403h-800z"/></clipPath></defs>
-    ${beams.join('')}${cols.join('')}<path class="flot" d="M0 ${ground + 6}q15 -5 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0" /></svg>`;
+    ${beams.join('')}${cols.join('')}${bare ? '' : `<path class="flot" d="M0 ${ground + 6}q15 -5 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0" />`}</svg>`;
 }
 
 // --- Les écrans -----------------------------------------------------------------------
@@ -138,7 +142,7 @@ export const RELAY_SCREENS = {
     const tops = list.filter((r) => r.place === 0 && r.gain).map((r) => esc(crew[r.who].name));
     const left = games.length - round - 1;
     this.show('panneau', `<section class="carte etroite quart"><header><h2>${game.name}</h2><p>${tops.length === crew.length ? 'Tout le monde à égalité !' : tops.length ? `${both(tops)} ${tops.length > 1 ? 'l’emportent' : 'l’emporte'}.` : 'Personne n’a marqué. La mer, elle, est contente.'}</p></header>
-      ${towers(party, now, was)}
+      ${towers(party, now, { from: was })}
       <ol class="rangs">${list.map((r) => this.relayRow(party, r, r.gain ? `+ ${plural(r.gain, 'étage', 'étages')}` : 'rien')).join('')}</ol>
       <div class="pile bas"><button class="gros" data-do="relais-jeu" data-retour>${left === 1 ? 'Dernier jeu, il compte double' : `Jeu ${round + 2} sur ${games.length}`}</button></div></section>`);
   },
@@ -150,10 +154,10 @@ export const RELAY_SCREENS = {
     const won = board.filter((r) => r.place === 0).map((r) => r.who);
     const names = won.map((i) => esc(crew[i].name));
     const [all, was] = [floors(party), floors(party, party.games.length - 1)];
-    this.show('panneau', `<section class="carte etroite quart"><header><h2>${names.length > 1 ? 'Égalité !' : `${names[0]} gagne !`}</h2><p>${names.length > 1 ? `${both(names)} ont des phares de la même taille.` : `${plural(board[0].total, 'étage', 'étages')}. On voit son phare depuis Lisbonne.`}</p></header>
-      ${towers(party, all, was, won)}
+    this.show('panneau', `<section class="carte etroite quart"><header><h2>${headline(names)}</h2><p>${names.length > 1 ? `${both(names)} ont des phares de la même taille.` : `${plural(board[0].total, 'étage', 'étages')}. On voit son phare depuis Lisbonne.`}</p></header>
+      ${towers(party, all, { from: was, won })}
       <ul class="guide palmares">${prizes(party).map((p) => `<li>${ICONS[p.icon]}<div><b>${esc(crew[p.who].name)}</b><p>${p.text}</p></div></li>`).join('')}</ul>
-      <div class="pile bas"><button class="gros" data-do="relais-revanche">La revanche</button><div class="deux"><button class="fin" data-do="relais-equipage">L’équipage</button><button class="fin" data-do="titre" data-retour>L’accueil</button></div></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="relais-revanche">La revanche</button><div class="deux trio"><button class="fin" data-do="relais-affiche">L’affiche</button><button class="fin" data-do="relais-equipage">L’équipage</button><button class="fin" data-do="titre" data-retour>L’accueil</button></div></div></section>`);
   },
 
   // Tous les jeux, un par un, avec ses records.

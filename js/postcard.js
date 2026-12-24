@@ -9,7 +9,7 @@ const PAPER = '#f8ebcb';
 const INK = '#3a2a1c';
 const RED = '#8d3b2c';
 
-const load = (src) => new Promise((ok) => {
+export const load = (src) => new Promise((ok) => {
   const img = new Image();
   img.onload = () => ok(img);
   img.onerror = () => ok(null);
@@ -17,7 +17,7 @@ const load = (src) => new Promise((ok) => {
 });
 
 // Écrit sur une ligne, en réduisant la lettre jusqu'à ce que la ligne tienne.
-function line(c, text, x, y, size, face, room) {
+export function line(c, text, x, y, size, face, room) {
   for (let s = size; ; s -= 2) {
     c.font = `${s}px ${face}`;
     if (c.measureText(text).width <= room || s < 20) break;

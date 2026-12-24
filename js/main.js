@@ -1087,7 +1087,7 @@ const crossing = makeHelm(apart);
 const fishing = makeLamparo(apart);
 const foggy = makeFogWatch(apart);
 const relay = makeRelay({
-  saved, save, toTitle,
+  saved, save, toTitle, today,
   get rivals() { return rivals; },
   get mode() { return mode; },
   set mode(m) { mode = m; },

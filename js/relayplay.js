@@ -2,12 +2,15 @@
 // `app` est le jeu (main.js). La soirée et ses classements sont dans relay.js, les jeux dans relaygames.js, les écrans dans relayui.js.
 import { COATS, FORMS, LENGTHS, MOST, cleanName, crewFrom, floors, invite, mark, newParty, newcomer, nextRound, nickFor, playerNow, ranking, roundOf, settle, soloCrew } from './relay.js';
 import { GAMES, HOLDS, LIVES, Turn, gameOf, trialFor } from './relaygames.js';
+import { drawPoster } from './relayposter.js';
+import { keeperOf } from './postcard.js';
 import { plural } from './text.js';
 
 const COUNT = 3; // secondes avant le départ
 
 export function makeRelay(app) {
   let turn = null; // le tour en cours
+  let over = null; // la dernière soirée finie, pour son affiche
   let told = 0; // ce que le compte à rebours a déjà dit
   let drill = null; // un jeu choisi seul, hors de toute soirée : une soirée d'un joueur et d'un jeu, qui ne se garde pas
   const book = () => app.saved().relais;
@@ -77,6 +80,7 @@ export function makeRelay(app) {
       return ring({ type: 'etages', count: Math.max(...floors(p, p.round + 1)) - Math.min(...floors(p, p.round)) });
     }
     // La soirée est finie : elle ne se reprend plus, mais la revanche garde l'équipage.
+    over = p;
     app.ui.relayEnd(p);
     ring({ type: 'etages', count: 12 });
     ring({ type: 'podium' });
@@ -252,6 +256,15 @@ export function makeRelay(app) {
         if (!busy() || !party()) return;
         nextRound(party());
         call();
+      },
+      'relais-affiche': async () => {
+        if (!over) return;
+        const from = app.ui.page;
+        const canvas = await drawPoster(over, app.today());
+        const keep = await keeperOf(canvas, 'chacun-son-quart.jpg').catch(() => null);
+        if (app.ui.page !== from) return;
+        app.sound.play('papier');
+        app.ui.postcard(canvas.toDataURL('image/jpeg', 0.92), keep, { alt: 'L’affiche de la soirée : les phares de chacun, et tous les prix', w: canvas.width, h: canvas.height });
       },
       'relais-pause': () => app.toTitle(),
     },

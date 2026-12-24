@@ -12,6 +12,7 @@ import { ICONS } from '../js/icons.js';
 import { SEAS } from '../js/seas.js';
 import { complete } from '../js/save.js';
 import { merge } from '../js/merge.js';
+import { signs, towers } from '../js/relayui.js';
 import { of } from '../js/text.js';
 
 const crewOf = (n) => {
@@ -320,4 +321,18 @@ test('trente secondes : trois étoiles par jeu, et des records qui se retrouvent
   const [here, there] = [{ relais: { tops: { pointe: 9, faux: 4 } } }, { relais: { tops: { pointe: 12 } }, at: 5 }];
   assert.deepEqual(merge(here, there, {}).relais.tops, { pointe: 12, faux: 4 });
   assert.deepEqual(complete({ relais: { crew: [], nights: 2 } }).relais.tops, {});
+});
+
+test('les phares se dessinent avec leurs noms à l’écran, et sans un mot pour l’affiche', () => {
+  const party = played([[9, 7, 12, 3, 5, 0], [1, 2, 3, 4, 5, 6], [3, 3, 9, 9, 2, 1]]);
+  party.crew[2].name = 'Zoé & Léo';
+  const now = floors(party);
+  const page = towers(party, now, { won: [2] });
+  assert.ok(page.includes('Zoé &amp; Léo') && page.includes('class="etages"') && page.includes('class="eventail"'));
+  const art = towers(party, now, { won: [2], bare: 18 });
+  assert.ok(!art.includes('<text') && art.includes('viewBox="-18 -14 396 270"') && art.includes('xmlns='));
+  assert.ok(!page.includes('NaN') && !art.includes('NaN'));
+  // Plus on a d'étages, plus le compte s'écrit haut ; les noms voisins ne se touchent pas.
+  assert.ok(signs(party, 0, 9).count < signs(party, 0, 2).count);
+  assert.notEqual(signs(party, 0, 0).name, signs(party, 1, 0).name);
 });
