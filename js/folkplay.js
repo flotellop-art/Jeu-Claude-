@@ -34,7 +34,7 @@ export function makeFolk(app) {
   function people(sea, more) {
     const { world } = app;
     const places = VILLAGE[sea].slice(0, world.built[sea]).map((_, i) => viewOf(sea, i));
-    return new Folk({ sea, ground: app.ground(sea), places, feast: app.feast(), cat: true, seed: 1 + Math.floor(Math.random() * 1e6), ...more });
+    return new Folk({ sea, ground: app.ground(sea), places, feast: app.feast(), moment: app.moment(), cat: true, seed: 1 + Math.floor(Math.random() * 1e6), ...more });
   }
   function clear() {
     life?.crowd.drop();

@@ -65,7 +65,7 @@ import { makeArts } from './artui.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
-import { decorFor, mottoOn } from './feasts.js';
+import { daysTo, decorFor, mottoOn } from './feasts.js';
 import { paintNews } from './paint.js';
 import { current, freshPages } from './almanac.js';
 import { closeDay } from './today.js';
@@ -1089,6 +1089,10 @@ const folk = makeFolk({
   get ui() { return ui; },
   get sound() { return sound; },
   feast: () => decorFor(saved().paint.decor, new Date())?.id ?? '',
+  moment: () => {
+    const feast = decorFor(saved().paint.decor, new Date());
+    return feast ? { 1: 'veille', 0: 'jour' }[daysTo(feast)] : '';
+  },
   visit: () => actions.ile(),
   back: () => strolls.again(),
   feel: (name) => haptics.feel(name),

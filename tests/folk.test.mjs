@@ -5,6 +5,7 @@ import { Ground } from '../js/ground.js';
 import { VILLAGE, viewOf } from '../js/village.js';
 import { SEA_IDS } from '../js/seas.js';
 import { FEASTS } from '../js/feasts.js';
+import { DAY_TALK } from '../js/feasttalk.js';
 import { KEEPERS } from '../js/keepers.js';
 import { Stroll } from '../js/shots.js';
 import { PER_ISLE, THINGS, TOP_LOST, errandOf, returned } from '../js/lost.js';
@@ -48,6 +49,17 @@ test('chaque gardien a de quoi dire sur chaque mer, sans se répéter ni s’ét
     }
   }
   assert.equal(all.size, 6 * (4 + 9 + FEASTS.length));
+  // La veille et le jour même, chacun commence par là.
+  for (const [feast, moments] of Object.entries(DAY_TALK)) for (const [moment, said] of Object.entries(moments)) {
+    assert.deepEqual(Object.keys(said).sort(), [...IDS].sort(), `${feast} ${moment}`);
+    for (const id of IDS) {
+      const [text, ...rest] = linesOf(id, 'cap', feast, moment);
+      assert.deepEqual([text, rest], [said[id], linesOf(id, 'cap', feast)]);
+      assert.ok(text.length <= 110 && !all.has(text), text);
+      assert.doesNotMatch(text, /['"]|\.\.\./, text);
+      all.add(text);
+    }
+  }
   assert.ok(readingTime('a'.repeat(100)) > 7);
 });
 

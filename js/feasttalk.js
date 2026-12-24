@@ -81,3 +81,35 @@ export const FEAST_TALK = {
     corbin: 'Posez mon cadeau par terre, je vous prie. L’an dernier, il m’a traversé.',
   },
 };
+
+// Ce qu'on ne dit que la veille, ou que le jour même.
+export const DAY_TALK = {
+  noel: {
+    veille: {
+      rosalie: 'Ce soir, je laisse une assiette sur la marche. Les rennes aiment les sablés. Moi aussi.',
+      anselme: 'Arrivée prévue cette nuit, par le toit. Il n’y a pas de formulaire pour le toit. J’en ai écrit un.',
+      nour: 'J’ai graissé la cheminée. S’il reste coincé cette année, ce ne sera pas ma faute.',
+      barnabe: 'Cette nuit, je le guette. L’an dernier aussi. Je me suis réveillé avec un nœud dans la barbe.',
+      yse: 'Regarde bien la lune, ce soir. Si quelque chose passe devant, compte les pattes avant de crier.',
+      corbin: 'C’est un soir comme celui-ci que je devais rentrer. Vous m’avez gardé une place à table. Merci.',
+    },
+    jour: {
+      rosalie: 'Joyeux Noël ! J’ai eu des bottes. Elles sont jaunes. Je ne m’y attendais pas du tout.',
+      anselme: 'Joyeux Noël. J’ai reçu un sifflet neuf. L’ancien prend sa retraite, avec les honneurs.',
+      nour: 'Joyeux Noël ! On m’a offert un réveil. Il est déjà en quatorze morceaux, et il va très bien.',
+      barnabe: 'Joyeux Noël ! Des chaussettes. Encore. Mais cette fois, il y avait un hameçon dedans.',
+      yse: 'Joyeux Noël. J’ai trouvé une étoile dans mon soulier. En sucre. Elle n’a pas duré.',
+      corbin: 'Joyeux Noël. On m’a tricoté une écharpe. Elle passe au travers, et elle me tient chaud.',
+    },
+  },
+  nouvelan: {
+    veille: {
+      rosalie: 'À minuit, c’est moi qui crie la première. Je m’entraîne depuis ce matin. Demande aux mouettes.',
+      anselme: 'Minuit est à minuit. Je l’ai fait afficher. L’an dernier, certains ont commencé à moins deux.',
+      nour: 'J’ai réglé les fusées. Elles partiront à l’heure, et presque toutes vers le haut.',
+      barnabe: 'Je finis l’année comme je l’ai commencée : les pieds mouillés. Il faut de la constance.',
+      yse: 'Une année, c’est un tour complet. Personne n’est descendu, et pourtant on fête l’arrivée.',
+      corbin: 'Cette année, je suis rentré. Je ne vois pas bien ce que la prochaine pourrait faire de mieux.',
+    },
+  },
+};

@@ -1,6 +1,6 @@
 // À pied sur l'île, sans rien à gagner : les gardiens s'y promènent, et ont toujours quelque chose à dire quand on s'approche.
 // La marche est dans foot.js, l'image dans seekview.js, le déroulement dans folkplay.js.
-import { FEAST_TALK } from './feasttalk.js';
+import { DAY_TALK, FEAST_TALK } from './feasttalk.js';
 import { EYES, Foot } from './foot.js';
 import { REMARKS } from './group.js';
 import { errandOf } from './lost.js';
@@ -131,17 +131,18 @@ const THERE = {
     corbin: 'Une horloge m’a demandé l’heure. J’ai dit 1742.',
   },
 };
-export const linesOf = (id, sea, feast = '') => [FEAST_TALK[feast]?.[id], THERE[sea][id], ...TALK[id]].filter(Boolean);
+// `moment` : 'veille' ou 'jour', quand la fête est pour demain ou pour aujourd'hui.
+export const linesOf = (id, sea, feast = '', moment = '') => [DAY_TALK[feast]?.[moment]?.[id], FEAST_TALK[feast]?.[id], THERE[sea][id], ...TALK[id]].filter(Boolean);
 export const readingTime = (text) => 1.8 + text.length * 0.058;
 
 export class Folk extends Foot {
   // `done` : combien d'objets perdus on a déjà rendus ici (lost.js), ou rien pour n'en perdre aucun.
   // `cat` : le chat du phare est là aussi.
   // `ids` : qui se promène. `places` : où sont les constructions, { x, z }. `you` : le gardien qu'on mène, ou rien si l'on regarde de loin.
-  constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null, cat = false }) {
+  constructor({ sea, ground, ids, places = [], you = null, feast = '', moment = '', seed = 1, done = null, cat = false }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
-    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null, group: null, shown: new Set() });
+    Object.assign(this, { places, feast, moment, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null, group: null, shown: new Set() });
     const away = (k, p) => Math.hypot(ground.spot(k).x - p.x, ground.spot(k).z - p.z);
     this.reach = places.map((p) => Math.max(NEAR, this.floor.reduce((d, k) => Math.min(d, away(k, p)), Infinity) + 0.6));
     this.near = places.map((p, i) => this.floor.filter((k) => away(k, p) < this.reach[i]));
@@ -231,7 +232,7 @@ export class Folk extends Foot {
       return OPINIONS[o.id];
     }
     if (this.shown.delete(o.id)) return REMARKS[o.id]; // la photo de tout à l'heure
-    const lines = linesOf(o.id, this.sea, this.feast);
+    const lines = linesOf(o.id, this.sea, this.feast, this.moment);
     return lines[o.said++ % lines.length];
   }
   // Le chat fait ce qu'il veut. Il va s'asseoir près de quelqu'un, repart, et nous suit un moment si l'on passe tout près.
