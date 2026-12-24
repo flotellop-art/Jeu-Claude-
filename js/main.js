@@ -1168,7 +1168,7 @@ const actions = {
   epreuves: () => {
     if (mode !== 'titre') toTitle();
     rivals.forget();
-    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea, rivals.waiting, world.noel);
+    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea, rivals.waiting);
   },
   epreuve: (id) => {
     if (run?.trial !== id) retry = false;

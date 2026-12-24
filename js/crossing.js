@@ -242,13 +242,13 @@ export function makeHelm(app) {
       traversees: () => {
         if (app.mode !== 'titre') app.toTitle();
         app.rivals.forget();
-        app.ui.crossings(app.saved(), app.touch, app.today());
+        app.ui.crossings(app.saved(), app.touch, app.today(), app.world.noel);
       },
       mains: (id) => {
         if (!Object.hasOwn(HANDS, id)) return;
         app.saved().settings.mains = id;
         app.save();
-        app.ui.crossings(app.saved(), app.touch, app.today());
+        app.ui.crossings(app.saved(), app.touch, app.today(), app.world.noel);
       },
       'quatre-mains': () => {
         app.saved().settings.mains = 'quatre';

@@ -27,11 +27,6 @@ const wheelSvg = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="non
 export const HANDS = { deux: 'Seul', quatre: 'À quatre mains' };
 
 export const HELM_SCREENS = {
-  // L'entrée, dans la page des épreuves.
-  helmCard(book) {
-    return `<section class="veillee">${ICONS.wheel}<div><h3>À la barre</h3><p>Cette fois, tu es sur le bateau, et la lumière ouvre la route. ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></div><div class="deux"><button class="gros" data-do="traversees">Prendre la barre</button></div></section>`;
-  },
-
   // La traversée du jour : sa mer, la pièce prêtée et le souci, puis ce qu'on y a fait.
   routeCard({ route: mine, seas }, day) {
     const { sea, snag, parts: [part] } = routeOf(day);
@@ -39,7 +34,8 @@ export const HELM_SCREENS = {
     return `<section class="veillee">${ICONS.compass}<div><h3>La traversée du jour</h3><p>${CROSSINGS[sea].name}${isOpen(sea, seas) ? '' : ', un avant-goût d’une mer encore fermée'}. À bord : ${lower(partOf[part].name)}. Souci : ${lower(snagOf[snag].name)}.${it ? ` Aujourd’hui : ${it.lit} bouées, ${minutes(it.time)}.` : ''}</p></div>${it ? stars(it.stars) : ''}<div class="deux"><button class="gros" data-do="traversee-jour">${it ? 'Faire mieux' : 'Prendre la route du jour'}</button></div></section>`;
   },
 
-  crossings({ helm, pair, seas, haul, route, settings }, touch, day) {
+  // `season` : c'est Noël, et un traîneau attend.
+  crossings({ helm, pair, seas, haul, route, noel, settings }, touch, day, season) {
     const both = settings.mains === 'quatre';
     const book = both ? pair : helm;
     const how = touch ? 'La barre se tient en bas de l’écran, ou à gauche s’il est couché. La lumière va où l’autre pose le doigt.' : 'La barre se tient aux flèches du clavier, la lumière à la souris. Avec une manette : un manche pour chacun.';
@@ -49,11 +45,13 @@ export const HELM_SCREENS = {
       const it = book[id];
       return `<li><button data-do="barrer" data-arg="${id}"><b>${name}</b><small>${it?.time ? `${it.lit} bouées, ${minutes(it.time)}` : SEAS[id].name}</small>${stars(it?.stars ?? 0)}</button></li>`;
     };
+    const seasBoard = `<ul class="epreuves airs">${CROSSING_IDS.map(card).join('')}</ul>`;
+    // La toute première fois, le chenal du Cap passe avant le reste.
+    const more = both ? '' : `<div class="cote">${season || noel.stars ? this.rideCard(noel) : ''}${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}</div>`;
     this.show('panneau', `<section class="carte"><header><h2>À la barre</h2><p>${both ? `L’un tient la barre, l’autre tient la lumière, sur le même écran. ${how}` : 'La Bernique rentre au port, de nuit, au ras de l’eau. Suis la lumière, et rallume les bouées en passant tout près.'} ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></header>
       ${chips('mains', Object.entries(HANDS), both ? 'quatre' : 'deux')}
-      ${both ? '' : `<div class="cote">${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}</div>`}
-      <ul class="epreuves airs">${CROSSING_IDS.map(card).join('')}</ul>
-      <div class="pile bas"><button class="gros" data-do="epreuves" data-retour>Retour aux épreuves</button></div></section>`);
+      ${starsOfHelm(helm) ? more + seasBoard : seasBoard + more}
+      <div class="pile bas"><button class="gros" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
   },
 
   // En route : ce qui reste à faire, les bouées, et la barre qui tourne en bas de l'écran.

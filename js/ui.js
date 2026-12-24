@@ -439,7 +439,7 @@ export class UI {
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${tourOpen(seas) ? `<button class="fin" data-do="${tour.run ? 'reprendre-tournee' : 'tournee'}">${tour.run ? 'Reprendre la Tournée' : 'La Tournée'}</button>` : ''}
           ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
-          ${known ? '<button class="fin" data-do="epreuves">Épreuves</button>' : ''}
+          ${known ? '<button class="fin" data-do="traversees">À la barre</button><button class="fin" data-do="epreuves">Épreuves</button>' : ''}
           ${known ? '<button class="fin" data-do="atelier">Atelier des mers</button>' : ''}
           ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
           ${won || gates.open ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
@@ -560,16 +560,14 @@ export class UI {
   }
 
   // `waiting` : les défis reçus, pas encore relevés.
-  trials({ trials, seas, rush, songs, helm, noel }, sea, waiting, season) {
+  trials({ trials, seas, rush, songs }, sea, waiting) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
-      ${season || noel.stars ? this.rideCard(noel) : ''}
       ${canCarry() ? this.challengeCard(waiting) : ''}
-      ${this.helmCard(helm)}
       ${this.songCard(songs)}
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}

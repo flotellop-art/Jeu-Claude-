@@ -14,7 +14,7 @@ const OLD = [
 export const home = (book) => HERD_IDS.filter((id) => book.herd[id]).length;
 
 export const RIDE_SCREENS = {
-  // L'entrée, dans la page des épreuves, et l'invitation de l'accueil.
+  // L'entrée, dans la page des traversées, et l'invitation de l'accueil.
   rideCard(book) {
     const n = home(book);
     return `<section class="veillee">${ICONS.renne}<div><h3>${RIDE.name}</h3><p>${RIDE.words} ${n ? `${plural(n, 'renne ramené', 'rennes ramenés')} sur ${HERD.length}.` : 'Un cadeau par cheminée, et l’œil ouvert.'}</p></div>${book.stars ? stars(book.stars) : ''}<div class="deux"><button class="gros" data-do="rennes">Prendre les rênes</button></div></section>`;
@@ -32,7 +32,7 @@ export const RIDE_SCREENS = {
       ${this.voice('noel', OLD[n])}
       ${best || goal ? `<header><p>${`${best}${goal}`.trim()}</p></header>` : ''}
       ${this.feats(feats)}
-      <div class="pile"><button class="gros" data-do="rennes">${n === 3 ? 'Refaire la tournée' : 'Repartir du large'}</button><button class="fin" data-do="epreuves">Toutes les épreuves</button></div></section>`);
+      <div class="pile"><button class="gros" data-do="rennes">${n === 3 ? 'Refaire la tournée' : 'Repartir du large'}</button><button class="fin" data-do="traversees">Toutes les traversées</button></div></section>`);
   },
 };
 
