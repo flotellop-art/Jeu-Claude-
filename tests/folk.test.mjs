@@ -4,6 +4,7 @@ import { Folk, NAMING, linesOf, readingTime } from '../js/folk.js';
 import { Ground } from '../js/ground.js';
 import { VILLAGE, viewOf } from '../js/village.js';
 import { SEA_IDS } from '../js/seas.js';
+import { FEASTS } from '../js/feasts.js';
 import { KEEPERS } from '../js/keepers.js';
 import { Stroll } from '../js/shots.js';
 import { PER_ISLE, THINGS, TOP_LOST, errandOf, returned } from '../js/lost.js';
@@ -34,9 +35,9 @@ function goTo(folk, to, near, secs = 60) {
 test('chaque gardien a de quoi dire sur chaque mer, sans se répéter ni s’étendre', () => {
   const all = new Set();
   for (const id of IDS) for (const sea of SEA_IDS) {
-    for (const feast of ['', 'noel', 'paques']) {
+    for (const feast of ['', ...FEASTS.map((f) => f.id)]) {
       const lines = linesOf(id, sea, feast);
-      assert.equal(lines.length, feast === 'noel' ? 6 : 5, `${id} ${sea} ${feast}`);
+      assert.equal(lines.length, feast ? 6 : 5, `${id} ${sea} ${feast}`);
       assert.equal(new Set(lines).size, lines.length);
       for (const text of lines) {
         assert.ok(text.length <= 110, text);
@@ -46,7 +47,7 @@ test('chaque gardien a de quoi dire sur chaque mer, sans se répéter ni s’ét
       }
     }
   }
-  assert.equal(all.size, 6 * (4 + 9 + 1));
+  assert.equal(all.size, 6 * (4 + 9 + FEASTS.length));
   assert.ok(readingTime('a'.repeat(100)) > 7);
 });
 

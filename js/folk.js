@@ -1,5 +1,6 @@
 // À pied sur l'île, sans rien à gagner : les gardiens s'y promènent, et ont toujours quelque chose à dire quand on s'approche.
 // La marche est dans foot.js, l'image dans seekview.js, le déroulement dans folkplay.js.
+import { FEAST_TALK } from './feasttalk.js';
 import { EYES, Foot } from './foot.js';
 import { REMARKS } from './group.js';
 import { errandOf } from './lost.js';
@@ -130,18 +131,7 @@ const THERE = {
     corbin: 'Une horloge m’a demandé l’heure. J’ai dit 1742.',
   },
 };
-const FEASTS = {
-  noel: {
-    rosalie: 'Quelqu’un a mis une boule bleue à côté d’une boule bleue. Je ne dirai pas qui. C’est Barnabé.',
-    anselme: 'Le traîneau n’a pas de feux de route. Je l’ai signalé. On m’a répondu « Ho, ho, ho ».',
-    nour: 'J’ai fait clignoter la guirlande. Depuis, les navires croient qu’on tourne à droite.',
-    barnabe: 'J’ai demandé un harpon. L’an dernier, j’ai eu des chaussettes. Lancées, elles ne valent rien.',
-    yse: 'L’étoile du sapin n’est sur aucune de mes cartes. Je l’ai ajoutée.',
-    corbin: 'Posez mon cadeau par terre, je vous prie. L’an dernier, il m’a traversé.',
-  },
-};
-// Tout ce qu'un gardien peut dire ici, dans l'ordre où il le dira.
-export const linesOf = (id, sea, feast = '') => [FEASTS[feast]?.[id], THERE[sea][id], ...TALK[id]].filter(Boolean);
+export const linesOf = (id, sea, feast = '') => [FEAST_TALK[feast]?.[id], THERE[sea][id], ...TALK[id]].filter(Boolean);
 export const readingTime = (text) => 1.8 + text.length * 0.058;
 
 export class Folk extends Foot {
