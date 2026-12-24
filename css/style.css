@@ -1296,6 +1296,7 @@ body:has(.mitraille) #conseil { bottom: auto; top: calc(80px + var(--haut)); }
 .tableau .portrait { width: 38px; height: 38px; }
 .tableau .toi { background: var(--creme); color: var(--encre); }
 .tableau .toi i { color: inherit; }
+@media (max-height: 760px) { .tableau { gap: 3px; } .tableau li { padding-block: 1px; border-radius: 13px; } .tableau .portrait { width: 31px; height: 31px; } }
 
 /* La promenade : les mêmes commandes, et de quoi lire. */
 .balade header { flex-wrap: wrap; justify-content: flex-end; }
