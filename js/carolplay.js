@@ -63,8 +63,8 @@ export function makeCarol(app) {
       const all = carol.final ? 6 : here.length;
       // L'étoile s'ouvre un peu plus à chaque voix.
       w.glow.put(TREE[0], TREE[1] + 4.75, TREE[2], 3 + all * 0.45 + Math.sin(w.time * 1.7) * 0.25, GOLD, 0.3 + all * 0.03);
-      // Une lueur sur ceux qu'on cherche encore : ils ont leur lanterne.
-      for (const o of carol.missing) w.glow.put(o.x, o.y + 0.5, o.z, 1.9 + Math.sin(w.time * 3 + o.x) * 0.2, GOLD, 0.5);
+      // Ceux qu'on cherche encore se voient à leur lanterne (folkplay.js). Corbin n'en a pas : une lueur sur lui.
+      for (const o of carol.missing) if (o.id === 'corbin') w.glow.put(o.x, o.y + 0.5, o.z, 1.9 + Math.sin(w.time * 3 + o.x) * 0.2, GOLD, 0.5);
       if ((on.bar -= dt) > 0) return;
       on.bar = measure(0).long / 2;
       // Une étincelle monte de chaque voix, à la mesure.

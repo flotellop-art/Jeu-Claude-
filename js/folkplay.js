@@ -1,6 +1,7 @@
 // La vie sur l'île : les gardiens qu'on voit aller et venir de loin, et la promenade à pied parmi eux.
 // Ce qu'ils font et ce qu'ils disent est dans folk.js, l'image dans seekview.js, les écrans dans folkui.js. `app` est le jeu (main.js).
 import { Folk, NAMING } from './folk.js';
+import { CREAM, GOLD } from './fx.js';
 import { KEEPERS } from './keepers.js';
 import { Crowd, Walkers } from './seekview.js';
 import { Legs } from './legs.js';
@@ -82,6 +83,7 @@ export function makeFolk(app) {
       on.lost?.draw(dt);
       snow.draw(dt);
       choir.draw(dt);
+      lanterns(folk);
     };
     show();
     ui.hint(app.touch ? 'Pose le doigt et glisse pour marcher. Un second doigt tourne la tête.' : 'Les flèches pour marcher, ou la souris en glissant. Le bouton de droite tourne la tête. Espace prend une photo.', 7500);
@@ -168,6 +170,18 @@ export function makeFolk(app) {
     }
   }
 
+  // La nuit, chacun a sa lanterne à la main, et la pose pour chanter ou pour la photo. Pas Corbin, qui luit tout seul.
+  function lanterns({ hero, hiders, group, carol }) {
+    const { world: w } = app;
+    if (w.dawnGoal > 0.5) return;
+    for (const o of [hero, ...hiders]) {
+      if (o.id === 'corbin' || o.seat || (o === hero && (group || carol?.final))) continue;
+      const [a, sway] = [o.h + 0.9, Math.sin(w.time * 5 + o.x * 3) * 0.04];
+      const [x, y, z] = [o.x + Math.cos(a) * 0.42, o.y + 0.42 + sway, o.z + Math.sin(a) * 0.42];
+      w.glow.put(x, y, z, 0.42, CREAM, 0.95);
+      w.glow.put(x, y, z, 2.6 + sway * 4, GOLD, 0.34);
+    }
+  }
   // On ne touche plus à rien : la caméra recule et fait le tour, et les boutons s'effacent. Au premier pas, tout revient.
   function dream(dt) {
     const { folk, walkers } = on;
