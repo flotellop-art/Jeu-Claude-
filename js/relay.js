@@ -2,6 +2,7 @@
 // Tout le monde joue la même nuit. À la fin de chaque jeu, le classement donne des étages, et chacun voit grandir son phare.
 // Une soirée est un objet tout simple : elle se garde telle quelle dans la sauvegarde.
 import { makeRng } from './rng.js';
+import { KEEPERS, KEEPER_IDS } from './keepers.js';
 import { GAMES, gameOf } from './relaygames.js';
 
 export const MOST = 6;
@@ -13,6 +14,8 @@ export const COATS = [
   { id: 'rouge', color: '#e8503a', weave: 'bandes' }, { id: 'bleu', color: '#4aa3e0', weave: 'damier' }, { id: 'vert', color: '#3fae78', weave: 'spirale' },
   { id: 'jaune', color: '#f2b233', weave: 'pois' }, { id: 'violet', color: '#9a7be0', weave: 'chevrons' }, { id: 'rose', color: '#f083ab', weave: 'rayures' },
 ];
+// Les gardiens du phare jouent aussi, tout seuls : `mate`, et leur forme du soir, de 1 à 3.
+export const FORMS = ['En sieste', 'En forme', 'En feu'];
 const NICKS = ['Capitaine', 'Moussaillon', 'La Vigie', 'Le Bosco', 'Matelot', 'Le Cuistot'];
 
 export const nickFor = (players) => NICKS.find((n) => !players.some((p) => p.name === n)) ?? `Gardien ${players.length + 1}`;
@@ -21,7 +24,9 @@ export const cleanName = (text) => String(text ?? '').replace(/[\u0000-\u001f<>&
 
 // Les gardiens de la dernière soirée, ou deux nouveaux.
 export function crewFrom(kept) {
-  const crew = (Array.isArray(kept) ? kept : []).slice(0, MOST).map((p) => ({ name: cleanName(p?.name), coat: Number(p?.coat) || 0, small: !!p?.small }));
+  const crew = (Array.isArray(kept) ? kept : []).slice(0, MOST).map((p) => ({ name: cleanName(p?.name), coat: Number(p?.coat) || 0, small: !!p?.small, ...(KEEPERS[p?.mate] && { mate: p.mate, form: FORMS[p.form - 1] ? p.form : 2, name: KEEPERS[p.mate].name }) }));
+  // Il faut au moins quelqu'un pour tenir le téléphone.
+  if (crew.length && crew.every((p) => p.mate)) crew[0] = { name: '', coat: crew[0].coat, small: false };
   const seen = new Set();
   for (const p of crew) {
     if (!COATS[p.coat] || seen.has(p.coat)) p.coat = COATS.findIndex((c, i) => !seen.has(i));
@@ -31,6 +36,14 @@ export function crewFrom(kept) {
   return crew;
 }
 export const newcomer = (crew) => ({ name: nickFor(crew), coat: coatFor(crew), small: false });
+export const mateFor = (crew) => KEEPER_IDS.find((id) => !crew.some((p) => p.mate === id));
+export const invite = (crew, mate = mateFor(crew)) => ({ name: KEEPERS[mate].name, coat: coatFor(crew), small: false, mate, form: 2 });
+// Seul contre trois d'entre eux.
+export function soloCrew() {
+  const crew = [newcomer([])];
+  for (const id of ['rosalie', 'barnabe', 'nour']) crew.push(invite(crew, id));
+  return crew;
+}
 
 // Les jeux de la soirée : un facile pour commencer, jamais deux fois le même, et on change de mer à chaque fois. `not` : ceux de la dernière.
 export function deal(count, rand, not = []) {
@@ -77,6 +90,19 @@ export function mark(party, score) {
   (party.marks[party.round] ??= party.crew.map(() => null))[playerNow(party)] = score;
   party.turn++;
   return party.turn >= party.crew.length;
+}
+// Ce que fait un gardien qui joue tout seul : `par` donne un petit et un grand score, sa forme choisit entre les deux, la chance arrondit.
+export function guess(party, who = playerNow(party)) {
+  const { game, seed } = roundOf(party);
+  const [low, high] = game.par;
+  const rand = makeRng((seed ^ (0x5bd1 * (who + 3))) >>> 0);
+  const mean = low + ((high - low) * (party.crew[who].form - 1)) / 2;
+  const luck = rand() + rand() + rand() - 1.5; // de -1,5 à 1,5, surtout autour de zéro
+  return Math.max(0, Math.min(game.top ?? Infinity, Math.round(mean + luck * (high - low) * 0.36)));
+}
+// Ceux dont c'est le tour et qui n'ont besoin de personne jouent tout de suite.
+export function settle(party) {
+  while (party.turn < party.crew.length && party.crew[playerNow(party)].mate) mark(party, guess(party));
 }
 export function nextRound(party) {
   party.turn = 0;

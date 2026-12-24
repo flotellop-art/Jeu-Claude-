@@ -6,7 +6,7 @@ import { modsFrom } from '../js/upgrades.js';
 import { KEEPERS } from '../js/keepers.js';
 import { makeRng } from '../js/rng.js';
 import { LONG, WIDE } from '../js/channel.js';
-import { COATS, LENGTHS, MOST, crewFrom, cleanName, deal, doubled, floors, mark, newParty, newcomer, nextRound, orderOf, playerNow, prizes, ranking, readParty, roundOf, standing, summit } from '../js/relay.js';
+import { COATS, LENGTHS, MOST, crewFrom, cleanName, deal, doubled, floors, guess, invite, mark, newParty, newcomer, nextRound, orderOf, playerNow, prizes, ranking, readParty, roundOf, settle, soloCrew, standing, summit } from '../js/relay.js';
 import { GAMES, HOLDS, LIVES, Turn, gameOf, trialFor } from '../js/relaygames.js';
 import { ICONS } from '../js/icons.js';
 import { SEAS } from '../js/seas.js';
@@ -206,4 +206,53 @@ test('« Petit » aide vraiment', () => {
     b += run(gameOf(id), chase, { seed, mods: small() }).turn.score;
   }
   assert.ok(b > a * 1.1, `${b} contre ${a}`);
+});
+
+test('seul contre les gardiens : ils jouent sans toucher au téléphone', () => {
+  const party = newParty(soloCrew(), 5, 12);
+  let turns = 0;
+  do {
+    settle(party);
+    while (party.turn < party.crew.length) {
+      assert.equal(playerNow(party), 0, 'on ne passe la main qu’à quelqu’un');
+      mark(party, 9);
+      turns++;
+      settle(party);
+    }
+    assert.equal(ranking(party, party.round).length, 4);
+  } while (nextRound(party));
+  assert.equal(turns, 5);
+  assert.deepEqual(readParty(JSON.parse(JSON.stringify({ ...party, round: 4 }))).crew, party.crew);
+  // Rejouer le même tour ne change pas leur compte.
+  const again = newParty(soloCrew(), 5, 12);
+  settle(again);
+  assert.equal(again.marks[0]?.[0] ?? null, null);
+  assert.equal(guess(again, 1), guess(again, 1));
+});
+
+test('un invité en feu fait mieux qu’un invité en sieste, sur tous les jeux', () => {
+  for (const game of GAMES) {
+    const [low, high] = game.par;
+    assert.ok(high > low, game.id);
+    const mean = (form) => {
+      let sum = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        const crew = [newcomer([])];
+        crew.push({ ...invite(crew, 'nour'), form });
+        const party = { ...newParty(crew, 3, 1), games: [{ id: game.id, sea: game.sea, seed }] };
+        const score = guess(party, 1);
+        assert.ok(score >= 0 && Number.isInteger(score) && score <= (game.top ?? 1e9));
+        sum += score;
+      }
+      return sum / 200;
+    };
+    const [a, b, c] = [1, 2, 3].map(mean);
+    assert.ok(a < b && b < c, `${game.id} : ${a}, ${b}, ${c}`);
+  }
+});
+
+test('un équipage garde toujours quelqu’un pour tenir le téléphone', () => {
+  const crew = crewFrom([{ mate: 'nour', form: 3 }, { mate: 'corbin', form: 9 }, { mate: 'personne' }]);
+  assert.deepEqual([crew[1].name, crew[1].form, crew[2].mate], ['Corbin', 2, undefined]);
+  assert.ok(!crewFrom([{ mate: 'nour', form: 1 }, { mate: 'yse', form: 1 }])[0].mate);
 });

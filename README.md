@@ -112,7 +112,7 @@ Ces traversées se jouent aussi à deux, sur le même écran : « À quatre main
 
 ![À quatre mains : l'un barre sous le volcan, l'autre surveille la mer de nuages](docs/quatre-mains.jpg)
 
-« Chacun son quart » se joue de deux à six avec un seul téléphone, qu'on se passe. Dix-sept petits jeux de trente secondes : repêcher des étoiles, rejouer l'air des cloches, compter dans sa tête sans montre, tenir huit ballons en l'air, viser avec une lampe à l'envers, prendre la barre. Tout le monde a exactement la même mer. À chaque jeu, le phare de chacun pousse des étages gagnés, le dernier compte double, et chacun repart avec son prix. « Petit » donne aux plus jeunes une lumière plus large et une mer plus lente. Une soirée arrêtée en route se reprend le lendemain.
+« Chacun son quart » se joue de deux à six avec un seul téléphone, qu'on se passe. Dix-sept petits jeux de trente secondes : repêcher des étoiles, rejouer l'air des cloches, compter dans sa tête sans montre, tenir huit ballons en l'air, viser avec une lampe à l'envers, prendre la barre. Tout le monde a exactement la même mer. À chaque jeu, le phare de chacun pousse des étages gagnés, le dernier compte double, et chacun repart avec son prix. « Petit » donne aux plus jeunes une lumière plus large et une mer plus lente. Une soirée arrêtée en route se reprend le lendemain. On peut aussi inviter les gardiens du phare, qui jouent sans toucher au téléphone, et donc y jouer seul, depuis la page Épreuves.
 
 ![Chacun son quart : on passe le téléphone, le carillon, les pirates, la barre, et les phares à la fin](docs/chacun-son-quart.jpg)
 

@@ -1097,6 +1097,7 @@ const relay = makeRelay({
   get run() { return run; },
   set run(r) { run = r; },
   reward: findPaints,
+  feel: (name) => haptics.feel(name),
   start(more, count) {
     world.setSea(run.sea);
     world.visit = null;

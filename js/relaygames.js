@@ -204,60 +204,60 @@ const minus = (cause) => (turn, e) => (e.type === 'port' ? 1 : e.type === 'perdu
 const burnt = (kind) => (turn, e) => (e.type === 'brule' && e.kind === kind ? 1 : e.type === 'perdu' ? -1 : 0);
 const calm = { clear: true };
 
-// `unit` : ce que l'on compte. `hear` : ce que vaut chaque événement. `easy` : on peut commencer par lui.
+// `par` : un petit score et un grand, pour les gardiens qui jouent tout seuls. `unit` : ce que l'on compte. `hear` : ce que vaut chaque événement. `easy` : on peut commencer par lui.
 export const GAMES = [
   {
-    id: 'pointe', sea: 'cap', name: 'L’heure de pointe', icon: 'navire', easy: true, unit: ['canot rentré', 'canots rentrés'],
+    id: 'pointe', par: [3, 8], sea: 'cap', name: 'L’heure de pointe', icon: 'navire', easy: true, unit: ['canot rentré', 'canots rentrés'],
     text: 'Ramène au port le plus de canots possible. Un naufrage en retire un.',
     reefs: 5, sky: { ...calm, pace: 1.35 }, cap: 6, fleet: () => fleet(['barque'], 1.2, 50), hear: minus(),
   },
   {
-    id: 'faux', sea: 'cap', name: 'Faux frères', icon: 'fantome', unit: ['bon point', 'bons points'],
+    id: 'faux', par: [4, 11], sea: 'cap', name: 'Faux frères', icon: 'fantome', unit: ['bon point', 'bons points'],
     text: 'Les fanaux verts sont des fantômes : brûle-les. Les autres, ramène-les au port.',
     reefs: 3, sky: { ...calm, pace: 1.2 }, cap: 9, fleet: () => fleet(['fantome', 'barque', 'fantome'], 1.7, 30),
     hear: (turn, e) => (e.type === 'port' || (e.type === 'brule' && e.kind === 'fantome') ? 1 : e.type === 'perdu' ? -1 : 0),
   },
   {
-    id: 'compte', sea: 'cap', name: 'Dans ta tête', icon: 'hourglass', easy: true, time: 60, hide: true, oil: 1e9, unit: ['point sur 30', 'points sur 30'],
+    id: 'compte', par: [12, 28], top: 30, sea: 'cap', name: 'Dans ta tête', icon: 'hourglass', easy: true, time: 60, hide: true, oil: 1e9, unit: ['point sur 30', 'points sur 30'],
     text: 'Garde le doigt posé le nombre de secondes demandé, puis lâche. Il n’y a pas de montre.', mouse: 'Garde le bouton enfoncé le nombre de secondes demandé, puis lâche. Il n’y a pas de montre.',
     reefs: 4, waves: () => waves('phalene', 0.4, 7), ...compte,
   },
   {
-    id: 'degel', sea: 'glace', name: 'Le grand dégel', icon: 'givre', easy: true, unit: ['navire dégelé', 'navires dégelés'],
+    id: 'degel', par: [13, 26], sea: 'glace', name: 'Le grand dégel', icon: 'givre', easy: true, unit: ['navire dégelé', 'navires dégelés'],
     text: 'Ils sont pris dans la glace. Un coup de lumière les libère, et ils rentrent seuls.', reefs: 2, sky: calm, ...degel,
   },
   {
-    id: 'glacons', sea: 'glace', name: 'Les glaçons', icon: 'iceberg', easy: true, unit: ['glaçon fondu', 'glaçons fondus'],
+    id: 'glacons', par: [8, 17], sea: 'glace', name: 'Les glaçons', icon: 'iceberg', easy: true, unit: ['glaçon fondu', 'glaçons fondus'],
     text: 'Fais fondre tout ce qui flotte. Les petits d’abord ? À toi de voir.', sky: { ...calm, melt: 2.7 }, ...glacons,
   },
   {
-    id: 'pirates', sea: 'feu', name: 'Aux récifs !', icon: 'pirate', unit: ['pirate coulé', 'pirates coulés'],
+    id: 'pirates', par: [4, 11], sea: 'feu', name: 'Aux récifs !', icon: 'pirate', unit: ['pirate coulé', 'pirates coulés'],
     text: 'Un pirate ébloui suit la lumière. Mène-les droit sur les rochers.', reefs: 12, sky: calm, waves: () => waves('pirate', 1.7, 20, 0.1),
     hear: (turn, e) => (e.type === 'epave' ? 1 : 0),
   },
   {
-    id: 'envers', sea: 'feu', name: 'La lampe à l’envers', icon: 'mirror', unit: ['pirogue rentrée', 'pirogues rentrées'],
+    id: 'envers', par: [3, 9], sea: 'feu', name: 'La lampe à l’envers', icon: 'mirror', unit: ['pirogue rentrée', 'pirogues rentrées'],
     text: 'La lumière tombe à l’opposé de ton doigt. Ramène quand même les pirogues.', mouse: 'La lumière tombe à l’opposé de ta souris. Ramène quand même les pirogues.',
     time: 40, mirrored: true, reefs: 3, sky: calm, cap: 4, fleet: () => fleet(['pirogue'], 2, 30), hear: minus(),
   },
   {
-    id: 'carillon', sea: 'ys', name: 'Le carillon', icon: 'cloche', easy: true, time: 45, unit: ['note juste', 'notes justes'],
+    id: 'carillon', par: [8, 21], sea: 'ys', name: 'Le carillon', icon: 'cloche', easy: true, time: 45, unit: ['note juste', 'notes justes'],
     text: 'Quatre cloches jouent un air. Rejoue-le avec la lumière : il s’allonge à chaque fois.', sky: calm, ...carillon,
   },
   {
-    id: 'suivre', sea: 'bout', name: 'Ne le lâche pas', icon: 'feu', easy: true, tenths: true, unit: ['dixième de seconde', 'dixièmes de seconde'],
+    id: 'suivre', par: [90, 230], sea: 'bout', name: 'Ne le lâche pas', icon: 'feu', easy: true, tenths: true, unit: ['dixième de seconde', 'dixièmes de seconde'],
     text: 'Un feu follet s’enfuit, et il accélère. Garde la lumière dessus.', reefs: 3, sky: calm, waves: () => [{ at: 0.05, type: 'feu' }], ...suivre,
   },
   {
-    id: 'moisson', sea: 'bout', name: 'La moisson', icon: 'etoile', easy: true, unit: ['étoile repêchée', 'étoiles repêchées'],
+    id: 'moisson', par: [17, 34], sea: 'bout', name: 'La moisson', icon: 'etoile', easy: true, unit: ['étoile repêchée', 'étoiles repêchées'],
     text: 'Les étoiles tombent. Repêche-les avant qu’elles s’éteignent.', bombs: 0.55, first: 0.1, sky: calm, hear: (turn, e) => (e.type === 'etoile' ? 1 : 0),
   },
   {
-    id: 'convoi', sea: 'bout', name: 'Le convoi', icon: 'convoi', time: 35, unit: ['canot rentré', 'canots rentrés'],
+    id: 'convoi', par: [4, 14], sea: 'bout', name: 'Le convoi', icon: 'convoi', time: 35, unit: ['canot rentré', 'canots rentrés'],
     text: 'Chacun suit le fanal du précédent. Mène le premier, et pense aux derniers.', reefs: 7, sky: calm, fleet: () => every(1.35, 20, 0.2).map((t) => ({ at: t, type: 'barque', deg: -90, train: true })), hear: minus(),
   },
   {
-    id: 'assiettes', sea: 'ciel', name: 'Les assiettes', icon: 'altitude', unit: ['seconde de vol', 'secondes de vol'],
+    id: 'assiettes', par: [80, 150], sea: 'ciel', name: 'Les assiettes', icon: 'altitude', unit: ['seconde de vol', 'secondes de vol'],
     text: 'Huit ballons, une seule lumière pour les réchauffer. N’en laisse retomber aucun.', sky: { ...calm, cold: 1.9 },
     fleet: (n) => [[-50, -14], [-46, 16], [-30, -30], [-26, 29], [28, -31], [30, 27], [48, -16], [52, 13]].map(([a, b], i) => {
       const p = at(n, a, b);
@@ -266,23 +266,23 @@ export const GAMES = [
     ...assiettes,
   },
   {
-    id: 'mirages', sea: 'sable', name: 'Trompe-l’œil', icon: 'mirage', unit: ['mirage dissipé', 'mirages dissipés'],
+    id: 'mirages', par: [9, 20], sea: 'sable', name: 'Trompe-l’œil', icon: 'mirage', unit: ['mirage dissipé', 'mirages dissipés'],
     text: 'Des mirages plein le désert. Dissipe-les, sans perdre une felouque.', reefs: 5, sky: calm, cap: 2, fleet: () => fleet(['felouque'], 7, 12), waves: () => waves('mirage', 1.1, 34), hear: burnt('mirage'),
   },
   {
-    id: 'vitrier', sea: 'miroir', name: 'Le vitrier', icon: 'felure', unit: ['fêlure recollée', 'fêlures recollées'],
+    id: 'vitrier', par: [22, 44], sea: 'miroir', name: 'Le vitrier', icon: 'felure', unit: ['fêlure recollée', 'fêlures recollées'],
     text: 'La mer de verre craque de partout. Éclaire les fêlures : elles se recollent.', cracks: 0.9, first: 0.1, sky: calm, hear: (turn, e) => (e.type === 'recolle' ? 1 : 0),
   },
   {
-    id: 'souris', sea: 'meca', name: 'La dératisation', icon: 'souris', easy: true, unit: ['souris en fuite', 'souris en fuite'],
+    id: 'souris', par: [12, 24], sea: 'meca', name: 'La dératisation', icon: 'souris', easy: true, unit: ['souris en fuite', 'souris en fuite'],
     text: 'Des souris mécaniques trottent partout. La lumière les fait filer.', reefs: 3, sky: calm, waves: () => waves('souris', 0.65, 52), hear: burnt('souris'),
   },
   {
-    id: 'barre', kind: 'barre', sea: 'cap', name: 'Droit devant', icon: 'wheel', easy: true, unit: ['mètre', 'mètres'], seas: ['cap', 'feu', 'ciel', 'sable'],
+    id: 'barre', par: [245, 300], kind: 'barre', sea: 'cap', name: 'Droit devant', icon: 'wheel', easy: true, unit: ['mètre', 'mètres'], seas: ['cap', 'feu', 'ciel', 'sable'],
     text: 'Tu tiens la barre : glisse à gauche ou à droite. Va le plus loin possible.', mouse: 'Tu tiens la barre : souris à gauche ou à droite, ou les flèches. Va le plus loin possible.', ...barre,
   },
   {
-    id: 'criee', kind: 'lamparo', sea: 'cap', name: 'La criée', icon: 'poisson', time: 40, button: true, unit: ['poisson pêché', 'poissons pêchés'], seas: ['cap', 'glace', 'feu', 'ys'],
+    id: 'criee', par: [12, 42], kind: 'lamparo', sea: 'cap', name: 'La criée', icon: 'poisson', time: 40, button: true, unit: ['poisson pêché', 'poissons pêchés'], seas: ['cap', 'glace', 'feu', 'ys'],
     text: 'Les poissons suivent la lumière. Mène-les au-dessus du filet, puis hisse avec le bouton rond.', mouse: 'Les poissons suivent la lumière. Mène-les au-dessus du filet, puis hisse d’un clic droit ou de la touche Entrée.', ...criee,
   },
 ];

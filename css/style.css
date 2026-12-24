@@ -1238,6 +1238,8 @@ section:has(> .tirages) > .gros { display: block; margin: 0 auto; }
 .equipage button { min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; }
 .equipage .ecusson { width: 52px; height: 52px; }
 .equipage input { width: 100%; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 14px; background: #ffffff14; color: var(--creme); font: 400 20px/1.2 Limelight, serif; -webkit-user-select: text; user-select: text; }
+.equipage .invite { display: flex; gap: 10px; align-items: center; font: 400 20px/1.2 Limelight, serif; }
+.equipage .portrait { flex: none; width: 44px; height: 44px; }
 .equipage .petit { padding: 0 14px; font-size: 16px; background: #ffffff14; }
 .equipage .petit[aria-pressed="true"] { background: var(--lampe); color: var(--encre); font-weight: 600; }
 .equipage .ote { font-size: 26px; line-height: 1; opacity: .8; }

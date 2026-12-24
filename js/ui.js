@@ -598,7 +598,7 @@ export class UI {
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
-      <div class="cote">${canCarry() ? this.challengeCard(waiting) : ''}${this.songCard(songs)}${this.fishCard(peche)}${this.fogCard(brume)}${this.skyCard(voute)}${this.safariCard(album)}</div>
+      <div class="cote">${canCarry() ? this.challengeCard(waiting) : ''}${this.songCard(songs)}${this.fishCard(peche)}${this.fogCard(brume)}${this.skyCard(voute)}${this.safariCard(album)}${door('relais-seul', ICONS.hourglass, 'Chacun son quart', 'Des jeux de trente secondes, seul contre les gardiens du phare.')}</div>
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}

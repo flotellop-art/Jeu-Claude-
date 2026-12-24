@@ -13,7 +13,7 @@ const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0,
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
   keeper: 'rosalie', keepers: {}, served: {}, arts: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, family: { won: 0, best: 0 }, songs: {}, helm: {}, pair: {}, peche: { book: {}, best: {} }, brume: {}, voute: { faits: {}, hasard: 0, jour: '' }, haul: { best: 0, lit: 0, run: null }, tandem: { best: 0, lit: 0, run: null }, route: { day: '', stars: 0, lit: 0, time: 0, days: 0 }, noel: { stars: 0, gifts: 0, time: 0, herd: {} }, airs: [], press: [], paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, at: 0, plans: [], robes: [], models: {}, laps: {}, almanach: {}, album: { vues: {}, phare: {}, une: { last: '', n: 0 } }, pleins: { last: '', n: 0 },
-  relais: { crew: [], count: 5, run: null, last: [], nights: 0 }, // « Chacun son quart » : l'équipage, et la soirée en cours
+  relais: { crew: [], mates: [], alone: false, count: 5, run: null, last: [], nights: 0 }, // « Chacun son quart » : l'équipage, et la soirée en cours
   settings: { son: true, musique: true, secousses: true, vibrations: true, gauche: false, legendes: false, tranquille: false, ouvert: false, allure: 'doux', disques: 'suite', mains: 'deux' },
 });
 let data = blank();

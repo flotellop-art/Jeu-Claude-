@@ -1,6 +1,6 @@
 // Jouer « Chacun son quart » : passer le téléphone, lancer chaque petit jeu, compter, et faire pousser les phares.
 // `app` est le jeu (main.js). La soirée et ses classements sont dans relay.js, les jeux dans relaygames.js, les écrans dans relayui.js.
-import { COATS, LENGTHS, MOST, cleanName, crewFrom, floors, mark, newParty, newcomer, nextRound, nickFor, playerNow, ranking, roundOf } from './relay.js';
+import { COATS, FORMS, LENGTHS, MOST, cleanName, crewFrom, floors, invite, mark, newParty, newcomer, nextRound, nickFor, playerNow, ranking, roundOf, settle, soloCrew } from './relay.js';
 import { HOLDS, LIVES, Turn, gameOf, trialFor } from './relaygames.js';
 import { plural } from './text.js';
 
@@ -11,13 +11,20 @@ export function makeRelay(app) {
   let told = 0; // ce que le compte à rebours a déjà dit
   const book = () => app.saved().relais;
   const party = () => book().run;
+  const list = () => (book().alone ? 'mates' : 'crew'); // l'équipage de la famille, ou celui qu'on affronte seul
   const busy = () => app.mode === 'relais';
+  // Un son, et ce qu'il fait dans la main.
+  const ring = (e) => {
+    app.sound.event(e);
+    app.feel(e.type);
+  };
 
   // Entre deux tours, la mer du jeu suivant attend derrière l'écran.
   function call() {
     const p = party();
-    if (!p) return relay.actions.relais();
+    if (!p) return open();
     app.mode = 'relais';
+    settle(p);
     app.world.visit = null;
     app.world.setSea(roundOf(p).sea);
     app.sound.scene('titre', roundOf(p).sea);
@@ -43,6 +50,7 @@ export function makeRelay(app) {
     const who = playerNow(p);
     const { score } = turn;
     mark(p, score);
+    settle(p);
     turn = null;
     app.close();
     app.mode = 'relais';
@@ -56,12 +64,12 @@ export function makeRelay(app) {
     if (p.turn < p.crew.length) return call();
     if (p.round < p.games.length - 1) {
       app.ui.relayTowers(p);
-      return app.sound.event({ type: 'etages', count: Math.max(...floors(p, p.round + 1)) - Math.min(...floors(p, p.round)) });
+      return ring({ type: 'etages', count: Math.max(...floors(p, p.round + 1)) - Math.min(...floors(p, p.round)) });
     }
     // La soirée est finie : elle ne se reprend plus, mais la revanche garde l'équipage.
     app.ui.relayEnd(p);
-    app.sound.event({ type: 'etages', count: 12 });
-    app.sound.event({ type: 'podium' });
+    ring({ type: 'etages', count: 12 });
+    ring({ type: 'podium' });
     Object.assign(book(), { run: null, last: p.games.map((g) => g.id) });
     book().nights++;
     app.reward();
@@ -69,13 +77,22 @@ export function makeRelay(app) {
   }
 
   function begin() {
-    const { crew, count, last } = book();
+    const { count, last } = book();
+    const crew = book()[list()];
     crew.forEach((p, i) => (p.name = p.name.trim() || nickFor(crew.filter((_, k) => k !== i))));
     book().run = newParty(crew, count, Math.floor(Math.random() * 2 ** 31), last);
     call();
   }
 
-  const show = () => app.ui.relayCrew({ ...book(), run: party() }, app.touch);
+  const show = () => app.ui.relayCrew({ ...book(), crew: book()[list()], run: party() }, app.touch);
+  const open = (alone = false) => {
+    const b = book();
+    b.alone = alone;
+    b[list()] = alone && !b.mates.length ? soloCrew() : crewFrom(b[list()]);
+    if (!LENGTHS.includes(b.count)) [, b.count] = LENGTHS;
+    if (app.mode !== 'titre') app.toTitle();
+    show();
+  };
   const float = (e, text, cls) => {
     const p = app.world.project(e.x ?? 0, e.y ?? 0, 6);
     app.ui.float(text, p.x, Math.max(p.y, app.world.insets.top + 60), cls);
@@ -104,7 +121,7 @@ export function makeRelay(app) {
       const n = Math.ceil(left);
       if (n >= told) return;
       told = n;
-      app.sound.event({ type: 'top', left: n });
+      ring({ type: 'top', left: n });
       app.ui.announce(n ? `<i class="decompte">${n}</i>` : 'Partez !', '', n ? 900 : 700, true);
     },
     // Après chaque pas de la nuit.
@@ -112,7 +129,7 @@ export function makeRelay(app) {
       const was = Math.ceil(turn.left);
       const done = turn.step(night, dt);
       const now = Math.ceil(turn.left);
-      if (now < was && now < 6 && now && !turn.game.hide) app.sound.event({ type: 'tic', left: now });
+      if (now < was && now < 6 && now && !turn.game.hide) ring({ type: 'tic', left: now });
       if (turn.game.hide) turn.note = turn.round < HOLDS.length ? `essai ${turn.round + 1} sur ${HOLDS.length}` : '';
       if (!done) return;
       night.over = 'aube';
@@ -131,7 +148,7 @@ export function makeRelay(app) {
     react(e, night) {
       const points = turn.hear(e, night);
       if (e.type === 'fin') {
-        app.sound.event({ type: 'gong' });
+        ring({ type: 'gong' });
         app.ui.announce('Terminé !', '', 1300, true);
         app.ui.hint('');
         return false;
@@ -151,21 +168,17 @@ export function makeRelay(app) {
     },
 
     actions: {
-      relais: () => {
-        const b = book();
-        b.crew = crewFrom(b.crew);
-        if (!LENGTHS.includes(b.count)) [, b.count] = LENGTHS;
-        if (app.mode !== 'titre') app.toTitle();
-        show();
-      },
+      relais: () => open(),
+      'relais-seul': () => open(true),
+      'relais-equipage': () => open(book().alone),
       'relais-nom': ({ i, text }) => {
-        const p = book().crew[i];
+        const p = book()[list()][i];
         if (!p) return;
         p.name = cleanName(text);
         app.save();
       },
       'relais-robe': (i) => {
-        const { crew } = book();
+        const crew = book()[list()];
         const taken = (k) => crew.some((p) => p.coat === k);
         for (let k = 1; k < COATS.length; k++) {
           const coat = (crew[i].coat + k) % COATS.length;
@@ -177,19 +190,22 @@ export function makeRelay(app) {
         show();
       },
       'relais-petit': (i) => {
-        book().crew[i].small = !book().crew[i].small;
+        const p = book()[list()][i];
+        if (p.mate) p.form = (p.form % FORMS.length) + 1;
+        else p.small = !p.small;
         app.save();
         show();
       },
-      'relais-plus': () => {
-        const { crew } = book();
-        if (crew.length < MOST) crew.push(newcomer(crew));
+      'relais-plus': (mate) => {
+        const crew = book()[list()];
+        if (crew.length < MOST) crew.push(mate ? invite(crew, mate) : newcomer(crew));
         app.save();
         show();
       },
       'relais-moins': (i) => {
-        const { crew } = book();
-        if (crew.length > 2) crew.splice(Number(i), 1);
+        const crew = book()[list()];
+        const next = crew.filter((_, k) => k !== Number(i));
+        if (next.length > 1 && next.some((p) => !p.mate)) crew.splice(Number(i), 1);
         app.save();
         show();
       },

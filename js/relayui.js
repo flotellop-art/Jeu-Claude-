@@ -2,8 +2,10 @@
 // Ces méthodes sont ajoutées à la classe UI (voir ui.js).
 import { ICONS } from './icons.js';
 import { SEAS } from './seas.js';
-import { COATS, LENGTHS, MOST, NAME_MAX, doubled, floors, orderOf, playerNow, prizes, ranking, roundOf, standing, summit } from './relay.js';
+import { COATS, FORMS, LENGTHS, MOST, NAME_MAX, doubled, floors, mateFor, playerNow, prizes, ranking, roundOf, standing, summit } from './relay.js';
 import { chips } from './bits.js';
+import { KEEPERS } from './keepers.js';
+import { portrait } from './portraits.js';
 import { of, plural } from './text.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -71,17 +73,21 @@ function towers(party, now, from = now, won = []) {
 
 export const RELAY_SCREENS = {
   // L'équipage : qui joue, et combien de jeux. `run` : une soirée laissée en route.
-  relayCrew({ crew, count, run }, touch) {
+  relayCrew({ crew, count, run, alone }, touch) {
+    const people = crew.filter((p) => !p.mate).length;
+    const guest = crew.find((p) => p.mate);
+    const next = mateFor(crew);
     const row = (p, i) => `<li style="--robe: ${COATS[p.coat].color}">
       <button class="robe-de" data-do="relais-robe" data-arg="${i}" aria-label="Changer le phare ${of(esc(p.name))}">${badge(COATS[p.coat])}</button>
-      <input type="text" data-gardien="${i}" value="${esc(p.name)}" maxlength="${NAME_MAX}" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Nom du gardien ${i + 1}">
-      <button class="petit" data-do="relais-petit" data-arg="${i}" aria-pressed="${p.small}">Petit</button>
-      <button class="ote" data-do="relais-moins" data-arg="${i}" aria-label="Retirer ${esc(p.name)}" ${crew.length < 3 ? 'disabled' : ''}>×</button></li>`;
-    this.show('panneau', `<section class="carte etroite quart"><header><h2>Chacun son quart</h2><p>${touch ? 'Un seul téléphone, qu’on se passe.' : 'Un seul écran, chacun son tour.'} Des jeux de trente secondes, et la même mer pour tout le monde.</p></header>
+      ${p.mate ? `<span class="invite">${portrait(p.mate)}${p.name}</span><button class="petit" data-do="relais-petit" data-arg="${i}" aria-label="${p.name} : ${FORMS[p.form - 1]}. Changer">${FORMS[p.form - 1]}</button>`
+        : `<input type="text" data-gardien="${i}" value="${esc(p.name)}" maxlength="${NAME_MAX}" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Nom du gardien ${i + 1}">
+      <button class="petit" data-do="relais-petit" data-arg="${i}" aria-pressed="${p.small}">Petit</button>`}
+      <button class="ote" data-do="relais-moins" data-arg="${i}" aria-label="Retirer ${esc(p.name)}" ${crew.length < 3 || (people < 2 && !p.mate) ? 'disabled' : ''}>×</button></li>`;
+    this.show('panneau', `<section class="carte etroite quart"><header><h2>Chacun son quart</h2><p>${alone ? 'Seul contre les gardiens du phare.' : touch ? 'Un seul téléphone, qu’on se passe.' : 'Un seul écran, chacun son tour.'} Des jeux de trente secondes, et la même mer pour tout le monde.</p></header>
       ${run ? `<button class="gros" data-do="relais-reprendre">Reprendre, jeu ${run.round + 1} sur ${run.games.length}</button>` : ''}
       <ul class="equipage">${crew.map(row).join('')}</ul>
-      ${crew.length < MOST ? '<button class="fin" data-do="relais-plus">Ajouter un gardien</button>' : ''}
-      <p class="mention">« Petit » : une lumière plus large et une mer plus lente, pour les plus jeunes.</p>
+      ${crew.length < MOST ? `<div class="deux"><button class="fin" data-do="relais-plus">Ajouter quelqu’un</button>${next ? `<button class="fin" data-do="relais-plus" data-arg="${next}">Inviter ${KEEPERS[next].name}</button>` : ''}</div>` : ''}
+      <p class="mention">« Petit » : une lumière plus large et une mer plus lente, pour les plus jeunes.${guest ? ` ${guest.name} joue sans toucher au téléphone : règle sa forme du soir.` : ''}</p>
       ${chips('relais-jeux', LENGTHS.map((n) => [n, `${n} jeux`]), count)}
       <div class="pile bas"><button class="${run ? 'fin' : 'gros'}" data-do="relais-partir">${run ? 'Nouvelle soirée' : 'Commencer'}</button><button class="fin" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
     const { screen } = this;
@@ -99,8 +105,9 @@ export const RELAY_SCREENS = {
     const p = crew[playerNow(party)];
     const [best] = ranking(party, round);
     const last = doubled(party);
+    const people = crew.filter((k) => !k.mate).length;
     this.show('panneau', `<section class="carte etroite quart passage" style="--robe: ${COATS[p.coat].color}"><header>${badge(COATS[p.coat], true)}<h2>${esc(p.name)}</h2>
-        <p>${turn === 0 ? `Jeu ${round + 1} sur ${games.length}${last ? '. <em>Il compte double !</em>' : ''}` : touch ? 'Passe-lui le téléphone.' : 'Laisse-lui la place.'}</p></header>
+        <p>${turn === 0 || people < 2 ? `Jeu ${round + 1} sur ${games.length}${last ? '. <em>Il compte double !</em>' : ''}` : touch ? 'Passe-lui le téléphone.' : 'Laisse-lui la place.'}</p></header>
       <div class="danger">${ICONS[game.icon]}<p><b>${game.name}</b>${(!touch && game.mouse) || game.text}</p></div>
       <p class="mention">${SEAS[sea].name}${game.hide ? '' : `, ${game.time ?? 30} secondes`}.${best ? ` À battre : ${words(game, best.score)}, par ${esc(crew[best.who].name)}.` : ''}</p>
       <div class="pile bas"><button class="gros" data-do="relais-a-moi">C’est à moi</button><button class="fin" data-do="relais-pause" data-retour>Arrêter là pour ce soir</button></div></section>`);
@@ -145,7 +152,7 @@ export const RELAY_SCREENS = {
     this.show('panneau', `<section class="carte etroite quart"><header><h2>${names.length > 1 ? 'Égalité !' : `${names[0]} gagne !`}</h2><p>${names.length > 1 ? `${both(names)} ont des phares de la même taille.` : `${plural(board[0].total, 'étage', 'étages')}. On voit son phare depuis Lisbonne.`}</p></header>
       ${towers(party, all, was, won)}
       <ul class="guide palmares">${prizes(party).map((p) => `<li>${ICONS[p.icon]}<div><b>${esc(crew[p.who].name)}</b><p>${p.text}</p></div></li>`).join('')}</ul>
-      <div class="pile bas"><button class="gros" data-do="relais-revanche">La revanche</button><div class="deux"><button class="fin" data-do="relais">L’équipage</button><button class="fin" data-do="titre" data-retour>L’accueil</button></div></div></section>`);
+      <div class="pile bas"><button class="gros" data-do="relais-revanche">La revanche</button><div class="deux"><button class="fin" data-do="relais-equipage">L’équipage</button><button class="fin" data-do="titre" data-retour>L’accueil</button></div></div></section>`);
   },
 
   // En jeu : le nom, la montre et le compte. Rien d'autre.
