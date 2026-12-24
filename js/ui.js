@@ -525,12 +525,8 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    const won = list.filter((f) => !f.keeper && !f.paint && !f.art);
-    const arts = list.filter((f) => f.art);
-    const paints = list.filter((f) => f.paint);
-    const met = list.filter((f) => f.keeper);
-    const row = (title, items) => (items.length ? `<div class="possede gagnes"><p>${title}</p>${items.map((f) => `<span>${f.svg ?? ICONS[f.icon]}${f.name}</span>`).join('')}</div>` : '');
-    return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met) + row(arts.length > 1 ? 'De seconds pouvoirs, au choix chaque matin' : 'Un second pouvoir, au choix chaque matin', arts) + row(paints.length > 1 ? 'De nouvelles teintes, à essayer sur l’île' : 'Une nouvelle teinte, à essayer sur l’île', paints);
+    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? 'Teinte à essayer' : 'Exploit');
+    return `<div class="possede gagnes">${list.map((f) => `<span>${f.svg ?? ICONS[f.icon]}<em>${kind(f)}<b>${f.name}</b></em></span>`).join('')}</div>`;
   }
 
   // `sort` : tous les exploits, ou seulement ceux qui restent à faire.
