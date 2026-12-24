@@ -444,14 +444,15 @@ export class UI {
   // `noel` : c'est la saison, et le monsieur en rouge attend.
   title(data, day, motto, noel) {
     const { sea, seas, daily, totals, tale, family, tour } = data;
-    const nudge = nudgeFor(data, day);
     const known = totals.runs > 0 || gates.open;
+    // À la première visite, la place revient à la règle du jeu.
+    const nudge = known ? nudgeFor(data, day) : null;
     const { run, best, night, won, wind } = seas[sea];
     const { name, level, text, after = [] } = SEAS[sea];
     // Une mer fermée montre ce qui la garde, et mène au prochain maître.
     const guards = isOpen(sea, seas) ? [] : after.filter((id) => !seas[id].won);
     const record = best ? `Record : ${fmt(best)} points, nuit ${night}` : '';
-    const line = motto || (known ? '' : 'Guide les navires jusqu’au port, sept nuits de suite.');
+    const line = known ? motto : 'Guide les navires jusqu’au port, sept nuits de suite.';
     const arrow = (step, label) => `<button class="fleche" data-do="mer" data-arg="${step}" aria-label="${label}">${chevronSvg}</button>`;
     this.show('titre', `
       <header><h1>Le Phare</h1>${line ? `<p>${line}</p>` : ''}${nudge ? `<button class="lien essai${nudge.line ? ' paquet' : ''}" data-do="${nudge.do}">${nudge.line ?? `À essayer : ${nudge.name}`}</button>` : ''}</header>
