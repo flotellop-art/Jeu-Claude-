@@ -2,6 +2,7 @@
 // La marche est dans foot.js, l'image dans seekview.js, le déroulement dans folkplay.js.
 import { EYES, Foot } from './foot.js';
 import { errandOf } from './lost.js';
+import { OPINIONS } from './snowman.js';
 import { TAU, wrap } from './space.js';
 
 const STROLL = 1.25; // on n'est pas pressé
@@ -149,7 +150,7 @@ export class Folk extends Foot {
   constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null, cat = false }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
-    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set() });
+    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set() });
     const away = (k, p) => Math.hypot(ground.spot(k).x - p.x, ground.spot(k).z - p.z);
     this.reach = places.map((p) => Math.max(NEAR, this.floor.reduce((d, k) => Math.min(d, away(k, p)), Infinity) + 0.6));
     this.near = places.map((p, i) => this.floor.filter((k) => away(k, p) < this.reach[i]));
@@ -230,6 +231,11 @@ export class Folk extends Foot {
       this.rest = AGAIN;
       this.events.push({ type: 'rendu', errand, done: this.done });
       return errand.thing.thanks;
+    }
+    // Le bonhomme de neige est la nouvelle du jour.
+    if (this.snowman && !this.admired.has(o.id)) {
+      this.admired.add(o.id);
+      return OPINIONS[o.id];
     }
     const lines = linesOf(o.id, this.sea, this.feast);
     return lines[o.said++ % lines.length];

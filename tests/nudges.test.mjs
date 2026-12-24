@@ -44,6 +44,6 @@ test('en hiver, une carte de vœux à envoyer, une fois', () => {
 });
 
 test('chaque proposition mène à un bouton qui existe', () => {
-  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe', 'snaps', 'seekplay', 'frayplay', 'folkplay', 'outlook', 'relayplay'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe', 'snaps', 'seekplay', 'frayplay', 'folkplay', 'snowplay', 'outlook', 'relayplay'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const n of [...NUDGES, { id: 'voeux', do: 'voeux' }, { id: 'boule', do: 'boule' }]) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
 });

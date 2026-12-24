@@ -34,6 +34,7 @@ export const CONTENTS = [
   { do: 'voutes', icon: 'constellation', name: 'Nuit claire', text: 'Des constellations à tracer d’un seul trait, sans montre.', moods: 'calme', nudge: 'claire' },
   { do: 'chasse', icon: 'appareil', name: 'La chasse aux images', text: 'Un tour en mer au petit matin, l’appareil photo à la main.', moods: 'calme', nudge: 'chasse' },
   { do: 'promenade', icon: 'bottes', name: 'À pied sur l’île', text: 'Les gardiens racontent, et perdent leurs affaires.', moods: 'voir calme', nudge: 'pied' },
+  { do: 'bonhomme', icon: 'bonhomme', name: 'Un bonhomme de neige', text: 'Trois boules à rouler à pied, et il reste sur l’île.', moods: 'calme', here: (d, { noel }) => noel || isOpen('glace', d.seas), fresh: (d) => !d.seen.bonhomme },
   { do: 'cache', icon: 'cache', name: 'Cache-cache', text: 'À pied sur l’île, à chercher les gardiens entre les maisons.', moods: 'calme court', nudge: 'cache' },
   { do: 'bataille', icon: 'moufle', name: 'Bataille de neige', text: 'Une minute, six gardiens, chacun pour soi.', moods: 'court', nudge: 'bataille' },
   { do: 'atelier', icon: 'courant', name: 'Atelier des mers', text: 'Dessine ta mer, défends-la, puis navigue dedans.', moods: 'calme', nudge: 'atelier' },

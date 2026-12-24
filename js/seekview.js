@@ -216,14 +216,22 @@ export class Walkers extends Crowd {
     for (const k of ['position', 'rotation', 'scale']) this.ghost[k].copy(mesh[k]);
     this.follow(dt);
   }
+  // Un moment pour regarder quelque chose de face, tant qu'on ne repart pas : { x, y, z, h }.
+  admire(it) {
+    this.admired = { ...it, t: 7 };
+  }
   // Derrière nous, un peu au-dessus ; plus haut quand une maison est entre les deux.
   follow(dt) {
     const { cam, game, w } = this;
     const { hero, ground } = game;
     const ease = (k) => (dt ? 1 - Math.exp(-dt * k) : 1);
-    for (const k of ['x', 'y', 'z']) cam[k] += (hero[k] - cam[k]) * ease(k === 'y' ? 5 : 11);
+    const it = this.admired;
+    if (it && ((it.t -= dt) < 0 || cam.held || (it.t < 5.5 && hero.v > 1))) this.admired = null;
+    const gaze = this.admired && hero.v < 1 ? it : null;
+    for (const k of ['x', 'y', 'z']) cam[k] += (hero[k] + (gaze ? (gaze[k] - hero[k]) * 0.6 : 0) - cam[k]) * ease(gaze ? 2.4 : k === 'y' ? 5 : 11);
+    if (gaze) cam.yaw = wrap(cam.yaw + wrap(gaze.h + Math.PI - cam.yaw) * ease(2.2));
+    else if (game.over) cam.yaw = wrap(cam.yaw + dt * 0.55); // la partie finie, on fait le tour de la bande
     // Elle tourne d'elle-même quand on marche de côté, sans jamais faire demi-tour d'un coup.
-    if (game.over) cam.yaw = wrap(cam.yaw + dt * 0.55); // la partie finie, on fait le tour de la bande
     else if (game.wait <= 0 && !cam.held) {
       const off = wrap(hero.h - cam.yaw);
       cam.yaw = wrap(cam.yaw + Math.sin(off) * dt * 1.5 * clamp(hero.v / 4, 0, 1));
@@ -240,7 +248,7 @@ export class Walkers extends Crowd {
     let [pitch, back] = [LOW, room(LOW)];
     if (back < far) {
       // Un mur : on passe du côté dégagé s'il y en a un, sinon on prend de la hauteur, sinon on se rapproche.
-      if (!cam.held && !game.over) for (const side of [-0.5, 0.5]) if (room(LOW, cam.yaw + side) === far) {
+      if (!cam.held && !game.over && !gaze) for (const side of [-0.5, 0.5]) if (room(LOW, cam.yaw + side) === far) {
         cam.yaw = wrap(cam.yaw + side * 2.6 * dt);
         break;
       }

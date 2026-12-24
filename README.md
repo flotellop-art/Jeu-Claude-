@@ -172,6 +172,10 @@ On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les g
 
 ![Bataille de neige : sur la Banquise, à la Mer miroir et au Cap](docs/bataille.jpg)
 
+« Un bonhomme de neige » : là où la neige tient (à la Banquise toute l'année, au Cap à Noël), une petite boule brille quelque part pendant la promenade à pied. On la pousse en marchant, elle grossit en roulant. La première devient les pieds, là où on la laisse ; la deuxième et la troisième montent dessus quand on les amène assez grosses. Coincée contre un mur, la boule saute par-dessus nous. Il porte les couleurs du gardien qui l'a fait, il a un nom, chacun a son avis sur lui, et il reste debout sur l'île : on le revoit de l'accueil, la nuit, et par « La fenêtre ». En refaire un remplace le premier.
+
+![Un bonhomme de neige : la boule qui grossit, le ventre posé, et Ernestine devant le potager](docs/bonhomme.jpg)
+
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 
 Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions. Livrer la commande du jour de « La chasse aux images » en sort une spéciale : la photo du joueur fait la une, avec un titre pour chacun des cinquante-trois sujets.
@@ -264,6 +268,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.
 - `js/ground.js`, `js/foot.js`, `js/legs.js`, `js/seekview.js` : à pied sur l'île, le sol relevé sur les modèles, la marche et les chemins, le doigt et les touches, les petits gardiens et la caméra.
+- `js/snowman.js`, `js/snowplay.js`, `js/snowmanview.js` : « Un bonhomme de neige », rouler et empiler, le déroulement, l'image.
 - `js/fray.js`, `js/frayplay.js`, `js/frayview.js`, `js/frayui.js`, `js/frayaudio.js` : « Bataille de neige », viser et esquiver, le déroulement, les boules, les écrans, les bruits. `js/ashore.js` : descendre à terre et en revenir.
 - `js/seek.js`, `js/seekplay.js`, `js/seekui.js`, `js/seekaudio.js` : « Cache-cache », les cachettes, le déroulement, les écrans, les bruits. `js/folk.js`, `js/folkplay.js`, `js/folkui.js` : la promenade, ce que font et disent les gardiens, son déroulement et son écran. `js/lost.js`, `js/trinkets.js` : les objets perdus, leurs mots et leur forme.
 - `js/safari.js`, `js/album.js`, `js/snaps.js`, `js/safariview.js`, `js/safariui.js`, `js/safariaudio.js` : « La chasse aux images », la route, les rendez-vous et la note d'une photo, l'album et la commande du jour, le déroulement, la vue du bateau, les écrans et le bruit du déclencheur.

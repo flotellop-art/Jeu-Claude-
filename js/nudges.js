@@ -13,7 +13,7 @@ export function wishTime(day) {
 
 const none = (o) => !Object.keys(o).length;
 
-// `when` : la chose est accessible, et neuve. L'action est celle d'un bouton du jeu.
+// `when(partie, jour)` : la chose est accessible, et neuve. L'action est celle d'un bouton du jeu.
 export const NUDGES = [
   { id: 'epreuves', name: 'une épreuve d’une minute', do: 'epreuves', when: (d) => none(d.trials) },
   { id: 'veillee', name: 'jouer un air avec la lumière', do: 'veillee', when: (d) => none(d.songs) },
@@ -27,6 +27,7 @@ export const NUDGES = [
   { id: 'cache', name: 'jouer à cache-cache sur l’île', do: 'cache', when: (d) => !d.seen.cache },
   { id: 'bataille', name: 'une bataille de neige sur l’île', do: 'bataille', when: (d) => !d.seen.bataille },
   { id: 'pied', name: 'te promener à pied sur l’île', do: 'promenade', when: (d) => !d.seen.pied },
+  { id: 'bonhomme', name: 'faire un bonhomme de neige', do: 'bonhomme', when: (d, day) => !!wishTime(day) && !d.seen.bonhomme },
   { id: 'almanach', name: 'feuilleter l’almanach', do: 'almanach', when: (d) => none(d.almanach) },
   { id: 'jour', name: 'la traversée du jour', do: 'traversees', when: (d) => !none(d.helm) && !d.route.day && d.settings.mains !== 'quatre' },
   { id: 'quatre', name: 'à deux : la barre et la lumière', do: 'quatre-mains', when: (d) => !none(d.helm) && none(d.pair) },
@@ -52,7 +53,7 @@ export function nudgeFor(data, day) {
   if (data.totals.runs < 2) return null;
   // La saison des vœux, une fois par hiver.
   if (wishTime(day) && data.seen.voeux !== wishTime(day)) return { id: 'voeux', line: 'Une carte de vœux de ton île, à envoyer', do: 'voeux' };
-  const list = NUDGES.filter((n) => n.when(data));
+  const list = NUDGES.filter((n) => n.when(data, day));
   // Quand tout a été essayé, l'almanach a toujours une page en cours.
   if (!list.length) return PAGES.every((p) => data.almanach[p.id]) ? null : { id: 'page', name: `la page ${current(data).of} de l’almanach`, do: 'almanach' };
   const turn = [...day].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);

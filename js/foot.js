@@ -50,12 +50,12 @@ export class Foot {
     return true;
   }
 
-  // Un pas dans cette direction : on glisse le long des murs.
-  walk(who, dx, dz) {
+  // Un pas dans cette direction : on glisse le long des murs. `far` : les cases permises, -1 pour les autres.
+  walk(who, dx, dz, far = this.far) {
     const { ground } = this;
     const stand = (x, z) => {
       const k = ground.cell(x, z);
-      return k >= 0 && this.far[k] >= 0 && Math.abs(ground.top[k] - ground.top[ground.cell(who.x, who.z)]) < 0.9;
+      return k >= 0 && far[k] >= 0 && Math.abs(ground.top[k] - ground.top[ground.cell(who.x, who.z)]) < 0.9;
     };
     // On essaie droit devant, puis de plus en plus de côté.
     const long = Math.hypot(dx, dz);

@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-471b7d278d36';
+const CACHE = 'le-phare-702bc1b97a09';
 const FILES = [
   './',
   'index.html',
@@ -198,6 +198,9 @@ const FILES = [
   'js/sleepers.js',
   'js/sleighride.js',
   'js/snaps.js',
+  'js/snowman.js',
+  'js/snowmanview.js',
+  'js/snowplay.js',
   'js/songs.js',
   'js/space.js',
   'js/specials.js',
