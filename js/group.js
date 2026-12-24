@@ -13,6 +13,16 @@ const ROWS = [[-0.95, 0.05], [0.95, 0.05], [-0.5, 0.95], [0.5, 0.95], [1.45, 0.9
 const MAT = [-0.5, -0.8]; // le chat, devant
 export const LENS = { back: 6.4, least: 3.6, high: 2.1 }; // l'appareil : son recul, le recul qu'il lui faut, sa hauteur
 
+// Ce qu'ils en disent ensuite, une fois chacun.
+export const REMARKS = {
+  rosalie: 'J’ai souri ? Dis-moi que j’ai souri.',
+  anselme: 'Au garde-à-vous, on est toujours net. Personne ne m’écoute.',
+  nour: 'L’appareil a une petite fuite de lumière. Je ne la répare pas, elle est jolie.',
+  barnabe: 'J’ai donné mon bon profil. L’autre est sous le bandeau.',
+  yse: 'Le chat a bougé. C’est à cela qu’on reconnaît une bonne photo.',
+  corbin: 'On me voit, dessus ? D’habitude, il n’y a que le chapeau.',
+};
+
 export class Group {
   // `still` : on n'appelle personne, on prend ce qu'il y a là. `front` : de quel côté regarder, si c'est décidé.
   // `half` : ce qu'on doit voir de part et d'autre du milieu.
@@ -101,7 +111,9 @@ export class Group {
     this.left -= dt;
     const n = Math.ceil(this.left);
     if (n < this.said && n > 0) this.events.push({ type: 'compte', n: (this.said = n) });
-    if (this.left <= 0) this.stop('clic');
+    if (this.left > 0) return;
+    this.folk.shown = new Set(this.still ? [] : hiders.map((o) => o.id));
+    this.stop('clic');
   }
   stop(type) {
     this.state = 'fini';
@@ -111,7 +123,7 @@ export class Group {
   free() {
     const { folk } = this;
     folk.group = null;
-    folk.hiders.forEach((o, i) => o.state === 'pose' && Object.assign(o, { seat: null, state: 'reste', path: null, left: 1.5 + i * 1.3, quiet: 8, way: o.h }));
+    folk.hiders.forEach((o, i) => o.state === 'pose' && Object.assign(o, { seat: null, state: 'reste', path: null, left: 1.5 + i * 1.3, quiet: 1.5 + i * 2.5, way: o.h }));
     if (folk.cat?.stays && !this.still) Object.assign(folk.cat, { state: 'assis', v: 0, left: 5, stays: null });
   }
   takeEvents() {

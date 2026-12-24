@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ground } from '../js/ground.js';
 import { Folk } from '../js/folk.js';
-import { Group, LENS } from '../js/group.js';
+import { Group, LENS, REMARKS } from '../js/group.js';
 import { Carol } from '../js/carol.js';
 import { KEEPERS } from '../js/keepers.js';
 import { SEA_IDS } from '../js/seas.js';
@@ -59,6 +59,19 @@ test('après la photo, chacun retourne à ses affaires', () => {
   assert.ok(folk.hiders.every((o) => !o.seat && ['reste', 'va'].includes(o.state)));
   assert.ok(folk.hiders.filter((o, i) => gap(o, then[i]) > 1).length >= 4);
   assert.ok(!folk.cat.stays && folk.cat.left < Infinity);
+});
+
+test('chacun a un mot sur la photo, une seule fois', () => {
+  assert.deepEqual(Object.keys(REMARKS).sort(), [...ALL].sort());
+  assert.ok(Object.values(REMARKS).every((s) => s.length < 90 && !/['"]/.test(s)));
+  const folk = stroll('cap', 3);
+  const [o] = folk.hiders;
+  assert.notEqual(folk.line(o), REMARKS[o.id]);
+  const group = new Group(folk);
+  run(folk, group);
+  group.free();
+  assert.equal(folk.line(o), REMARKS[o.id]);
+  assert.notEqual(folk.line(o), REMARKS[o.id]);
 });
 
 test('si l’on s’éloigne pendant qu’ils arrivent, il n’y a pas de photo', () => {
