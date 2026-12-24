@@ -248,16 +248,17 @@ export function makeFolk(app) {
     const { cam } = walkers;
     const { world, ui, sound } = app;
     if (world.dawnGoal > 0.5 || !isSleighNight(app.now())) return void (world.passing = null);
-    const ride = (on.ride ??= { wait: 9, t: 1, seen: false });
+    const ride = (on.ride ??= { wait: 9, t: 1, seen: false, sung: false });
+    if (folk.carol?.final && !ride.sung) Object.assign(ride, { wait: 11, sung: true }); // il vient aussi écouter
     if (ride.t >= 1) {
       world.passing = null;
-      if ((ride.wait -= dt) > 0 || folk.group || folk.talker || folk.carol?.final) return;
+      if ((ride.wait -= dt) > 0 || folk.group || folk.talker) return;
       const side = Math.random() < 0.5 ? 1 : -1;
       Object.assign(ride, { wait: 70 + Math.random() * 50, t: 0, x: cam.x + Math.cos(cam.yaw) * 60, z: cam.z + Math.sin(cam.yaw) * 60, way: cam.yaw + (side * Math.PI) / 2 });
       sound.event({ type: 'traineau' }, null);
-      if (!ride.seen) ui.hint('Des grelots, là-haut.', 3500);
+      if (!ride.seen && !folk.carol) ui.hint('Des grelots, là-haut.', 3500);
       ride.seen = true;
-      for (const o of folk.hiders) if (Math.random() < 0.6) walkers.hop(o.id, 0.5);
+      if (!folk.carol) for (const o of folk.hiders) if (Math.random() < 0.6) walkers.hop(o.id, 0.5);
     }
     ride.t += dt / FLIGHT;
     const [span, high] = world.w > world.h ? [150, 17] : [90, 21]; // un écran debout voit moins large, et plus haut
