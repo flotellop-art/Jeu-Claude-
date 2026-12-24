@@ -154,6 +154,8 @@ Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf 
 
 ![La fenêtre : le soir du 24 décembre, un coucher de soleil sur Ys, un matin de juillet, un après-midi dans la Mer de sable](docs/fenetre.jpg)
 
+« Le sommaire », au bas de l'accueil, tient tout le jeu sur une page, rangé par envie : vite fait, au calme, corsé, à plusieurs, à regarder. Il montre ce qu'on n'a jamais essayé, dit ce qui ouvre le reste, et choisit pour les indécis.
+
 « Aujourd'hui », sur l'accueil, réunit ce qui change chaque jour : le défi, la traversée, le ciel à tracer et la photo que réclame la Gazette, avec la lune du soir et un bulletin de mer pour les neuf mers. Quatre sur quatre font une journée pleine.
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
@@ -248,6 +250,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/safari.js`, `js/album.js`, `js/snaps.js`, `js/safariview.js`, `js/safariui.js`, `js/safariaudio.js` : « La chasse aux images », la route, les rendez-vous et la note d'une photo, l'album et la commande du jour, le déroulement, la vue du bateau, les écrans et le bruit du déclencheur.
 - `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
+- `js/contents.js`, `js/contentsui.js` : « Le sommaire », tout ce qu'on peut faire, par envie.
 - `js/today.js`, `js/todayui.js` : « Aujourd'hui », les quatre rendez-vous du jour, la journée pleine et le bulletin de mer.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.

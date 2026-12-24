@@ -37,6 +37,7 @@ import { FOG_SCREENS } from './fogui.js';
 import { STAR_SCREENS } from './starui.js';
 import { SAFARI_SCREENS } from './safariui.js';
 import { TODAY_SCREENS } from './todayui.js';
+import { CONTENTS_SCREENS } from './contentsui.js';
 import { RELAY_SCREENS } from './relayui.js';
 import { CHORES, doneToday } from './today.js';
 import { LAMPARO_SCREENS } from './lamparoui.js';
@@ -475,8 +476,7 @@ export class UI {
           ${won || gates.open ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
         <footer>
-          <button class="lien" data-do="guide">${known ? 'Aide' : 'Comment jouer'}</button>
-          ${known ? '' : '<button class="lien" data-do="duo">À plusieurs</button>'}
+          ${known ? '<button class="lien" data-do="sommaire">Sommaire</button>' : '<button class="lien" data-do="guide">Comment jouer</button><button class="lien" data-do="duo">À plusieurs</button>'}
           ${known && !guards.length ? '<button class="lien" data-do="ile">L’île</button>' : ''}
           ${known ? '<button class="lien" data-do="mers">Carte</button><button class="lien" data-do="carnet">Carnet</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
@@ -1315,4 +1315,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, RELAY_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, CONTENTS_SCREENS, RELAY_SCREENS);

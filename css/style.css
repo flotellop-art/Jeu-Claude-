@@ -344,6 +344,7 @@ i.teinte.teinte { width: 24px; height: 24px; margin: 3px; flex: none; opacity: 1
   .titre:has(.conte):has(.deux > :nth-child(5)) h1 { font-size: 11vh; }
 }
 .titre footer { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 16px; margin-top: 4px; }
+@media (max-width: 380px) { .titre footer { gap: 4px 13px; } }
 @media (max-width: 340px) { .titre footer { gap: 4px 10px; font-size: 15px; } }
 
 .gros, .fin { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 10px 26px; border: 0; border-radius: 29px; font-weight: 600; font-size: 20px; line-height: 1.15; }
@@ -672,6 +673,7 @@ p.ferme { text-align: center; opacity: .75; }
 .note { font-size: 16px; line-height: 1.35; text-align: center; text-wrap: balance; opacity: .9; }
 .puces { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .puces button { min-height: 44px; padding: 6px 18px; border: 0; border-radius: 22px; background: #0c2a36d9; font-size: 17px; }
+@media (max-width: 380px) { .puces button { padding-inline: 14px; } }
 .puces [aria-pressed="true"] { background: var(--lampe); color: var(--encre); font-weight: 600; }
 .pas { display: grid; grid-template-columns: 42px 30px 42px; align-items: center; text-align: center; flex: none; }
 .pas button { height: 42px; padding: 0 0 3px; border: 0; border-radius: 50%; background: #fff3d924; font-size: 25px; line-height: 1; }

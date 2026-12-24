@@ -66,6 +66,7 @@ import { decorFor, feastOn } from './feasts.js';
 import { freshPaints, swatch } from './paint.js';
 import { current, freshPages } from './almanac.js';
 import { closeDay } from './today.js';
+import { contentsFor } from './contents.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
 import { Pads, SPEED } from './gamepad.js';
@@ -1137,6 +1138,8 @@ const rivals = makeRivals({
 });
 
 // Le kiosque reprend la mer de l'accueil pour ses photos : il est fermé pendant une nuit. La boule à neige aussi.
+let mood = 'tout'; // l'envie choisie au sommaire
+const about = () => ({ day: today(), noel: world.noel, carry: canCarry() });
 const papers = () => back !== 'pause' && saved().press.length > 0;
 const gift = () => (back === 'pause' ? '' : parcelOf(saved(), today()));
 
@@ -1316,6 +1319,21 @@ const actions = {
     findPaints();
     if (newFeats.length) save();
     ui.today(saved(), today(), { sea: daySea(today()), keeper: dayKeeper(today()), feats: newFeats });
+  },
+  // Tout le jeu sur une page. `id` : l'envie du moment.
+  sommaire: (id) => {
+    const again = !!id && ui.screen.querySelector('[data-do="sommaire"][aria-pressed]');
+    if (mode !== 'titre') toTitle();
+    mood = id || 'tout';
+    ui.contents(saved(), mood, about());
+    if (again) ui.screen.classList.add('fixe');
+  },
+  // Une chose jamais essayée, s'il en reste.
+  'sommaire-hasard': () => {
+    const open = contentsFor(saved(), mood, about()).filter((c) => c.open);
+    const fresh = open.filter((c) => c.fresh);
+    const list = fresh.length ? fresh : open;
+    actions[list[Math.floor(Math.random() * list.length)].do]();
   },
   defi: () => {
     newRun({ day: today() });
