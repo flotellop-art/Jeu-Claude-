@@ -1,6 +1,7 @@
 // Sons et musique, entièrement synthétisés. Aucun fichier audio.
 import { playBow, playLantern, playMeasure } from './orchestra.js';
 import { THEMES, SCENES } from './themes.js';
+import { HELM_SOUNDS, engine } from './helmaudio.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const EARSHOT = 34; // au-delà, un son vient tout à fait du côté
@@ -937,6 +938,7 @@ export class Sound {
     while (this.nextBar < now + 0.35) this.nextBar += this.playBar(this.nextBar);
     this.feel(night, dt);
     this.follow(night, now);
+    if (night?.helm && !night.over) engine(this, night.helm, now);
     if (this.guests && now > this.guests) this.giveWay(0);
   }
   // Notre musique se tait tant que d'autres jouent.
@@ -1388,6 +1390,7 @@ export class Sound {
   ring(e, night) {
     const t = this.ctx.currentTime;
     if (this.oddEvent(e, t, night)) return;
+    if (night?.helm && HELM_SOUNDS[e.type]) return HELM_SOUNDS[e.type](this, t, e, night);
     const scale = [74, 77, 79, 81, 84, 86, 89, 91];
     switch (e.type) {
       case 'port': {

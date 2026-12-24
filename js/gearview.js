@@ -46,13 +46,23 @@ export function turnWheels(w, night, dt) {
 export function drawGears(w, night, dt) {
   const list = w.seaU.uIce.value;
   let k = 0;
+  // Du bateau, seuls les pignons qu'on a devant soi comptent, et chaque roue montre le cercle où tournent les siens.
+  const from = night.helm?.ship;
+  const near = (r) => (from ? r.y - from.y < 14 && r.y - from.y > -75 && Math.abs(r.x - from.x) < 45 : Math.abs(r.x) < night.hw + 9 && Math.abs(r.y) < night.hh + 9);
+  if (from) for (const q of night.wheels) {
+    if (!near(q)) continue;
+    for (let i = 0; i < 9; i++) {
+      const a = q.a + (i / 9) * TAU;
+      arc(w, q.x, q.y, q.reach, a, a + 0.4, 0.16, BRASS, 0.5);
+    }
+  }
   for (const r of night.reefs) {
     const o = w.reefs.get(r.id);
     if (!o) continue;
     const q = night.wheels[r.wheel];
     o.mesh.position.set(r.x, Math.sin(w.time * 0.9 + r.id) * 0.06, r.y);
     o.mesh.rotation.y = -(r.spin + r.id);
-    if (k < MOST.ice && Math.abs(r.x) < night.hw + 9 && Math.abs(r.y) < night.hh + 9) list[k++].set(r.x, r.y, r.r, r.seen);
+    if (k < MOST.ice && near(r)) list[k++].set(r.x, r.y, r.r, r.seen);
     if (!q || q.hold <= 0) continue;
     // Sa roue est arrêtée : le temps qui reste, en arc d'or
     const left = clamp01(q.hold / (2.4 * night.mods.ratchet));

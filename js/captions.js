@@ -98,6 +98,7 @@ const WORDS = {
   reverence: [2, 'Les navires applaudissent'],
   // Le pouvoir
   eclat: [1, (e) => (e.icon in POWERS ? POWERS[e.icon] : 'Le grand éclat')], harpon: [2, 'Le harpon part'], refus: [1, 'Pas encore prêt'],
+  bouee: [1, 'La bouée sonne'], ratee: [1, 'Une cloche s’éloigne'], appel: [2, 'Coup de corne de la Bernique'], quai: [2, 'On accroche les amarres'], sentinelle: [2, 'La lampe grince : elle s’en va'], rafale: [3, 'Une rafale de côté'],
   ceinture: [2, 'Le liège craque, la coque tient'], dechire: [2, 'Le filet se déchire'], repris: [2, 'L’épave remonte'],
 };
 // Trop menus ou déjà écrits en grand à l'écran.

@@ -1,6 +1,7 @@
 // Regarder sans jouer : la promenade sur l'île et l'atelier du peintre, le cabinet de curiosités, le mode photo.
 // `app` est le jeu (main.js) : son état, ses écrans, et de quoi revenir d'où l'on vient.
 import { songOf } from './songs.js';
+import { CROSSINGS } from './helm.js';
 import { SEAS, SEA_IDS, gates } from './seas.js';
 import { FEATS } from './feats.js';
 import { FULL, Stage, collected, pieceOf } from './cabinet.js';
@@ -183,7 +184,7 @@ export function makeStrolls(app) {
     },
     declic: async () => {
       const [w, h] = sizeFor(app.world.w, app.world.h);
-      const place = app.run.concert ? songOf(app.run.concert.song).name : app.run.tale ? (app.run.tale === 'famille' ? '31 décembre' : '24 décembre') : app.night.trial ? app.night.trial.name : `nuit ${app.night.night}`;
+      const place = app.run.concert ? songOf(app.run.concert.song).name : app.run.helm ? CROSSINGS[app.run.sea].name : app.run.tale ? (app.run.tale === 'famille' ? '31 décembre' : '24 décembre') : app.night.trial ? app.night.trial.name : `nuit ${app.night.night}`;
       const { page } = app.ui;
       const shot = await print(app.world.photo(w, h), lens.tint, `${SEAS[app.run.sea].name}, ${place}`);
       const keep = await keeperOf(shot).catch(() => null);

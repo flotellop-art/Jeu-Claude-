@@ -34,6 +34,7 @@ import { visible } from './specials.js';
 import { GALAS, PLANKTON } from './galas.js';
 import { ODD_FX, crateModel, drawOdd } from './oddities.js';
 import { drawGhost, newGhost } from './ghostview.js';
+import { berniqueOf, clearHelm, drawHelm, newHelm } from './helmview.js';
 import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
@@ -149,6 +150,7 @@ export class World {
     this.soft = new Particles(this.scene, false);
     this.glow = new Particles(this.scene, true);
     this.arts = newArts();
+    this.helm = newHelm();
     this.breeze = new Breeze();
     this.breeze.hang(this);
     this.bakeField([]);
@@ -238,7 +240,7 @@ export class World {
     this.seaU = {
       ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uSand: this.sand, uGlass: this.glass, uMirror: { value: this.fieldTex }, uTide: { value: new Vector2(0, 0) },
       uTrail: { value: this.fieldTex }, uPlankton: { value: 0 }, uBloom: { value: 0 },
-      uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
+      uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uFieldAt: { value: 0 }, uHere: { value: new Vector3(0, 0, 176) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
       uGlows: { value: Array.from({ length: S.MOST.glows }, () => new Vector4()) }, uGlowCols: { value: Array.from({ length: S.MOST.glows }, () => new Vector3()) },
       uIce: { value: Array.from({ length: S.MOST.ice }, () => new Vector4()) }, uPools: { value: Array.from({ length: S.MOST.pools }, () => new Vector4(0, 0, 0, 1)) },
@@ -315,7 +317,8 @@ export class World {
     mist.uDensity.value += ((sky.mist ?? 0) - mist.uDensity.value) * ease;
     mist.uMist.value.setRGB(...MIST[this.seaId]);
     this.mist.visible = mist.uDensity.value > 0.02;
-    shared.uHaze.value = 1.35 + mist.uDensity.value * 1.3; // dans la brume, le faisceau se voit de loin
+    // Dans la brume, le faisceau se voit de loin. Vu du bateau, il passe juste devant les yeux : plus léger.
+    shared.uHaze.value = (1.35 + mist.uDensity.value * 1.3) * (night?.helm ? 0.62 : 1);
     const falling = this.rain.material.uniforms;
     for (const [key, name] of [['uRain', 'rain'], ['uSnow', 'snow'], ['uAsh', 'ash']]) {
       // Sur l'accueil de la Banquise, il neige un peu. Au Cap aussi, à Noël.
@@ -351,8 +354,9 @@ export class World {
     const w = this.bounds.w + 40;
     const h = this.bounds.h + 40;
     const nx = 176;
-    const ny = Math.max(64, Math.min(320, Math.round((nx * h) / w)));
-    const data = bakeDistances(reefs, w, h, nx, ny, S.MOST.reefs - 1, S.ROOFS);
+    const down = this.bounds.y ?? 0;
+    const ny = Math.max(64, Math.min(down ? 640 : 320, Math.round((nx * h) / w)));
+    const data = bakeDistances(reefs, w, h, nx, ny, S.MOST.reefs - 1, S.ROOFS, down);
     this.fieldTex.dispose();
     this.fieldTex = new DataTexture(data, nx, ny, RGBAFormat, UnsignedByteType);
     this.fieldTex.minFilter = this.fieldTex.magFilter = LinearFilter;
@@ -361,6 +365,7 @@ export class World {
     this.seaU.uField.value = this.fieldTex;
     if (!this.gala.tex) this.seaU.uTrail.value = this.fieldTex;
     this.seaU.uFieldSize.value.set(w, h);
+    this.seaU.uFieldAt.value = down;
     this.reefKey = reefs.map((r) => r.id).join();
   }
 
@@ -448,15 +453,21 @@ export class World {
     const sway = (1 - k) * Math.sin(this.time * 0.12) * 0.09;
     const target = a.target.clone().lerp(b.target, k);
     let [dist, elev, yaw] = [lerp(a.dist, b.dist, k), lerp(a.elev, b.elev, k), lerp(a.yaw, 0, k) + sway];
+    let fov = lerp(this.titleFov, 28, k);
+    const helm = this.helm.chase;
+    if (helm) {
+      target.copy(helm.target);
+      [dist, elev, yaw, fov] = [helm.dist, helm.elev, helm.yaw, helm.fov];
+      this.seaU.uGlint.value = 1;
+    }
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 1.6);
-      const s = this.shake * this.shake * 2.4 * (this.reduced ? 0.15 : 1);
+      const s = this.shake * this.shake * (helm ? 0.9 : 2.4) * (this.reduced ? 0.15 : 1);
       target.x += Math.sin(this.time * 61) * s;
       target.z += Math.cos(this.time * 47) * s;
     }
-    let fov = lerp(this.titleFov, 28, k);
     const v = this.followVisit(dt);
-    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = 1 + LIFT[this.seaId] * v;
+    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = 1 + LIFT[this.seaId] * (this.helm.chase ? 1 : v);
     if (v > 0) {
       const c = this.visitCam;
       this.seaU.uGlint.value = Math.max(1 - k, v);
@@ -468,8 +479,8 @@ export class World {
     this.setCam(this.camera, target, dist, elev, yaw);
     this.camera.updateMatrixWorld(true);
     const far = this.camera.position.length();
-    const up = k * (1 - v); // au ras de l'eau, l'horizon se perd dans la brume
-    shared.uFogRange.value.set(lerp(70, far + 60, up), lerp(560, far + 420, up));
+    const up = helm ? 0 : k * (1 - v); // au ras de l'eau, l'horizon se perd dans la brume
+    shared.uFogRange.value.set(helm ? 110 : lerp(70, far + 60, up), helm ? 820 : lerp(560, far + 420, up));
   }
 
   // Promenade autour de l'île : la caméra tourne sous le doigt, ou s'approche d'une construction.
@@ -831,6 +842,7 @@ export class World {
     this.gala.tex?.dispose();
     this.gala = { parts: [] };
     clearArts(this);
+    clearHelm(this);
     this.windLines.clear();
     this.gusts = 0;
     if (this.bottle) this.bottle.visible = false;
@@ -912,11 +924,12 @@ export class World {
       }
     }
     night.reefs.forEach((r, i) => {
-      if (i < S.MOST.reefs - 1) this.seaU.uSeen.value[i] = r.seen;
+      // Le long d'un chenal, les numéros servent plusieurs fois : seuls comptent ceux qu'on a devant soi.
+      if (night.helm ? r.y - night.helm.ship.y < 25 && r.y - night.helm.ship.y > -100 : i < S.MOST.reefs - 1) this.seaU.uSeen.value[i % (S.MOST.reefs - 1)] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
       u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : night.plan.glass ? 0.6 : night.plan.gears ? 0.62 : 0.74) * (1 - r.seen);
-      if (r.roof) this.tideRoof(r, night.tide);
+      if (r.roof && night.tide) this.tideRoof(r, night.tide);
     });
     this.seaU.uSeen.value[S.MOST.reefs - 1] = 0.3; // la côte de l'île : on la voit toujours un peu
     if (night.mods.lamps) for (const r of night.reefs) if (r.buoy) this.drawLamp(r);
@@ -1200,7 +1213,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.gears.value ? toyModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
+        const mesh = new Mesh(s.type === 'bernique' ? berniqueOf(this) : this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.gears.value ? toyModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
@@ -1796,6 +1809,7 @@ export class World {
       this.syncSleigh(night, dt);
       drawOdd(this, night, dt);
       drawArts(this, night, dt);
+      if (night.helm) drawHelm(this, night, dt);
       this.gusts = Math.max(0, this.gusts - dt);
       const push = Math.hypot(night.current.x, night.current.y);
       this.windLines.draw(this.ribbons, night, night.over ? 0 : Math.max(this.gusts > 0 ? 3 : 0, push), night.drift, dt);

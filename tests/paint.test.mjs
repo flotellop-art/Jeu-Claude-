@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COATS, LIGHTS, coatOf, earned, freshPaints, lampOf, lightNow, progress, swatch } from '../js/paint.js';
+import { CROSSING_IDS, TOP_WAKES } from '../js/helm.js';
 import { FEATS } from '../js/feats.js';
 import { WONDERS } from '../js/upgrades.js';
 import { TRIALS } from '../js/trials.js';
@@ -9,7 +10,7 @@ import { ISLES, island } from '../js/models.js';
 import { complete } from '../js/save.js';
 
 const ALL = [...COATS, ...LIGHTS];
-const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length };
+const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length, traversées: CROSSING_IDS.length, sillages: TOP_WAKES };
 
 test('chaque teinte peut se gagner, et dit comment', () => {
   assert.equal(new Set(ALL.map((p) => p.id)).size, ALL.length);

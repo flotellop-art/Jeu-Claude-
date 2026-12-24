@@ -39,8 +39,10 @@ export class WindLines {
     this.wait -= dt;
     if (force > 0 && this.wait <= 0 && this.list.length < 16) {
       this.wait = (0.35 + Math.random() * 0.4) / force;
-      const x = (Math.random() * 2 - 1) * night.hw - Math.cos(a) * 14;
-      const y = (Math.random() * 2 - 1) * night.hh - Math.sin(a) * 14;
+      // Vu du bateau, le vent souffle devant l'étrave ; vu du phare, sur toute la mer.
+      const { x: mx, y: my, w, h } = night.helm ? { x: night.helm.ship.x, y: night.helm.ship.y - 22, w: 30, h: 26 } : { x: 0, y: 0, w: night.hw, h: night.hh };
+      const x = mx + (Math.random() * 2 - 1) * w - Math.cos(a) * 14;
+      const y = my + (Math.random() * 2 - 1) * h - Math.sin(a) * 14;
       this.list.push(stroke(x, y, a, Math.random() < 0.45));
     }
     for (const l of this.list) {

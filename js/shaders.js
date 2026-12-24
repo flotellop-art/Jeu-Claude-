@@ -138,6 +138,7 @@ export const SEA_VERT = /* glsl */ `
 varying vec3 vW, vSoft;
 varying vec4 vClip;
 uniform float uTime, uCosmos, uCloud, uSand;
+uniform vec3 uHere;            // autour de quel point la houle se voit, et jusqu'où va la mer du bout du monde
 uniform vec4 uPools[${MOST.pools}];
 uniform vec3 uMany;
 ${WAVE}
@@ -152,7 +153,7 @@ float billow(vec2 p, float t) {
 }
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
-  float far = smoothstep(120.0, 190.0, length(w.xz));
+  float far = smoothstep(120.0, 190.0, length(w.xz - uHere.xy));
   // Le maillage est légèrement désordonné pour que les facettes ne s'alignent pas.
   vec2 j = vec2(sin(w.x * 12.9 + w.z * 78.2), sin(w.x * 39.3 + w.z * 11.1)) * 0.55 * (1.0 - far);
   w.xz += j;
@@ -174,7 +175,7 @@ void main() {
     w.y -= k * k * mix(4.2, 1.5, uSand);
   }
   // Au bout du monde, la mer passe le bord et tombe.
-  w.y -= uCosmos * pow(max(0.0, length(w.xz) - 176.0 - 9.0 * sin(atan(w.z, w.x) * 9.0)), 1.25) * 0.9;
+  w.y -= uCosmos * pow(max(0.0, length(w.xz) - uHere.z - 9.0 * sin(atan(w.z, w.x) * 9.0)), 1.25) * 0.9;
   vW = w.xyz;
   vClip = gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -187,6 +188,8 @@ uniform sampler2D uMirror;     // le monde renversé, vu à travers la mer de ve
 uniform float uGlass;          // 1 sur la Mer miroir, 0.5 quand le reflet n'est pas dessiné
 uniform sampler2D uField;      // r : distance au rocher, g : ombre portée, b : numéro du rocher, a : ombre des toits d'Ys
 uniform vec2 uFieldSize;
+uniform float uFieldAt;        // la carte peut être décalée vers le sud
+uniform vec3 uHere;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos, uCloud, uSand, uSwell;
@@ -216,7 +219,7 @@ void main() {
     float y = dune(vW.xz);
     N = normalize(vec3(y - dune(vW.xz + vec2(e, 0.0)), e, y - dune(vW.xz + vec2(0.0, e))));
   }
-  vec2 uv = vW.xz / uFieldSize + 0.5;
+  vec2 uv = (vW.xz - vec2(0.0, uFieldAt)) / uFieldSize + 0.5;
   bool inside = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
   float rock = 16.0, shade = 0.0, seen = 0.0, wet = 0.0;
   if (inside) {
@@ -291,7 +294,7 @@ void main() {
     float star = step(0.8, s) * (1.0 - smoothstep(0.03, 0.05 + 0.11 * fract(s * 31.0), length(fract(g) - off))) * (0.45 + 0.55 * sin(uTime * 1.4 + s * 700.0));
     float haze = 0.5 + 0.5 * sin(vW.x * 0.032 + vW.z * 0.05 + 1.3 * sin(vW.x * 0.021 - vW.z * 0.017));
     vec3 sky = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.66), step(0.93, s)) * max(star, 0.0) * 0.8 + vec3(0.10, 0.06, 0.20) * haze * haze * 0.8;
-    float rim = smoothstep(150.0, 182.0, length(vW.xz));
+    float rim = smoothstep(uHere.z - 26.0, uHere.z + 6.0, length(vW.xz));
     col += (sky + uFoam * rim * 0.4) * uCosmos * (1.0 - uDawn);
   }
 

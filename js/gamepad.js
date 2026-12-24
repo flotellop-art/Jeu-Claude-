@@ -2,7 +2,7 @@
 // d'un bouton au plus proche dans cette direction ; les flèches du clavier font de même.
 
 const DEAD = 0.18; // un stick au repos n'est jamais tout à fait au centre
-const SPEED = 78; // unités de mer par seconde, stick à fond
+export const SPEED = 78; // unités de mer par seconde, stick à fond
 const FIRST = 0.38; // secondes avant qu'une direction tenue se répète, puis entre deux pas
 const NEXT = 0.13;
 const PRESS = { flash: [0, 2, 5, 7], ok: [0], back: [1], pause: [9, 8], left: [4], right: [5] };

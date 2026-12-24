@@ -11,6 +11,7 @@ import { tipOf } from '../js/bosses.js';
 import { flip } from '../js/mirror.js';
 import { makeRng } from '../js/rng.js';
 import { wisp } from '../js/veillee.js';
+import { along } from '../js/channel.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -478,5 +479,64 @@ export function makeSongBot({ lag = 0.1, shake = 0 } = {}) {
     while (seen.length > 1 && seen[1].t <= n.time - lag) seen.shift();
     const wave = (k) => Math.sin(n.time * 3.1 * k + k) * shake;
     return { x: seen[0].x + wave(1), y: seen[0].y + wave(1.37), held: true, flash: false };
+  };
+}
+
+// À la barre : on essaie en pensée quelques coups de barre, et l'on garde celui qui mène au but sans rien toucher.
+// `sight` : à quelle distance un rocher non éclairé se devine. `lag` : secondes avant de réagir. `greedy` : on va aux bouées.
+export function makeHelmBot({ sight = 22, greedy = true, seed = 1, lag = 0.2, love = 1 } = {}) {
+  const rand = makeRng(seed);
+  let [wander, wait, wheel] = [0, 0, 0];
+  const queue = [];
+  const plan = (n) => {
+    const { helm, foes } = n;
+    const { ship, path, buoys } = helm;
+    const twin = helm.twin && ship.x < 0 ? -1 : 1;
+    const closed = helm.twin && n.cracks.some((c) => c.pts[5].y < ship.y && Math.sign(c.pts[5].x) === twin);
+    const hunted = foes.some((f) => f.hunts && !f.lit && dist(f, ship) < 34) && n.out < 0.5 && love < 2; // la lumière est le seul abri
+    const treat = !hunted && (n.stars.find((o) => o.y < ship.y - 2 && dist(o, ship) < 26) || (greedy && buoys.find((b) => !b.passed && b.s > helm.s - 4 && b.s - helm.s < 30)));
+    const lane = [1, 2, 3].map((k) => along(path, helm.s + ship.v * 0.9 * k)).map((p) => ({ x: p.x * (closed ? -twin : twin), y: p.y }));
+    const things = n.reefs.filter((r) => Math.abs(r.y - ship.y) < 46 && (r.seen > 0.3 || dist(r, ship) < sight)).map((r) => ({ x: r.x, y: r.y, r: r.r * 0.92 + 1.5, q: n.wheels[r.wheel] }))
+      .concat(foes.filter((f) => !f.lit && !f.hunts).map((f) => ({ x: f.x, y: f.y, r: 5 })), n.ice.map((o) => ({ ...o, r: o.r + 1.8 })), n.pools.map((p) => ({ ...p, r: 5.5 })),
+        n.bombs.map((b) => ({ x: b.x, y: b.y, r: b.r + 1.4, from: b.t - 0.3, to: b.t + 0.2 })), n.mires, n.cracks.flatMap((c) => c.pts.map((p) => ({ ...p, r: 3 }))));
+    let best = null;
+    for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) {
+      const turn = Math.sign(i) * Math.abs(i / 4) ** 1.2;
+      let [x, y, h, spin, cost, close] = [ship.x, ship.y, ship.h, helm.spin, Math.abs(turn) * 0.8, 99];
+      for (let k = 1; k <= 18; k++) {
+        const t = k * 0.15;
+        spin += ((k < 6 ? turn : j / 2) * 1.1 - spin) * 0.65;
+        h += spin * 0.15;
+        x += Math.cos(h) * ship.v * 0.15 + n.current.x * 0.15;
+        y += Math.sin(h) * ship.v * 0.15;
+        for (const o of things) {
+          if (t < o.from || t > o.to) continue;
+          let [ox, oy] = [o.x + (o.vx ?? 0) * t, o.y + (o.vy ?? 0) * t];
+          if (o.q) {
+            const a = Math.atan2(o.y - o.q.y, o.x - o.q.x) + o.q.speed * t;
+            [ox, oy] = [o.q.x + Math.cos(a) * o.q.reach, o.q.y + Math.sin(a) * o.q.reach];
+          }
+          const gap = Math.hypot(ox - x, oy - y) - o.r;
+          if (gap < 0) cost += (3 - t) * 30;
+          else if (gap < 1.2) cost += (1.2 - gap) * 2;
+        }
+        if (treat) close = Math.min(close, Math.hypot(treat.x - x, treat.y - y));
+        if (k % 6 === 0) cost += Math.hypot(lane[k / 6 - 1].x - x, lane[k / 6 - 1].y - y) * (hunted ? 0.9 : 0.4);
+      }
+      if (treat) cost += Math.max(0, close - 3) * 1.6 * love;
+      if (!best || cost < best.cost) best = { cost, turn };
+    }
+    return best.turn;
+  };
+  return (n, dt = 1 / 60) => {
+    const { helm, foes } = n;
+    wander += (rand.range(-1, 1) - wander) * Math.min(1, dt * 1.5);
+    if ((wait -= dt) <= 0) {
+      wait = 0.1;
+      queue.push({ at: n.time + lag, turn: helm.act === 'mer' ? plan(n) : 0 });
+    }
+    while (queue.length && queue[0].at <= n.time) wheel = queue.shift().turn;
+    const lost = !helm.ship.lit && (n.out > 0.5 || (helm.light.mode === 'chasse' && foes.some((f) => f.hunts && dist(f, helm.ship) < 18)));
+    return { x: Math.max(-1, Math.min(1, wheel + wander * 0.15)), y: 0, held: true, flash: lost && n.flash >= 1 };
   };
 }

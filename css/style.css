@@ -124,6 +124,11 @@ svg { display: block; }
 .conte #btn-pause { grid-column: 4; }
 .conte #btn-eclat { display: none; }
 .conte #conseil { bottom: calc(34px + var(--bas)); max-width: min(90vw, 560px); padding: 14px 24px; background: #0b2430d9; color: #fff3d9; font-size: 21px; line-height: 1.4; border-radius: 6px 22px 6px 22px; transition-duration: .5s; }
+/* À la barre : la coque, la distance, les bouées, le bouton de la corne, et la barre qui tourne sous la poupe. */
+#barre { display: none; }
+.barre #barre { position: absolute; left: 50%; bottom: calc(14px + var(--bas)); display: block; width: 84px; height: 84px; margin-left: -42px; color: var(--creme); opacity: .82; filter: drop-shadow(0 2px 6px #04141c); pointer-events: none; }
+.barre #conseil { bottom: calc(116px + var(--bas)); }
+.barre #legendes { bottom: calc(18px + var(--bas)); max-width: calc(50vw - 56px); }
 button.conte { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-align: left; }
 button.conte svg { width: 34px; height: 34px; flex: none; }
 button.conte b { display: block; font: 400 20px/1.1 Limelight, serif; }

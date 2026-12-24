@@ -6,7 +6,8 @@ const FAR = 16; // au-delà, un rocher ne change plus rien à l'eau
 
 // `reefs` : { x, y, r, roof }. `none` : le numéro d'un point sans rocher ; `roofs` : ce qu'on ajoute à celui d'un toit d'Ys.
 // Renvoie quatre octets par point : distance, ombre, numéro, ombre des toits.
-export function bakeDistances(reefs, w, h, nx, ny, none, roofs) {
+// `down` : de combien le milieu de la carte est décalé vers le sud. Au-delà de `none` rochers, les numéros reprennent à zéro.
+export function bakeDistances(reefs, w, h, nx, ny, none, roofs, down = 0) {
   const data = new Uint8Array(nx * ny * 4);
   const rocks = reefs.map((r, i) => {
     const d = Math.sqrt(r.x * r.x + r.y * r.y);
@@ -14,13 +15,13 @@ export function bakeDistances(reefs, w, h, nx, ny, none, roofs) {
     const len = r.r * 4.2;
     const tip = r.y + (r.y / d) * len; // le bout de son ombre
     return {
-      x: r.x, y: r.y, r: r.r, body, id: i + (r.roof ? roofs : 0), roof: Boolean(r.roof), d, ux: r.x / d, uy: r.y / d, len,
+      x: r.x, y: r.y, r: r.r, body, id: (i % none) + (r.roof ? roofs : 0), roof: Boolean(r.roof), d, ux: r.x / d, uy: r.y / d, len,
       top: Math.min(r.y - FAR - body, tip - r.r), low: Math.max(r.y + FAR + body, tip + r.r),
     };
   });
   let at = 0;
   for (let j = 0; j < ny; j++) {
-    const y = ((j + 0.5) / ny - 0.5) * h;
+    const y = ((j + 0.5) / ny - 0.5) * h + down;
     const pier = y > 8 && y < 27; // les jetées du port, et leurs têtes rondes
     const near = rocks.filter((r) => y > r.top && y < r.low);
     const count = near.length;

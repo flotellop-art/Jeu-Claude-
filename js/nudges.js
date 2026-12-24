@@ -9,6 +9,7 @@ const none = (o) => !Object.keys(o).length;
 export const NUDGES = [
   { id: 'epreuves', name: 'une épreuve d’une minute', do: 'epreuves', when: (d) => none(d.trials) },
   { id: 'veillee', name: 'jouer un air avec la lumière', do: 'veillee', when: (d) => none(d.songs) },
+  { id: 'barre', name: 'prendre la barre d’un bateau', do: 'traversees', when: (d) => none(d.helm) },
   { id: 'peindre', name: 'repeindre le phare, sur l’île', do: 'ile', when: (d) => d.paint.coat === 'mer' && d.paint.light === 'creme' && Object.keys(d.paint.known).length > 0 },
   { id: 'defi', name: 'le défi du jour', do: 'defi', when: (d) => !d.daily.best },
   { id: 'atelier', name: 'dessiner ta propre mer', do: 'atelier', when: (d) => !d.plans.length },

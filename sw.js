@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-d4be30c64fd7';
+const CACHE = 'le-phare-9c453191434f';
 const FILES = [
   './',
   'index.html',
@@ -28,9 +28,11 @@ const FILES = [
   'js/cabinet.js',
   'js/captions.js',
   'js/carousel.js',
+  'js/channel.js',
   'js/clockwork.js',
   'js/cloud.js',
   'js/creatures.js',
+  'js/crossing.js',
   'js/crystal.js',
   'js/decor.js',
   'js/desert.js',
@@ -60,6 +62,10 @@ const FILES = [
   'js/glassview.js',
   'js/haptics.js',
   'js/heights.js',
+  'js/helm.js',
+  'js/helmaudio.js',
+  'js/helmui.js',
+  'js/helmview.js',
   'js/icons.js',
   'js/keepers.js',
   'js/letters.js',
@@ -83,6 +89,7 @@ const FILES = [
   'js/offline.js',
   'js/orchestra.js',
   'js/paint.js',
+  'js/passages.js',
   'js/pastimes.js',
   'js/pastimeview.js',
   'js/pavilions.js',

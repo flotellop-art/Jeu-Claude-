@@ -15,6 +15,8 @@ import { TALE, taleEarned, taleOpen } from './epilogue.js';
 import { FAMILY, MOVED, familyEarned, familyOpen } from './family.js';
 import { SONGS, SONG_IDS, songOf } from './songs.js';
 import { LEVELS, gradeOf, logSong, slide } from './veillee.js';
+import { CALLS } from './helm.js';
+import { HORN, makeHelm } from './crossing.js';
 import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
@@ -51,7 +53,7 @@ import { decorFor, feastOn } from './feasts.js';
 import { freshPaints, swatch } from './paint.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
-import { Pads } from './gamepad.js';
+import { Pads, SPEED } from './gamepad.js';
 import { Captions } from './captions.js';
 import { canInstall, goOffline, install } from './offline.js';
 
@@ -150,7 +152,8 @@ const unhurried = () => saved().settings.tranquille && !run.concert;
 function mods() {
   const m = modsFrom(run.owned, KEEPERS[run.keeper]);
   if (run.tour) tourMods(m, run);
-  if (run.tale) m.flashMax = 0; // pas de pouvoir, la dernière nuit : seulement la lumière
+  if (run.helm) m.flashMax = CALLS;
+  else if (run.tale) m.flashMax = 0; // pas de pouvoir, la dernière nuit : seulement la lumière
   twistOf(run)?.mods?.(m);
   windMods(m, run.force ?? 0);
   if (unhurried()) [m.swing, m.score] = [m.swing / 0.72, m.score / 2];
@@ -186,7 +189,7 @@ function openSea(more) {
   ui.hide();
   ui.quiet();
   ui.last = {};
-  ui.power(night.keeper, night.maxLives);
+  ui.power(night.helm ? HORN : night.keeper, night.maxLives);
   Object.assign(seats[1], { id: null, byKeys: false });
   input.mate.held = false;
   ui.hud(true);
@@ -924,6 +927,39 @@ const boite = makeBoite({
   songs: () => actions.veillee(),
 });
 
+const crossing = makeHelm({
+  saved, toTitle,
+  get mode() { return mode; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get run() { return run; },
+  set run(r) { run = r; },
+  get news() { return newFeats; },
+  open(more, story) {
+    world.setSea(run.sea);
+    world.visit = null;
+    canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 900);
+    ui.taleHud(story);
+    openSea(more);
+    lesson = 0;
+    input.held = false;
+    pointer.from = pointer.x;
+    wait = Math.min(3.4, ui.taleIntro(3400) / 1000);
+    sound.scene('nuit', run.sea, night.plan.sky);
+  },
+  close(home) {
+    findPaints();
+    save();
+    mode = 'fin';
+    world.viewGoal = 0;
+    ui.quiet();
+    ui.hud(false);
+    ui.taleHud();
+    sound.scene(home ? 'gagne' : 'perdu', run.sea);
+    night = null;
+    world.clear();
+  },
+});
 const press = makePress({
   get mode() { return mode; },
   get world() { return world; },
@@ -966,6 +1002,7 @@ const actions = {
   ...rivals.actions,
   ...arts.actions,
   ...press.actions,
+  ...crossing.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -1137,7 +1174,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.begin(run.helm.sea) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -1190,12 +1227,12 @@ function action(name, arg) {
 function showPause() {
   mode = 'pause';
   sound.duck(true);
-  ui.pause({ tale: run.tale, song: run.concert, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
+  ui.pause({ tale: run.tale, song: run.concert, helm: run.helm, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
 function misfit() {
-  if (!night) return false;
+  if (!night || night.helm) return false; // du bateau, la vue se règle toute seule
   const now = boundsFor(world.playAspect());
   const ratio = now.w / now.h / (night.bounds.w / night.bounds.h);
   return ratio > 1.6 || ratio < 0.62;
@@ -1459,6 +1496,7 @@ function readPads(dt) {
       seats[i].tilted = !!(p.aim[0] || p.aim[1]);
       if (seats[i].tilted) {
         takeOver(i);
+        seats[i].tilt = p.aim[0] / SPEED;
         lights[i].x += p.aim[0] * dt;
         lights[i].y += p.aim[1] * dt;
       }
@@ -1478,6 +1516,7 @@ function readPads(dt) {
 }
 
 function readInput(dt) {
+  if (night.helm) return crossing.steer({ pointer, seat: seats[0], input, width: world.w, ways: [...pointer.keys].reduce((n, k) => n + ARROWS[k][0], 0) });
   night.beams.forEach((_, i) => {
     const [seat, light] = [seats[i], lights[i]];
     if (!seat.byKeys) {
@@ -1502,11 +1541,12 @@ function react(events) {
   world.handle(events, night);
   for (const e of events) {
     sound.event(e, night);
-    captions.hear(e, night);
+    captions.hear(night.helm ? { ...e, x: null } : e, night); // du bateau, une flèche partie du phare ne dirait rien
     haptics.feel(e.type);
     grip.feel(e.type);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
+    if (night.helm && crossing.react(e, night)) continue;
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'ballot' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       // Une épreuve ne compte pas les points.
@@ -1739,14 +1779,15 @@ export function advance(dt) {
     reel.note(events);
     react(events);
     readHulls();
-    teach();
+    if (night.helm) crossing.teach(night, pointer.touch);
+    else teach();
     ui.updateHud(night, run.score, run.rush && run);
     ui.updateMarks(night, world);
     captions.step(dt, night);
     ui.captions(captions, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) (run.trial ? finishTrial : run.concert ? finishSong : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
+      if (endWait <= 0) (run.trial ? finishTrial : run.concert ? finishSong : run.helm ? () => crossing.finish(night) : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
     }
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) (run.tale === 'famille' ? showFamily : ui.taleEnd.bind(ui))({ data: saved(), feats: newFeats });

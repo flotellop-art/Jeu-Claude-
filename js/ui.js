@@ -29,6 +29,7 @@ import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
 import { WORLD_SCREENS } from './worldmap.js';
 import { VEILLEE_SCREENS } from './veilleeui.js';
+import { HELM_SCREENS } from './helmui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { stars } from './bits.js';
@@ -142,12 +143,13 @@ export class UI {
     this.set('nuit-nom', n.tale ? this.story.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
-    if (!n.trial?.goal) this.set('nuit-reste', n.concert ? this.songTime(n) : n.tale ? this.taleTime(n.tale) : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    if (n.helm) this.helmHud(n);
+    else if (!n.trial?.goal) this.set('nuit-reste', n.concert ? this.songTime(n) : n.tale ? this.taleTime(n.tale) : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
       this.set('serie', '');
-    } else if (!n.trial) {
+    } else if (!n.trial && !n.helm) {
       this.set('score-val', fmt(score + n.score));
       this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
     }
@@ -225,7 +227,8 @@ export class UI {
   // Cette nuit-là, ni lanternes, ni points, ni pouvoir. `story` : ses phrases, ou rien quand elle est finie.
   taleHud(story = null) {
     this.story = story;
-    document.body.classList.toggle('conte', !!story);
+    document.body.classList.toggle('conte', !!story && !story.helm);
+    document.body.classList.toggle('barre', !!story?.helm);
     clearTimeout(this.lineTimer);
     [this.lines, this.telling] = [[], false];
   }
@@ -552,7 +555,7 @@ export class UI {
   }
 
   // `waiting` : les défis reçus, pas encore relevés.
-  trials({ trials, seas, rush, songs }, sea, waiting) {
+  trials({ trials, seas, rush, songs, helm }, sea, waiting) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
@@ -560,6 +563,7 @@ export class UI {
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
       ${canCarry() ? this.challengeCard(waiting) : ''}
+      ${this.helmCard(helm)}
       ${this.songCard(songs)}
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
@@ -1123,19 +1127,19 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned, trial, tale, song, rush, tour }) {
-    const again = song ? 'cet air' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+  pause({ settings, owned, sea, turned, trial, tale, song, helm, rush, tour }) {
+    const again = song ? 'cet air' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
       <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
-      ${(trial || song) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
+      ${(trial || song || helm) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm ? '<button class="fin" data-do="traversees">Toutes les traversées</button>' : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 
@@ -1230,4 +1234,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS);

@@ -11,6 +11,7 @@ import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { FAMILLE, familyPlan } from './family.js';
 import { VEILLEE, veilleePlan } from './veillee.js';
+import { HELM, helmPlan } from './helm.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
 import { above, airLeft, aloft, makeVents, stepAir, updraft } from './sky.js';
@@ -36,13 +37,14 @@ const IDLE = { held: false };
 export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 // Les nuits où rien ne se perd : leur programme, puis leurs règles.
-const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE] };
+const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM] };
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = tale ? STORIES[tale][0](concert) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, helm = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = tale ? STORIES[tale][0](concert ?? helm) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.concert = concert; // l'air de la Veillée, et son allure
+    this.helm = helm; // la traversée, quand on est à la barre
     this.tally = 0; // ce que l'épreuve demande de compter
     this.oil = trial?.oil ?? Infinity; // secondes de lumière
     this.wick = 1; // flamme de la chandelle
@@ -371,6 +373,7 @@ export class Night {
   // input : { x, y, held, flash } en coordonnées de mer. À deux, `mate` : { x, y, held, flash } du second gardien.
   step(dt, input) {
     if (this.over) return;
+    if (this.helm) return this.special.own(this, dt, input);
     this.running = true;
     this.moveBeam(dt, input);
     this.running = false;
@@ -421,6 +424,7 @@ export class Night {
   }
 
   moveBeam(dt, input) {
+    if (this.helm) return; // le phare a son propre gardien
     this.aimBeam(this.beam, dt, input);
     if (this.beams[1]) this.aimBeam(this.beams[1], dt, input.mate ?? IDLE);
     this.placeBeam();

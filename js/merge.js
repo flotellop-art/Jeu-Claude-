@@ -6,6 +6,7 @@ import { bare } from './plans.js';
 import { bareAir } from './airs.js';
 import { dayAfter } from './share.js';
 import { complete } from './save.js';
+import { logHelm } from './helm.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -50,6 +51,10 @@ export function merge(mine, theirs, base) {
     if (it) logTrial(out.trials, trial, it.stars, it.best);
   }
   out.trials = best(out.trials, {});
+
+  // Les traversées aussi : le plus d'étoiles, et le meilleur temps.
+  out.helm = structuredClone(a.helm);
+  for (const [id, it] of Object.entries(b.helm)) logHelm(out.helm, id, it);
 
   // Le défi du jour : le même jour, le meilleur score ; le lendemain, la série continue.
   const [old, day] = a.daily.day > b.daily.day ? [b.daily, a.daily] : [a.daily, b.daily];
