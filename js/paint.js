@@ -6,6 +6,7 @@ import { FISH } from './fishbook.js';
 import { starsInFog } from './foghorn.js';
 import { traced } from './asterism.js';
 import { shotsInAlbum } from './album.js';
+import { starsInDrills } from './relay.js';
 import { SEASONS } from './seasons.js';
 import { coatFrom, robeSwatch } from './facade.js';
 import { saved } from './save.js';
@@ -31,6 +32,7 @@ export const COUNTS = {
   images: (d) => shotsInAlbum(d.album),
   unes: (d) => d.album.une.n,
   journées: (d) => d.pleins.n,
+  quarts: (d) => starsInDrills(d.relais.tops),
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   hiver: (d) => leaves(d, 'hiver'),
   printemps: (d) => leaves(d, 'printemps'),
@@ -67,6 +69,7 @@ export const COATS = [
   { id: 'parasol', name: 'Parasol', text: 'Dès midi, il se met à l’ombre de lui-même.', need: ['été', 3], how: 'Dans l’almanach, finis juillet, août et septembre.', draw: 'parasol', colors: ['#fff6de', '#ffc23e', '#ef6a4a', '#3fb3bd'], cap: ['#2a7f88', '#ef6a4a', '#ffc23e'] },
   { id: 'feuilles', name: 'Feuilles mortes', text: 'Elles se ramassent à la pelle. Celles-ci tiennent.', need: ['automne', 3], how: 'Dans l’almanach, finis octobre, novembre et décembre.', draw: 'feuilles', colors: ['#f0d6a0', '#c27a3a', '#d6433a', '#e89a34', '#8f3a24'], cap: ['#5a2e1c', '#b5652e', '#8f3a24'] },
   { id: 'ephemeride', name: 'Éphéméride', text: 'Un jour par feuille. On en arrache une chaque matin, et la tour rajeunit.', need: ['journées', 3], how: 'Dans « Aujourd’hui », fais les quatre rendez-vous du jour, trois jours différents.', draw: 'ephemeride', colors: ['#fbf5e4', '#d6433a', '#2b3a44', '#e6dcc2'], cap: ['#8c241f', '#d6433a', '#fbf5e4'] },
+  { id: 'equipage', name: 'Un étage chacun', text: 'Six peintres, six idées, un seul échafaudage. Personne n’a voulu céder.', need: ['quarts', 30], how: 'Dans « Trente secondes », gagne trente étoiles.', draw: 'equipage', colors: ['#fff3d9', '#e8503a', '#4aa3e0', '#3fae78', '#f2b233', '#9a7be0', '#f083ab'], cap: ['#2b3f4a', '#f2b233', '#e8503a'] },
   { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
   { id: 'canard', name: 'Canard de bain', text: 'Il flotte très bien. Personne n’a demandé pourquoi un phare devait flotter.', need: 'canard', how: 'Mène le canard géant jusqu’au port.', draw: 'uni', colors: ['#ffc62e', '#f2702c'], cap: ['#c24f18', '#f2702c', '#ffd95c'] },
   { id: 'beautemps', name: 'Beau temps', text: 'Un bout de ciel bleu qu’on garde pour les jours de brume.', need: 'nuee', how: 'Dans la Mer de nuages, fais pleuvoir Barbe-d’Orage.', draw: 'nuages', colors: ['#bfe3f2', '#4f9fd0', '#ffffff'], cap: ['#2f6fa0', '#fff6e2', '#f2b53c'] },
@@ -154,6 +157,7 @@ export function swatch(p, sea) {
     case 'zellige': return `conic-gradient(from 45deg at 50% 50%, ${b} 25%, ${p.colors[2]} 0 50%, ${b} 0 75%, ${p.colors[3]} 0) 0 0 / 16px 16px, ${a}`;
     case 'kintsugi': return `linear-gradient(62deg, #0000 47%, ${b} 48% 52%, #0000 53%), linear-gradient(118deg, #0000 66%, ${b} 67% 70%, #0000 71%), linear-gradient(8deg, #0000 28%, ${b} 29% 31%, #0000 32%), ${a}`;
     case 'rouages': return `radial-gradient(circle at 34% 36%, ${a} 0 2px, ${b} 3px 6px, ${a} 7px 8px, ${b} 9px 11px, #0000 12px), radial-gradient(circle at 74% 66%, ${a} 0 2px, ${p.colors[2]} 3px 7px, #0000 8px), radial-gradient(circle at 26% 84%, ${b} 0 5px, #0000 6px), ${a}`;
+    case 'equipage': return `linear-gradient(${p.colors.slice(1).map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 0.6) * 100) / 6}%, ${a} ${((i + 0.6) * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
     case 'houppelande': return `linear-gradient(90deg, #0000 40%, ${b} 40% 60%, #0000 60%), linear-gradient(${a} 0 52%, ${p.colors[2]} 52% 68%, ${a} 68% 82%, ${b} 82%)`;
     case 'braises': return `repeating-linear-gradient(${a} 0 9px, ${p.colors[2]} 9px 11px)`;
     case 'bandes': return `linear-gradient(${p.colors.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;

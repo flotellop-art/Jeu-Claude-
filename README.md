@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose trente robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
+Sur l'île, l'atelier du peintre propose trente et une robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
 
 ![Quatre cartes postales : Noël, le Nouvel an, la Saint-Valentin et les grandes vacances](docs/cartes.jpg)
 
@@ -112,7 +112,7 @@ Ces traversées se jouent aussi à deux, sur le même écran : « À quatre main
 
 ![À quatre mains : l'un barre sous le volcan, l'autre surveille la mer de nuages](docs/quatre-mains.jpg)
 
-« Chacun son quart » se joue de deux à six avec un seul téléphone, qu'on se passe. Vingt petits jeux de trente secondes : repêcher des étoiles, rejouer l'air des cloches, compter dans sa tête sans montre, tenir huit ballons en l'air, viser avec une lampe à l'envers, retrouver des feux éteints de mémoire, chercher l'intrus, prendre la barre. Tout le monde a exactement la même mer. À chaque jeu, le phare de chacun pousse des étages gagnés, le dernier compte double, et chacun repart avec son prix. « Petit » donne aux plus jeunes une lumière plus large et une mer plus lente. Une soirée arrêtée en route se reprend le lendemain. On peut aussi inviter les gardiens du phare, qui jouent sans toucher au téléphone, et donc y jouer seul, depuis la page Épreuves.
+« Chacun son quart » se joue de deux à six avec un seul téléphone, qu'on se passe. Vingt petits jeux de trente secondes : repêcher des étoiles, rejouer l'air des cloches, compter dans sa tête sans montre, tenir huit ballons en l'air, viser avec une lampe à l'envers, retrouver des feux éteints de mémoire, chercher l'intrus, prendre la barre. Tout le monde a exactement la même mer. À chaque jeu, le phare de chacun pousse des étages gagnés, le dernier compte double, et chacun repart avec son prix. « Petit » donne aux plus jeunes une lumière plus large et une mer plus lente. Une soirée arrêtée en route se reprend le lendemain. On peut aussi inviter les gardiens du phare, qui jouent sans toucher au téléphone, et donc y jouer seul, depuis la page Épreuves. « Trente secondes » reprend les mêmes jeux un par un, avec trois étoiles et un record à battre dans chacun.
 
 ![Chacun son quart : on passe le téléphone, le carillon, les pirates, la barre, et les phares à la fin](docs/chacun-son-quart.jpg)
 

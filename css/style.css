@@ -1249,7 +1249,7 @@ section:has(> .tirages) > .gros { display: block; margin: 0 auto; }
 .mention { font-size: 16px; line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 1px 8px #04141c; }
 .passage header .ecusson, .compte-de header .ecusson { width: 104px; height: 104px; margin: 0 auto 12px; border-radius: 50%; box-shadow: 0 0 0 4px var(--robe), 0 8px 30px #04141c80; }
 .passage header em { color: var(--lampe); font-style: normal; font-weight: 600; }
-.compte-de .grand { font-size: 84px; line-height: 1; font-family: Limelight, serif; font-weight: 400; animation: tombe .5s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+:is(.compte-de, .epreuve) .grand { font-size: 84px; line-height: 1; font-family: Limelight, serif; font-weight: 400; animation: tombe .5s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
 .compte-de .chiffres span { font-size: 19px; }
 @keyframes tombe { from { opacity: 0; transform: scale(2.2); } }
 .rangs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -1268,6 +1268,10 @@ section:has(> .tirages) > .gros { display: block; margin: 0 auto; }
 .decompte { display: block; font: 400 clamp(120px, 34vmin, 220px)/1 Limelight, serif; animation: tombe .3s backwards; }
 .phares .flot { fill: none; stroke: #7fb9bf; stroke-width: 2; stroke-linecap: round; opacity: .55; }
 .palmares p { margin: 0; }
+/* Les petits jeux, un à la fois. */
+.quarts svg { width: 40px; height: 40px; }
+.quarts .etoiles svg { width: 20px; height: 20px; }
+.quarts small { opacity: .85; }
 @media (max-width: 380px) {
   .equipage input { padding: 4px 8px; font-size: 17px; }
   .equipage .petit { padding: 0 10px; }
@@ -1287,5 +1291,5 @@ section:has(> .tirages) > .gros { display: block; margin: 0 auto; }
   .passage header .ecusson { width: 88px; height: 88px; margin-bottom: 6px; }
   .compte-de header .ecusson { width: 64px; height: 64px; margin-bottom: 4px; }
   .compte-de header { grid-row: 1; }
-  .compte-de .grand { font-size: 64px; }
+  :is(.compte-de, .epreuve) .grand { font-size: 64px; }
 }

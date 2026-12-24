@@ -1,7 +1,7 @@
 // Jouer « Chacun son quart » : passer le téléphone, lancer chaque petit jeu, compter, et faire pousser les phares.
 // `app` est le jeu (main.js). La soirée et ses classements sont dans relay.js, les jeux dans relaygames.js, les écrans dans relayui.js.
 import { COATS, FORMS, LENGTHS, MOST, cleanName, crewFrom, floors, invite, mark, newParty, newcomer, nextRound, nickFor, playerNow, ranking, roundOf, settle, soloCrew } from './relay.js';
-import { HOLDS, LIVES, Turn, gameOf, trialFor } from './relaygames.js';
+import { GAMES, HOLDS, LIVES, Turn, gameOf, trialFor } from './relaygames.js';
 import { plural } from './text.js';
 
 const COUNT = 3; // secondes avant le départ
@@ -9,8 +9,9 @@ const COUNT = 3; // secondes avant le départ
 export function makeRelay(app) {
   let turn = null; // le tour en cours
   let told = 0; // ce que le compte à rebours a déjà dit
+  let drill = null; // un jeu choisi seul, hors de toute soirée : une soirée d'un joueur et d'un jeu, qui ne se garde pas
   const book = () => app.saved().relais;
-  const party = () => book().run;
+  const party = () => drill ?? book().run;
   const list = () => (book().alone ? 'mates' : 'crew'); // l'équipage de la famille, ou celui qu'on affronte seul
   const busy = () => app.mode === 'relais';
   // Un son, et ce qu'il fait dans la main.
@@ -39,7 +40,7 @@ export function makeRelay(app) {
     const mate = p.crew[playerNow(p)];
     const own = { barre: { tale: 'barre', helm: { sea } }, lamparo: { tale: 'lamparo', lamparo: { sea } } }[game.kind] ?? { trial: game.id, drawn: trialFor(game, seed) };
     app.rivals.clear();
-    app.run = { relay: { who: mate.name, small: mate.small }, seed, sea, keeper: 'rosalie', night: 4, lives: LIVES, combo: 0, flash: 0, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, ...own };
+    app.run = { relay: { who: drill ? game.name : mate.name, small: mate.small, drill: !!drill }, seed, sea, keeper: 'rosalie', night: 4, lives: LIVES, combo: 0, flash: 0, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, ...own };
     told = COUNT + 1;
     app.start({ maxLives: 0, ...(own.drawn && { trial: own.drawn }) }, COUNT);
   }
@@ -48,12 +49,21 @@ export function makeRelay(app) {
   function finish(night) {
     const p = party();
     const who = playerNow(p);
-    const { score } = turn;
-    mark(p, score);
-    settle(p);
+    const { score, game } = turn;
     turn = null;
     app.close();
     app.mode = 'relais';
+    // Le record, c'est celui du joueur d'ici : pas celui d'un invité de la soirée.
+    const { tops } = book();
+    const old = tops[game.id] ?? 0;
+    if ((drill || book().alone) && !p.crew[who].small && score > old) tops[game.id] = Math.floor(score);
+    if (drill) {
+      app.reward();
+      app.save();
+      return app.ui.relayScore({ game, score, old, next: GAMES[(GAMES.indexOf(game) + 1) % GAMES.length] });
+    }
+    mark(p, score);
+    settle(p);
     app.save();
     app.ui.relayMark(p, who, score);
   }
@@ -85,7 +95,16 @@ export function makeRelay(app) {
   }
 
   const show = () => app.ui.relayCrew({ ...book(), crew: book()[list()], run: party() }, app.touch);
+  function practise(id) {
+    const game = gameOf(id);
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    drill = { ...newParty([newcomer([])], 0, 1), games: [{ id, sea: game.seas ? pick(game.seas) : game.sea, seed: 1 + Math.floor(Math.random() * 2 ** 30) }] };
+    app.mode = 'relais';
+    play();
+  }
+
   const open = (alone = false) => {
+    drill = null;
     const b = book();
     b.alone = alone;
     b[list()] = alone && !b.mates.length ? soloCrew() : crewFrom(b[list()]);
@@ -108,7 +127,7 @@ export function makeRelay(app) {
       turn = new Turn(gameOf(roundOf(party()).id), night);
       turn.who = app.run.relay.who;
       turn.note = '';
-      turn.beat = ranking(party(), party().round)[0]?.score ?? 0;
+      turn.beat = (drill ? book().tops[turn.game.id] : ranking(party(), party().round)[0]?.score) ?? 0;
       night.relay = turn;
     },
     // Aux plus jeunes, une lumière plus large et une mer plus lente.
@@ -164,14 +183,18 @@ export function makeRelay(app) {
       return true;
     },
     finish,
-    leave() {
-      turn = null;
-    },
 
     actions: {
       relais: () => open(),
       'relais-seul': () => open(true),
       'relais-equipage': () => open(book().alone),
+      // Un jeu à la fois, pour son propre record.
+      'relais-liste': () => {
+        drill = null;
+        if (app.mode !== 'titre') app.toTitle();
+        app.ui.relayGames(book().tops);
+      },
+      'relais-un': practise,
       'relais-nom': ({ i, text }) => {
         const p = book()[list()][i];
         if (!p) return;

@@ -411,6 +411,14 @@ function tower(b, y0, h, R, bands, coat) {
       return line > 1 ? mix(colors[2 + (shot % 2) * 3], colors[1], line === 3 ? 0.35 : 0) : shade(colors[shot % 3 ? 3 : 4], line ? 1 : 0.82);
     }, { twist: 0.55 });
   }
+  // Six étages, un motif et une couleur pour chacun : ceux de « Chacun son quart ».
+  if (draw === 'equipage') {
+    const WEAVES = [(r) => r % 2, (r, i) => ((i >> 1) + (r >> 1)) % 2, (r, i) => (i + r) % 6 < 3, (r, i) => (r === 2 ? i % 4 < 3 : i % 4 === 1), (r, i) => (Math.abs((i % 6) - 3) + r) % 4 < 2, (r, i) => i % 4 < 2];
+    return skin(36, 24, (k, i) => {
+      const [floor, r] = [Math.floor(k / 6), k % 6];
+      return r === 0 ? '#2b3f4a' : WEAVES[floor](r, i) ? colors[floor + 1] : colors[0];
+    });
+  }
   // Des rayures de toile, un volant en haut, la mer en bas.
   if (draw === 'parasol') return skin(16, 24, (k, i, up) => (k < 2 ? colors[3] : k > 13 || (k === 13 && (i + up) % 2) ? colors[2] : colors[Math.floor(i / 3) % 2]), { stagger: 0 });
   if (draw === 'feuilles') {

@@ -110,6 +110,12 @@ export function nextRound(party) {
   return party.round < party.games.length;
 }
 
+// Un jeu à la fois, contre soi-même : trois étoiles, aux comptes que feraient les gardiens en sieste, en forme et en feu.
+export const goalsOf = ({ par: [low, high] }) => [low, Math.round((low + high) / 2), high];
+export const starsAt = (game, score) => goalsOf(game).filter((goal) => score >= goal).length;
+export const starsInDrills = (tops) => GAMES.reduce((sum, g) => sum + starsAt(g, tops[g.id] ?? 0), 0);
+export const readTops = (raw) => Object.fromEntries(GAMES.map((g) => [g.id, Math.floor(Number(raw?.[g.id]))]).filter(([, score]) => score > 0));
+
 // Le classement d'un jeu, avec ceux qui ont déjà joué : [{ who, score, place, gain }], du premier au dernier. Les ex æquo gagnent autant que le mieux placé d'entre eux.
 export function ranking(party, round) {
   const marks = (party.marks[round] ?? []).map((score, who) => ({ who, score })).filter((r) => r.score !== null);

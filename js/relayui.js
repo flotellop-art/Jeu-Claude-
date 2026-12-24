@@ -2,8 +2,9 @@
 // Ces méthodes sont ajoutées à la classe UI (voir ui.js).
 import { ICONS } from './icons.js';
 import { SEAS } from './seas.js';
-import { COATS, FORMS, LENGTHS, MOST, NAME_MAX, doubled, floors, mateFor, playerNow, prizes, ranking, roundOf, standing, summit } from './relay.js';
-import { chips } from './bits.js';
+import { COATS, FORMS, LENGTHS, MOST, NAME_MAX, doubled, floors, goalsOf, mateFor, playerNow, prizes, ranking, roundOf, standing, starsAt, starsInDrills, summit } from './relay.js';
+import { GAMES } from './relaygames.js';
+import { chips, stars, starsOf } from './bits.js';
 import { KEEPERS } from './keepers.js';
 import { portrait } from './portraits.js';
 import { of, plural } from './text.js';
@@ -89,7 +90,7 @@ export const RELAY_SCREENS = {
       ${crew.length < MOST ? `<div class="deux"><button class="fin" data-do="relais-plus">Ajouter quelqu’un</button>${next ? `<button class="fin" data-do="relais-plus" data-arg="${next}">Inviter ${KEEPERS[next].name}</button>` : ''}</div>` : ''}
       <p class="mention">« Petit » : une lumière plus large et une mer plus lente, pour les plus jeunes.${guest ? ` ${guest.name} joue sans toucher au téléphone : règle sa forme du soir.` : ''}</p>
       ${chips('relais-jeux', LENGTHS.map((n) => [n, `${n} jeux`]), count)}
-      <div class="pile bas"><button class="${run ? 'fin' : 'gros'}" data-do="relais-partir">${run ? 'Nouvelle soirée' : 'Commencer'}</button><button class="fin" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
+      <div class="pile bas"><button class="${run ? 'fin' : 'gros'}" data-do="relais-partir">${run ? 'Nouvelle soirée' : 'Commencer'}</button>${alone ? '<button class="fin" data-do="relais-liste">Un jeu à la fois</button>' : ''}<button class="fin" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
     const { screen } = this;
     for (const field of screen.querySelectorAll('[data-gardien]')) {
       field.addEventListener('focus', () => field.select());
@@ -153,6 +154,26 @@ export const RELAY_SCREENS = {
       ${towers(party, all, was, won)}
       <ul class="guide palmares">${prizes(party).map((p) => `<li>${ICONS[p.icon]}<div><b>${esc(crew[p.who].name)}</b><p>${p.text}</p></div></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="relais-revanche">La revanche</button><div class="deux"><button class="fin" data-do="relais-equipage">L’équipage</button><button class="fin" data-do="titre" data-retour>L’accueil</button></div></div></section>`);
+  },
+
+  // Tous les jeux, un par un, avec ses records.
+  relayGames(tops) {
+    this.show('panneau', `<section class="carte"><header><h2>Trente secondes</h2><p>Un jeu à la fois, contre ton propre record.<br>${starsOf(starsInDrills(tops), GAMES.length * 3) || 'Trois étoiles à prendre dans chacun.'}</p></header>
+      <ul class="epreuves quarts">${GAMES.map((g) => `<li><button data-do="relais-un" data-arg="${g.id}">${ICONS[g.icon]}<b>${g.name}</b>${stars(starsAt(g, tops[g.id] ?? 0))}<small>${tops[g.id] ? words(g, tops[g.id]) : 'Jamais essayé'}</small></button></li>`).join('')}</ul>
+      <div class="pile bas"><button class="gros" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
+  },
+  // Ce qu'on vient de faire, le record, et ce qu'il faut pour l'étoile suivante.
+  relayScore({ game, score, old, next }) {
+    const n = starsAt(game, score);
+    const goal = goalsOf(game)[n];
+    const said = !score ? 'La mer a gagné, cette fois.' : score > old ? (old ? `Nouveau record ! L’ancien : ${figure(game, old)}.` : 'Ton premier record.') : `Ton record : ${figure(game, old)}.`;
+    const more = `<button class="${n === 3 ? 'gros' : 'fin'}" data-do="relais-un" data-arg="${next.id}">Suivant : ${next.name}</button>`;
+    const again = `<button class="${n === 3 ? 'fin' : 'gros'}" data-do="relais-un" data-arg="${game.id}">Réessayer</button>`;
+    this.show(n ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve"><header><h2>${game.name}</h2></header>
+      <div class="gagnees n${n}">${stars(n)}</div>
+      <div class="chiffres"><div><b class="grand">${figure(game, score)}</b><span>${unitOf(game, score)}</span></div></div>
+      <header><p>${said}${goal ? ` ${['Première', 'Deuxième', 'Troisième'][n]} étoile à ${figure(game, goal)}.` : ''}</p></header>
+      <div class="pile">${n === 3 ? more + again : again + more}<button class="fin" data-do="relais-liste" data-retour>Tous les jeux</button></div></section>`);
   },
 
   // En jeu : le nom, la montre et le compte. Rien d'autre.

@@ -6,10 +6,12 @@ import { modsFrom } from '../js/upgrades.js';
 import { KEEPERS } from '../js/keepers.js';
 import { makeRng } from '../js/rng.js';
 import { LONG, WIDE } from '../js/channel.js';
-import { COATS, LENGTHS, MOST, crewFrom, cleanName, deal, doubled, floors, guess, invite, mark, newParty, newcomer, nextRound, orderOf, playerNow, prizes, ranking, readParty, roundOf, settle, soloCrew, standing, summit } from '../js/relay.js';
+import { COATS, LENGTHS, MOST, crewFrom, cleanName, deal, doubled, floors, goalsOf, guess, invite, mark, newParty, newcomer, nextRound, orderOf, playerNow, prizes, ranking, readParty, readTops, roundOf, settle, soloCrew, standing, starsAt, starsInDrills, summit } from '../js/relay.js';
 import { GAMES, HOLDS, LIVES, Turn, gameOf, trialFor } from '../js/relaygames.js';
 import { ICONS } from '../js/icons.js';
 import { SEAS } from '../js/seas.js';
+import { complete } from '../js/save.js';
+import { merge } from '../js/merge.js';
 import { of } from '../js/text.js';
 
 const crewOf = (n) => {
@@ -304,4 +306,18 @@ test('cherche l’intrus : il est toujours seul de son espèce, ou seul à contr
   });
   assert.ok(good.turn.score >= 25 && seen.size >= 25, `${good.turn.score}`);
   assert.equal(run(game, (n, turn) => ({ flash: tap(n, 1), x: turn.fleet[1].x, y: turn.fleet[1].y })).turn.score, 0);
+});
+
+test('trente secondes : trois étoiles par jeu, et des records qui se retrouvent d’un appareil à l’autre', () => {
+  for (const game of GAMES) {
+    const goals = goalsOf(game);
+    assert.ok(goals[0] < goals[1] && goals[1] < goals[2] && goals[2] <= (game.top ?? Infinity), game.id);
+    assert.deepEqual([0, ...goals].map((score) => starsAt(game, score)), [0, 1, 2, 3], game.id);
+  }
+  assert.equal(starsInDrills(Object.fromEntries(GAMES.map((g) => [g.id, 1e4]))), GAMES.length * 3);
+  assert.deepEqual(readTops({ pointe: 12.4, faux: -3, compte: 'x', autre: 9 }), { pointe: 12 });
+  assert.deepEqual(readTops(null), {});
+  const [here, there] = [{ relais: { tops: { pointe: 9, faux: 4 } } }, { relais: { tops: { pointe: 12 } }, at: 5 }];
+  assert.deepEqual(merge(here, there, {}).relais.tops, { pointe: 12, faux: 4 });
+  assert.deepEqual(complete({ relais: { crew: [], nights: 2 } }).relais.tops, {});
 });

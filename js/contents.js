@@ -20,6 +20,7 @@ export const CONTENTS = [
   { do: 'epreuves', icon: 'etoile', name: 'Les épreuves', text: 'Une minute, une règle, trois étoiles.', moods: 'court corse', nudge: 'epreuves' },
   { do: 'relais', icon: 'hourglass', name: 'Chacun son quart', text: 'De deux à six, un seul écran, trente secondes chacun.', moods: 'deux', nudge: 'relais' },
   { do: 'relais-seul', icon: 'casquette', name: 'Seul contre les gardiens', text: 'Les mêmes jeux de trente secondes, contre ceux du phare.', moods: 'court', nudge: 'relais' },
+  { do: 'relais-liste', icon: 'jeton', name: 'Trente secondes', text: 'Ces petits jeux un par un, avec ton record à battre.', moods: 'court', fresh: (d) => !some(d.relais.tops) },
   { do: 'duo', icon: 'mirror', name: 'Deux lumières', text: 'La dorée et la bleue, ensemble, sur la même mer.', moods: 'deux', here: (d) => isOpen(d.sea, d.seas), fresh: (d) => !d.duo.best },
   { do: 'quatre-mains', icon: 'fanal', name: 'À quatre mains', text: 'L’un tient la barre, l’autre lui montre la route.', moods: 'deux', fresh: (d) => !some(d.pair) },
   { do: 'defis', icon: 'duel', name: 'Défis entre amis', text: 'Envoie ta lumière dans un message, on court contre elle.', moods: 'deux', here: (d, { carry }) => carry },
