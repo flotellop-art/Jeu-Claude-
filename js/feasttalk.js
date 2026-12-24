@@ -113,3 +113,13 @@ export const DAY_TALK = {
     },
   },
 };
+
+// La nuit du 24, une fois chacun, quand le traîneau vient de passer.
+export const SLEIGH_TALK = {
+  rosalie: 'Tu l’as vu ? Il m’a fait signe. Ou alors, il rattrapait son bonnet.',
+  anselme: 'Pas de feux, pas de pavillon, pas d’escale. Je n’ai rien vu. Ce soir, je n’ai rien vu.',
+  nour: 'Des rennes, un traîneau, et pas une hélice. Je ne dormirai pas avant d’avoir compris.',
+  barnabe: 'Je l’avais au bout du harpon. J’ai salué avec. Ça se fait.',
+  yse: 'De toutes les étoiles de ce soir, c’est la seule qui sentait le renne.',
+  corbin: 'Cent douze ans que je le vois passer, du large. D’ici, c’est mieux.',
+};

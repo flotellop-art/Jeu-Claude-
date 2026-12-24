@@ -248,7 +248,7 @@ export function makeFolk(app) {
     const { cam } = walkers;
     const { world, ui, sound } = app;
     if (world.dawnGoal > 0.5 || !isSleighNight(app.now())) return void (world.passing = null);
-    const ride = (on.ride ??= { wait: 9, t: 1, seen: false, sung: false });
+    const ride = (on.ride ??= { wait: 9, t: 1, seen: false, sung: false, told: false });
     if (folk.carol?.final && !ride.sung) Object.assign(ride, { wait: 11, sung: true }); // il vient aussi écouter
     if (ride.t >= 1) {
       world.passing = null;
@@ -261,6 +261,10 @@ export function makeFolk(app) {
       if (!folk.carol) for (const o of folk.hiders) if (Math.random() < 0.6) walkers.hop(o.id, 0.5);
     }
     ride.t += dt / FLIGHT;
+    if (ride.t >= 1 && !ride.told) {
+      folk.awed = new Set(folk.hiders.map((o) => o.id));
+      ride.told = true;
+    }
     const [span, high] = world.w > world.h ? [150, 17] : [90, 21]; // un écran debout voit moins large, et plus haut
     const far = (ride.t - 0.5) * span;
     world.passing = { at: [ride.x + Math.cos(ride.way) * far, ride.z + Math.sin(ride.way) * far, high - 24 * (ride.t - 0.5) ** 2], way: ride.way };

@@ -5,7 +5,7 @@ import { Ground } from '../js/ground.js';
 import { VILLAGE, viewOf } from '../js/village.js';
 import { SEA_IDS } from '../js/seas.js';
 import { FEASTS } from '../js/feasts.js';
-import { DAY_TALK } from '../js/feasttalk.js';
+import { DAY_TALK, SLEIGH_TALK } from '../js/feasttalk.js';
 import { KEEPERS } from '../js/keepers.js';
 import { Stroll } from '../js/shots.js';
 import { PER_ISLE, THINGS, TOP_LOST, errandOf, returned } from '../js/lost.js';
@@ -61,6 +61,16 @@ test('chaque gardien a de quoi dire sur chaque mer, sans se répéter ni s’ét
     }
   }
   assert.ok(readingTime('a'.repeat(100)) > 7);
+});
+
+test('quand le traîneau est passé, chacun en parle une fois', () => {
+  assert.deepEqual(Object.keys(SLEIGH_TALK).sort(), [...IDS].sort());
+  assert.ok(Object.values(SLEIGH_TALK).every((t) => t.length <= 110 && !/['"]/.test(t)));
+  const folk = walkOn('cap', { ids: IDS });
+  const [o] = folk.hiders;
+  folk.awed = new Set(IDS);
+  assert.equal(folk.line(o), SLEIGH_TALK[o.id]);
+  assert.notEqual(folk.line(o), SLEIGH_TALK[o.id]);
 });
 
 test('en se promenant, on découvre chaque construction une fois', () => {

@@ -1,6 +1,6 @@
 // À pied sur l'île, sans rien à gagner : les gardiens s'y promènent, et ont toujours quelque chose à dire quand on s'approche.
 // La marche est dans foot.js, l'image dans seekview.js, le déroulement dans folkplay.js.
-import { DAY_TALK, FEAST_TALK } from './feasttalk.js';
+import { DAY_TALK, FEAST_TALK, SLEIGH_TALK } from './feasttalk.js';
 import { EYES, Foot } from './foot.js';
 import { REMARKS } from './group.js';
 import { errandOf } from './lost.js';
@@ -142,7 +142,7 @@ export class Folk extends Foot {
   constructor({ sea, ground, ids, places = [], you = null, feast = '', moment = '', seed = 1, done = null, cat = false }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
-    Object.assign(this, { places, feast, moment, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null, group: null, shown: new Set() });
+    Object.assign(this, { places, feast, moment, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null, group: null, shown: new Set(), awed: new Set() });
     const away = (k, p) => Math.hypot(ground.spot(k).x - p.x, ground.spot(k).z - p.z);
     this.reach = places.map((p) => Math.max(NEAR, this.floor.reduce((d, k) => Math.min(d, away(k, p)), Infinity) + 0.6));
     this.near = places.map((p, i) => this.floor.filter((k) => away(k, p) < this.reach[i]));
@@ -232,6 +232,7 @@ export class Folk extends Foot {
       return OPINIONS[o.id];
     }
     if (this.shown.delete(o.id)) return REMARKS[o.id]; // la photo de tout à l'heure
+    if (this.awed.delete(o.id)) return SLEIGH_TALK[o.id];
     const lines = linesOf(o.id, this.sea, this.feast, this.moment);
     return lines[o.said++ % lines.length];
   }
