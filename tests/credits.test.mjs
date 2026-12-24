@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { creditsFor, rollOf } from '../js/credits.js';
 import { complete } from '../js/save.js';
 import { SEA_IDS } from '../js/seas.js';
@@ -27,4 +28,10 @@ test('chaque mot a sa lumière, et la ponctuation reste avec lui', () => {
   const words = [...rollOf(complete({})).matchAll(/<i>(.*?)<\/i>/g)].map((m) => m[1]);
   assert.ok(words.length > 90);
   assert.ok(words.every((w) => /[\p{L}\p{N}]/u.test(w)), words.filter((w) => !/[\p{L}\p{N}]/u.test(w)).join('|'));
+});
+
+test('le doigt qui glisse sur les mots ne fait pas défiler la page', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /#ecran\.generique \{[^}]*touch-action: none/);
+  assert.match(css, /#ecran\.generique\.fixe \{[^}]*touch-action: auto/, 'sauf quand le texte ne défile pas seul');
 });
