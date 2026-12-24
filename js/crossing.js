@@ -5,6 +5,7 @@ import { LAST_NIGHT, isOpen } from './seas.js';
 import { raceOf } from './ghost.js';
 import { named } from './rivals.js';
 import { seconds } from './text.js';
+import { equip, hullOf, logHaul, moor, setOff, tally } from './haul.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
 const ROCKS = { sable: 'Un rocher !', miroir: 'Un cristal !', meca: 'Un rouage !' };
@@ -21,16 +22,46 @@ export function makeHelm(app) {
   let step = 0; // où en est la leçon, la première fois
   let hush = 0;
 
+  // Part sur `sea`. `haul` : le voyage dont c'est une étape.
+  function cast(sea, story, haul) {
+    app.run = { tale: 'barre', helm: { sea, haul }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? HULL, combo: 0, flash: CALLS, score: 0, owned: [] };
+    app.world.rig = haul?.parts ?? [];
+    app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: haul ? hullOf(haul) : HULL }, { ...story, helm: true });
+    step = app.saved().seen.barre ? 0 : 1;
+    hush = 0;
+  }
+  const open = () => CROSSING_IDS.filter((id) => isOpen(id, app.saved().seas));
+
+  // --- Au long cours ------------------------------------------------------------------
+
+  function sail(haul) {
+    app.rivals.clear();
+    app.save();
+    const { name, words } = CROSSINGS[haul.sea];
+    cast(haul.sea, { name: `Étape ${haul.leg + 1}`, text: `<em>${name}.</em> ${words}` }, haul);
+  }
+  function moored(night, haul) {
+    const { haul: book } = app.saved();
+    const { sea } = haul;
+    const { lit, hits, all, path, s } = night.helm;
+    const home = night.over === 'aube';
+    if (home) moor(haul, night, open());
+    else tally(haul, night);
+    const was = book.best;
+    if (logHaul(book, haul) && was && haul.leg > was) haul.far = true;
+    book.run = home ? haul : null;
+    app.close(home);
+    if (home) app.ui.haulPort({ haul, leg: { sea, lit, hits, all }, record: haul.far, feats: app.news });
+    else app.ui.haulEnd({ haul, record: haul.far, best: book, near: Math.max(0, path.length - s), feats: app.news });
+  }
+
   const crossing = {
     begin(sea) {
       // Un défi peut venir d'une mer encore fermée : on le court, sans rien gagner d'autre.
       if (!Object.hasOwn(CROSSINGS, sea) || !(isOpen(sea, app.saved().seas) || app.rivals.faces(`barre-${sea}`))) return;
       const { name, words } = CROSSINGS[sea];
-      app.run = { tale: 'barre', helm: { sea }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: HULL, combo: 0, flash: CALLS, score: 0, owned: [] };
       const rival = app.rivals.begin(raceOf(`barre-${sea}`));
-      app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: HULL }, { name, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : words, helm: true });
-      step = app.saved().seen.barre ? 0 : 1;
-      hush = 0;
+      cast(sea, { name, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : words });
     },
 
     // La barre : le doigt glisse à partir d'où il s'est posé, la souris compte depuis le milieu de l'écran.
@@ -51,6 +82,10 @@ export function makeHelm(app) {
 
     // Les conseils de la première traversée, puis un mot quand la lumière s'en va.
     teach(night, touch) {
+      if (night.helm.haul && !step && night.helm.lit && !app.saved().seen.clous) {
+        app.saved().seen.clous = true;
+        app.ui.hint(`Chaque bouée rapporte un clou. Avec ${night.helm.kit.nails} clous, la coque se répare toute seule.`, 5600);
+      }
       if (!step) return;
       const { helm, time } = night;
       const say = (text, ms) => {
@@ -79,6 +114,10 @@ export function makeHelm(app) {
       } else if (e.type === 'choc' || e.type === 'perdu') {
         const p = at(8);
         ui.float((e.cause === 'recif' && ROCKS[app.run.sea]) || SAID[e.cause] || 'Choc !', p.x, p.y, 'rouge');
+      } else if (e.type === 'radoub' || e.type === 'amorti' || e.type === 'coin') {
+        const p = at(8);
+        ui.float({ radoub: 'Coque réparée !', amorti: 'Même pas mal !', coin: 'Coin !' }[e.type], p.x, p.y, e.type === 'radoub' ? 'devant' : '');
+        if (e.type === 'coin') ui.hint('Le canard a tenu bon ! Il ne le refera pas.', 4200);
       } else if (e.type === 'dauphins') {
         if (!app.saved().seen.escorte) ui.hint('Trois bouées de suite : de la compagnie ! Ils nagent vers la prochaine, et avec eux on file même dans le noir.', 5600);
         app.saved().seen.escorte = true;
@@ -90,7 +129,8 @@ export function makeHelm(app) {
     },
 
     finish(night) {
-      const { sea } = app.run.helm;
+      const { sea, haul } = app.run.helm;
+      if (haul) return moored(night, haul);
       const data = app.saved();
       const stars = helmStars(night);
       const { lit, hits, clock } = night.helm;
@@ -98,8 +138,8 @@ export function makeHelm(app) {
       const better = isOpen(sea, data.seas) && logHelm(data.helm, sea, { stars, lit, time: stars ? clock : 0 });
       if (stars) data.seen.barre = true;
       const against = app.rivals.finish(night, { stars, calm: app.calm });
-      const open = CROSSING_IDS.filter((id) => isOpen(id, data.seas));
-      const next = open[(open.indexOf(sea) + 1) % open.length];
+      const list = open();
+      const next = list[(list.indexOf(sea) + 1) % list.length];
       app.close(stars > 0);
       if (against?.duel) return app.ui.duelEnd({ trial: raceOf(`barre-${sea}`), stars, feats: app.news, against });
       app.ui.helmEnd({ sea, stars, lit, hits, time: clock, old, better: better && !!old?.time, next: next === sea ? null : next, all: BUOYS, near: Math.max(0, night.helm.path.length - night.helm.s), feats: app.news, send: stars > 0 && against?.send });
@@ -112,6 +152,27 @@ export function makeHelm(app) {
         app.ui.crossings(app.saved());
       },
       barrer: (sea) => crossing.begin(sea),
+      // `suite` : le voyage gardé, sinon un nouveau.
+      'long-cours': (which) => {
+        const { haul } = app.saved();
+        if (which !== 'suite' || !haul.run) {
+          // Un voyage attend : on ne le jette pas d'un doigt qui glisse.
+          const b = haul.run && app.ui.screen.querySelector('[data-do="long-cours"]:not([data-arg])');
+          if (b && !b.dataset.sure) {
+            b.dataset.sure = 1;
+            b.textContent = 'Abandonner ce voyage ?';
+            return;
+          }
+          haul.run = setOff(open(), Math.floor(Math.random() * 2 ** 32));
+          return sail(haul.run);
+        }
+        if (haul.run.offer) app.ui.haulPort({ haul: haul.run, feats: [] });
+        else sail(haul.run);
+      },
+      monter: (id) => {
+        const { run } = app.saved().haul;
+        if (run && equip(run, id)) sail(run);
+      },
     },
   };
   return crossing;

@@ -146,7 +146,12 @@ export const stepFoe = (n, f, dt) => (FOE_STEPS[f.type] ?? stepShade)(n, f, dt);
 // --- Les neuf routes ------------------------------------------------------------------
 
 // Des lieux le long du chenal, à intervalles réguliers : [part du chemin, à quelle distance de la route].
-const spots = (path, list) => list.map(([k, off]) => along(path, path.length * k, off));
+// Une route plus courte en garde moins, pour laisser la même place entre eux.
+function spots(path, list) {
+  const kept = list.slice(0, Math.ceil(list.length * Math.min(1, path.length / 600)));
+  const stretch = list.at(-1)[0] / kept.at(-1)[0];
+  return kept.map(([k, off]) => along(path, path.length * k * stretch, off));
+}
 
 export const PASSAGES = {
   cap: { lay: (n, { path, buoys }, rand) => layReefs(n, [path], buoys, rand) },
@@ -199,7 +204,7 @@ export const PASSAGES = {
     step(n, dt) {
       const { helm } = n;
       const { ship } = helm;
-      n.swirl(ship, dt, 1.35);
+      n.swirl(ship, dt, 1.35 * helm.kit.push);
       for (const p of n.pools) {
         const d = dist(p, ship);
         if (d < 2.4) {
@@ -253,7 +258,7 @@ export const PASSAGES = {
       const { helm } = n;
       const { ship, wind } = helm;
       wind.t = Math.max(0, wind.t - dt);
-      const push = wind.side * 5.2 * Math.min(1, wind.t, (5.5 - wind.t) * 1.5);
+      const push = helm.kit.push * wind.side * 5.2 * Math.min(1, wind.t, (5.5 - wind.t) * 1.5);
       n.current = { x: push, y: 0 };
       if (helm.act !== 'mer') return;
       ship.x += push * dt;
@@ -276,7 +281,7 @@ export const PASSAGES = {
       const { ship } = n.helm;
       const was = ship.stuck;
       ship.stuck = n.mires.some((m) => dist(m, ship) < m.r * 0.92);
-      ship.mire = Math.max(0, (ship.mire ?? 0) + (ship.stuck ? dt : -dt * 1.5));
+      ship.mire = Math.max(0, (ship.mire ?? 0) + (ship.stuck ? dt * n.helm.kit.push : -dt * 1.5));
       if (ship.stuck && !was) n.emit('enlise', { x: ship.x, y: ship.y, id: ship.id });
       if (ship.mire < 3.2) return null;
       ship.mire = 0;

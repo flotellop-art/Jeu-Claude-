@@ -7,6 +7,7 @@ import { bareAir } from './airs.js';
 import { dayAfter } from './share.js';
 import { complete } from './save.js';
 import { logHelm } from './helm.js';
+import { logHaul } from './haul.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -22,7 +23,7 @@ function best(a, b) {
 }
 
 // Jusqu'où va une partie en cours : c'est la plus avancée qu'on garde, si les deux appareils ont joué chacun de leur côté.
-const depth = (run) => run.night + 10 * ((run.stage ?? 0) + (run.tour?.path?.length ?? 0));
+const depth = (run) => (run.night ?? run.leg) + 10 * ((run.stage ?? 0) + (run.tour?.path?.length ?? 0));
 
 // `mine` est ici, `theirs` vient d'ailleurs, `base` est ce que les deux avaient en commun la dernière fois.
 export function merge(mine, theirs, base) {
@@ -55,6 +56,8 @@ export function merge(mine, theirs, base) {
   // Les traversées aussi : le plus d'étoiles, et le meilleur temps.
   out.helm = structuredClone(a.helm);
   for (const [id, it] of Object.entries(b.helm)) logHelm(out.helm, id, it);
+  out.haul = { best: a.haul.best, lit: a.haul.lit, run: pickRun((d) => d.haul.run) };
+  logHaul(out.haul, { leg: b.haul.best, lit: b.haul.lit });
 
   // Le défi du jour : le même jour, le meilleur score ; le lendemain, la série continue.
   const [old, day] = a.daily.day > b.daily.day ? [b.daily, a.daily] : [a.daily, b.daily];

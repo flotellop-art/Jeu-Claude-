@@ -8,14 +8,15 @@ export const WIDE = 56; // demi-largeur de la mer
 export const START = LONG - 24;
 export const BUOYS = 14;
 
-// Un point tous les deux mètres, du large vers le port. `bends` : [ampleur, longueur] de deux méandres ; `aside` : à l'écart du milieu.
-export function channel({ seed, bends: [a, la, b, lb], aside = 0 }) {
+// Un point tous les deux mètres, du large vers le port. `bends` : [ampleur, longueur] de deux méandres ; `aside` : à l'écart du milieu ;
+// `from` : d'où l'on part.
+export function channel({ seed, bends: [a, la, b, lb], aside = 0, from = START }) {
   const rand = makeRng(seed);
   const [p, q] = [rand.range(0, TAU), rand.range(0, TAU)];
   const pts = [];
   let s = 0;
-  for (let y = START; y >= 20; y -= 2) {
-    const calm = clamp((y - 40) / 60, 0, 1) * clamp((START - y) / 40, 0, 1); // on part et on arrive tout droit
+  for (let y = from; y >= 20; y -= 2) {
+    const calm = clamp((y - 40) / 60, 0, 1) * clamp((from - y) / 40, 0, 1); // on part et on arrive tout droit
     const x = calm * (aside + a * Math.sin((y / la) * TAU + p) + b * Math.sin((y / lb) * TAU + q));
     const last = pts.at(-1);
     if (last) s += Math.hypot(x - last.x, y - last.y);
@@ -51,9 +52,9 @@ export function progress(path, o, s) {
 }
 
 // Les bouées tantôt sur la route, tantôt à l'écart, là où il faut oser.
-export function layBuoys(path, rand) {
-  return Array.from({ length: BUOYS }, (_, i) => {
-    const s = path.length * (0.07 + (0.86 * i) / (BUOYS - 1));
+export function layBuoys(path, rand, count = BUOYS) {
+  return Array.from({ length: count }, (_, i) => {
+    const s = path.length * (0.07 + (0.86 * i) / (count - 1));
     const far = i % 3 === 2 ? rand.range(8.5, 11) : rand.range(0, 4.5);
     const { x, y } = along(path, s, rand.sign() * far);
     return { id: i + 1, s, x, y, lit: false, glow: 0, passed: false };
@@ -61,8 +62,8 @@ export function layBuoys(path, rand) {
 }
 
 // Des rochers de part et d'autre, jamais sur la route, ni sur une bouée, ni sur `free` : ce qui a déjà sa place.
-// `walls` : combien le chenal en est bordé ; `more` : combien d'autres plus loin.
-export function layReefs(n, paths, buoys, rand, { free = [], walls = 1, more = 160, room = 6.6 } = {}) {
+// `walls` : combien le chenal en est bordé ; `more` : combien d'autres plus loin ; `room` : la place qu'on laisse au bateau.
+export function layReefs(n, paths, buoys, rand, { free = [], walls = 1, more = 160, room = n.helm.kit.room } = {}) {
   const near = (path, x, y, r, gap) => path.pts.every((p) => Math.abs(p.y - y) > r + gap + 1 || dist(p, { x, y }) > r + gap);
   const fits = (x, y, r, gap) => Math.abs(x) < WIDE - 1 && y > 46 && y < LONG - 6 && paths.every((path) => near(path, x, y, r, gap))
     && buoys.every((b) => dist(b, { x, y }) > r + 6) && free.every((o) => dist(o, { x, y }) > o.r + r + 1.5) && n.reefs.every((o) => dist(o, { x, y }) > o.r + r + 0.6);

@@ -58,7 +58,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose dix-neuf robes pour la tour et sept couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose vingt robes pour la tour et huit couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
 
@@ -89,6 +89,10 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 « À la barre » retourne le jeu : on est sur le bateau, et c'est le phare qui ouvre la route. La Bernique rentre au port de nuit, au ras de l'eau, par un chenal à elle dans chacune des neuf mers. On suit la lumière, on rallume les quatorze bouées en les frôlant, et chacune joue la note suivante de l'air de cette mer. Quand le phare part chasser une bête, on reste dans le noir, et un coup de corne le rappelle. Trois bouées de suite amènent de la compagnie : dauphins, bélugas, oies, fennecs ou patineurs nagent vers la suivante. Chaque mer a son piège : icebergs, bombes, tourbillons, lampe éteinte, vent de travers, sables mouvants, deux chenaux jumeaux dont l'un se fend, pignons qui tournent. À la traversée suivante, une Bernique pâle repasse là où l'on est passé, et « Défis entre amis » l'envoie comme les autres fantômes.
 
 ![À la barre : le chenal du Cap, la route des vents, et les deux chenaux de la Mer miroir](docs/barre.jpg)
+
+« Au long cours » enchaîne ces traversées sans fin, avec la même coque. Chaque étape a son propre tracé, un peu plus serré et un peu plus rapide que la précédente. À chaque port, on fait une seule chose : réparer un cran, ou monter une pièce parmi trois. Il y en a treize, du grand safran au canard de bain, et chacune se voit sur le bateau. Les bouées donnent des clous, douze clous réparent la coque. Un voyage se garde d'un soir à l'autre, et neuf ports font le tour du monde.
+
+![Au long cours : la Bernique avec toutes ses pièces, et une escale](docs/long-cours.jpg)
 
 « La Veillée » transforme la mer en instrument. Douze airs connus, au moins un par mer, d'« Au clair de la lune » au « Galop infernal » : chaque note a sa lanterne, rangée du grave à l'aigu autour de l'île, et un feu follet saute de l'une à l'autre en touchant chacune pile sur le temps. Pose la lumière avec lui et la note sonne, portée par un orchestre synthétisé. Deux allures, trois étoiles par air, rien à perdre. À la fin, chaque note jouée s'envole en lanterne céleste. Au clavier, les flèches gauche et droite font glisser la lumière d'une lanterne à l'autre.
 
@@ -171,6 +175,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
 - `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
+- `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/wishes.js` : les vœux du port.

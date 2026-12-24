@@ -30,6 +30,7 @@ import { TOUR_SCREENS } from './tourui.js';
 import { WORLD_SCREENS } from './worldmap.js';
 import { VEILLEE_SCREENS } from './veilleeui.js';
 import { HELM_SCREENS } from './helmui.js';
+import { HAUL_SCREENS } from './haului.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { stars } from './bits.js';
@@ -1134,12 +1135,12 @@ export class UI {
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
       <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
-      ${(trial || song || helm) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
+      ${(trial || song || (helm && !helm.haul)) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
-      ${tour ? this.findList({ tour }) : ''}${this.ownedList(owned, sea)}
+      ${tour ? this.findList({ tour }) : ''}${helm?.haul ? this.haulParts(helm.haul) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm ? '<button class="fin" data-do="traversees">Toutes les traversées</button>' : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 
@@ -1234,4 +1235,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS);

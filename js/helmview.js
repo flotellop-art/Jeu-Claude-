@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from '../vendor/three.
 import { Builder } from './models.js';
 import { bunches, join } from './heights.js';
 import { trailer } from './desert.js';
+import { rig } from './rigging.js';
 import { CREAM, FOAM, GOLD, WARM } from './fx.js';
 import { clamp, wrap } from './space.js';
 import { shared, waveAt } from './shaders.js';
@@ -39,7 +40,8 @@ function closeSea() {
 }
 
 // La Bernique : un petit baliseur ventru, sa grue, ses bouées sur le pont, et quelqu'un à la barre.
-export function berniqueModel() {
+// `parts` : ce qu'on y a monté pendant un voyage au long cours.
+export function berniqueModel(parts = []) {
   const b = new Builder();
   b.hull(9.6, 4.3, -1.1, 1.2, { side: '#1f5a5e', stripe: '#f3ead6', bottom: '#9a3b32', floor: '#b98a5b', bow: 0.66, sheer: 0.95, rail: 0.36 });
   // La timonerie : trois faces vitrées, ouverte sur l'arrière
@@ -71,15 +73,16 @@ export function berniqueModel() {
     b.box(-0.98 + 0.02, 1.62 + Math.sin(a) * 0.32 + 0.25, -0.9 + Math.cos(a) * 0.32, 0.12, 0.22, 0.22, i % 2 ? '#f3ead6' : '#d6433a');
   }
   b.box(-4.86, 1.0, 0, 0.05, 0.34, 1.7, '#ffe9b0', { glow: 0.25 });
+  rig(b, parts);
   return b.build();
 }
 
 // Dans les nuages, quatre ballons la portent. Dans le sable, elle a des roues.
 const DRESSED = {
-  ciel: () => join(berniqueModel(), bunches([[-3.5, -3.3, 3.2, 1.9], [-3.3, 3.5, 3.9, 1.9], [2.3, -3.5, 4.3, 1.9], [2.6, 3.3, 3.5, 1.9]])),
-  sable: () => trailer(berniqueModel(), 2.9, 2.0, 1.0),
+  ciel: (parts) => join(berniqueModel(parts), bunches([[-3.5, -3.3, 3.2, 1.9], [-3.3, 3.5, 3.9, 1.9], [2.3, -3.5, 4.3, 1.9], [2.6, 3.3, 3.5, 1.9]])),
+  sable: (parts) => trailer(berniqueModel(parts), 2.9, 2.0, 1.0),
 };
-export const berniqueOf = (w) => w.model(`bernique-${DRESSED[w.seaId] ? w.seaId : 'mer'}`, DRESSED[w.seaId] ?? berniqueModel);
+export const berniqueOf = (w, parts = w.rig) => w.model(`bernique-${DRESSED[w.seaId] ? w.seaId : 'mer'}${parts.map((id) => `-${id}`).join('')}`, () => (DRESSED[w.seaId] ?? berniqueModel)(parts));
 
 // Une bouée du chenal : un flotteur rayé, une cage, une lampe.
 function buoyModel(lit) {
@@ -179,7 +182,7 @@ function drawEcho(w, ship, dt) {
   let o = w.helm.echo;
   if (!at && !o) return;
   if (!o) {
-    o = w.helm.echo = { mesh: new Mesh(berniqueOf(w), w.objMat({ opacity: 0.4, base: 1.7 })), a: 0, h: at.h, tint: MINE, x: at.x, y: at.y };
+    o = w.helm.echo = { mesh: new Mesh(berniqueOf(w, []), w.objMat({ opacity: 0.4, base: 1.7 })), a: 0, h: at.h, tint: MINE, x: at.x, y: at.y };
     w.scene.add(o.mesh);
   }
   if (at) {

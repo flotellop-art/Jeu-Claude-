@@ -72,6 +72,7 @@ export class World {
     this.quality = Math.min(2, globalThis.devicePixelRatio || 1);
     this.insets = { top: 60, bottom: 20 };
     this.view = 0; // 0 : écran titre, 1 : jeu
+    this.rig = []; // les pièces montées sur la Bernique : voir rigging.js
     this.follower = null; // et où passait le bateau, dans une traversée : voir helmview.js
     this.phantom = null; // où passe le fantôme d'une épreuve : voir ghostview.js
     this.lampAt = null; // à l'accueil, la hauteur d'écran où montrer la lampe, en pixels

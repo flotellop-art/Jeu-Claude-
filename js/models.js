@@ -260,9 +260,9 @@ function tower(b, y0, h, R, bands, coat) {
   const { draw = 'bandes', colors = bands } = coat ?? {};
   const n = colors.length;
   // Une peau de `rows` rangs et `cols` pans ; `paint(rang, pan, sens)` choisit la couleur de chaque triangle.
-  const skin = (rows, cols, paint, { twist = 0, stagger = 0, glow = () => 0 } = {}) => {
+  const skin = (rows, cols, paint, { twist = 0, stagger = 0, swell = 0, glow = () => 0 } = {}) => {
     const at = (k, i) => {
-      const t = k / rows;
+      const t = k / rows + (k % rows ? Math.sin((i / cols) * TAU * 4 + k) * swell : 0);
       const a = ((i + (k % 2) * stagger) / cols + t * twist) * TAU;
       return [Math.cos(a) * R(t), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * R(t)];
     };
@@ -287,6 +287,8 @@ function tower(b, y0, h, R, bands, coat) {
   if (draw === 'spirale') return skin(24, 16, (k, i) => colors[Math.floor(i / 4) % 2], { twist: 1.1 });
   if (draw === 'damier') return skin(8, 16, (k, i) => colors[(k + Math.floor(i / 2)) % 2]);
   if (draw === 'rayures') return skin(6, 16, (k, i) => colors[Math.floor(i / 2) % 2]);
+  // Du grand fond à la surface, une ligne d'écume toutes les trois rangées.
+  if (draw === 'vagues') return skin(15, 24, (k) => (k % 3 === 2 ? colors[0] : mix(colors[1], colors[2], k / 14)), { swell: 0.024 });
   // Chaque losange tient sur deux rangs, autour de l'arête du milieu.
   if (draw === 'losanges') return skin(12, 12, (k, i, up) => colors[(k + up) % 2 ? 0 : 1 + ((i + (k + up) / 2) % 4)], { stagger: 0.5 });
   if (draw === 'nuages') {

@@ -929,7 +929,7 @@ const boite = makeBoite({
 });
 
 const crossing = makeHelm({
-  saved, toTitle,
+  saved, save, toTitle,
   get rivals() { return rivals; },
   get calm() { return unhurried(); },
   get mode() { return mode; },

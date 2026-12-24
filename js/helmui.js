@@ -20,7 +20,7 @@ export const HELM_SCREENS = {
     return `<section class="veillee">${ICONS.wheel}<div><h3>À la barre</h3><p>Cette fois, tu es sur le bateau, et la lumière ouvre la route. ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></div><div class="deux"><button class="gros" data-do="traversees">Prendre la barre</button></div></section>`;
   },
 
-  crossings({ helm, seas }) {
+  crossings({ helm, seas, haul }) {
     const card = (id) => {
       const { name } = CROSSINGS[id];
       if (!isOpen(id, seas)) return `<li class="ferme"><b>${name}</b><small>S’ouvre avec ${SEAS[id].to ?? SEAS[id].name}</small></li>`;
@@ -28,6 +28,7 @@ export const HELM_SCREENS = {
       return `<li><button data-do="barrer" data-arg="${id}"><b>${name}</b><small>${it?.time ? `${it.lit} bouées, ${minutes(it.time)}` : SEAS[id].name}</small>${stars(it?.stars ?? 0)}</button></li>`;
     };
     this.show('panneau', `<section class="carte"><header><h2>À la barre</h2><p>La Bernique rentre au port, de nuit, au ras de l’eau. Suis la lumière, et rallume les bouées en passant tout près. ${plural(starsOfHelm(helm), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></header>
+      ${this.haulCard(haul, starsOfHelm(helm) > 0)}
       <ul class="epreuves airs">${CROSSING_IDS.map(card).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="epreuves" data-retour>Retour aux épreuves</button></div></section>`);
   },
@@ -37,7 +38,7 @@ export const HELM_SCREENS = {
     const left = Math.max(0, helm.path.length - helm.s);
     this.set('nuit-reste', helm.act === 'mer' ? `le port à ${Math.round(left / 10) * 10} m` : helm.act === 'quai' ? 'à quai' : '');
     this.set('score-val', `${helm.lit}`);
-    this.set('serie', `${helm.lit > 1 ? 'bouées' : 'bouée'} sur ${BUOYS}`);
+    this.set('serie', helm.kit.nails ? `clous ${helm.nails}/${helm.kit.nails}` : `${helm.lit > 1 ? 'bouées' : 'bouée'} sur ${helm.all}`);
     const bar = document.getElementById('jauge');
     if (this.last.way === undefined) bar.hidden = false;
     const way = Math.round((100 * helm.s) / helm.path.length);

@@ -32,6 +32,19 @@ export const HELM_SOUNDS = {
     s.hiss(t, 0.1, 0.1, 0.7, 'bandpass', 700, 1.4, 0.5);
   },
   rafale: (s, t) => s.hiss(t, 0.7, 0.4, 3.6, 'bandpass', 520, 0.9, 1.5),
+  // Trois coups de marteau, et la coque tient.
+  radoub(s, t) {
+    for (const [i, f] of [1500, 1700, 2100].entries()) {
+      s.hiss(t + i * 0.17, 0.002, 0.3, 0.05, 'bandpass', f, 4);
+      s.tone('triangle', f / 4, t + i * 0.17, 0.002, 0.08, 0.07, s.sfx);
+    }
+    s.bell(79, t + 0.55, 0.1);
+  },
+  // Du caoutchouc entre la coque et le rocher.
+  amorti(s, t) {
+    s.tone('sine', 190, t, 0.004, 0.32, 0.22, s.sfx, 0.45);
+    s.hiss(t, 0.004, 0.22, 0.12, 'lowpass', 500, 1);
+  },
   quai(s, t) {
     [62, 66, 69, 74].forEach((m, i) => s.bell(m + 12, t + i * 0.12, 0.09));
     s.horn(147, t + 0.7, 0.18, 0.05);

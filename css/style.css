@@ -551,6 +551,12 @@ label.regle.ferme { opacity: .6; }
 .veillee p { font-size: 16px; line-height: 1.35; }
 .veillee .deux { grid-column: 1 / -1; }
 .veillee.ferme { opacity: .7; }
+/* Au long cours : la coque et la boîte à clous */
+.coque { display: flex; justify-content: center; align-items: center; gap: 8px 20px; flex-wrap: wrap; font-size: 16px; }
+.coque span { display: inline-flex; align-items: center; gap: 6px; }
+.coque svg { display: block; width: 30px; height: 30px; }
+.coque .vide { opacity: .3; filter: grayscale(1); }
+#annonce em { color: var(--lampe); font-style: normal; font-weight: 600; }
 /* Les défis entre amis */
 button.veillee { grid-template-columns: 56px 1fr 20px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 button.veillee:hover { background: #164152; }

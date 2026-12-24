@@ -8,9 +8,10 @@ import { SEAS, SEA_IDS } from './seas.js';
 import { BUOYS, START, WIDE, along, channel, layBuoys, progress } from './channel.js';
 import { PASSAGES, SCENES, stepFoe } from './passages.js';
 import { placeTwins } from './mirror.js';
+import { HULL, kitOf, legOf } from './haul.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
-export const HULL = 3; // chocs qu'une coque supporte
+export { HULL } from './haul.js';
 export const CALLS = 2; // coups de corne
 const QUAY = { x: 0, y: 14.5 };
 const DARK = 7.4; // vitesse dans le noir, puis dans la lumière
@@ -20,7 +21,6 @@ const BOOST = 0.9; // secondes d'élan
 const TURN = 1.12; // radians par seconde, barre à fond
 const LEAD = 11; // la lumière marche devant
 const REACH = 5.2; // une bouée s'allume à cette distance
-const FRIENDS = 3; // bouées de suite pour avoir de la compagnie
 const MERCY = 1.6; // secondes de répit après un choc
 
 // Une traversée par mer. `bends` : les méandres du chenal ; `scenes` : ce qui arrive en route, à cette part du chemin ;
@@ -44,11 +44,14 @@ export function helmPlan({ sea }) {
 }
 
 export const HELM = {
+  // `helm.haul` : cette traversée est une étape d'un voyage au long cours, et la Bernique a ses pièces (voir haul.js).
   setup(n) {
-    const spec = CROSSINGS[n.helm.sea];
+    const { sea, haul } = n.helm;
+    const spec = haul ? legOf(CROSSINGS[sea], haul) : CROSSINGS[sea];
+    const kit = kitOf(haul);
     const rand = makeRng(spec.seed * 977 + 5);
     const path = channel(spec);
-    const buoys = layBuoys(path, rand);
+    const buoys = layBuoys(path, rand, spec.marks);
     n.queue = [];
     n.friends = [];
     n.reefs = [];
@@ -57,11 +60,14 @@ export const HELM = {
     const ship = n.spawnShip('barque', { x: from.x, y: from.y, h: from.h, quiet: true, with: { type: 'bernique', r: 2, guide: 0, entered: true, v: 3 } });
     n.helm = {
       ...n.helm, spec, path, buoys, ship, rand, s: 0, off: 0, wheel: 0, spin: 0, vx: 0, vy: 0, safe: 0, gust: 0, act: 'mer', rest: 0, lit: 0, hits: 0, clock: 0, row: 0, pals: false,
+      kit, all: buoys.length, from: spec.from ?? START, nails: haul?.nails ?? 0, tyres: kit.tyres, duck: !!haul?.duck,
       light: { s: LEAD, mode: 'guide', t: 0, prey: null, x: from.x, y: from.y - 4 }, scenes: spec.scenes.map(([at, kind]) => ({ at, kind, done: false })),
       rain: 0, drop: 0, fall: [], dark: 0, wind: { side: 1, t: 0 },
     };
     PASSAGES[n.helm.sea].lay(n, n.helm, rand);
-    n.lives = n.maxLives = HULL;
+    n.maxLives = HULL + kit.hull;
+    n.lives = haul?.hull ?? HULL;
+    n.flash = n.mods.flashMax = CALLS + kit.calls;
     aimLamp(n, n.helm.light.x, n.helm.light.y);
     n.tale = { act: 'mer' };
   },
@@ -104,23 +110,24 @@ function call(n) {
   Object.assign(light, { mode: 'corne', t: 5, prey: null });
   n.helm.dark = Math.min(n.helm.dark, 0.1); // même une lampe éteinte se rallume
   n.emit('appel', { x: n.helm.ship.x, y: n.helm.ship.y });
+  if (n.helm.kit.burns) for (const f of n.foes) if (dist(f, n.helm.ship) < 32) f.hp = 0;
 }
 
 function steerShip(n, dt, input) {
   const { helm } = n;
-  const { ship } = helm;
+  const { ship, kit } = helm;
   const want = input.held ? clamp(input.x, -1, 1) : 0;
   helm.wheel += clamp(want - helm.wheel, -4.5 * dt, 4.5 * dt);
   ship.lit = n.out < 0.5 && n.lamps.some((b) => dist(ship, b) < b.R + 1);
-  const goal = (helm.gust > 0 ? FAST : ship.lit || helm.pals ? LIT : DARK) * (helm.safe > MERCY - 0.7 ? 0.45 : ship.stuck ? 0.42 : 1);
+  const goal = (helm.gust > 0 ? FAST : ship.lit || helm.pals ? LIT : DARK) * (helm.safe > MERCY - 0.7 ? 0.45 : ship.stuck ? 1 - 0.58 * kit.push : 1) * kit.pace;
   ship.v += clamp(goal - ship.v, -9 * dt, (helm.gust > 0 ? 8 : 3.4) * dt);
   // La barre répond mieux quand le bateau file, et l'étrave traîne un peu derrière elle.
-  helm.spin += (helm.wheel * TURN * (0.6 + 0.4 * Math.min(1, ship.v / LIT)) - helm.spin) * Math.min(1, dt * 7);
+  helm.spin += (helm.wheel * TURN * kit.turn * kit.pace * (0.6 + 0.4 * Math.min(1, ship.v / LIT)) - helm.spin) * Math.min(1, dt * 7);
   ship.h = wrap(ship.h + helm.spin * dt);
   // Au bord de la carte, la mer ramène vers le chenal.
   const edge = Math.abs(ship.x) - (WIDE - 6);
   if (edge > 0) ship.h = steer(ship.h, ship.x > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, edge * 0.5 * dt);
-  if (ship.y > START + 12) ship.h = steer(ship.h, -Math.PI / 2, 2 * dt);
+  if (ship.y > helm.from + 12) ship.h = steer(ship.h, -Math.PI / 2, 2 * dt);
   const [gx, gy] = [Math.cos(ship.h) * ship.v, Math.sin(ship.h) * ship.v];
   const grip = Math.min(1, dt * 3.4);
   helm.vx += (gx - helm.vx) * grip;
@@ -143,13 +150,13 @@ function guide(n, dt) {
     pace = 70;
     if (light.t <= 0) light.mode = 'guide';
   } else if (light.mode === 'chasse') {
-    light.t -= dt;
+    light.t -= dt / helm.kit.hunt;
     goal = light.prey;
     pace = 46;
     if (light.t <= 0 || light.prey.dead) Object.assign(light, { mode: 'guide', prey: null });
   } else {
     // Elle marche au pas du bateau : elle ralentit s'il traîne, elle presse s'il la rattrape.
-    light.s += LIT * clamp(1 - (light.s - helm.s - LEAD) / 9, 0, 1.8) * dt;
+    light.s += LIT * helm.kit.pace * clamp(1 - (light.s - helm.s - LEAD) / 9, 0, 1.8) * dt;
     light.s = Math.max(light.s, helm.s + 3);
     goal = along(path, light.s);
     goal = { x: goal.x + 1.8 * Math.sin(n.time * 0.9), y: goal.y };
@@ -172,32 +179,40 @@ function aimLamp(n, x, y, wide = 1.4, dt = 1) {
 
 // Un rocher éclairé reste en mémoire ; tout près, le fanal de la Bernique le montre un peu.
 function remember(n, dt) {
-  const { ship } = n.helm;
+  const { ship, kit } = n.helm;
   for (const r of n.reefs) {
     if (Math.abs(r.y - ship.y) > 90) continue;
     if (n.inLight(r, r.r * 1.6)) r.seen = 1;
-    else r.seen = Math.max(0.6 * clamp(1.6 - (dist(r, ship) - r.r) / 16, 0, 1), r.seen - 0.13 * dt);
+    else r.seen = Math.max(0.6 * clamp(1.6 - (dist(r, ship) - r.r) / (16 * kit.glow), 0, 1), r.seen - 0.13 * dt);
   }
 }
 
 function passBuoys(n, dt) {
   const { helm } = n;
+  const { kit } = helm;
   for (const b of helm.buoys) {
     b.glow = clamp(b.glow + (b.lit ? 2.4 : 0) * dt, 0, 1);
     if (b.lit || helm.act !== 'mer') continue;
-    if (dist(b, helm.ship) < REACH) {
+    if (dist(b, helm.ship) < REACH * kit.reach) {
       b.lit = b.passed = true;
       helm.lit += 1;
       helm.row += 1;
-      if (helm.row === FRIENDS) befriend(n);
+      if (helm.row === kit.friends) befriend(n);
       helm.gust = Math.max(helm.gust, BOOST);
-      n.emit('bouee', { x: b.x, y: b.y, i: helm.lit, all: BUOYS });
+      n.emit('bouee', { x: b.x, y: b.y, i: helm.lit, all: helm.all });
+      if (kit.nails) helm.nails = Math.min(kit.nails, helm.nails + 1);
     } else if (!b.passed && helm.s > b.s + 16) {
       b.passed = true;
       helm.row = 0;
       helm.pals = false; // ils reviendront
       n.emit('ratee', { x: b.x, y: b.y });
     }
+  }
+  // Une boîte pleine de clous attend le prochain trou dans la coque.
+  if (kit.nails && helm.nails >= kit.nails && n.lives < n.maxLives && helm.act === 'mer') {
+    helm.nails = 0;
+    n.lives += 1;
+    n.emit('radoub', { x: helm.ship.x, y: helm.ship.y });
   }
 }
 
@@ -259,10 +274,24 @@ function hurt(n, cause) {
   const { helm } = n;
   const { ship } = helm;
   if (!cause || helm.safe > 0 || helm.act !== 'mer') return;
+  // Les vieux pneus, ou l'étrave lancée à pleine vitesse : le choc ne compte pas.
+  if (helm.tyres > 0 || (helm.kit.ram && helm.gust > 0)) {
+    if (!(helm.kit.ram && helm.gust > 0)) helm.tyres -= 1;
+    Object.assign(helm, { safe: MERCY * 0.7, gust: 0 });
+    ship.v = Math.min(ship.v, 5);
+    ship.bump = 0.6;
+    return void n.emit('amorti', { x: ship.x, y: ship.y });
+  }
   Object.assign(helm, { safe: MERCY, gust: 0, hits: helm.hits + 1 });
   n.lives -= 1;
   ship.v = Math.min(ship.v, 2.4);
   ship.bump = 0.9;
+  if (n.lives < 1 && helm.duck) {
+    helm.duck = false;
+    n.lives = 1;
+    helm.safe = MERCY * 2;
+    return void n.emit('coin', { id: ship.id, x: ship.x, y: ship.y });
+  }
   if (n.lives > 0) return void n.emit('choc', { id: ship.id, x: ship.x, y: ship.y, cause });
   Object.assign(helm, { act: 'coule', rest: 3.2 });
   Object.assign(ship, { state: 'sink', dockT: 0 });

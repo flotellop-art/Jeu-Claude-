@@ -4,12 +4,13 @@ import { KEEPERS } from './keepers.js';
 import { PLANS_MOST, readPlan } from './plans.js';
 import { AIRS_MOST, readAir } from './airs.js';
 import { ISSUES_MOST, readIssue } from './gazette.js';
+import { readHaul } from './haul.js';
 
 const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, served: {}, arts: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, family: { won: 0, best: 0 }, songs: {}, helm: {}, airs: [], press: [], paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, at: 0, plans: [], models: {},
+  keeper: 'rosalie', keepers: {}, served: {}, arts: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, family: { won: 0, best: 0 }, songs: {}, helm: {}, haul: { best: 0, lit: 0, run: null }, airs: [], press: [], paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, at: 0, plans: [], models: {},
   settings: { son: true, musique: true, secousses: true, vibrations: true, gauche: false, legendes: false, tranquille: false, ouvert: false, allure: 'doux' },
 });
 let data = blank();
@@ -22,7 +23,7 @@ export const game = ({ settings, sharp, ...rest }) => JSON.stringify(rest);
 // Complète une sauvegarde, y compris celles d'avant les trois mers.
 export function complete(raw) {
   const out = blank();
-  for (const k of ['keepers', 'served', 'arts', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'trials', 'totals', 'daily', 'rush', 'tour', 'duo', 'family', 'songs', 'helm', 'paint', 'models', 'settings']) Object.assign(out[k], raw[k]);
+  for (const k of ['keepers', 'served', 'arts', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'trials', 'totals', 'daily', 'rush', 'tour', 'duo', 'family', 'songs', 'helm', 'haul', 'paint', 'models', 'settings']) Object.assign(out[k], raw[k]);
   for (const id of SEA_IDS) {
     // Avant les villages, on ne comptait pas les navires par mer : une partie gagnée en vaut soixante-dix.
     Object.assign(out.seas[id], { saved: 70 * (raw.seas?.[id]?.won ?? 0) }, raw.seas?.[id]);
@@ -31,6 +32,7 @@ export function complete(raw) {
   if (Array.isArray(raw.plans)) out.plans = raw.plans.map(readPlan).filter(Boolean).slice(0, PLANS_MOST);
   if (Array.isArray(raw.airs)) out.airs = raw.airs.map(readAir).filter(Boolean).slice(0, AIRS_MOST);
   if (Array.isArray(raw.press)) out.press = raw.press.map(readIssue).filter(Boolean).slice(0, ISSUES_MOST);
+  out.haul.run = readHaul(out.haul.run, SEA_IDS);
   if (raw.tale > 0) out.tale = Number(raw.tale);
   if (raw.sharp > 0) out.sharp = Number(raw.sharp);
   if (raw.at > 0) out.at = Number(raw.at);

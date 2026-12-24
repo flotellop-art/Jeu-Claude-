@@ -16,7 +16,7 @@ const PULSES = {
   racines: 24, bouquet: [10, 25, 10], jardin: [18, 40, 18, 40, 18], envol: 18, hale: 12, ficelle: 40, couple: [12, 30, 12], bal: [18, 40, 18, 40, 18],
   marque: [14, 40, 14], 'cran-minuit': 12, gigote: [14, 30, 14, 30, 14], sage: 10, bouge: [60, 40, 30], declic: 35, coup: 40, an: [30, 60, 30, 60, 30, 60, 200],
   chante: 12, reverence: [18, 40, 18, 40, 18, 40, 60],
-  bouee: 18, ratee: 8, appel: [30, 30, 60], quai: [20, 50, 20, 50, 60], choc: 60,
+  bouee: 18, ratee: 8, appel: [30, 30, 60], quai: [20, 50, 20, 50, 60], choc: 60, radoub: [18, 60, 18, 60, 18], amorti: [40, 30, 12],
   victoire: [40, 60, 40, 60, 200],
 };
 const length = (p) => (Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : p);

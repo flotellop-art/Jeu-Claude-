@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-d36da4afd2d5';
+const CACHE = 'le-phare-02aecd4028a5';
 const FILES = [
   './',
   'index.html',
@@ -61,6 +61,8 @@ const FILES = [
   'js/ghostview.js',
   'js/glassview.js',
   'js/haptics.js',
+  'js/haul.js',
+  'js/haului.js',
   'js/heights.js',
   'js/helm.js',
   'js/helmaudio.js',
@@ -101,6 +103,7 @@ const FILES = [
   'js/press.js',
   'js/quality.js',
   'js/reel.js',
+  'js/rigging.js',
   'js/rivals.js',
   'js/rng.js',
   'js/rush.js',

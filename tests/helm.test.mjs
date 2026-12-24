@@ -7,6 +7,7 @@ import { along, progress } from '../js/channel.js';
 import { SCENES } from '../js/passages.js';
 import { makeHelm } from '../js/crossing.js';
 import { HELM_SCREENS } from '../js/helmui.js';
+import { HAUL_SCREENS } from '../js/haului.js';
 import { tuneOf } from '../js/helmaudio.js';
 import { KEEPERS } from '../js/keepers.js';
 import { FIRST_SEAS, SEA_IDS } from '../js/seas.js';
@@ -264,14 +265,14 @@ test('une traversée fermée ne s’ouvre pas, une clé inconnue non plus', () =
   const opened = [];
   let facing = null;
   const rivals = { begin: () => facing, faces: (id) => id === facing?.id };
-  const app = { rivals, saved: () => complete({}), open: (more, story) => opened.push(`${story.name}. ${story.text}`) };
+  const app = { rivals, world: {}, saved: () => complete({}), open: (more, story) => opened.push(`${story.name}. ${story.text}`) };
   const { begin, actions } = makeHelm(app);
   begin('meca');
   begin('constructor');
   assert.deepEqual(opened, []);
   actions.barrer('cap');
   assert.deepEqual(opened, [`${CROSSINGS.cap.name}. ${CROSSINGS.cap.words}`]);
-  assert.deepEqual(app.run.helm, { sea: 'cap' });
+  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined });
   // Un défi reçu ouvre sa mer, et elle seule.
   facing = { id: 'barre-meca', who: 'Jo', value: 71.3 };
   begin('meca');
@@ -283,7 +284,7 @@ test('une traversée fermée ne s’ouvre pas, une clé inconnue non plus', () =
 test('l’écran des traversées : étoiles, temps, et ce qui reste fermé', () => {
   let html = '';
   const data = complete({ helm: { cap: { stars: 2, lit: 11, time: 74.2 } } });
-  HELM_SCREENS.crossings.call({ show: (_, text) => (html = text) }, data);
+  HELM_SCREENS.crossings.call({ ...HAUL_SCREENS, show: (_, text) => (html = text) }, data);
   assert.match(html, /11 bouées, 1:14/);
   assert.match(html, /2 étoiles sur 27/);
   assert.match(html, /S’ouvre avec/);
