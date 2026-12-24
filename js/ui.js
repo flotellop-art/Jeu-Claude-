@@ -1115,7 +1115,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(totals.saved)}</b><span>${many(totals.saved, 'navire ramené')}</span></div><div><b>4</b><span>maîtres endormis</span></div></div>
       ${this.feats(feats)}
       <header><p>« Le Phare », imaginé, dessiné, codé et mis en musique par Claude, du 23 au 24 décembre 2026.<br>Merci d’avoir veillé.</p></header>
-      <div class="pile"><button class="gros" data-do="titre">Laisser la lampe allumée</button><button class="fin" data-do="conte">Revivre cette nuit</button></div></section>`);
+      <div class="pile"><button class="gros" data-do="titre">Laisser la lampe allumée</button><button class="fin" data-do="generique">Le générique</button><button class="fin" data-do="conte">Revivre cette nuit</button></div></section>`);
   }
 
   // La photo sort de l'appareil et reste un instant à l'écran.
@@ -1248,7 +1248,7 @@ export class UI {
       ${this.toggles(settings)}
       <div class="pile hote"><claude-share hidden><button type="button" class="fin">Partager le jeu</button></claude-share><claude-comment hidden><button type="button" class="fin">Laisser un commentaire</button></claude-comment></div>
       ${install ? '<div class="pile"><button class="fin" data-do="installer">Installer sur l’écran d’accueil</button></div>' : ''}
-      ${carry ? '<div class="pile"><button class="fin" data-do="transfert">Changer d’appareil</button></div>' : ''}
+      ${carry ? '<div class="pile"><button class="fin" data-do="transfert">Changer d’appareil</button><button class="fin" data-do="generique" data-arg="reglages">Le générique</button></div>' : ''}
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
     this.bindToggles();
   }

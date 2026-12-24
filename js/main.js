@@ -42,6 +42,7 @@ import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
 import { makeRadio } from './radio.js';
 import { makeOutlook } from './outlook.js';
+import { makeCredits } from './credits.js';
 import { makeGlobe } from './globe.js';
 import { makeSafari } from './snaps.js';
 import { parcelOf } from './parcel.js';
@@ -813,6 +814,7 @@ function toTitle() {
   facade.leave();
   stargazer.leave();
   outlook.leave();
+  credits.leave();
   globe.leave();
   safari.leave();
   world.visit = null;
@@ -1001,6 +1003,19 @@ const outlook = makeOutlook({
   rest: () => toTitle(),
 });
 
+const credits = makeCredits({
+  canvas,
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get touch() { return pointer.touch; },
+  get calm() { return calm.matches; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  settings: () => actions.reglages(),
+  rest: () => toTitle(),
+});
+
 const globe = makeGlobe({
   today,
   get mode() { return mode; },
@@ -1146,6 +1161,7 @@ const actions = {
   ...boite.actions,
   ...radio.actions,
   ...outlook.actions,
+  ...credits.actions,
   ...stargazer.actions,
   ...globe.actions,
   ...safari.actions,
@@ -1416,7 +1432,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (strolls.back() || radio.back() || outlook.back() || stargazer.back() || safari.back()) return;
+  else if (strolls.back() || radio.back() || outlook.back() || credits.back() || stargazer.back() || safari.back()) return;
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -2055,10 +2071,11 @@ export function advance(dt) {
   boite.step(dt);
   radio.step(dt);
   outlook.step(dt);
+  credits.step(dt);
   stargazer.step(dt);
   globe.step(dt);
   safari.step(dt);
-  awake(mode === 'nuit' || mode === 'film' || radio.playing || outlook.busy || stargazer.busy || globe.playing || safari.busy);
+  awake(mode === 'nuit' || mode === 'film' || radio.playing || outlook.busy || credits.busy || stargazer.busy || globe.playing || safari.busy);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? safari.night ?? night, dt);
@@ -2121,6 +2138,7 @@ function start(carried) {
     atelier.resize();
     boite.resize();
     stargazer.resize();
+    credits.resize();
     globe.resize();
     safari.resize();
   });

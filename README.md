@@ -88,7 +88,7 @@ La Tournée s'ouvre au premier maître vaincu. Tous les phares de la côte se so
 
 ![La carte de la Tournée](docs/tournee.jpg)
 
-Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres.
+Quand les maîtres des cinq premières mers sont vaincus, l'accueil propose un dernier soir au Cap : « La nuit du retour ». On n'y perd rien, elle dure trois minutes, et elle termine l'histoire que racontent les lettres. « Le générique » suit : une nuit de Noël entière passe derrière les noms en une minute et demie, et c'est la lumière, au bout du doigt, qui les allume un mot après l'autre. On le retrouve dans les réglages.
 
 Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décembre, pour « La photo de famille ». Chacun se mène à sa façon : la Tortue garde son élan, Narcisse ne suit que le reflet de la lumière, Barbe-d'Orage recule devant elle, Minuit avance d'un cran par seconde. Puis Odilon règle le retardateur, et il faut calmer ceux qui gigotent. La photo, ratée ou parfaite, se garde.
 
@@ -253,6 +253,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/parcel.js`, `js/globe.js`, `js/flakes.js`, `js/globeview.js`, `js/globesound.js` : « La boule à neige », le jour où le paquet s'ouvre, les gestes et les écrans, la neige et l'eau où elle tourne, l'image et les bruits.
 - `js/discs.js`, `js/radio.js`, `js/bedside.js`, `js/reader.js` : « Radio-Port », les disques, l'écoute, la veilleuse, et le lecteur qu'elle partage avec la boîte à musique.
+- `js/credits.js` : « Le générique », ce qui défile et comment les mots s'allument.
 - `js/daylight.js`, `js/shots.js`, `js/outlook.js`, `js/outlookview.js` : « La fenêtre », la place du soleil et de la lune, les prises de vue et leur enchaînement, l'écran, et le traîneau du 24.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.

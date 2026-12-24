@@ -136,8 +136,8 @@ export function clear(id, k, c) {
 
 // Le déroulement. `world` prête sa lampe, sa lune et son heure ; `next` donne la mer suivante, ou rien pour rester.
 export class Stroll {
-  constructor(world, { seed = 1, next = () => null, eve = false } = {}) {
-    Object.assign(this, { world, next, eve, rand: makeRng(seed), bag: [], count: 0, fade: 0, t: 0, id: '' });
+  constructor(world, { seed = 1, next = () => null, eve = false, stay = STAY } = {}) {
+    Object.assign(this, { world, next, eve, stay, rand: makeRng(seed), bag: [], count: 0, fade: 0, t: 0, id: '' });
     this.take('large');
     // Ce que le ciel a de rare ce soir passe en premier.
     this.wish = ['traineau', 'soleil', 'lune'].find((id) => this.fits(id)) ?? null;
@@ -180,7 +180,7 @@ export class Stroll {
   step(dt) {
     this.t += dt;
     if (this.t >= SHOTS[this.id].secs) {
-      const sea = this.voyage || this.count % STAY === 0 ? this.next(this.voyage) : null;
+      const sea = this.voyage || this.count % this.stay === 0 ? this.next(this.voyage) : null;
       this.voyage = false;
       if (sea) {
         this.world.setSea(sea, true);
