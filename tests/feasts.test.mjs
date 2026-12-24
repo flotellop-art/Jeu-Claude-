@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEASTS, decorFor, decors, easter, feastOn, nextFeast } from '../js/feasts.js';
+import { FEASTS, decorFor, decors, daysTo, easter, feastOn, nextFeast } from '../js/feasts.js';
 import { isNoel } from '../js/noel.js';
 import { DECORS, buildDecor, buildPart } from '../js/decor.js';
 
@@ -30,6 +30,13 @@ test('la prochaine fête est toujours devant', () => {
     assert.ok(at > date.getTime() - 86400000 && at - date.getTime() < 110 * 86400000, `${date} ${feast.id}`);
   }
   assert.equal(nextFeast(new Date(2026, 11, 28)).feast.id, 'nouvelan');
+});
+
+test('on compte les jours jusqu’à la fête, pas jusqu’à son décor', () => {
+  const left = (id, y, m, d) => daysTo(FEASTS.find((f) => f.id === id), new Date(y, m - 1, d, 23, 30));
+  assert.deepEqual([left('noel', 2026, 12, 1), left('noel', 2026, 12, 24), left('noel', 2026, 12, 25), left('noel', 2026, 12, 30)], [24, 1, 0, -5]);
+  assert.deepEqual([left('nouvelan', 2026, 12, 24), left('nouvelan', 2026, 12, 31), left('nouvelan', 2027, 1, 1), left('nouvelan', 2027, 1, 2)], [8, 1, 0, -1]);
+  assert.deepEqual([left('paques', 2027, 2, 14), left('juillet', 2027, 4, 1), left('halloween', 2027, 9, 1), left('rois', 2026, 12, 31)], [42, 104, 60, 6]);
 });
 
 test('le choix du joueur passe avant le calendrier', () => {

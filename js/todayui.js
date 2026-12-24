@@ -8,25 +8,24 @@ import { partOf } from './haul.js';
 import { routeOf, snagOf } from './dayroute.js';
 import { orderOf } from './album.js';
 import { nameOf } from './safari.js';
-import { feastOn, nextFeast } from './feasts.js';
+import { daysTo, feastOn, nextFeast } from './feasts.js';
 import { moonName, moonSvg, tonight } from './moon.js';
 import { CHORES, bulletin, doneToday } from './today.js';
 import { door } from './bits.js';
 import { fmt, lower, plural } from './text.js';
 
-const DAY = 864e5;
 // « Dans huit jours », sans compter les heures.
 const wait = (n, what) => (n === 1 ? `${what} demain` : `${what} dans ${n} jours`);
 
 // La fête du moment, et la prochaine. Noël a sa veille.
 function season(now) {
-  const [today, y] = [Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()), now.getFullYear()];
   const feast = feastOn(now);
-  const next = nextFeast(now);
-  const eve = Math.round((Date.UTC(y, 11, 25) - today) / DAY);
-  if (feast?.id === 'noel' && eve > 1) return `${wait(eve, 'Noël')}.`;
-  const name = feast?.id !== 'noel' ? feast?.name : eve === 1 ? 'Veille de Noël' : eve ? '' : 'Joyeux Noël';
-  return `${name ? `${name}. ` : ''}${wait(Math.round((next.at - today) / DAY), next.feast.name)}.`;
+  const { feast: next } = nextFeast(now);
+  const left = feast ? daysTo(feast, now) : -1;
+  if (left > 1) return `${wait(left, feast.name)}.`;
+  const noel = feast?.id === 'noel';
+  const name = left === 1 ? (noel ? 'Veille de Noël' : wait(1, feast.name)) : left === 0 ? (noel ? 'Joyeux Noël' : feast.name) : feast?.id === 'ete' ? feast.name : '';
+  return `${name ? `${name}. ` : ''}${wait(daysTo(next, now), next.name)}.`;
 }
 
 export const TODAY_SCREENS = {
