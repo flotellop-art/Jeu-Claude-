@@ -39,6 +39,8 @@ import { firModel, poseSleigh, sleighOf, trailSleigh } from './rideview.js';
 import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
+import { litOf, phaseAt } from './moon.js';
+import { WEATHER } from './seas.js';
 import { Cradle } from './nacelle.js';
 import { SkyMarks } from './skymarks.js';
 import { GlobeView } from './globeview.js';
@@ -126,6 +128,7 @@ export class World {
     this.gears = { value: 0 }; // 1 sur la Mer mécanique
     this.looking = new LookingGlass(this);
     this.cosmos = { value: 0 }; // 1 au bout du monde : étoiles dans l'eau, voie lactée, mer qui tombe
+    this.phase = { value: phaseAt(Date.now()) }; // l'âge de la lune
     this.buildSky();
     this.buildSea();
     this.buildLight();
@@ -208,7 +211,7 @@ export class World {
     this.skyMat = new ShaderMaterial({
       uniforms: {
         uTop: { value: this.palNow.top }, uHorizon: { value: this.palNow.horizon }, uMoonDir: shared.uMoonDir,
-        uMoonDisc: { value: new Vector3(0.34, 0.33, -0.88) }, uSunCol: shared.uSunCol, uTime: shared.uTime, uDawn: shared.uDawn, uAurora: { value: 0 }, uCosmos: this.cosmos, uFlip: shared.uFlip,
+        uMoonDisc: { value: new Vector3(0.34, 0.33, -0.88) }, uSunCol: shared.uSunCol, uTime: shared.uTime, uDawn: shared.uDawn, uAurora: { value: 0 }, uCosmos: this.cosmos, uFlip: shared.uFlip, uPhase: this.phase,
       },
       vertexShader: S.SKY_VERT, fragmentShader: S.SKY_FRAG, side: DoubleSide, depthWrite: false,
     });
@@ -339,7 +342,7 @@ export class World {
     // Par ciel dégagé, la lune trace une route sur l'eau, ailleurs chaque nuit.
     const road = this.seaU.uRoad.value;
     const veiled = sky.storm || sky.rain || sky.snow || sky.ash || (sky.mist ?? 0) > 0.2;
-    road.x += ((!night || veiled ? 0 : sky.clear ? 0.8 : 0.5) - road.x) * ease;
+    road.x += ((!night || veiled ? 0 : sky.clear ? 0.8 : 0.2 + 0.3 * litOf(this.phase.value)) - road.x) * ease;
     if (night && this.moonlit !== night) {
       this.moonlit = night;
       road.set(0, -(night.reefs[0]?.x ?? 14));
@@ -697,6 +700,7 @@ export class World {
   // --- Synchronisation avec la nuit ------------------------------------------
 
   setPalette(weather) {
+    this.phase.value = WEATHER[weather]?.full ? 0.5 : phaseAt(Date.now()); // la vraie lune, sauf par les nuits qui la veulent pleine
     this.airs = weather;
     this.pal = paletteFor(this.seaId, weather);
   }

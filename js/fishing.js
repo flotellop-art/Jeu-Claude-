@@ -6,6 +6,7 @@ import { FISH, WAY_WORDS, fishOf, fishesOf, kingReady } from './fishbook.js';
 import { fishSvg } from './fishart.js';
 import { logCatch, starsOfTide } from './lamparo.js';
 import { lower } from './text.js';
+import { tonight } from './moon.js';
 
 // Le bouton rond, au vivier et au lamparo.
 export const BREAD = { icon: 'pain', power: 'Du pain', text: 'une poignée de miettes, et tout le monde accourt.' };
@@ -48,8 +49,9 @@ export function makeLamparo(app) {
       if (!Object.hasOwn(SEAS, sea) || !isOpen(sea, data.seas)) return;
       const { book } = data.peche;
       const king = kingReady(book, sea);
-      app.run = { tale: 'lamparo', lamparo: { sea, king, junk: fishesOf(sea).some((f) => f.kind === 'truc' && book[f.id]) }, seed: Math.floor(Math.random() * 2 ** 31), sea, keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [] };
-      app.open({}, { name: 'Le lamparo', text: `<em>${SEAS[sea].name}.</em> ${king ? 'Tu connais tout son petit monde : son roi pourrait venir voir.' : 'Le jour se lève dans une minute quarante.'}`, fish: true });
+      const moon = tonight().full;
+      app.run = { tale: 'lamparo', lamparo: { sea, king, moon, junk: fishesOf(sea).some((f) => f.kind === 'truc' && book[f.id]) }, seed: Math.floor(Math.random() * 2 ** 31), sea, keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [] };
+      app.open({}, { name: 'Le lamparo', text: `<em>${SEAS[sea].name}.</em> ${king ? 'Tu connais tout son petit monde : son roi pourrait venir voir.' : moon ? 'C’est la pleine lune : le poisson-lune passe par ici.' : 'Le jour se lève dans une minute quarante.'}`, fish: true });
       step = data.seen.lamparo ? 0 : 1;
       hush = 0;
       news = new Set();

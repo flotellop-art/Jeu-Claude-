@@ -6,6 +6,7 @@ import { monthSvg } from './almanacart.js';
 import { COATS, LIGHTS, swatch } from './paint.js';
 import { dayName } from './share.js';
 import { fmt, plural } from './text.js';
+import { moonName, moonSvg, tonight } from './moon.js';
 
 const PRIZES = Object.fromEntries(COATS.filter((c) => SEASONS[c.need?.[0]]).map((c) => [c.need[0], c]));
 const YEAR = LIGHTS.find((l) => l.need?.[0] === 'pages');
@@ -29,11 +30,13 @@ export const ALMANAC_SCREENS = {
     const prize = PRIZES[season];
     const won = SEASONS[season].filter((m) => data.almanach[m]).length;
     const total = stamped(data);
+    const moon = tonight();
+    const sky = moon.full ? 'Ce soir, c’est la pleine lune.' : `${moonName(moon.phase)}${moon.wait > 1 ? `, pleine dans ${moon.wait} jours` : ', pleine demain'}.`;
     const whole = total === PAGES.length;
     const reward = whole ? `L’année est finie. La lumière « ${YEAR.name} » t’attend à l’atelier du peintre.`
       : won === 3 ? `Une saison entière. La robe « ${prize.name} » t’attend à l’atelier du peintre.`
         : `${['Trois pages', 'Encore deux pages', 'Encore une page'][won]} ${SEASON_OF[season]}, et la robe « ${prize.name} » est à toi.`;
-    this.show('panneau', `<section class="carte almanach"><header><h2>L’almanach</h2><p>${total ? `${plural(total, 'page finie', 'pages finies')} sur ${PAGES.length}.` : 'Trois choses à faire par mois, dans l’ordre qu’on veut.'}</p></header>
+    this.show('panneau', `<section class="carte almanach"><header><h2>L’almanach</h2><p>${total ? `${plural(total, 'page finie', 'pages finies')} sur ${PAGES.length}.` : 'Trois choses à faire par mois, dans l’ordre qu’on veut.'}</p><p class="ce-soir">${moonSvg(moon.phase)}${sky}</p></header>
       <div class="calendrier${read ? '' : ' collee'}">
         <nav>${arrow(i - 1, 'Page précédente')}<h3>${name}</h3>${arrow(i + 1, 'Page suivante')}</nav>
         <div class="image">${monthSvg(id, name)}${date ? `<b class="tampon${fresh.includes(id) ? ' tombe' : ''}">Fait<small>${dayName(date)}</small></b>` : ''}</div>

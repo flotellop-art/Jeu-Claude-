@@ -194,15 +194,15 @@ export const isOpen = (id, seas) => gates.open || beaten(id, seas) >= needed(id)
 //   track : durée des sillons dans le sable                     haze : mirages en plus
 //   gears, crans, rebours : allure des roues, à-coups, demi-tours     rust : vitesse à laquelle un ressort se détend
 //   twin : largeur du reflet                                   cracks : temps entre deux fêlures
-// et l'image : swell (houle), mist, rain, snow, ash, aurora, dust.
+// et l'image : swell (houle), mist, rain, snow, ash, aurora, dust, full (la lune y est pleine, quel que soit le jour).
 export const WEATHER = {
   calme: { name: 'Mer calme', text: 'Rien à signaler. Profites-en.' },
   brume: { name: 'Brume', text: 'Le faisceau porte moins large et les récifs s’effacent plus vite.', spot: 0.86, memory: 0.5, swell: 0.7, mist: 0.62 },
   orage: { name: 'Orage', text: 'Les éclairs montrent tout un instant, les rafales dévient les navires.', storm: true, swell: 1.7, rain: 0.5 },
   courant: { name: 'Fort courant', text: 'La mer pousse tous les navires du même côté.', push: 1.25, swell: 1.25 },
-  rousse: { name: 'Lune rousse', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5 },
+  rousse: { name: 'Lune rousse', text: 'Plus de monstres, mais les navires rapportent moitié plus.', full: true, foes: 1.5, score: 1.5 },
   maree: { name: 'Marée basse', text: 'Davantage de récifs affleurent.', reefs: 3 },
-  pleine: { name: 'Pleine lune', text: 'Les récifs restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15 },
+  pleine: { name: 'Pleine lune', text: 'Les récifs restent visibles, mais les navires filent plus vite.', full: true, clear: true, pace: 1.15 },
   blizzard: { name: 'Blizzard', text: 'La neige étouffe le faisceau et cache les récifs plus vite.', spot: 0.86, memory: 0.5, swell: 1.2, mist: 0.3, snow: 1 },
   debacle: { name: 'Débâcle', text: 'La banquise se rompt : plus d’icebergs, et plus rapides.', ice: 3, drift: 1.6, swell: 1.2 },
   aurore: { name: 'Aurore boréale', text: 'Le ciel éclaire les récifs, mais il réveille les monstres.', clear: true, foes: 1.3, score: 1.3, aurora: 1 },
@@ -211,7 +211,7 @@ export const WEATHER = {
   eruption: { name: 'Éruption', text: 'Le volcan gronde : les bombes de lave tombent bien plus souvent.', bombs: 0.6, ash: 0.5, swell: 1.2 },
   mousson: { name: 'Mousson', text: 'Les éclairs montrent tout un instant, les rafales dévient les navires.', storm: true, swell: 1.6, rain: 0.6 },
   alizes: { name: 'Alizés', text: 'Le vent pousse tous les navires du même côté.', push: 1.4, swell: 1.3 },
-  braise: { name: 'Lune de braise', text: 'Plus de monstres, mais les navires rapportent moitié plus.', foes: 1.5, score: 1.5 },
+  braise: { name: 'Lune de braise', text: 'Plus de monstres, mais les navires rapportent moitié plus.', full: true, foes: 1.5, score: 1.5 },
   bruine: { name: 'Bruine', text: 'Le faisceau porte moins large et les récifs s’effacent plus vite.', spot: 0.86, memory: 0.5, swell: 0.8, mist: 0.45, rain: 0.25 },
   vives: { name: 'Vives-eaux', text: 'La marée monte et descend presque deux fois plus vite.', tide: 1.7, swell: 1.3 },
   etale: { name: 'Grande basse mer', text: 'La mer reste basse bien plus longtemps, mais les navires rapportent moitié plus.', low: 1.6, score: 1.5, swell: 0.6 },
@@ -225,18 +225,18 @@ export const WEATHER = {
   grandfroid: { name: 'Grand froid', text: 'Loin de la lumière, les navires redescendent bien plus vite.', cold: 1.5, snow: 0.45, swell: 0.7 },
   chauds: { name: 'Vents chauds', text: 'Les navires restent en l’air plus longtemps, mais les monstres sortent en nombre.', cold: 0.65, foes: 1.5, score: 1.3, swell: 1.1 },
   altitude: { name: 'Vent d’altitude', text: 'Il pousse tous les navires du même côté.', push: 1.4, swell: 1.4 },
-  claire: { name: 'Nuit claire', text: 'Les pics restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.6 },
+  claire: { name: 'Nuit claire', text: 'Les pics restent visibles, mais les navires filent plus vite.', full: true, clear: true, pace: 1.15, swell: 0.6 },
   colere: { name: 'Grand orage', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 1.5, rain: 0.35 },
   simoun: { name: 'Simoun', text: 'Le sable vole : le faisceau porte moins large et les sillons s’effacent deux fois plus vite.', spot: 0.88, memory: 0.6, track: 0.5, swell: 0.5, mist: 0.45, dust: 1 },
   sirocco: { name: 'Sirocco', text: 'Il pousse tous les navires du même côté.', push: 1.3, track: 0.8, swell: 0.4, dust: 0.45 },
   rosee: { name: 'Nuit de rosée', text: 'Le sable est humide : les sillons tiennent deux fois plus longtemps, mais les navires filent plus vite.', track: 2, pace: 1.15, swell: 0.4, mist: 0.12 },
   fournaise: { name: 'Fournaise', text: 'L’air tremble encore : plus de mirages, mais les navires rapportent un tiers de plus.', haze: 3, score: 1.35, swell: 0.4 },
-  sel: { name: 'Lune de sel', text: 'Les rochers restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.4 },
+  sel: { name: 'Lune de sel', text: 'Les rochers restent visibles, mais les navires filent plus vite.', full: true, clear: true, pace: 1.15, swell: 0.4 },
   khamsin: { name: 'Khamsin', text: 'Des éclairs secs montrent tout un instant, des rafales dévient les navires.', storm: true, track: 0.8, swell: 0.6, dust: 0.6 },
   buee: { name: 'Buée', text: 'Quelqu’un a soufflé sur le miroir : la lumière porte moins large et les récifs s’effacent plus vite.', spot: 0.88, memory: 0.5, swell: 0.12, mist: 0.55 },
   argent: { name: 'Nuit d’argent', text: 'Ton reflet éclaire plus large, mais les monstres sortent en nombre.', twin: 1.25, foes: 1.35, score: 1.3, swell: 0.1 },
   mince: { name: 'Verre mince', text: 'Les fêlures viennent bien plus souvent. Chacune rapporte, si tu la recolles à temps.', cracks: 0.6, swell: 0.08 },
-  lunes: { name: 'Deux lunes', text: 'L’une est en haut, l’autre en bas : les récifs restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.08 },
+  lunes: { name: 'Deux lunes', text: 'L’une est en haut, l’autre en bas : les récifs restent visibles, mais les navires filent plus vite.', full: true, clear: true, pace: 1.15, swell: 0.08 },
   glisse: { name: 'Vent de glisse', text: 'Il pousse tous les navires du même côté.', push: 1.3, swell: 0.16 },
   cristal: { name: 'Orage de cristal', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 0.16 },
   tictac: { name: 'Tic-tac', text: 'Les roues avancent cran par cran : tout s’arrête, puis tout saute.', crans: true, swell: 0.3 },
@@ -244,7 +244,7 @@ export const WEATHER = {
   heure: { name: 'Changement d’heure', text: 'Toutes les onze secondes, les roues repartent dans l’autre sens.', rebours: true, swell: 0.3 },
   vapeur: { name: 'Vapeur', text: 'La machine souffle : la lumière porte moins large et les pignons s’effacent plus vite.', spot: 0.88, memory: 0.5, swell: 0.4, mist: 0.6 },
   emballe: { name: 'La machine s’emballe', text: 'Les roues tournent moitié plus vite, mais les navires rapportent un tiers de plus.', gears: 1.5, score: 1.35, swell: 0.4 },
-  laiton: { name: 'Lune de laiton', text: 'Les pignons restent visibles, mais les navires filent plus vite.', clear: true, pace: 1.15, swell: 0.3 },
+  laiton: { name: 'Lune de laiton', text: 'Les pignons restent visibles, mais les navires filent plus vite.', full: true, clear: true, pace: 1.15, swell: 0.3 },
   douze: { name: 'Les douze coups', text: 'Des éclairs montrent tout un instant, des rafales dévient les navires.', storm: true, swell: 0.45 },
   // Les grandes nuits (specials.js) : la cinquième de chaque partie, puis une sur cinq.
   plancton: { name: 'La mer de plancton', text: 'Promène la lumière sans hâte : l’eau garde sa trace, et les navires la suivent.', swell: 0.6 },

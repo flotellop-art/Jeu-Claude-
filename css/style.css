@@ -589,6 +589,8 @@ p.ferme { text-align: center; opacity: .75; }
 .calendrier { position: relative; padding: 20px 14px 10px; border-radius: 6px 6px 14px 14px; background: #fbf4e2; color: var(--encre); box-shadow: 0 8px 28px #04141c80, 0 5px 0 -2px #e4d8bb, 0 10px 0 -4px #d2c4a2; }
 .calendrier::before { content: ''; position: absolute; inset: 0 0 auto; height: 12px; border-radius: 6px 6px 0 0; background: radial-gradient(circle at 50% 50%, #0c2a36 0 3.5px, #0000 4px) 0 0 / 26px 12px, #c8493f; }
 .calendrier nav { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
+.almanach header .ce-soir { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font-size: 17px; }
+.ce-soir svg { width: 20px; height: 20px; flex: none; }
 .almanach .calendrier h3 { margin: 0; font-size: 34px; line-height: 1.1; text-align: center; }
 .calendrier nav button:last-child svg { transform: scaleX(-1); }
 .calendrier .fleche:hover { background: #1d243314; }
@@ -620,7 +622,8 @@ p.ferme { text-align: center; opacity: .75; }
 /* Téléphone couché : l'image à gauche, les lignes à droite. */
 @media (max-height: 500px) and (min-width: 640px) {
   .almanach { max-width: 780px; gap: 8px; }
-  .almanach > header p { display: none; }
+  .almanach > header { display: flex; align-items: center; justify-content: space-between; }
+  .almanach > header p:not(.ce-soir) { display: none; }
   .calendrier { display: grid; grid-template: auto auto 1fr / 1fr 1.1fr; column-gap: 16px; padding: 14px 14px 8px; }
   .calendrier nav { grid-column: 2; }
   .almanach .calendrier h3 { font-size: 26px; }

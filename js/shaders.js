@@ -848,7 +848,7 @@ export const SKY_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vD;
 uniform vec3 uTop, uHorizon, uMoonDir, uMoonDisc, uSunCol;
-uniform float uTime, uDawn, uAurora, uCosmos, uFlip;
+uniform float uTime, uDawn, uAurora, uCosmos, uFlip, uPhase;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float cloud(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -883,16 +883,24 @@ void main() {
   vec3 m = normalize(uMoonDisc);
   float md = length(d - m);
   float seam = mix(smoothstep(0.0, 0.14, h), 1.0, uCosmos); // au ras de l'eau, le ciel prend la couleur de la brume : pas de couture
-  col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn) * seam;
+  float full = 0.5 - 0.5 * cos(uPhase * 6.2831853); // la part du disque que le soleil éclaire
+  col += uHorizon * 0.9 * exp(-md * 5.0) * (1.0 - uDawn) * seam * (0.55 + 0.45 * full);
   float big = length(uMoonDisc); // la longueur de sa direction donne sa taille
   float disc = 1.0 - smoothstep(0.058, 0.061, md / big);
-  vec3 crater = vec3(0.90 + 0.10 * sin(d.x * 160.0 / big) * sin(d.y * 130.0 / big + 1.0));
-  if (uFlip < 0.0) {
-    // Dans le verre, on la voit de près : ses mers grises, son bord plus sombre, et rien qui éblouisse.
+  vec3 crater = vec3(1.0);
+  if (disc > 0.0) {
+    // Ses mers grises. Dans le verre, on la voit de près : son bord est plus sombre, et rien n'éblouit.
     float seas = smoothstep(0.38, 0.66, cloud(d * 26.0 / big + 3.0) * 0.7 + cloud(d * 61.0 / big) * 0.3);
-    crater = vec3(0.80, 0.81, 0.96) * (1.0 - 0.34 * seas) * (1.0 - 0.45 * pow(md / (0.06 * big), 4.0));
+    crater *= uFlip < 0.0 ? vec3(0.80, 0.81, 0.96) * (1.0 - 0.34 * seas) * (1.0 - 0.45 * pow(md / (0.06 * big), 4.0)) : vec3(1.0, 1.0, 1.02) * (1.02 - 0.24 * seas);
   }
-  col = mix(col, vec3(0.98, 0.95, 0.84) * crater * (1.0 - 0.96 * uCosmos), disc * (1.0 - uDawn));
+  // Le soleil l'éclaire de côté, selon son âge ; le reste ne reçoit que la lumière de la terre.
+  vec3 side = normalize(vec3(-m.z, 0.0, m.x));
+  vec2 at = vec2(dot(d - m, side), dot(d - m, cross(side, m))) / (0.06 * big);
+  at = vec2(at.x * 0.94 - at.y * 0.34, at.x * 0.34 + at.y * 0.94);
+  vec3 ball = vec3(at, sqrt(max(0.0, 1.0 - dot(at, at))));
+  float day = mix(smoothstep(-0.03, 0.16, dot(ball, vec3(sin(uPhase * 6.2831853), 0.0, -cos(uPhase * 6.2831853)))), 1.0, max(uCosmos, step(0.97, full)));
+  vec3 moon = mix(mix(col, uTop, 0.5) + vec3(0.030, 0.040, 0.045) * crater, vec3(0.98, 0.95, 0.84) * crater, day);
+  col = mix(col, moon * (1.0 - 0.96 * uCosmos), disc * (1.0 - uDawn));
   // Là-bas, la lune est noire et couronnée.
   float ray = 0.75 + 0.25 * sin(atan(d.y - m.y, d.x - m.x) * 11.0 + sin(uTime * 0.2) * 2.0);
   col += vec3(1.0, 0.90, 0.80) * uCosmos * (1.0 - disc) * (exp(-(md - 0.06) * 85.0) * 0.8 + exp(-(md - 0.06) * 16.0) * 0.2 * ray) * (1.0 - uDawn);

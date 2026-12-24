@@ -152,6 +152,8 @@ Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, 
 
 « L’almanach du gardien » propose par où passer. Il a douze pages, une par mois, avec une image, un dicton et trois choses à faire quelque part dans le jeu : une épreuve, un air, une traversée, une robe à passer. Deux choses faites décollent la page suivante, la troisième donne un coup de tampon. Chaque saison finie offre une robe à la tour, et l’année entière une lumière.
 
+La lune du ciel est la vraie : même âge, même croissant que dehors, sauf par les nuits qui la veulent pleine. L’almanach dit où elle en est et quand elle sera pleine. Ces soirs-là, le poisson-lune quitte le bout du monde et passe au lamparo dans toutes les mers.
+
 Certains matins, quelqu'un frappe à la porte avec un marché. Neuf habitués se relaient : une factrice et son bateau-poste, une scaphandrière qui cherche un coffre sous sa bouée, un chat qui saute du phare sur les monstres…
 
 À l'aube, la carte de la nuit redessine la route de chaque navire : en trait plein quand la lumière le guidait, en pointillés quand il naviguait dans le noir.
@@ -243,6 +245,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/reel.js`, `js/film.js` : la nuit enregistrée geste par geste, rejouée à l'identique, montée et filmée.
 - `js/plans.js`, `js/planchart.js`, `js/atelier.js` : les mers dessinées, leur règle, leur carte et l'atelier où on les trace.
 - `js/strolls.js` : ce qui se regarde sans jouer, de la promenade sur l'île au mode photo.
+- `js/moon.js` : l’âge de la lune, ses noms et son dessin.
 - `js/almanac.js`, `js/seasons.js`, `js/almanacart.js`, `js/almanacui.js` : les pages de l’almanach et leurs tâches, les saisons, les douze images et l’écran.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
 - `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.

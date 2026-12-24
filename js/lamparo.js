@@ -2,7 +2,7 @@
 // Une marée dure cent secondes. Rien ne coule, ici : tout au plus, un phoque passe avant toi.
 import { ISLAND_R, PORT, TAU, clamp, dist, steer, toward, wrap } from './space.js';
 import { talePlan } from './epilogue.js';
-import { SHOAL, fishesOf, pointsOf } from './fishbook.js';
+import { SHOAL, fishOf, fishesOf, pointsOf } from './fishbook.js';
 
 export const TIDE = 100; // secondes de pêche
 export const NET_R = 10;
@@ -201,6 +201,8 @@ function schedule(n) {
   calls.push({ at: rand.range(20, 34), sp: one('rare') }, { at: rand.range(58, 72), sp: one('rare') });
   if (n.lamparo.king) calls.push({ at: rand.range(40, 54), sp: one('roi') });
   if (rand() < (n.lamparo.junk ? 0.35 : 0.8)) calls.push({ at: rand.range(14, 60), sp: one('truc') });
+  // Les soirs de pleine lune, le poisson-lune quitte le bout du monde et passe dans toutes les mers.
+  if (n.lamparo.moon) calls.push({ at: rand.range(36, 46), sp: fishOf('lune') });
   return calls.sort((a, b) => a.at - b.at);
 }
 
