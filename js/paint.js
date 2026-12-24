@@ -30,6 +30,7 @@ export const COUNTS = {
   constellations: (d) => traced(d.voute),
   images: (d) => shotsInAlbum(d.album),
   unes: (d) => d.album.une.n,
+  journées: (d) => d.pleins.n,
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   hiver: (d) => leaves(d, 'hiver'),
   printemps: (d) => leaves(d, 'printemps'),
@@ -65,6 +66,7 @@ export const COATS = [
   { id: 'cerisier', name: 'Cerisier', text: 'En fleur toute l’année. Les abeilles ont prévenu leurs cousines.', need: ['printemps', 3], how: 'Dans l’almanach, finis avril, mai et juin.', draw: 'petales', colors: ['#d9eedb', '#86bd98', '#f6a9c0', '#ffd45e'], cap: ['#94415c', '#f2a0b6', '#e07d9a'] },
   { id: 'parasol', name: 'Parasol', text: 'Dès midi, il se met à l’ombre de lui-même.', need: ['été', 3], how: 'Dans l’almanach, finis juillet, août et septembre.', draw: 'parasol', colors: ['#fff6de', '#ffc23e', '#ef6a4a', '#3fb3bd'], cap: ['#2a7f88', '#ef6a4a', '#ffc23e'] },
   { id: 'feuilles', name: 'Feuilles mortes', text: 'Elles se ramassent à la pelle. Celles-ci tiennent.', need: ['automne', 3], how: 'Dans l’almanach, finis octobre, novembre et décembre.', draw: 'feuilles', colors: ['#f0d6a0', '#c27a3a', '#d6433a', '#e89a34', '#8f3a24'], cap: ['#5a2e1c', '#b5652e', '#8f3a24'] },
+  { id: 'ephemeride', name: 'Éphéméride', text: 'Un jour par feuille. On en arrache une chaque matin, et la tour rajeunit.', need: ['journées', 3], how: 'Dans « Aujourd’hui », fais les quatre rendez-vous du jour, trois jours différents.', draw: 'ephemeride', colors: ['#fbf5e4', '#d6433a', '#2b3a44', '#e6dcc2'], cap: ['#8c241f', '#d6433a', '#fbf5e4'] },
   { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
   { id: 'canard', name: 'Canard de bain', text: 'Il flotte très bien. Personne n’a demandé pourquoi un phare devait flotter.', need: 'canard', how: 'Mène le canard géant jusqu’au port.', draw: 'uni', colors: ['#ffc62e', '#f2702c'], cap: ['#c24f18', '#f2702c', '#ffd95c'] },
   { id: 'beautemps', name: 'Beau temps', text: 'Un bout de ciel bleu qu’on garde pour les jours de brume.', need: 'nuee', how: 'Dans la Mer de nuages, fais pleuvoir Barbe-d’Orage.', draw: 'nuages', colors: ['#bfe3f2', '#4f9fd0', '#ffffff'], cap: ['#2f6fa0', '#fff6e2', '#f2b53c'] },
@@ -143,6 +145,7 @@ export function swatch(p, sea) {
     case 'pois': return `radial-gradient(circle at 30% 30%, ${p.colors[2]} 0 5px, #0000 6px), radial-gradient(circle at 70% 46%, ${p.colors[2]} 0 5px, #0000 6px), radial-gradient(circle at 36% 74%, ${p.colors[3]} 0 5px, #0000 6px), radial-gradient(circle at 78% 84%, ${p.colors[2]} 0 4px, #0000 5px), linear-gradient(${b}, ${a})`;
     case 'atlas': return `radial-gradient(circle at 30% 34%, ${p.colors[2]} 0 2px, #0000 3px), radial-gradient(circle at 66% 26%, ${p.colors[2]} 0 2px, #0000 3px), radial-gradient(circle at 70% 70%, ${p.colors[3]} 0 2px, #0000 3px), linear-gradient(168deg, #0000 29%, ${p.colors[2]} 30% 32%, #0000 33%), linear-gradient(95deg, #0000 67%, ${p.colors[3]} 68% 70%, #0000 71%), ${a}`;
     case 'pellicule': return `linear-gradient(${b} 0 0) 50% 8% / 34% 22% no-repeat, linear-gradient(${p.colors[2]} 0 0) 50% 50% / 34% 24% no-repeat, linear-gradient(${p.colors[3]} 0 0) 50% 94% / 34% 24% no-repeat, linear-gradient(90deg, ${b} 0 16%, #0000 0 84%, ${b} 0), repeating-linear-gradient(${a} 0 4px, ${b} 4px 7px) 26% 0 / 8% 100% no-repeat, repeating-linear-gradient(${a} 0 4px, ${b} 4px 7px) 74% 0 / 8% 100% no-repeat, ${a}`;
+    case 'ephemeride': return `radial-gradient(circle at 50% 62%, ${p.colors[2]} 0 5px, #0000 6px), linear-gradient(${b} 0 32%, #0000 0), linear-gradient(90deg, ${p.colors[3]} 0 8%, #0000 0 92%, ${p.colors[3]} 0), ${a}`;
     case 'petales': return `radial-gradient(circle at 36% 36%, ${p.colors[3]} 0 2px, ${p.colors[2]} 3px 7px, #0000 8px), radial-gradient(circle at 72% 66%, ${p.colors[3]} 0 1px, ${p.colors[2]} 2px 5px, #0000 6px), linear-gradient(${a}, ${b})`;
     case 'parasol': return `linear-gradient(${p.colors[3]} 0 0) 0 100% / 100% 8px no-repeat, linear-gradient(${p.colors[2]} 0 0) 0 0 / 100% 8px no-repeat, repeating-linear-gradient(90deg, ${a} 0 6px, ${b} 6px 12px)`;
     case 'feuilles': return `radial-gradient(ellipse 5px 8px at 32% 34%, ${p.colors[2]} 0 90%, #0000), radial-gradient(ellipse 8px 5px at 70% 54%, ${p.colors[3]} 0 90%, #0000), radial-gradient(ellipse 5px 7px at 42% 80%, ${p.colors[4]} 0 90%, #0000), linear-gradient(${b}, ${a})`;

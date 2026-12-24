@@ -386,6 +386,19 @@ function tower(b, y0, h, R, bands, coat) {
     });
     return undefined;
   }
+  // Des feuilles d'éphéméride, l'une à côté de l'autre : un bandeau rouge, un jour écrit gros, et une feuille qui rebique.
+  if (draw === 'ephemeride') {
+    // Les chiffres de 1 à 9, sur trois colonnes et cinq lignes, de haut en bas.
+    const DIGITS = ['26227', '71747', '71317', '55711', '74717', '74757', '71222', '75757', '75717'];
+    return skin(30, 30, (k, i) => {
+      const [line, at] = [9 - (k % 10), i % 6];
+      const page = (2 - Math.floor(k / 10)) * 5 + Math.floor(i / 6);
+      if (at === 5 || line === 9) return colors[3];
+      if (line < 2) return colors[1];
+      const row = Number(DIGITS[(page * 4 + 1) % 9][line - 3] ?? 0);
+      return at < 4 && (row >> (at - 1)) & 1 && at > 0 ? colors[2] : colors[0];
+    });
+  }
   // Trois bandes de film qui montent en tournant : des trous sur les bords, une image toutes les cinq rangées.
   if (draw === 'pellicule') {
     return skin(30, 24, (k, i) => {

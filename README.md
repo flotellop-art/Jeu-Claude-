@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt-neuf robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
+Sur l'île, l'atelier du peintre propose trente robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
 
 ![Quatre cartes postales : Noël, le Nouvel an, la Saint-Valentin et les grandes vacances](docs/cartes.jpg)
 
@@ -145,6 +145,8 @@ La veille de Noël, un paquet attend au pied du sapin. On peut le secouer et dev
 ![La boule à neige : le paquet, l'ouverture, la neige qui vole, la boule à l'envers, et celle de la Banquise](docs/boule-a-neige.jpg)
 
 Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant. Sans un geste pendant douze secondes, les boutons s'effacent et l'on fait lentement le tour de l'île. « Veilleuse » éteint tout au bout d'un quart d'heure, d'une demi-heure ou d'une heure : la musique et la lumière baissent, l'écran devient noir et le téléphone peut dormir aussi.
+
+« Aujourd'hui », sur l'accueil, réunit ce qui change chaque jour : le défi, la traversée, le ciel à tracer et la photo que réclame la Gazette, avec la lune du soir et un bulletin de mer pour les neuf mers. Quatre sur quatre font une journée pleine.
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
@@ -233,6 +235,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/safari.js`, `js/album.js`, `js/snaps.js`, `js/safariview.js`, `js/safariui.js`, `js/safariaudio.js` : « La chasse aux images », la route, les rendez-vous et la note d'une photo, l'album et la commande du jour, le déroulement, la vue du bateau, les écrans et le bruit du déclencheur.
 - `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
+- `js/today.js`, `js/todayui.js` : « Aujourd'hui », les quatre rendez-vous du jour, la journée pleine et le bulletin de mer.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/parcel.js`, `js/globe.js`, `js/flakes.js`, `js/globeview.js`, `js/globesound.js` : « La boule à neige », le jour où le paquet s'ouvre, les gestes et les écrans, la neige et l'eau où elle tourne, l'image et les bruits.

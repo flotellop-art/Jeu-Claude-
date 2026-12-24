@@ -36,6 +36,8 @@ import { RIDE_SCREENS } from './rideui.js';
 import { FOG_SCREENS } from './fogui.js';
 import { STAR_SCREENS } from './starui.js';
 import { SAFARI_SCREENS } from './safariui.js';
+import { TODAY_SCREENS } from './todayui.js';
+import { CHORES, doneToday } from './today.js';
 import { LAMPARO_SCREENS } from './lamparoui.js';
 import { ALMANAC_SCREENS } from './almanacui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
@@ -431,7 +433,7 @@ export class UI {
     return a && b && b.top > a.bottom && b.width > innerWidth / 2 ? (a.bottom + b.top) / 2 : null;
   }
   // `noel` : c'est la saison, et le monsieur en rouge attend.
-  title(data, day, daySea, dayKeeper, motto, noel) {
+  title(data, day, motto, noel) {
     const { sea, seas, daily, totals, tale, family, tour } = data;
     const nudge = nudgeFor(data, day);
     const known = totals.runs > 0 || gates.open;
@@ -458,7 +460,7 @@ export class UI {
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${tourOpen(seas) ? `<button class="fin" data-do="${tour.run ? 'reprendre-tournee' : 'tournee'}">${tour.run ? 'Reprendre la Tournée' : 'La Tournée'}</button>` : ''}
-          ${known ? '<button class="fin" data-do="defi">Défi du jour</button>' : ''}
+          ${known ? '<button class="fin" data-do="aujourdhui">Aujourd’hui</button>' : ''}
           ${known ? '<button class="fin" data-do="traversees">À la barre</button><button class="fin" data-do="epreuves">Épreuves</button>' : ''}
           ${known ? '<button class="fin" data-do="atelier">Atelier des mers</button>' : ''}
           ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
@@ -470,7 +472,7 @@ export class UI {
           ${known ? '<button class="lien" data-do="mers">Carte</button><button class="lien" data-do="carnet">Carnet</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
         </footer>
-        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Défi du jour : ${SEAS[daySea].name}, avec ${KEEPERS[dayKeeper].name}${daily.day === day && daily.best ? `, ${fmt(daily.best)} points` : ''}${daily.streak > 1 && daily.day >= day ? `<br>${daily.streak} jours d’affilée` : ''}` : ''}</p>` : ''}
+        ${record || known ? `<p>${record}${record && known ? '<br>' : ''}${known ? `Aujourd’hui : ${doneToday(data, day)} sur ${CHORES.length}${daily.streak > 1 && daily.day >= day ? `, ${daily.streak} jours d’affilée` : ''}` : ''}</p>` : ''}
       </nav>`);
   }
 
@@ -553,7 +555,7 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? 'Teinte à essayer' : f.page ? 'Page finie' : 'Exploit');
+    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? 'Teinte à essayer' : f.page ? 'Page finie' : f.full ? 'Journée pleine' : 'Exploit');
     return `<div class="possede gagnes">${list.map((f) => `<span>${f.svg ?? ICONS[f.icon]}<em>${kind(f)}<b>${f.name}</b></em></span>`).join('')}</div>`;
   }
 
@@ -1301,4 +1303,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS);

@@ -14,7 +14,7 @@ import { TOP_WATCHES } from '../js/foghorn.js';
 import { FISH } from '../js/fishbook.js';
 
 const ALL = [...COATS, ...LIGHTS];
-const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length, traversées: CROSSING_IDS.length, sillages: TOP_WAKES, ports: 1e4, jours: 1e4, hiver: 3, printemps: 3, été: 3, automne: 3, pages: 12, rennes: 6, espèces: FISH.length, brumes: TOP_WATCHES, constellations: SKY_IDS.length, rois: SEA_IDS.length, images: SHOTS, unes: 1e4 };
+const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length, traversées: CROSSING_IDS.length, sillages: TOP_WAKES, ports: 1e4, jours: 1e4, hiver: 3, printemps: 3, été: 3, automne: 3, pages: 12, rennes: 6, espèces: FISH.length, brumes: TOP_WATCHES, constellations: SKY_IDS.length, rois: SEA_IDS.length, images: SHOTS, unes: 1e4, journées: 1e4 };
 
 test('chaque teinte peut se gagner, et dit comment', () => {
   assert.equal(new Set(ALL.map((p) => p.id)).size, ALL.length);

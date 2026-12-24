@@ -62,6 +62,7 @@ import { isEve } from './noel.js';
 import { decorFor, feastOn } from './feasts.js';
 import { freshPaints, swatch } from './paint.js';
 import { current, freshPages } from './almanac.js';
+import { closeDay } from './today.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
 import { Pads, SPEED } from './gamepad.js';
@@ -121,7 +122,7 @@ const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) 
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
 const showTitle = () => {
-  ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''), world.noel);
+  ui.title(saved(), today(), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''), world.noel);
   world.lampAt = ui.clearing();
 };
 
@@ -886,6 +887,7 @@ function meetKeepers() {
 // De même pour les pages finies de l'almanach, et les teintes gagnées.
 function findPaints() {
   for (const p of freshPages(saved(), today())) newFeats.push({ page: p.id, name: p.name, icon: 'almanach' });
+  if (closeDay(saved(), today())) newFeats.push({ full: true, name: 'Quatre sur quatre', icon: 'almanach' });
   for (const p of freshPaints(saved())) newFeats.push({ paint: p.id, name: p.name, svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>` });
 }
 
@@ -1233,6 +1235,14 @@ const actions = {
     sound.play('cap');
     ui.worldSail(id);
     setTimeout(() => mode === 'route' && actions['mer-suivante'](id), calm.matches ? 60 : 950);
+  },
+  // Ce qui change chaque jour, et ce qu'il en reste à faire.
+  aujourdhui: () => {
+    if (mode !== 'titre') toTitle();
+    newFeats = [];
+    findPaints();
+    if (newFeats.length) save();
+    ui.today(saved(), today(), { sea: daySea(today()), keeper: dayKeeper(today()), feats: newFeats });
   },
   defi: () => {
     newRun({ day: today() });
