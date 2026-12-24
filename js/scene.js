@@ -439,10 +439,10 @@ export class World {
       target.z -= mid * dist * 0.27;
     }
     this.playCam = { target, dist, elev, yaw: 0 };
-    // Écran titre : au ras de l'eau, phare décalé pour laisser la place au titre.
+    // Écran titre : au ras de l'eau, phare décalé pour laisser la place au titre. Sur un téléphone debout, il est derrière.
     const tall = this.w / this.h < 0.85;
     this.titleCam = tall
-      ? { target: new Vector3(0, 17.5, 0), dist: 74, elev: 0.045, yaw: 0.42 }
+      ? { target: new Vector3(this.w > 620 ? -11.5 : 0, 17.5, 0), dist: 74, elev: 0.045, yaw: 0.42 }
       : { target: new Vector3(-13 * Math.min(1.5, this.w / this.h / 1.5), 11.5, 0), dist: 58, elev: 0.05, yaw: 0.42 };
     this.titleCam.rest = this.titleCam.target.y;
     this.titleFov = tall ? 42 : 36;
