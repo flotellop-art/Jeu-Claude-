@@ -3,6 +3,8 @@
 // Rien ici n'affiche ni ne sauvegarde : voir rivals.js et ghostview.js.
 import { clock, trialOf } from './trials.js';
 import { CROSSINGS, CROSSING_IDS, LONG, WIDE as BROAD } from './helm.js';
+import { isDay, routeOf } from './dayroute.js';
+import { dayName } from './share.js';
 
 export const RATE = 5; // relevés par seconde
 const MOST = 1500; // cinq minutes : la plus longue épreuve
@@ -17,8 +19,13 @@ const place = (c, half) => ((SIGNS.indexOf(c) / TOP) * 2 - 1) * half * WIDE;
 const tenth = (t) => Math.round(t * 10) / 10;
 // Ce qui se court : une épreuve, ou une traversée.
 export const PASSES = CROSSING_IDS.map((sea) => ({ id: `barre-${sea}`, sea, name: CROSSINGS[sea].name, by: 'temps', helm: true }));
-export const raceOf = (id) => trialOf(id) ?? PASSES.find((r) => r.id === id);
-export const raceIn = (n) => (n.helm ? raceOf(`barre-${n.helm.sea}`) : n.trial);
+export const raceOf = (id) => trialOf(id) ?? PASSES.find((r) => r.id === id) ?? dayRace(id);
+export const raceIn = (n) => (n.helm ? raceOf(n.helm.route ? `jour-${n.helm.route.day}` : `barre-${n.helm.sea}`) : n.trial);
+// La traversée d'un jour : tant qu'on a la date, on a la route.
+function dayRace(id) {
+  const day = id?.startsWith?.('jour-') && id.slice(5);
+  return day && isDay(day) ? { id, day, sea: routeOf(day).sea, name: `La traversée du ${dayName(day)}`, by: 'temps', helm: true } : undefined;
+}
 // Ce qu'on compare : la montre et ses pénalités, ou le temps tout nu quand ce sont les lanternes qui comptent.
 export const scoreOf = (n) => tenth(n.helm ? n.helm.clock || n.time : n.trial.by === 'temps' ? clock(n) : n.time);
 export const cleanWho = (s) => String(s ?? '').replace(/[<>&"`\\]/g, '').replace(/'/g, '’').replace(/\s+/g, ' ').trimStart().slice(0, NAME_LONG);

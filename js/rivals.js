@@ -130,6 +130,8 @@ export function makeRivals(app) {
     const mine = { id, stars: n, value };
     const before = book.own[id];
     if (n && (!before || duelWon(before, mine) > 0)) book.own[id] = trace.close(night, { stars: n, calm });
+    // Des traversées du jour, seule la dernière garde son fantôme.
+    if (raceOf(id).day && book.own[id]) for (const other of Object.keys(book.own)) if (other !== id && raceOf(other)?.day) delete book.own[other];
     if (ghost && !rival && by === 'temps' && duelWon(ghost, mine) > 0) app.unlockFeat('ombre');
     last = null;
     if (rival) {
@@ -157,7 +159,7 @@ export function makeRivals(app) {
   function show() {
     found = null;
     const { rivals, own, show: seen } = book;
-    const mine = [...TRIALS, ...PASSES].filter((t) => own[t.id]);
+    const mine = [...TRIALS, ...PASSES, ...Object.keys(own).map(raceOf).filter((t) => t.day)].filter((t) => own[t.id]);
     app.ui.show('panneau', `<section class="carte etroite defis"><header><h2>Défis entre amis</h2><p>Envoie ton fantôme dans un message : ta lumière, ou ton bateau, tels qu’ils ont couru. L’autre joue la même épreuve contre eux, et te renvoie les siens.</p></header>
       <label class="colis" for="colis">Un nouveau défi<textarea id="colis" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Colle ici le message en entier"></textarea></label>
       <p id="colis-dit" role="status"></p>
@@ -282,7 +284,7 @@ export const RIVAL_SCREENS = {
   duelEnd({ trial, stars: n, late, feats, against: { duel: { rival, won }, value, send } }) {
     const timed = trial.by === 'temps';
     const side = (name, mark, count, best) => `<div class="${best ? 'mieux' : ''}"><span>${name}</span><b>${mark ? seconds(mark) : '—'}</b>${timed ? '' : `<span>${count ? plural(count, 'lanterne', 'lanternes') : 'dans le noir'}</span>`}</div>`;
-    const again = `data-do="${trial.helm ? 'barrer' : 'epreuve'}" data-arg="${trial.helm ? trial.sea : trial.id}"`;
+    const again = `data-do="${trial.day ? 'traversee-jour' : trial.helm ? 'barrer' : 'epreuve'}" data-arg="${trial.day ?? (trial.helm ? trial.sea : trial.id)}"`;
     const word = trial.helm ? (!n ? 'La Bernique a bu la tasse avant le port.' : won > 0 ? 'Renvoie-lui ton fantôme, pour voir.' : won < 0 ? 'Son sillage passait devant le tien.' : 'Au dixième près, étrave contre étrave.') : !n ? (late ? 'Le jour s’est levé avant toi.' : 'Ta dernière lanterne s’est éteinte.') : won > 0 ? 'Renvoie-lui ton fantôme, pour voir.' : won < 0 ? 'Sa lumière était là avant la tienne.' : 'Au dixième près, la même course.';
     this.show(won > 0 ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve">
       <header><h2>${won > 0 ? 'Défi gagné' : won < 0 ? 'Défi perdu' : 'Égalité'}</h2><p>${trial.name}</p></header>

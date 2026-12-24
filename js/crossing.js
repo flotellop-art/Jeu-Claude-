@@ -4,9 +4,11 @@ import { BUOYS, CALLS, CROSSINGS, CROSSING_IDS, HULL, LONG, PAIR_HULL, WIDE, hel
 import { LAST_NIGHT, isOpen } from './seas.js';
 import { raceOf } from './ghost.js';
 import { named } from './rivals.js';
-import { seconds } from './text.js';
+import { lower, seconds } from './text.js';
 import { HANDS } from './helmui.js';
 import { equip, hullOf, logHaul, moor, setOff, tally } from './haul.js';
+import { logRoute, routeOf, snagOf } from './dayroute.js';
+import { copy, dayName, routeText } from './share.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
 const ROCKS = { sable: 'Un rocher !', miroir: 'Un cristal !', meca: 'Un rouage !' };
@@ -25,12 +27,13 @@ export const atHelm = (x, y, w, h) => (w > h ? x < w * 0.42 : y > h * 0.66);
 export function makeHelm(app) {
   let step = 0; // où en est la leçon, la première fois
   let hush = 0;
+  let last = null; // la traversée du jour qui vient de finir, prête à raconter
 
   // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains.
-  function cast(sea, story, { haul, pair = false } = {}) {
+  function cast(sea, story, { haul, route, pair = false } = {}) {
     const hull = pair ? PAIR_HULL : haul ? hullOf(haul) : HULL;
-    app.run = { tale: 'barre', helm: { sea, haul, pair }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
-    app.world.rig = haul?.parts ?? [];
+    app.run = { tale: 'barre', helm: { sea, haul, route, pair }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
+    app.world.rig = (haul ?? route)?.parts ?? [];
     app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: hull }, { ...story, helm: true, pair });
     step = app.saved().seen[pair ? 'mains' : 'barre'] ? 0 : 1;
     hush = 0;
@@ -60,6 +63,30 @@ export function makeHelm(app) {
     else app.ui.haulEnd({ haul, record: haul.far, best: book, near: Math.max(0, path.length - s), feats: app.news });
   }
 
+  // --- La traversée du jour ---------------------------------------------------------------
+
+  // `day` : celle d'aujourd'hui, ou celle d'un défi reçu un autre jour.
+  function daily(day) {
+    const race = raceOf(`jour-${day}`);
+    const route = routeOf(day);
+    const rival = app.rivals.begin(race);
+    const { name, text } = snagOf[route.snag];
+    cast(route.sea, { name: `Le ${dayName(day)}`, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : `<em>${CROSSINGS[route.sea].name}.</em> ${name} : ${lower(text)}` }, { route });
+  }
+  function landed(night, route) {
+    const { day, sea } = route;
+    const data = app.saved();
+    const stars = helmStars(night);
+    const { lit, hits, clock, all, buoys, path, s } = night.helm;
+    const old = data.route.day === day && { ...data.route };
+    const better = day === app.today() && logRoute(data.route, day, { stars, lit, time: stars ? clock : 0 });
+    const against = app.rivals.finish(night, { stars, calm: app.calm });
+    last = { day, sea, stars, lit, all, hits, time: clock, trail: buoys.map((b) => b.lit) };
+    app.close(stars > 0);
+    if (against?.duel) return app.ui.duelEnd({ trial: raceOf(`jour-${day}`), stars, feats: app.news, against });
+    app.ui.helmEnd({ sea, day, stars, lit, hits, time: clock, old, better: better && !!old?.time, all, near: Math.max(0, path.length - s), feats: app.news, send: stars > 0 && against?.send });
+  }
+
   // Les conseils à quatre mains : à chacun le sien, puis ce qu'ils ont en commun.
   function coach({ helm, time }, touch) {
     if (time < hush) return;
@@ -80,6 +107,9 @@ export function makeHelm(app) {
   }
 
   const crossing = {
+    // Une course déjà connue : une traversée, ou celle d'un jour.
+    race: ({ sea, day }) => (day ? daily(day) : crossing.begin(sea)),
+    again: ({ sea, route }) => crossing.race({ sea, day: route?.day }),
     begin(sea) {
       const pair = app.saved().settings.mains === 'quatre' && !app.rivals.faces(`barre-${sea}`);
       // Un défi peut venir d'une mer encore fermée : on le court, sans rien gagner d'autre.
@@ -161,8 +191,9 @@ export function makeHelm(app) {
     },
 
     finish(night) {
-      const { sea, haul } = app.run.helm;
+      const { sea, haul, route } = app.run.helm;
       if (haul) return moored(night, haul);
+      if (route) return landed(night, route);
       const { pair } = app.run.helm;
       const data = app.saved();
       const book = pair ? data.pair : data.helm;
@@ -183,13 +214,13 @@ export function makeHelm(app) {
       traversees: () => {
         if (app.mode !== 'titre') app.toTitle();
         app.rivals.forget();
-        app.ui.crossings(app.saved(), app.touch);
+        app.ui.crossings(app.saved(), app.touch, app.today());
       },
       mains: (id) => {
         if (!Object.hasOwn(HANDS, id)) return;
         app.saved().settings.mains = id;
         app.save();
-        app.ui.crossings(app.saved(), app.touch);
+        app.ui.crossings(app.saved(), app.touch, app.today());
       },
       'quatre-mains': () => {
         app.saved().settings.mains = 'quatre';
@@ -197,6 +228,11 @@ export function makeHelm(app) {
         crossing.actions.traversees();
       },
       barrer: (sea) => crossing.begin(sea),
+      'traversee-jour': (day) => daily(day || app.today()),
+      'jour-copier': async () => {
+        const text = routeText(last);
+        app.ui.copied(await copy(text), text, 'jour-copier');
+      },
       // `suite` : le voyage gardé, sinon un nouveau.
       'long-cours': (which) => {
         const { haul } = app.saved();

@@ -1,6 +1,7 @@
 // Le résultat d'une partie, prêt à coller dans un message.
 import { SEAS } from './seas.js';
 import { KEEPERS } from './keepers.js';
+import { minutes, plural } from './text.js';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 // Une nuit sans perte, une nuit gagnée, un naufrage.
@@ -23,6 +24,16 @@ export function shareText({ day, duo, force, sea, keeper, night, score, won, tra
   if (trail.length) lines.push(trail.map((k) => SIGNS[k]).join(''));
   if (day && streak > 1) lines.push(`${streak} jours d’affilée`);
   return lines.join('\n');
+}
+
+// La traversée du jour, bouée par bouée : allumée ou manquée.
+export function routeText({ day, sea, stars, lit, all, hits, time, trail }) {
+  return [
+    `Le Phare, traversée du ${dayName(day)}`,
+    `${SEAS[sea].name} : ${plural(lit, 'bouée', 'bouées')} sur ${all}${stars ? `, ${minutes(time)}, ${hits ? plural(hits, 'choc', 'chocs') : 'sans un choc'}` : ', puis plouf'}`,
+    `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`,
+    trail.map((on) => (on ? '🟡' : '⚫')).join(''),
+  ].join('\n');
 }
 
 // Le lendemain d'un jour noté AAAA-MM-JJ, sans dépendre du fuseau ni de l'heure d'été.

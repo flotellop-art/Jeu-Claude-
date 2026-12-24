@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-e4f42dc64b73';
+const CACHE = 'le-phare-3bf58b1f10fb';
 const FILES = [
   './',
   'index.html',
@@ -34,6 +34,7 @@ const FILES = [
   'js/creatures.js',
   'js/crossing.js',
   'js/crystal.js',
+  'js/dayroute.js',
   'js/decor.js',
   'js/desert.js',
   'js/discs.js',

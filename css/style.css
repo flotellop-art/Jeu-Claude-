@@ -582,6 +582,8 @@ label.regle.ferme { opacity: .6; }
 .carte .veillee h3 { margin: 0 0 4px; text-align: left; }
 .veillee p { font-size: 16px; line-height: 1.35; }
 .veillee .deux { grid-column: 1 / -1; }
+.cote { display: grid; gap: 14px; }
+@media (min-width: 700px) { .cote { grid-template-columns: 1fr 1fr; } .cote .veillee { align-content: space-between; } }
 .veillee.ferme { opacity: .7; }
 /* Au long cours : la coque et la boîte à clous */
 .coque { display: flex; justify-content: center; align-items: center; gap: 8px 20px; flex-wrap: wrap; font-size: 16px; }

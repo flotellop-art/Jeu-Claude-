@@ -1063,8 +1063,8 @@ export class UI {
       <div class="pile">${keep ? '<button class="gros" data-do="tirage">Garder la photo</button>' : ''}<button class="${keep ? 'fin' : 'gros'}" data-do="titre">Laisser la lampe allumée</button><button class="fin" data-do="famille">Refaire la photo</button></div></section>`);
   }
 
-  copied(ok, text) {
-    const b = this.screen.querySelector('[data-do="copier"]');
+  copied(ok, text, by = 'copier') {
+    const b = this.screen.querySelector(`[data-do="${by}"]`);
     if (ok && b) b.textContent = 'Copié';
     else if (!ok) this.sheet(`<h3>Ton score</h3><p class="brut">${text}</p>`);
   }
@@ -1141,7 +1141,7 @@ export class UI {
       ${(trial || song || (helm && !helm.haul)) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
-      ${tour ? this.findList({ tour }) : ''}${helm?.haul ? this.haulParts(helm.haul) : ''}${this.ownedList(owned, sea)}
+      ${tour ? this.findList({ tour }) : ''}${helm?.haul || helm?.route ? this.haulParts(helm.haul ?? helm.route) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
       ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();

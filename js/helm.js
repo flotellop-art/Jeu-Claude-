@@ -9,6 +9,7 @@ import { BUOYS, START, WIDE, along, channel, layBuoys, progress } from './channe
 import { PASSAGES, SCENES, stepFoe } from './passages.js';
 import { placeTwins } from './mirror.js';
 import { HULL, kitOf, legOf } from './haul.js';
+import { kitFor, layRoute } from './dayroute.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
 export { HULL } from './haul.js';
@@ -49,10 +50,11 @@ export function helmPlan({ sea }) {
 export const HELM = {
   // `helm.pair` : à quatre mains, l'un tient la barre et l'autre la lumière (`input.mate`).
   // `helm.haul` : cette traversée est une étape d'un voyage au long cours, et la Bernique a ses pièces (voir haul.js).
+  // `helm.route` : c'est la traversée du jour (voir dayroute.js).
   setup(n) {
-    const { sea, haul } = n.helm;
-    const spec = haul ? legOf(CROSSINGS[sea], haul) : CROSSINGS[sea];
-    const kit = kitOf(haul);
+    const { sea, haul, route } = n.helm;
+    const spec = haul ? legOf(CROSSINGS[sea], haul) : route ? layRoute(CROSSINGS[sea], route) : CROSSINGS[sea];
+    const kit = route ? kitFor(route) : kitOf(haul);
     const rand = makeRng(spec.seed * 977 + 5);
     const path = channel(spec);
     const buoys = layBuoys(path, rand, spec.marks);
@@ -64,7 +66,7 @@ export const HELM = {
     const ship = n.spawnShip('barque', { x: from.x, y: from.y, h: from.h, quiet: true, with: { type: 'bernique', r: 2, guide: 0, entered: true, v: 3 } });
     n.helm = {
       ...n.helm, spec, path, buoys, ship, rand, s: 0, off: 0, wheel: 0, spin: 0, vx: 0, vy: 0, safe: 0, gust: 0, act: 'mer', rest: 0, lit: 0, hits: 0, clock: 0, row: 0, pals: false,
-      kit, all: buoys.length, from: spec.from ?? START, nails: haul?.nails ?? 0, tyres: kit.tyres, duck: !!haul?.duck,
+      kit, all: buoys.length, from: spec.from ?? START, nails: haul?.nails ?? 0, tyres: kit.tyres, duck: haul ? haul.duck : kit.duck,
       light: { s: LEAD, mode: 'guide', t: 0, prey: null, x: from.x, y: from.y - 4 }, scenes: spec.scenes.map(([at, kind]) => ({ at, kind, done: false })),
       rain: 0, drop: 0, fall: [], dark: 0, wind: { side: 1, t: 0 },
     };

@@ -941,7 +941,7 @@ const radio = makeRadio({
 });
 
 const crossing = makeHelm({
-  saved, save, toTitle,
+  saved, save, toTitle, today,
   get rivals() { return rivals; },
   get calm() { return unhurried(); },
   get mode() { return mode; },
@@ -989,7 +989,7 @@ const rivals = makeRivals({
   get world() { return world; },
   get ui() { return ui; },
   unlockFeat: (id) => unlockFeat(id),
-  play: (id) => (raceOf(id).helm ? crossing.begin(raceOf(id).sea) : actions.epreuve(id)),
+  play: (id) => (raceOf(id).helm ? crossing.race(raceOf(id)) : actions.epreuve(id)),
   rest: () => toTitle(),
 });
 
@@ -1191,7 +1191,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.begin(run.helm.sea) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),

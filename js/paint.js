@@ -14,6 +14,7 @@ const COUNTS = {
   traversées: (d) => wakes(d).filter(Boolean).length,
   sillages: (d) => wakes(d).reduce((n, stars) => n + stars, 0),
   ports: (d) => d.haul.best,
+  jours: (d) => d.route.days,
   maîtres: (d) => TALE_SEAS.filter((id) => d.seas[id].won > 0).length,
 };
 
@@ -51,6 +52,7 @@ export const LIGHTS = [
   { id: 'lilas', name: 'Lilas', text: 'Personne n’a jamais vu un kraken résister au lilas. Personne n’a vérifié.', need: ['merveilles', 5], how: 'Découvre cinq merveilles.', color: [0.9, 0.76, 1.08] },
   { id: 'chenal', name: 'Feu de chenal', text: 'Verte d’un côté, rouge de l’autre. Au milieu, on passe.', need: ['sillages', 16], how: 'Gagne seize étoiles à la barre.', color: [0.72, 1.04, 0.78], tour: [[0.66, 1.06, 0.74], [1, 0.95, 0.8], [1.1, 0.7, 0.62], [1, 0.95, 0.8]] },
   { id: 'tropiques', name: 'Tropiques', text: 'Rapportée du bout du voyage, dans une bouteille. Elle sent un peu la mangue.', need: ['ports', 9], how: 'Au long cours, fais le tour du monde : neuf ports avec la même coque.', color: [0.7, 1.04, 1], tour: [[0.6, 1.04, 1.02], [1.06, 0.94, 0.62], [1.1, 0.72, 0.78], [0.86, 0.8, 1.08]] },
+  { id: 'matin', name: 'Petit matin', text: 'Rose, puis or, puis blanche. Ensuite, on éteint et on va dormir.', need: ['jours', 5], how: 'Rentre au port par la traversée du jour, cinq jours différents.', color: [1.08, 0.86, 0.78], tour: [[1.1, 0.74, 0.76], [1.1, 0.9, 0.62], [1.02, 0.98, 0.9], [1.06, 0.84, 0.86]] },
   { id: 'aurore', name: 'Aurore', text: 'Elle change de couleur sans prévenir, comme les vraies.', need: ['étoiles', 60], how: 'Gagne soixante étoiles dans les épreuves.', color: [0.8, 1, 0.92], tour: [[0.68, 1.04, 0.86], [0.8, 0.86, 1.08], [0.98, 0.76, 1.02], [1.08, 0.8, 0.7], [1, 0.96, 0.72]] },
 ];
 

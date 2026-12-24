@@ -3,7 +3,10 @@
 import { ICONS } from './icons.js';
 import { SEAS, isOpen } from './seas.js';
 import { BUOYS, CROSSINGS, CROSSING_IDS, ENOUGH, NEARLY, TOP_WAKES, starsOfHelm } from './helm.js';
-import { minutes, plural } from './text.js';
+import { lower, minutes, plural } from './text.js';
+import { dayName } from './share.js';
+import { routeOf, snagOf } from './dayroute.js';
+import { partOf } from './haul.js';
 import { chips, stars } from './bits.js';
 
 const VERDICTS = [
@@ -29,7 +32,14 @@ export const HELM_SCREENS = {
     return `<section class="veillee">${ICONS.wheel}<div><h3>À la barre</h3><p>Cette fois, tu es sur le bateau, et la lumière ouvre la route. ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></div><div class="deux"><button class="gros" data-do="traversees">Prendre la barre</button></div></section>`;
   },
 
-  crossings({ helm, pair, seas, haul, settings }, touch) {
+  // La traversée du jour : sa mer, la pièce prêtée et le souci, puis ce qu'on y a fait.
+  routeCard({ route: mine, seas }, day) {
+    const { sea, snag, parts: [part] } = routeOf(day);
+    const it = mine.day === day && mine.stars ? mine : null;
+    return `<section class="veillee">${ICONS.compass}<div><h3>La traversée du jour</h3><p>${CROSSINGS[sea].name}${isOpen(sea, seas) ? '' : ', un avant-goût d’une mer encore fermée'}. À bord : ${lower(partOf[part].name)}. Souci : ${lower(snagOf[snag].name)}.${it ? ` Aujourd’hui : ${it.lit} bouées, ${minutes(it.time)}.` : ''}</p></div>${it ? stars(it.stars) : ''}<div class="deux"><button class="gros" data-do="traversee-jour">${it ? 'Faire mieux' : 'Prendre la route du jour'}</button></div></section>`;
+  },
+
+  crossings({ helm, pair, seas, haul, route, settings }, touch, day) {
     const both = settings.mains === 'quatre';
     const book = both ? pair : helm;
     const how = touch ? 'La barre se tient en bas de l’écran, ou à gauche s’il est couché. La lumière va où l’autre pose le doigt.' : 'La barre se tient aux flèches du clavier, la lumière à la souris. Avec une manette : un manche pour chacun.';
@@ -41,7 +51,7 @@ export const HELM_SCREENS = {
     };
     this.show('panneau', `<section class="carte"><header><h2>À la barre</h2><p>${both ? `L’un tient la barre, l’autre tient la lumière, sur le même écran. ${how}` : 'La Bernique rentre au port, de nuit, au ras de l’eau. Suis la lumière, et rallume les bouées en passant tout près.'} ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></header>
       ${chips('mains', Object.entries(HANDS), both ? 'quatre' : 'deux')}
-      ${both ? '' : this.haulCard(haul, starsOfHelm(helm) > 0)}
+      ${both ? '' : `<div class="cote">${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}</div>`}
       <ul class="epreuves airs">${CROSSING_IDS.map(card).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="epreuves" data-retour>Retour aux épreuves</button></div></section>`);
   },
@@ -74,14 +84,15 @@ export const HELM_SCREENS = {
     if (ms) this.placed = setTimeout(() => el.classList.remove('vu'), ms);
   },
 
-  helmEnd({ sea, stars: n, lit, hits, time, old, better, next, all, near, feats, pair, send }) {
+  // `day` : c'était la traversée de ce jour.
+  helmEnd({ sea, day, stars: n, lit, hits, time, old, better, next, all, near, feats, pair, send }) {
     const best = old?.time ? (better ? ` C’est ton record, ${minutes(old.time)} jusque-là.` : ` Ton record : ${minutes(old.time)}.`) : '';
     const goal = !n || n === 3 ? '' : n === 1 ? ` Deux étoiles avec ${ENOUGH} bouées.` : ` Trois étoiles avec ${NEARLY} bouées et un seul choc au plus.`;
-    const again = `data-do="barrer" data-arg="${sea}">${n ? 'Refaire cette traversée' : 'Repartir du large'}`;
+    const again = `${day ? `data-do="traversee-jour" data-arg="${day}"` : `data-do="barrer" data-arg="${sea}"`}>${n ? 'Refaire cette traversée' : 'Repartir du large'}`;
     const on = n && next ? `data-do="barrer" data-arg="${next}">Suivante : ${CROSSINGS[next].name}` : '';
-    const buttons = [...(n > 1 ? [on, again] : [again, on]), send && `data-do="defi-envoyer" data-arg="barre-${sea}">Défier quelqu’un`, 'data-do="traversees">Toutes les traversées'].filter(Boolean);
+    const buttons = [...(n > 1 ? [on, again] : [again, on]), n && day && 'data-do="jour-copier">Copier mon résultat', send && `data-do="defi-envoyer" data-arg="${day ? `jour-${day}` : `barre-${sea}`}">Défier quelqu’un`, 'data-do="traversees">Toutes les traversées'].filter(Boolean);
     this.show(n ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve">
-      <header><h2>${n ? CROSSINGS[sea].name : 'Échouée'}</h2>${pair ? '<p>À quatre mains</p>' : ''}</header>
+      <header><h2>${!n ? 'Échouée' : day ? dayName(day) : CROSSINGS[sea].name}</h2>${pair ? '<p>À quatre mains</p>' : day ? `<p>La traversée du jour : ${lower(CROSSINGS[sea].name)}</p>` : ''}</header>
       <div class="gagnees n${n}">${stars(n)}</div>
       <div class="chiffres"><div><b>${lit}</b><span>${lit > 1 ? 'bouées' : 'bouée'} sur ${all}</span></div>${n ? `<div><b>${minutes(time)}</b><span>${hits ? plural(hits, 'choc', 'chocs') : 'sans un choc'}</span></div>` : `<div><b>${Math.round(near)} m</b><span>du port</span></div>`}</div>
       <header><p>${(pair ? TOGETHER : VERDICTS)[n]}</p>${best || goal ? `<p>${`${best}${goal}`.trim()}</p>` : ''}</header>

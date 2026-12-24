@@ -273,7 +273,7 @@ test('une traversée fermée ne s’ouvre pas, une clé inconnue non plus', () =
   assert.deepEqual(opened, []);
   actions.barrer('cap');
   assert.deepEqual(opened, [`${CROSSINGS.cap.name}. ${CROSSINGS.cap.words}`]);
-  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined, pair: false });
+  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined, route: undefined, pair: false });
   // Un défi reçu ouvre sa mer, et elle seule.
   facing = { id: 'barre-meca', who: 'Jo', value: 71.3 };
   begin('meca');
@@ -285,7 +285,7 @@ test('une traversée fermée ne s’ouvre pas, une clé inconnue non plus', () =
 test('l’écran des traversées : étoiles, temps, et ce qui reste fermé', () => {
   let html = '';
   const data = complete({ helm: { cap: { stars: 2, lit: 11, time: 74.2 } } });
-  HELM_SCREENS.crossings.call({ ...HAUL_SCREENS, show: (_, text) => (html = text) }, data);
+  HELM_SCREENS.crossings.call({ ...HAUL_SCREENS, ...HELM_SCREENS, show: (_, text) => (html = text) }, data, true, '2026-12-24');
   assert.match(html, /11 bouées, 1:14/);
   assert.match(html, /2 étoiles sur 27/);
   assert.match(html, /S’ouvre avec/);
@@ -406,7 +406,7 @@ test('à quatre mains, deux bons robots rentrent, et leurs étoiles ont leur pro
   const app = { rivals: { begin: () => assert.fail('pas de fantôme à quatre mains'), faces: () => false, clear() {} }, world: {}, news: [], saved: () => data, open: (more) => (app.more = more), close() {}, ui: { helmEnd: (it) => (shown = it) } };
   const { begin, finish } = makeHelm(app);
   begin('cap');
-  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined, pair: true });
+  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined, route: undefined, pair: true });
   assert.equal(app.run.lives, PAIR_HULL);
   assert.equal(app.more.maxLives, PAIR_HULL);
   const n = both();
@@ -442,7 +442,7 @@ test('à quatre mains, chaque doigt a sa place, et les flèches suffisent à la 
 test('l’écran des traversées montre le carnet de chacun : seul, ou à quatre mains', () => {
   let html = '';
   const it = { stars: 2, lit: 11, time: 74.2 };
-  const show = (data) => HELM_SCREENS.crossings.call({ ...HAUL_SCREENS, show: (_, text) => (html = text) }, complete(data), true);
+  const show = (data) => HELM_SCREENS.crossings.call({ ...HAUL_SCREENS, ...HELM_SCREENS, show: (_, text) => (html = text) }, complete(data), true, '2026-12-24');
   show({ pair: { cap: it }, settings: { mains: 'quatre' } });
   assert.match(html, /L’un tient la barre/);
   assert.match(html, /11 bouées, 1:14/);
