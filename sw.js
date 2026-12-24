@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-e930ef523112';
+const CACHE = 'le-phare-b38f8c574cdf';
 const FILES = [
   './',
   'index.html',
@@ -42,6 +42,7 @@ const FILES = [
   'js/crossing.js',
   'js/crowd.js',
   'js/crystal.js',
+  'js/daylight.js',
   'js/dayroute.js',
   'js/decor.js',
   'js/desert.js',
@@ -124,6 +125,8 @@ const FILES = [
   'js/oddkit.js',
   'js/offline.js',
   'js/orchestra.js',
+  'js/outlook.js',
+  'js/outlookview.js',
   'js/paint.js',
   'js/parcel.js',
   'js/passages.js',
@@ -159,6 +162,7 @@ const FILES = [
   'js/seasons.js',
   'js/shaders.js',
   'js/share.js',
+  'js/shots.js',
   'js/sim.js',
   'js/sky.js',
   'js/skymarks.js',

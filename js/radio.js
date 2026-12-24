@@ -6,7 +6,7 @@ import { ORDERS, ROOMS, after, collection, owned, shelf, wayTo } from './discs.j
 import { Reader } from './reader.js';
 import { chips } from './bits.js';
 import { save, saved } from './save.js';
-import { makeBedside } from './bedside.js';
+import { makeBedside, onlyWakes } from './bedside.js';
 import { plural } from './text.js';
 
 const LABELS = {
@@ -26,19 +26,7 @@ export function makeRadio(app) {
   let view = 'liste'; // liste ou mer
   let tick = 0;
   const lamp = makeBedside(app);
-  // Les boutons se sont effacés : le premier geste les ramène, et rien d'autre. Au doigt, le clic qui suit tomberait
-  // sur un bouton à peine revenu : il ne compte pas non plus.
-  let woke = 0;
-  for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'click']) globalThis.addEventListener?.(type, (e) => {
-    if (app.mode !== 'radio' || !on || (type === 'pointermove' && !e.movementX && !e.movementY)) return;
-    const late = type === 'click' && e.timeStamp - woke < 900;
-    if (type === 'click') woke = 0;
-    else if (!lamp.stir() || type === 'pointermove') return;
-    else if (type === 'pointerdown') woke = e.timeStamp;
-    if (type === 'click' && !late) return;
-    e.stopPropagation();
-    if (type === 'keydown' || late) e.preventDefault();
-  }, true);
+  onlyWakes(() => app.mode === 'radio' && !!on, () => lamp.stir());
 
   const order = () => (Object.hasOwn(ORDERS, saved().settings.disques) ? saved().settings.disques : 'suite');
   const list = () => collection(saved());

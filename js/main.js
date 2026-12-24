@@ -41,6 +41,7 @@ import { makeFacade } from './ravalement.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
 import { makeRadio } from './radio.js';
+import { makeOutlook } from './outlook.js';
 import { makeGlobe } from './globe.js';
 import { makeSafari } from './snaps.js';
 import { parcelOf } from './parcel.js';
@@ -808,6 +809,7 @@ function toTitle() {
   rivals.clear();
   facade.leave();
   stargazer.leave();
+  outlook.leave();
   globe.leave();
   safari.leave();
   world.visit = null;
@@ -981,6 +983,20 @@ const radio = makeRadio({
   leave: () => actions.carnet(),
 });
 
+const outlook = makeOutlook({
+  canvas,
+  now: () => new Date(),
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get touch() { return pointer.touch; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  canFull: () => document.fullscreenEnabled,
+  full: () => setting('plein', !document.fullscreenElement),
+  rest: () => toTitle(),
+});
+
 const globe = makeGlobe({
   today,
   get mode() { return mode; },
@@ -1091,6 +1107,7 @@ const actions = {
   ...atelier.actions,
   ...boite.actions,
   ...radio.actions,
+  ...outlook.actions,
   ...stargazer.actions,
   ...globe.actions,
   ...safari.actions,
@@ -1360,7 +1377,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (strolls.back() || radio.back() || stargazer.back() || safari.back()) return;
+  else if (strolls.back() || radio.back() || outlook.back() || stargazer.back() || safari.back()) return;
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1514,6 +1531,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.button === 2) input.flash = true;
   else if (night?.fog && e.isPrimary) blow(true);
   if (facade.grab(e) || globe.grab(e) || safari.grab(e)) return;
+  if (outlook.busy) return outlook.tap();
   if (mode === 'nuit') skipIntro();
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
   if (paired()) return takePost(e);
@@ -1664,7 +1682,7 @@ function readPads(dt) {
       document.body.classList.add('manette');
       sound.unlock();
     }
-    if (p.used && radio.stir()) return;
+    if (p.used && (radio.stir() || outlook.stir())) return;
     if (paired()) {
       padPost(p, k, dt);
       return;
@@ -1993,10 +2011,11 @@ export function advance(dt) {
   film.step(dt);
   boite.step(dt);
   radio.step(dt);
+  outlook.step(dt);
   stargazer.step(dt);
   globe.step(dt);
   safari.step(dt);
-  awake(mode === 'nuit' || mode === 'film' || radio.playing || stargazer.busy || globe.playing || safari.busy);
+  awake(mode === 'nuit' || mode === 'film' || radio.playing || outlook.busy || stargazer.busy || globe.playing || safari.busy);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? safari.night ?? night, dt);
@@ -2088,7 +2107,7 @@ function start(carried) {
 }
 
 // Une nouvelle version de la page garde la partie en cours.
-globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats, sky: stargazer.state }; }, actions, film, stopped: false };
+globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats, sky: stargazer.state, view: outlook.stroll }; }, actions, film, stopped: false };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ save: saved() }));
 if (hot?.ready) hot.ready(start);

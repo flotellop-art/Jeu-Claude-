@@ -255,6 +255,18 @@ body:has(#annonce.vu .dangers) :is(#voeu, #btn-eclat) { opacity: 0; }
 #ecran.ile > nav { transition: opacity .3s; }
 #ecran.repos > nav { opacity: 0; pointer-events: none; transition-duration: 1.8s; }
 body:has(.repos) canvas { cursor: none; }
+/* La fenêtre : l'heure en bas, les boutons en haut, et rien d'autre quand on n'y touche pas */
+#ecran.guet { pointer-events: none; padding: calc(16px + var(--haut)) calc(18px + var(--droite)) calc(18px + var(--bas)) calc(18px + var(--gauche)); align-content: space-between; justify-items: start; }
+.guet > nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; pointer-events: auto; transition: opacity .3s; }
+.guet > nav .fin { min-height: 46px; padding: 6px 18px; font-size: 17px; }
+.guet > nav .clos { background: var(--lampe); color: #0c2a36; }
+.cadran { display: grid; gap: 4px; margin: 0 -18px -18px; padding: 40px 60px 18px 18px; background: radial-gradient(farthest-side at 30% 60%, #04141c70, #04141c00); text-shadow: 0 1px 14px #04141ccc, 0 0 3px #04141c99; }
+.cadran b { font: 400 clamp(58px, 11vmin, 150px)/.95 Limelight, serif; }
+.cadran span { font-size: clamp(19px, 2.8vmin, 38px); line-height: 1.2; }
+.cadran span::first-letter { text-transform: uppercase; }
+.cadran small { font-size: clamp(16px, 2vmin, 26px); line-height: 1.3; opacity: .9; }
+.a-droite .cadran { justify-self: end; text-align: right; }
+.sans-heure .cadran { opacity: 0; }
 #ecran.dodo { background: #000; animation: endormir 5s; }
 .dodo button { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; border: 0; background: none; animation: sommeil 16s forwards; }
 .dodo b { font: 400 40px/1.1 Limelight, serif; }

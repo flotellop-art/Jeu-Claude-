@@ -76,7 +76,7 @@ function bench(data) {
   let html = '';
   const app = {
     mode: 'titre', canvas: { style: {}, classList: { add: () => {}, remove: () => {} } }, leave: said('sortie'),
-    world: { seaId: 'cap', pulse: 0, dawnGoal: 0, setSea(id) { this.seaId = id; }, visit: null, startShow() { this.visit = { yaw: 0 }; } },
+    world: { seaId: 'cap', pulse: 0, dawnGoal: 0, setSea(id) { this.seaId = id; }, time: 0, w: 390, h: 844, lampHeight: 19.4, moonDisc: { x: 0.3, y: 0.3, z: -0.8 }, deck: null },
     sound: { hidden: said('coupe'), lift: said('aiguille'), scene: said('scene'), event: () => {}, loud: () => 0.5, soft: said('baisse') },
     ui: { legend: (t) => (html = t), show: (_, t) => (html = t), voice: (_, t) => t, jumps: () => '', watchJumps: () => {}, hint: said('bulle'), screen: { classList: { list: new Set(), toggle: () => {}, add(c) { this.list.add(c); }, remove(c) { this.list.delete(c); } }, querySelector: () => null } },
   };
@@ -145,12 +145,13 @@ test('la veilleuse : les boutons s’effacent, puis tout s’éteint à l’heur
   assert.match(html(), /s’éteint dans 15 min/);
   for (let t = 0; t < 14; t += 0.05) radio.step(0.05);
   assert.ok(classList.list.has('repos'));
-  const yaw = app.world.visit.yaw;
+  for (let t = 0; t < 3; t += 0.1) radio.step(0.1);
+  const { x } = app.world.deck;
   radio.step(1);
-  assert.ok(app.world.visit.yaw > yaw, 'le tour de l’île');
+  assert.notEqual(app.world.deck.x, x, 'la caméra se promène');
   assert.equal(radio.stir(), true, 'le premier geste ramène les boutons');
   assert.equal(radio.stir(), false, 'le second fait ce qu’il doit');
-  assert.ok(!classList.list.has('repos') && app.world.visit === null);
+  assert.ok(!classList.list.has('repos') && app.world.deck === null);
   for (let t = 14; t < 850; t += 0.05) radio.step(0.05);
   assert.ok(last('baisse') < 0.75 && last('baisse') > 0.2);
   assert.ok(Number(app.canvas.style.opacity) < 0.8);

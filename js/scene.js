@@ -39,6 +39,7 @@ import { clearDeck, drawDeck } from './safariview.js';
 import { firModel, poseSleigh, sleighOf, trailSleigh } from './rideview.js';
 import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
+import { flySleigh } from './outlookview.js';
 import { Festive } from './festive.js';
 import { litOf, phaseAt } from './moon.js';
 import { WEATHER } from './seas.js';
@@ -57,6 +58,11 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const CHURN = 9; // tronçons de sillage où l'eau reste battue
 const CALM = new Color('#3b3a86');
 const MORNING = new Color(1, 0.62, 0.42); // le bas du ciel au petit jour, dans `SKY_FRAG`
+const MIDDAY = new Color(0.80, 0.88, 0.89); // et en plein jour
+const LOW_SUN = shared.uSunCol.value.clone(); // la couleur du soleil bas, et celle du soleil haut
+const HIGH_SUN = new Color(1, 0.95, 0.84);
+const MORNING_SUN = shared.uSun.value.clone();
+const TINT = new Color();
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
 const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks }, sable: { make: D.mesas, fog: 0.8 }, miroir: { make: C.stillWaves, fog: 0.8 }, meca: { make: K.works, fog: 0.82 } };
@@ -87,6 +93,10 @@ export class World {
     this.viewGoal = 0;
     this.dawn = 0;
     this.dawnGoal = 0;
+    this.noon = 0;
+    this.daylight = null; // { noon, sun, moon } : la vraie lumière du moment, voir outlook.js
+    this.traffic = null; // les navires qui passent, à la place de ceux de l'accueil
+    this.passing = null; // le traîneau du 24, voir shots.js
     this.flash = 0;
     this.calm = 0; // nuit suspendue, de 0 à 1
     this.bolt = null; // trait du harpon
@@ -214,7 +224,7 @@ export class World {
     this.skyMat = new ShaderMaterial({
       uniforms: {
         uTop: { value: this.palNow.top }, uHorizon: { value: this.palNow.horizon }, uMoonDir: shared.uMoonDir,
-        uMoonDisc: { value: new Vector3(0.34, 0.33, -0.88) }, uSunCol: shared.uSunCol, uTime: shared.uTime, uDawn: shared.uDawn, uAurora: { value: 0 }, uCosmos: this.cosmos, uFlip: shared.uFlip, uPhase: this.phase,
+        uMoonDisc: { value: new Vector3(0.34, 0.33, -0.88) }, uSunCol: shared.uSunCol, uTime: shared.uTime, uDawn: shared.uDawn, uNoon: shared.uNoon, uSun: shared.uSun, uAurora: { value: 0 }, uCosmos: this.cosmos, uFlip: shared.uFlip, uPhase: this.phase,
       },
       vertexShader: S.SKY_VERT, fragmentShader: S.SKY_FRAG, side: DoubleSide, depthWrite: false,
     });
@@ -728,6 +738,7 @@ export class World {
       const size = !tall ? 0.44 : this.helm.chase.elev > 0.38 ? 0.4 : 0.56;
       disc.set(tall ? 0.13 : 0.24, size * 0.064, -1).normalize().multiplyScalar(size);
     } else if (this.seaId === 'bout') disc.set(-0.29, 0.232, -0.928);
+    else if (this.daylight) disc.set(...this.daylight.moon).multiplyScalar(0.7);
     else if (this.gazing) disc.set(0.34, 0.33, -0.88);
     else if (wide < 1.15) disc.set(0.34, 0.27, -0.88).normalize().multiplyScalar(0.8);
     else {
@@ -1385,12 +1396,13 @@ export class World {
         }
         const gx = s.x + c * lx;
         const gz = s.y + n * lx;
-        this.glow.put(gx, y + ly * 1.06, gz, 3.6 + Math.sin(t * 7 + s.id) * 0.25, col, 0.85 * scale);
+        const day = this.daylight ? 1 - Math.max(this.noon, this.dawn * 0.45) : 1; // de jour, on éteint les fanaux
+        this.glow.put(gx, y + ly * 1.06, gz, 3.6 + Math.sin(t * 7 + s.id) * 0.25, col, 0.85 * scale * day);
         if (s.type === 'corbin') {
           this.glow.put(s.x, y + 6, s.y, 16, col, 0.5 * scale);
           this.addSeaGlow(s.x, s.y, 17, 0.8, col);
         }
-        this.addSeaGlow(s.x + c * 2, s.y + n * 2, s.ghost ? 9 : 8, s.ghost ? 0.55 : 0.5, col);
+        this.addSeaGlow(s.x + c * 2, s.y + n * 2, s.ghost ? 9 : 8, (s.ghost ? 0.55 : 0.5) * day, col);
       }
     }
     for (const [id, o] of this.ships) if (!live.has(id)) {
@@ -1845,7 +1857,14 @@ export class World {
     for (const { value } of [shared.uAmbient, shared.uMoonCol]) value.multiplyScalar(1 - 0.42 * out);
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
-    shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn);
+    // Le plein jour, pour « La fenêtre » : `daylight` dit la lumière du moment et la place du soleil.
+    this.noon += ((this.daylight?.noon ?? 0) - this.noon) * Math.min(1, dt * 1.3);
+    if (this.noon < 0.001) this.noon = 0;
+    shared.uNoon.value = this.noon;
+    if (this.daylight) shared.uSun.value.set(...this.daylight.sun, 1);
+    else shared.uSun.value.copy(MORNING_SUN);
+    shared.uSunCol.value.copy(LOW_SUN).lerp(HIGH_SUN, this.noon);
+    shared.uFog.value.copy(this.palNow.horizon).lerp(TINT.copy(MORNING).lerp(MIDDAY, this.noon), this.dawn);
     this.far.visible = !!FAR[this.seaId] && (this.view < 0.6 || !!this.candid || !!this.deck);
     this.farFog.copy(shared.uFog.value).multiplyScalar(FAR[this.seaId]?.fog ?? 1);
     if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {
@@ -1947,7 +1966,8 @@ export class World {
       shared.uSpot3.value.w = shared.uSpot4.value.w = shared.uMate.value.w = 0;
       shared.uTwin.value = this.twins[0].value.w = this.twins[1].value.w = 0;
       shared.uFlare.value.w = 0;
-      if (!this.reefs.size) this.syncShips(this.parade(), dt);
+      if (!this.reefs.size) this.syncShips(this.traffic ? { ships: this.traffic(this.seaId, t) } : this.parade(), dt);
+      flySleigh(this, dt);
       const wide = this.camera.aspect > 1;
       const key = this.nap && `${this.nap}-${this.kin}-${this.seaId}-${wide}`;
       if (key !== this.sleepers.key) {

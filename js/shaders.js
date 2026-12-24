@@ -22,6 +22,8 @@ export const shared = {
   uMoonDir: { value: new Vector3(-0.45, 0.72, -0.53).normalize() },
   uFlash: { value: 0 },
   uDawn: { value: 0 },
+  uNoon: { value: 0 }, // du ciel orange (0) au plein jour (1)
+  uSun: { value: new Vector4(0.503, 0.422, -0.754, 0) }, // d'où vient le jour, et si l'on voit le soleil
   uSunCol: { value: new Color('#ffb37a') },
   uFog: { value: new Color('#0a1c24') },
   uFogRange: { value: new Vector2(300, 900) },
@@ -29,12 +31,13 @@ export const shared = {
 };
 
 const LIGHT = /* glsl */ `
-uniform float uTime, uFlash, uDawn;
+uniform float uTime, uFlash, uDawn, uNoon;
 uniform float uTwin;
 uniform vec3 uTwinCol;
 uniform vec3 uLamp, uBeamCol, uMateCol, uAmbient, uMoonCol, uMoonDir, uFog, uSunCol;
-uniform vec4 uSpot, uSpot2, uSpot3, uSpot4, uMate, uFlare;
+uniform vec4 uSpot, uSpot2, uSpot3, uSpot4, uMate, uFlare, uSun;
 uniform vec2 uFogRange;
+vec3 sunward() { return normalize(vec3(uSun.x, max(uSun.y, 0.14), uSun.z)); } // sous l'horizon, le ciel éclaire encore d'un peu plus haut
 
 float spotAt(vec2 p, vec4 s) {
   if (s.w <= 0.0) return 0.0;
@@ -532,8 +535,8 @@ void main() {
     col += mix(vec3(0.10, 0.34, 0.32), vec3(0.42, 0.26, 0.10), uSand) * seen * exp(-abs(rock - 0.4) * 1.6) * (1.0 - L) * (1.0 - uDawn) * (0.35 + 0.65 * dry);
   }
   if (uDawn > 0.0) {
-    float glare = pow(max(dot(reflect(-normalize(vec3(0.5, 0.42, -0.75)), N), V), 0.0), 7.0);
-    vec3 sunny = mix(vec3(0.20, 0.42, 0.50), vec3(0.45, 0.68, 0.70), tone) + uSunCol * (0.10 + 0.62 * glare);
+    float glare = pow(max(dot(reflect(-sunward(), N), V), 0.0), 7.0);
+    vec3 sunny = mix(mix(vec3(0.20, 0.42, 0.50), vec3(0.07, 0.34, 0.47), uNoon), mix(vec3(0.45, 0.68, 0.70), vec3(0.32, 0.64, 0.71), uNoon), tone) + uSunCol * (0.10 + 0.62 * glare);
     sunny = mix(sunny, mix(vec3(0.62, 0.56, 0.72), vec3(1.0, 0.86, 0.78), clamp(tone, 0.0, 1.0)), uCloud);
     sunny = mix(sunny, mix(vec3(0.62, 0.36, 0.34), vec3(1.0, 0.80, 0.56), clamp(slope * 0.9 + 0.14 * ripple + 0.1, 0.0, 1.0)), uSand);
     if (uGlass > 0.0) sunny = mix(sunny, image * 1.04, 0.62);
@@ -646,8 +649,7 @@ void main() {
 #ifdef FISH
   col = mix(col, vCol * (0.3 + 0.55 * top), 0.8 * clamp(L, 0.0, 1.0)); // dans le rond, un poisson garde ses couleurs au lieu de blanchir
 #endif
-  vec3 sunDir = normalize(vec3(0.5, 0.45, -0.75));
-  vec3 day = base * (vec3(0.55, 0.55, 0.62) + uSunCol * 0.75 * max(dot(N, sunDir), 0.0));
+  vec3 day = base * (mix(vec3(0.55, 0.55, 0.62), vec3(0.62, 0.66, 0.70), uNoon) + uSunCol * 0.75 * max(dot(N, sunward()), 0.0));
   col = mix(col, day, uDawn * 0.9);
   // Mémoire des récifs : un reflet froid qui s'efface.
   col += vec3(0.10, 0.30, 0.29) * uSeen1 * (0.35 + 0.65 * top) * (1.0 - clamp(L, 0.0, 1.0)) * (1.0 - uDawn);
@@ -859,7 +861,8 @@ export const SKY_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vD;
 uniform vec3 uTop, uHorizon, uMoonDir, uMoonDisc, uSunCol;
-uniform float uTime, uDawn, uAurora, uCosmos, uFlip, uPhase;
+uniform float uTime, uDawn, uNoon, uAurora, uCosmos, uFlip, uPhase;
+uniform vec4 uSun;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float cloud(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -930,6 +933,21 @@ void main() {
   // Nuages en bandes
   float band = sin(d.x * 9.0 + sin(d.y * 26.0) * 1.6 + uTime * 0.03) * sin(d.y * 42.0 + d.x * 5.0);
   col = mix(col, uHorizon * 1.12, smoothstep(0.35, 0.8, band) * 0.35 * seam * (1.0 - smoothstep(0.10, 0.42, h)));
-  col = mix(col, mix(vec3(1.0, 0.62, 0.42), vec3(0.55, 0.72, 0.80), pow(h, 0.5)), uDawn);
+  if (uDawn > 0.0) {
+    vec3 air = mix(vec3(1.0, 0.62, 0.42), vec3(0.55, 0.72, 0.80), pow(h, 0.5));
+    if (uNoon > 0.0) {
+      // Le plein jour : du bleu, et des nuages blancs qui passent.
+      vec2 q = d.xz / (abs(d.y) + 0.14) + uTime * vec2(0.012, 0.005);
+      float puff = cloud(vec3(q * 0.9, uTime * 0.006)) * 0.62 + cloud(vec3(q * 2.3, 4.0)) * 0.26 + cloud(vec3(q * 5.6, 9.0)) * 0.12;
+      vec3 blue = mix(vec3(0.80, 0.88, 0.89), vec3(0.20, 0.49, 0.70), pow(h, 0.5));
+      blue = mix(blue, mix(vec3(0.80, 0.86, 0.90), vec3(1.0, 0.98, 0.94), smoothstep(0.50, 0.72, puff)), smoothstep(0.47, 0.60, puff) * smoothstep(0.03, 0.24, h) * 0.9);
+      air = mix(air, blue, uNoon);
+    }
+    // Le soleil, quand on sait où il est.
+    float sd = length(d - uSun.xyz);
+    air += uSunCol * uSun.w * (0.42 * exp(-sd * 7.0) + 0.16 * exp(-sd * 2.2)) * mix(1.0, 0.55, uNoon);
+    air = mix(air, mix(vec3(1.0, 0.96, 0.80), vec3(1.0, 0.98, 0.90), uNoon), uSun.w * (1.0 - smoothstep(0.058, 0.061, sd)));
+    col = mix(col, air, uDawn);
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;

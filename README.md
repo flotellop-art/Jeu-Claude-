@@ -144,7 +144,11 @@ La veille de Noël, un paquet attend au pied du sapin. On peut le secouer et dev
 
 ![La boule à neige : le paquet, l'ouverture, la neige qui vole, la boule à l'envers, et celle de la Banquise](docs/boule-a-neige.jpg)
 
-Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant. Sans un geste pendant douze secondes, les boutons s'effacent et l'on fait lentement le tour de l'île. « Veilleuse » éteint tout au bout d'un quart d'heure, d'une demi-heure ou d'une heure : la musique et la lumière baissent, l'écran devient noir et le téléphone peut dormir aussi.
+Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant. Sans un geste pendant douze secondes, les boutons s'effacent et la caméra se promène toute seule. « Veilleuse » éteint tout au bout d'un quart d'heure, d'une demi-heure ou d'une heure : la musique et la lumière baissent, l'écran devient noir et le téléphone peut dormir aussi.
+
+« La fenêtre », dans le carnet, laisse l'île allumée sur une tablette ou une télé. Il y fait l'heure qu'il est : la nuit, le petit jour, le plein jour, avec le soleil et la lune à leur vraie place dans le ciel. La caméra enchaîne des prises de vue lentes, de la galerie au ras des vagues, et change de mer de temps en temps. L'horloge est en bas, la cloche du port sonne les heures de la journée, et les boutons s'effacent quand on n'y touche pas. Le 24 décembre au soir, un traîneau passe devant la lune.
+
+![La fenêtre : le soir du 24 décembre, un coucher de soleil sur Ys, un matin de juillet, un après-midi dans la Mer de sable](docs/fenetre.jpg)
 
 « Aujourd'hui », sur l'accueil, réunit ce qui change chaque jour : le défi, la traversée, le ciel à tracer et la photo que réclame la Gazette, avec la lune du soir et un bulletin de mer pour les neuf mers. Quatre sur quatre font une journée pleine.
 
@@ -240,6 +244,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/parcel.js`, `js/globe.js`, `js/flakes.js`, `js/globeview.js`, `js/globesound.js` : « La boule à neige », le jour où le paquet s'ouvre, les gestes et les écrans, la neige et l'eau où elle tourne, l'image et les bruits.
 - `js/discs.js`, `js/radio.js`, `js/bedside.js`, `js/reader.js` : « Radio-Port », les disques, l'écoute, la veilleuse, et le lecteur qu'elle partage avec la boîte à musique.
+- `js/daylight.js`, `js/shots.js`, `js/outlook.js`, `js/outlookview.js` : « La fenêtre », la place du soleil et de la lune, les prises de vue et leur enchaînement, l'écran, et le traîneau du 24.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
