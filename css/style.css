@@ -917,6 +917,15 @@ button.veillee > :last-child { width: 20px; height: 20px; transform: scaleX(-1);
   .visite { gap: 10px; }
   .visite header .portrait { width: 96px; height: 96px; margin-bottom: 2px; }
 }
+/* Sur un ordinateur portable, les nouvelles de l'aube tiennent côte à côte, et les cartes restent à l'écran. */
+@media (min-width: 700px) and (min-height: 481px) and (max-height: 800px) {
+  .panneau.jour .carte:has(> .choix) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 12px; }
+  .panneau.jour .carte:has(> .choix) > * { flex: 0 0 100%; }
+  .panneau.jour .carte:has(> .choix) > .pli:not(.relance), .panneau.jour .carte:has(> .choix) > .gagnes { flex: 0 1 auto; }
+  .panneau.jour .carte:has(> .choix) > .relance { flex: 0 0 auto; margin-inline: 25%; }
+  .panneau.jour .carte:has(> .choix) h2 { font-size: 46px; }
+  .panneau.jour .carte:has(> .choix) header p { margin-top: 4px; }
+}
 /* Petits écrans : les cartes à choisir d'abord, les nouvelles ensuite. */
 @media (max-height: 480px), (max-height: 660px) and (max-width: 620px) {
   .panneau.jour .gagnes { order: 9; }
