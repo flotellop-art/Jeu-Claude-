@@ -18,10 +18,12 @@ import { Group } from './group.js';
 import { PHOTO } from './postcard.js';
 import { writeCard } from './cardplay.js';
 import { salvo, vigilAt } from './vigil.js';
+import { isSleighNight } from './shots.js';
 
 const ALL = Object.keys(KEEPERS);
 const OUT = [...ALL, 'chat'];
 const AWAKE = ['corbin', 'chat']; // la nuit, les autres dorment
+const FLIGHT = 11; // secondes que met le traîneau à traverser le ciel
 const CALM = 14; // secondes sans bouger avant que l'écran s'efface devant la vue
 
 export function makeFolk(app) {
@@ -72,7 +74,7 @@ export function makeFolk(app) {
     app.mode = 'promenade';
     world.visit = null;
     world.visiting = 0;
-    if (sings) world.hour = 0;
+    if (sings || isSleighNight(app.now())) world.hour = 0; // le 24 au soir, c'est dans le noir que cela se passe
     else if (!hour) world.hour = 2; // la nuit, on n'y voit pas grand-chose : on part de jour, quitte à changer ensuite
     const folk = people(world.seaId, { you, ids: ALL.filter((id) => id !== you), done: sings ? null : saved().perdus[world.seaId] ?? 0 });
     for (const o of folk.hiders) o.said = told[o.id] ?? 0;
@@ -101,6 +103,7 @@ export function makeFolk(app) {
     choir.end();
     app.ui.paper()?.close();
     app.world.nap = on.nap;
+    app.world.passing = null;
     on = null;
     app.ui.hint('');
   }
@@ -239,6 +242,29 @@ export function makeFolk(app) {
     const p = world.project(o.x, o.z, o.y + 1.7);
     ui.float(cry, p.x, p.y, 'nom');
   }
+  // La nuit du 24, un traîneau passe au-dessus des toits, devant nous. On l'entend d'abord, et l'on lève la tête.
+  function sleigh(dt) {
+    const { folk, walkers } = on;
+    const { cam } = walkers;
+    const { world, ui, sound } = app;
+    if (world.dawnGoal > 0.5 || !isSleighNight(app.now())) return void (world.passing = null);
+    const ride = (on.ride ??= { wait: 9, t: 1, seen: false });
+    if (ride.t >= 1) {
+      world.passing = null;
+      if ((ride.wait -= dt) > 0 || folk.group || folk.talker || folk.carol?.final) return;
+      const side = Math.random() < 0.5 ? 1 : -1;
+      Object.assign(ride, { wait: 70 + Math.random() * 50, t: 0, x: cam.x + Math.cos(cam.yaw) * 60, z: cam.z + Math.sin(cam.yaw) * 60, way: cam.yaw + (side * Math.PI) / 2 });
+      sound.event({ type: 'traineau' }, null);
+      if (!ride.seen) ui.hint('Des grelots, là-haut.', 3500);
+      ride.seen = true;
+      for (const o of folk.hiders) if (Math.random() < 0.6) walkers.hop(o.id, 0.5);
+    }
+    ride.t += dt / FLIGHT;
+    const [span, high] = world.w > world.h ? [150, 17] : [90, 21]; // un écran debout voit moins large, et plus haut
+    const far = (ride.t - 0.5) * span;
+    world.passing = { at: [ride.x + Math.cos(ride.way) * far, ride.z + Math.sin(ride.way) * far, high - 24 * (ride.t - 0.5) ** 2], way: ride.way };
+    walkers.sky = Math.max(walkers.sky, 0.8);
+  }
   // La photo de groupe : on compte, on ne bouge plus, et cela fait une carte postale.
   function pose(dt) {
     const { folk, walkers } = on;
@@ -329,6 +355,7 @@ export function makeFolk(app) {
         for (const o of folk.hiders) walkers.hop(o.id, 0.8);
       }
       midnight(dt);
+      sleigh(dt);
       pose(dt);
       dream(dt);
       trail(dt);
