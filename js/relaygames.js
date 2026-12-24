@@ -75,6 +75,123 @@ const carillon = {
   },
 };
 
+// Une bouée qui ne sonne que quand le jeu le veut.
+const buoy = (n, p, more) => {
+  addBell(n, p);
+  return Object.assign(n.bells.at(-1), { rest: 1e9 }, more);
+};
+const chime = (n, o, note) => n.emit('cloche', { x: o.x, y: o.y, id: o.id, reach: 9, heard: 0, note, hit: true });
+const struck = (turn, e) => (e.type === 'cloche' && e.hit ? 1 : e.type === 'fausse' ? -1 : 0);
+
+// La bouée suivante est devant la lampe, jamais dans l'entrée du port.
+function placeBuoy(turn) {
+  let to;
+  do to = turn.a + turn.way * turn.rand.range(1, 2.7); while (Math.sin(to) > 0.86);
+  Object.assign(turn.mark, { x: Math.cos(to) * turn.ring, y: Math.sin(to) * turn.ring, tint: TINTS[turn.hits % 4] });
+}
+// Au bon moment : la lampe tourne toute seule, de plus en plus vite. Un toucher quand elle passe sur la bouée, et elle repart dans l'autre sens.
+const manege = {
+  setup(turn, n) {
+    Object.assign(turn, { rand: makeRng(n.trial.seed ^ 0x3a4e), a: -Math.PI / 2, way: 1, hits: 0, ring: Math.min(38, Math.min(n.hw, n.hh) - 7) });
+    turn.mark = buoy(n, { x: 0, y: 0 }, { tint: TINTS[2] });
+    placeBuoy(turn);
+  },
+  drive(turn, n, input, press, dt) {
+    turn.a += turn.way * (1.5 + 0.055 * Math.min(turn.hits, 34)) * n.mods.pace * dt;
+    if (press) {
+      if (dist(n.beam, turn.mark) < n.beam.R + 3) {
+        chime(n, turn.mark, turn.hits++);
+        turn.way = -turn.way;
+        placeBuoy(turn);
+      } else n.emit('fausse', { x: n.beam.x, y: n.beam.y });
+    }
+    return { ...input, x: Math.cos(turn.a) * turn.ring, y: Math.sin(turn.a) * turn.ring, held: true };
+  },
+  hear: struck,
+};
+
+function lightFires(turn) {
+  Object.assign(turn, { act: 'montre', wait: 0.9 + 0.3 * turn.size, slips: 0 });
+  for (const o of turn.fires) o.dark = false;
+}
+function layFires(turn, n) {
+  const spots = [];
+  while (spots.length < turn.size) spots.push(clear(n, turn.rand, 20, spots));
+  n.bells.length = 0;
+  turn.fires = spots.map((p, i) => buoy(n, p, { tint: TINTS[i % 4] }));
+  lightFires(turn);
+}
+// Extinction des feux : on regarde, tout s'éteint, et l'on touche là où c'était.
+const memoire = {
+  setup(turn, n) {
+    Object.assign(turn, { rand: makeRng(n.trial.seed ^ 0x3e30), size: 3, notes: 0 });
+    layFires(turn, n);
+  },
+  step(turn, n, dt) {
+    if (turn.act === 'cherche' || (turn.wait -= dt) > 0) return;
+    if (turn.act === 'gagne') return layFires(turn, n);
+    turn.act = 'cherche';
+    for (const o of turn.fires) o.dark = !o.found;
+    n.emit('soufflees');
+  },
+  drive(turn, n, input, press) {
+    if (press && turn.act === 'cherche') {
+      const o = turn.fires.filter((k) => !k.found).sort((a, b) => dist(a, input) - dist(b, input))[0];
+      if (dist(o, input) < 10.5) {
+        Object.assign(o, { found: true, dark: false });
+        chime(n, o, turn.notes++);
+        if (turn.fires.every((k) => k.found)) {
+          n.emit('juste', { x: o.x, y: o.y, size: turn.size });
+          Object.assign(turn, { act: 'gagne', wait: 0.8, size: Math.min(9, turn.size + 1) });
+        }
+      } else {
+        n.emit('fausse', { x: input.x, y: input.y });
+        // Deux erreurs, et l'on a le droit de regarder encore.
+        if (++turn.slips === 2) lightFires(turn);
+      }
+    }
+    return input;
+  },
+  hear: struck,
+};
+
+// Cherche l'intrus : des navires à l'arrêt, tous pareils sauf un. D'abord sa silhouette, ensuite seulement son cap.
+const PAIRS = [['barque', 'cargo'], ['voilier', 'barque'], ['cargo', 'voilier'], ['paquebot', 'cargo'], ['barque', 'voilier']];
+function moor(turn, n) {
+  const { rand, round } = turn;
+  const about = round > 1 && round % 2 === 1; // une fois sur deux, c'est le même navire, à contre-sens
+  const [kind, other] = PAIRS[(round >> (round > 1 ? 1 : 0)) % PAIRS.length];
+  const h = rand.range(0, TAU);
+  const spots = [];
+  while (spots.length < Math.min(13, 5 + round)) spots.push(clear(n, rand, 15, spots));
+  n.ships.length = 0;
+  turn.fleet = spots.map((p, i) => n.spawnShip(!i && !about ? other : kind, { ...p, h: h + rand.range(-0.14, 0.14) + (!i && about ? Math.PI : 0), quiet: true, with: { entered: true, speed: 0, v: 0, turn: 0 } }));
+  turn.still = turn.fleet.map(({ x, y, h: way }) => ({ x, y, h: way }));
+  turn.wait = 0;
+}
+const intrus = {
+  setup(turn, n) {
+    Object.assign(turn, { rand: makeRng(n.trial.seed ^ 0x1a7), round: 0 });
+    moor(turn, n);
+  },
+  step(turn, n, dt) {
+    turn.fleet.forEach((s, i) => Object.assign(s, turn.still[i], { v: 0, bump: 0, danger: 99 }));
+    if (turn.wait > 0 && (turn.wait -= dt) <= 0) moor(turn, n);
+  },
+  drive(turn, n, input, press) {
+    if (press && !turn.wait) {
+      const s = turn.fleet.reduce((a, b) => (dist(a, input) < dist(b, input) ? a : b));
+      if (dist(s, input) > 11) return input;
+      if (s === turn.fleet[0]) {
+        n.emit('trouve', { x: s.x, y: s.y, count: turn.round++ });
+        turn.wait = 0.35;
+      } else n.emit('fausse', { x: s.x, y: s.y });
+    }
+    return input;
+  },
+  hear: (turn, e) => (e.type === 'trouve' ? 1 : e.type === 'fausse' ? -1 : 0),
+};
+
 // Dans ta tête : tenir la lumière un nombre de secondes, sans montre.
 export const HOLDS = [3, 7, 5];
 const markOf = (gap) => Math.max(0, 10 - Math.floor(Math.abs(gap) / 0.2));
@@ -245,6 +362,18 @@ export const GAMES = [
     text: 'Quatre cloches jouent un air. Rejoue-le avec la lumière : il s’allonge à chaque fois.', sky: calm, ...carillon,
   },
   {
+    id: 'manege', tap: true, par: [12, 28], sea: 'meca', name: 'Au bon moment', icon: 'manege', easy: true, miss: 'Raté', unit: ['bouée touchée', 'bouées touchées'],
+    text: 'La lampe tourne toute seule. Touche l’écran quand elle passe sur la bouée.', mouse: 'La lampe tourne toute seule. Clique quand elle passe sur la bouée.', sky: calm, ...manege,
+  },
+  {
+    id: 'memoire', tap: true, par: [7, 19], sea: 'sable', name: 'Extinction des feux', icon: 'bougie', time: 40, miss: 'Rien ici', unit: ['feu retrouvé', 'feux retrouvés'],
+    text: 'Retiens où brillent les feux. Ils s’éteignent : touche là où ils étaient.', mouse: 'Retiens où brillent les feux. Ils s’éteignent : clique là où ils étaient.', sky: calm, ...memoire,
+  },
+  {
+    id: 'intrus', tap: true, par: [6, 15], sea: 'cap', name: 'Cherche l’intrus', icon: 'loupe', easy: true, miss: 'Mais non', unit: ['intrus trouvé', 'intrus trouvés'],
+    text: 'Ils se ressemblent tous, sauf un. Touche-le.', mouse: 'Ils se ressemblent tous, sauf un. Clique dessus.', sky: calm, ...intrus,
+  },
+  {
     id: 'suivre', par: [90, 230], sea: 'bout', name: 'Ne le lâche pas', icon: 'feu', easy: true, tenths: true, unit: ['dixième de seconde', 'dixièmes de seconde'],
     text: 'Un feu follet s’enfuit, et il accélère. Garde la lumière dessus.', reefs: 3, sky: calm, waves: () => [{ at: 0.05, type: 'feu' }], ...suivre,
   },
@@ -307,6 +436,11 @@ export class Turn {
 
   set(points) {
     this.tally = Math.max(this.tally, points);
+  }
+
+  // Avant chaque pas : ce que le jeu fait de la main du joueur. Dans un jeu de `tap`, toucher l'écran arrive comme un éclat.
+  steer(night, input, dt) {
+    return this.game.tap ? { ...this.game.drive(this, night, input, input.flash, dt), flash: false } : input;
   }
 
   // Après chaque pas de la nuit. Renvoie vrai quand c'est fini.

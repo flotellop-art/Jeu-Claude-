@@ -124,6 +124,7 @@ export function makeRelay(app) {
       ring({ type: 'top', left: n });
       app.ui.announce(n ? `<i class="decompte">${n}</i>` : 'Partez !', '', n ? 900 : 700, true);
     },
+    steer: (night, input, dt) => turn.steer(night, input, dt),
     // Après chaque pas de la nuit.
     step(night, dt) {
       const was = Math.ceil(turn.left);
@@ -157,7 +158,7 @@ export function makeRelay(app) {
         float(e, `${e.held.toFixed(1).replace('.', ',')} s : ${plural(e.points, 'point', 'points')}`);
         app.ui.hint('');
       } else if (e.type === 'a-toi') app.ui.hint(e.size === 2 ? 'À toi ! Éclaire les cloches dans le même ordre.' : `À toi : ${e.size} notes.`, 1800);
-      else if (e.type === 'fausse') float(e, 'Fausse note', 'rouge');
+      else if (e.type === 'fausse') float(e, turn.game.miss ?? 'Fausse note', 'rouge');
       else if (e.type === 'filet' && e.count) float(e, `+${e.count}`);
       else if (points && turn.game.id !== 'carillon') float(e, points > 0 ? '+1' : '−1', points > 0 ? '' : 'rouge');
       return true;

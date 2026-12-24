@@ -18,9 +18,11 @@ export const RELAY_SOUNDS = {
     s.hiss(t, 0.002, 0.24, 0.5, 'lowpass', 900, 0.7);
   },
   // Chaque cloche a sa note : la mélodie s'apprend aussi à l'oreille.
-  cloche(s, t, { id, show }, night) {
-    const { note } = night.bells.find((o) => o.id === id);
-    s.tollBell([62, 69, 74, 81][note], t, show ? 0.15 : 0.19, s.sfx);
+  cloche(s, t, { id, show, note }, night) {
+    // Une bouée touchée monte la gamme ; au carillon, c'est la note de la cloche.
+    if (note !== undefined) return s.bell([62, 64, 66, 69, 71, 74, 76, 78, 81, 83][Math.min(9, note % 13)], t, 0.14);
+    const own = night.bells.find((o) => o.id === id).note;
+    s.tollBell([62, 69, 74, 81][own], t, show ? 0.15 : 0.19, s.sfx);
   },
   fausse(s, t) {
     [50, 49].forEach((m, i) => s.tone('square', 440 * 2 ** ((m - 69) / 12), t + i * 0.16, 0.008, 0.15, 0.2, s.sfx));
@@ -28,6 +30,9 @@ export const RELAY_SOUNDS = {
   juste(s, t, { size }) {
     [74, 78, 81, 86].slice(0, Math.min(4, 1 + size)).forEach((m, i) => s.bell(m, t + 0.18 + i * 0.08, 0.08));
   },
+  trouve: (s, t, { count }) => [0, 1].forEach((i) => s.bell([74, 76, 78, 81, 83, 86][(count + i * 2) % 6], t + i * 0.07, 0.11)),
+  // Les feux soufflés, tous ensemble.
+  soufflees: (s, t) => s.hiss(t, 0.03, 0.3, 0.35, 'lowpass', 1100, 0.6),
   'a-toi': (s, t) => [81, 86].forEach((m, i) => s.bell(m, t + i * 0.09, 0.06)),
   // Le compte dans la tête : la lampe s'allume, puis dit son avis.
   'compte-va': (s, t) => s.tone('sine', 330, t, 0.02, 0.24, 0.3, s.sfx, 1.5),

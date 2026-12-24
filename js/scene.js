@@ -1084,6 +1084,8 @@ export class World {
         this.scene.add(o.mesh, o.frost);
         this.bells.set(e.id, o);
       }
+      o.mesh.visible = o.frost.visible = !e.dark;
+      if (e.dark) continue;
       const ready = e.rest <= 0;
       o.swing = Math.max(0, o.swing - dt * 0.32);
       const y = this.pose(o.mesh, { x: e.x, y: e.y, h: e.id });

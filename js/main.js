@@ -1541,12 +1541,15 @@ function pinch(e) {
 // La caméra tourne sous le doigt : autour de l'île, ou d'une pièce du cabinet.
 const turning = () => ['ile', 'cabinet', 'photo'].includes(mode) && !strolls.still;
 
+// Un petit jeu où l'on touche la mer au lieu d'y promener la lumière : là, le doigt vise juste.
+const tapping = () => !!night?.relay?.game.tap;
+
 function aim(e, seat = pointer) {
   const r = canvas.getBoundingClientRect();
   seat.x = e.clientX - r.left;
   seat.y = e.clientY - r.top;
   // Au doigt, la lumière se place un peu au-dessus pour rester visible.
-  if (e.pointerType === 'touch' && !night?.fog) seat.y -= 58 * Math.min(1, Math.max(0, (r.height - seat.y) / 130));
+  if (e.pointerType === 'touch' && !night?.fog && !tapping()) seat.y -= 58 * Math.min(1, Math.max(0, (r.height - seat.y) / 130));
 }
 
 // À deux, un doigt prend la lumière libre la plus proche. Un troisième ne prend rien.
@@ -1589,6 +1592,11 @@ canvas.addEventListener('pointerdown', (e) => {
   if (facade.grab(e) || globe.grab(e) || safari.grab(e)) return;
   if (outlook.busy) return outlook.tap();
   if (mode === 'nuit') skipIntro();
+  if (tapping()) {
+    Object.assign(pointer, { id: e.pointerId, byKeys: false });
+    input.held = input.flash = true;
+    return aim(e);
+  }
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
   if (paired()) return takePost(e);
   pointer.byKeys = false;
@@ -2040,7 +2048,7 @@ export function advance(dt) {
       const steps = Math.max(1, Math.ceil(time / STEP - 0.01));
       for (let i = 0; i < steps; i++) {
         reel.shoot(time / steps, input);
-        night.step(time / steps, input);
+        night.step(time / steps, run.relay ? relay.steer(night, input, time / steps) : input);
         if (run.relay && !night.over) relay.step(night, time / steps);
         input.flash = input.mate.flash = false;
       }

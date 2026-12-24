@@ -37,7 +37,7 @@ function run(game, hand, options) {
   const { night, turn } = open(game, options);
   let t = 0;
   for (; t < 120; t += STEP) {
-    night.step(STEP, { mate: {}, x: 0, y: 0, held: false, ...hand(night, turn) });
+    night.step(STEP, turn.steer(night, { mate: {}, x: 0, y: 0, held: false, ...hand(night, turn) }, STEP));
     const done = turn.step(night, STEP);
     for (const e of night.takeEvents()) turn.hear(e, night);
     assert.equal(night.over, null, `${game.id} s’arrête tout seul`);
@@ -255,4 +255,53 @@ test('un équipage garde toujours quelqu’un pour tenir le téléphone', () => 
   const crew = crewFrom([{ mate: 'nour', form: 3 }, { mate: 'corbin', form: 9 }, { mate: 'personne' }]);
   assert.deepEqual([crew[1].name, crew[1].form, crew[2].mate], ['Corbin', 2, undefined]);
   assert.ok(!crewFrom([{ mate: 'nour', form: 1 }, { mate: 'yse', form: 1 }])[0].mate);
+});
+
+// Un toucher bref, de temps en temps.
+const tap = (n, every) => n.time % every < STEP;
+
+test('au bon moment : un toucher sur la bouée, et la lampe repart dans l’autre sens', () => {
+  const game = gameOf('manege');
+  const ways = [];
+  const sharp = run(game, (n, turn) => {
+    if (ways.at(-1) !== turn.way) ways.push(turn.way);
+    return { flash: Math.hypot(n.beam.x - turn.mark.x, n.beam.y - turn.mark.y) < 4 };
+  });
+  assert.ok(sharp.turn.score >= 20, `${sharp.turn.score}`);
+  assert.equal(ways.length, sharp.turn.score + 1);
+  // Taper n'importe quand ne rapporte rien, garder le doigt posé non plus.
+  assert.ok(run(game, (n) => ({ flash: tap(n, 0.3) })).turn.score < 5);
+  assert.equal(run(game, () => ({ held: true })).turn.score, 0);
+});
+
+test('extinction des feux : on retrouve de mémoire, et deux erreurs les rallument', () => {
+  const game = gameOf('memoire');
+  const good = run(game, (n, turn) => {
+    const o = turn.fires.find((k) => !k.found);
+    return turn.act === 'cherche' && o ? { flash: tap(n, 0.5), x: o.x, y: o.y } : {};
+  });
+  assert.ok(good.turn.score >= 18 && good.turn.size >= 7, `${good.turn.score} feux, ${good.turn.size}`);
+  let again = 0;
+  const lost = run(game, (n, turn) => {
+    if (turn.act === 'montre' && turn.was === 'cherche') again++;
+    turn.was = turn.act;
+    return { flash: tap(n, 0.5), x: 0, y: 0 };
+  });
+  assert.equal(lost.turn.score, 0);
+  assert.ok(again > 4, `${again}`);
+});
+
+test('cherche l’intrus : il est toujours seul de son espèce, ou seul à contre-sens', () => {
+  const game = gameOf('intrus');
+  const seen = new Set();
+  const good = run(game, (n, turn) => {
+    const [odd, ...rest] = turn.fleet;
+    const apart = rest.every((s) => s.type !== odd.type) || rest.every((s) => Math.cos(s.h - odd.h) < -0.9);
+    assert.ok(apart, `manche ${turn.round}`);
+    assert.ok(new Set(rest.map((s) => s.type)).size === 1);
+    seen.add(turn.round);
+    return { flash: tap(n, 1), x: odd.x, y: odd.y };
+  });
+  assert.ok(good.turn.score >= 25 && seen.size >= 25, `${good.turn.score}`);
+  assert.equal(run(game, (n, turn) => ({ flash: tap(n, 1), x: turn.fleet[1].x, y: turn.fleet[1].y })).turn.score, 0);
 });
