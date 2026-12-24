@@ -1321,6 +1321,12 @@ body:has(.mitraille) #conseil { bottom: auto; top: calc(80px + var(--haut)); }
 .course .portrait { flex: none; width: 40px; height: 40px; }
 .course b { display: block; color: var(--lampe); font-size: 18px; }
 @media (max-width: 960px) { body:has(.course.vu) #conseil { bottom: calc(92px + var(--bas)); } }
+/* La photo de groupe, sous le pouce. */
+.objectif { position: absolute; right: calc(16px + var(--droite)); bottom: calc(18px + var(--bas)); width: 62px; height: 62px; padding: 14px; background: #0c2a36d9; color: var(--lampe); }
+.balade:has(.objectif) .course { max-width: calc(100vw - 104px); }
+.main-gauche .objectif { right: auto; left: calc(16px + var(--gauche)); }
+.main-gauche .balade .course { left: auto; right: calc(12px + var(--droite)); }
+@media (max-width: 700px) { body:has(.objectif) #conseil { bottom: calc(92px + var(--bas)); } }
 @media (max-height: 480px) and (min-width: 600px) {
   .cache-cache .bas:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
   .cache-cache .bas > * { padding-inline: 10px; }

@@ -184,6 +184,10 @@ On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les g
 
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 
+L'appareil photo, sous le pouce pendant la promenade, appelle tout le monde. Les cinq autres gardiens accourent, se serrent sur deux rangs, le chat s'assoit devant, et l'on compte jusqu'à trois. La photo se prend du côté le plus dégagé, le phare dans le dos si possible, et devient une carte postale à écrire et à garder.
+
+![La photo de groupe, sur les rochers d'Ys, devant le manège et dans la Mer de nuages](docs/groupe.jpg)
+
 Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions. Livrer la commande du jour de « La chasse aux images » en sort une spéciale : la photo du joueur fait la une, avec un titre pour chacun des cinquante-trois sujets.
 
 ![La Gazette du port : trois éditions, deux victoires et une défaite](docs/gazette.jpg)
@@ -273,6 +277,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.
+- `js/group.js` : la photo de groupe, qui se place où, et de quel côté la prendre. `js/cardplay.js` : d'une photo à la carte postale.
 - `js/ground.js`, `js/foot.js`, `js/legs.js`, `js/seekview.js` : à pied sur l'île, le sol relevé sur les modèles, la marche et les chemins, le doigt et les touches, les petits gardiens et la caméra.
 - `js/carol.js`, `js/carolplay.js`, `js/carolaudio.js` : « Les voix du sapin », qui vient et où il se met, le déroulement, « Douce nuit » partie par partie.
 - `js/snowman.js`, `js/snowplay.js`, `js/snowmanview.js` : « Un bonhomme de neige », rouler et empiler, le déroulement, l'image.

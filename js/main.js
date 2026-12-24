@@ -1082,7 +1082,7 @@ const seek = makeSeek(onFoot);
 const fray = makeFray(onFoot);
 
 const folk = makeFolk({
-  ground: groundOf,
+  ground: groundOf, today,
   get mode() { return mode; },
   set mode(m) { mode = m; },
   get touch() { return pointer.touch; },

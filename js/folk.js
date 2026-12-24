@@ -150,7 +150,7 @@ export class Folk extends Foot {
   constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null, cat = false }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
-    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null });
+    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null, group: null });
     const away = (k, p) => Math.hypot(ground.spot(k).x - p.x, ground.spot(k).z - p.z);
     this.reach = places.map((p) => Math.max(NEAR, this.floor.reduce((d, k) => Math.min(d, away(k, p)), Infinity) + 0.6));
     this.near = places.map((p, i) => this.floor.filter((k) => away(k, p) < this.reach[i]));
@@ -200,7 +200,7 @@ export class Folk extends Foot {
   look() {
     const { hero } = this;
     this.places.forEach(({ x, z }, i) => {
-      if (this.talker || this.hush || this.known.has(i) || Math.hypot(x - hero.x, z - hero.z) > this.reach[i] + 0.5) return;
+      if (this.talker || this.hush || this.group || this.known.has(i) || Math.hypot(x - hero.x, z - hero.z) > this.reach[i] + 0.5) return;
       this.known.add(i);
       this.hush = NAMING;
       this.events.push({ type: 'lieu', i });
@@ -249,7 +249,7 @@ export class Folk extends Foot {
     o.quiet = Math.max(0, o.quiet - dt);
     o.left -= dt;
     const far = hero ? Math.hypot(hero.x - o.x, hero.z - o.z) : Infinity;
-    if (o.state !== 'suit' && !o.stays && far < 1.6 && !o.quiet) {
+    if (o.state !== 'suit' && !o.stays && !this.group && far < 1.6 && !o.quiet) {
       Object.assign(o, { state: 'suit', left: 16, think: 0 });
       this.events.push({ type: 'miaou', x: o.x, z: o.z });
     }
@@ -262,7 +262,7 @@ export class Folk extends Foot {
       return;
     }
     if (o.state === 'va') {
-      if (!this.tread(o, CAT, dt)) return;
+      if (!this.tread(o, o.stays?.pace ?? CAT, dt)) return;
       Object.assign(o, { state: 'assis', v: 0, left: o.stays ? Infinity : this.rand.range(4, 14), way: o.stays?.way ?? this.outward(o) });
     }
     o.v = 0;
@@ -274,6 +274,13 @@ export class Folk extends Foot {
     if (path.length) Object.assign(o, { state: 'va', path });
     else o.left = 2;
   }
+  // On coupe court à la conversation.
+  quit() {
+    const { talker: o } = this;
+    this.talker = null;
+    o.quiet = 4;
+    this.events.push({ type: 'tait', id: o.id });
+  }
   gap(k, o) {
     const { x, z } = this.ground.spot(k);
     return Math.hypot(x - o.x, z - o.z);
@@ -281,7 +288,7 @@ export class Folk extends Foot {
   live(o, dt) {
     this.settle(o, dt);
     o.quiet = Math.max(0, o.quiet - dt);
-    if (o.seat) return void this.carol.sing(o, dt);
+    if (o.seat) return void (o.state === 'pose' ? this.group : this.carol).sing(o, dt);
     const { hero } = this;
     const far = hero ? Math.hypot(hero.x - o.x, hero.z - o.z) : Infinity;
     const face = (p, k) => (o.h += wrap(Math.atan2(p.z - o.z, p.x - o.x) - o.h) * Math.min(1, dt * k));
@@ -297,7 +304,7 @@ export class Folk extends Foot {
     }
     // Celui qui a perdu quelque chose n'attend pas pour le dire ; et si on le lui rapporte, il coupe la parole aux autres.
     const mine = this.errand?.id === o.id && (this.errand.held || !this.errand.asked);
-    if (far < HELLO && (!o.quiet || mine) && !this.hush && (!this.talker || (mine && this.errand.held)) && this.ground.sees({ x: hero.x, z: hero.z, y: hero.y + EYES }, { x: o.x, z: o.z, y: o.y + EYES })) {
+    if (far < HELLO && (!o.quiet || mine) && !this.hush && !this.group && (!this.talker || (mine && this.errand.held)) && this.ground.sees({ x: hero.x, z: hero.z, y: hero.y + EYES }, { x: o.x, z: o.z, y: o.y + EYES })) {
       const text = this.line(o);
       if (this.talker) this.talker.quiet = 7;
       o.talk = readingTime(text);

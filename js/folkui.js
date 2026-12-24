@@ -1,6 +1,7 @@
 // L'écran de la promenade : ce qu'on dit, ce qu'on découvre, et de quoi rentrer. Ces méthodes sont ajoutées à la classe UI (voir ui.js).
 import { KEEPERS } from './keepers.js';
 import { LATER } from './bits.js';
+import { ICONS } from './icons.js';
 import { portrait } from './portraits.js';
 import { typo } from './text.js';
 
@@ -8,7 +9,7 @@ export const FOLK_SCREENS = {
   // `folk` : la promenade (folk.js), avec les endroits déjà vus.
   walk(sea, folk, hour) {
     this.show('cache-jeu balade', `<header>${folk.places.length ? `<p class="vus" role="img">${folk.places.map((_, i) => `<i class="${folk.known.has(i) ? 'vu' : ''}"></i>`).join('')}</p>` : ''}<button class="fin" data-do="promenade-heure">${LATER[hour]}</button><button class="fin" data-do="promenade-fin" data-retour>Rentrer</button></header>
-      <div class="lieu" aria-live="polite"></div><p class="course" role="status"></p><div class="parole" aria-live="polite" hidden></div><i class="manche" hidden><b></b></i>`);
+      <div class="lieu" aria-live="polite"></div><p class="course" role="status"></p><div class="parole" aria-live="polite" hidden></div><button class="rond objectif" data-do="groupe" aria-label="Une photo tous ensemble">${ICONS.appareil}</button><i class="manche" hidden><b></b></i>`);
     this.countSights();
   },
   walkHour(hour) {

@@ -620,17 +620,34 @@ export class World {
   // Une photo de la visite, sans les menus, aux dimensions demandées.
   photo(w, h) {
     const { eye, s, dist } = this.frameVisit(w / h);
+    const { camera } = this;
+    return this.shoot(w, h, () => {
+      camera.updateProjectionMatrix();
+      this.setCam(camera, new Vector3(s.x, eye, s.z), dist * (this.visit.frame ? 1 : this.visit.spot < 0 ? 0.92 : 1.05), this.visitCam.elev, this.visitCam.yaw);
+      camera.updateMatrixWorld(true);
+    });
+  }
+  // Une photo prise à hauteur d'homme : `deck`, comme pour lookOut.
+  snap(w, h, deck) {
+    const { deck: kept, rain, rain: { visible } } = this;
+    this.deck = deck;
+    rain.visible = false; // un flocon devant l'objectif gâcherait tout
+    const shot = this.shoot(w, h, () => this.lookOut(), () => (this.deck = kept));
+    rain.visible = visible;
+    return shot;
+  }
+  // `aim` place la caméra ; `after` remet ce qu'il faut avant de revenir à l'écran.
+  shoot(w, h, aim, after) {
     const { renderer, camera } = this;
     renderer.setPixelRatio(1);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    this.setCam(camera, new Vector3(s.x, eye, s.z), dist * (this.visit.frame ? 1 : this.visit.spot < 0 ? 0.92 : 1.05), this.visitCam.elev, this.visitCam.yaw);
-    camera.updateMatrixWorld(true);
+    aim();
     this.render();
     const out = document.createElement('canvas');
     [out.width, out.height] = [w, h];
     out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    after?.();
     this.resize();
     this.updateCamera(0);
     this.render();

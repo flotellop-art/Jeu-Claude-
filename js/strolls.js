@@ -7,8 +7,8 @@ import { FEATS } from './feats.js';
 import { FULL, Stage, collected, pieceOf } from './cabinet.js';
 import { coatOf, earned, lampOf } from './paint.js';
 import { TINTS, develop as print, matrixOf, sizeFor, subjects } from './photo.js';
-import { PHOTO, drawCard, keeperOf } from './postcard.js';
-import { greetings } from './greetings.js';
+import { PHOTO, keeperOf } from './postcard.js';
+import { writeCard } from './cardplay.js';
 import { wishTime } from './nudges.js';
 import { save, saved } from './save.js';
 
@@ -127,16 +127,7 @@ export function makeStrolls(app) {
       showIsle();
     },
     photo: async () => {
-      const sea = app.world.seaId;
-      const { page } = app.ui;
-      const photo = app.world.photo(...PHOTO);
-      const hellos = greetings(sea, app.feast());
-      const draw = async (text) => {
-        const card = await drawCard(photo, { saved: saved().seas[sea].saved, keeper: saved().keeper, day: app.today(), feast: app.feast(), ...text });
-        return { src: card.toDataURL('image/jpeg', 0.92), keep: await keeperOf(card).catch(() => null) };
-      };
-      const { src, keep } = await draw({ hello: hellos[0] });
-      if (app.ui.page === page) app.ui.postcard(src, keep, { hellos, draw });
+      await writeCard(app, app.world.photo(...PHOTO));
     },
     'ile-retour': () => {
       const { from, hour } = stroll;

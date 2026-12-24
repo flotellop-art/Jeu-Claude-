@@ -13,6 +13,9 @@ import { save, saved } from './save.js';
 import { makeSnow } from './snowplay.js';
 import { snowy } from './snowman.js';
 import { makeCarol } from './carolplay.js';
+import { Group } from './group.js';
+import { PHOTO } from './postcard.js';
+import { writeCard } from './cardplay.js';
 
 const ALL = Object.keys(KEEPERS);
 const OUT = [...ALL, 'chat'];
@@ -92,6 +95,7 @@ export function makeFolk(app) {
     on.walkers.drop();
     snow.end();
     choir.end();
+    app.ui.paper()?.close();
     app.world.nap = on.nap;
     on = null;
     app.ui.hint('');
@@ -163,7 +167,48 @@ export function makeFolk(app) {
     }
   }
 
+  // La photo de groupe : on compte, on ne bouge plus, et cela fait une carte postale.
+  function pose(dt) {
+    const { folk, walkers } = on;
+    if (app.ui.paper()) folk.hush = Math.max(folk.hush, 1); // on ne parle pas derrière la carte
+    const { group } = folk;
+    if (!group) return;
+    group.step(dt);
+    for (const e of group.takeEvents()) {
+      if (e.type === 'compte') {
+        if (e.n === 3) walkers.admire({ x: folk.hero.x, y: folk.hero.y, z: folk.hero.z, h: group.front, back: group.back }, 6);
+        if (e.n === 1) for (const o of folk.hiders) if (Math.random() < 0.3) walkers.hop(o.id, 0.45);
+        app.ui.hint(e.n > 1 ? `On ne bouge plus… ${e.n}` : 'Le petit oiseau va sortir… 1', 1500);
+        app.sound.event({ type: 'compte-trois', n: 4 - e.n }, null);
+      } else {
+        app.ui.hint('');
+        if (e.type === 'clic') develop(folk, group);
+        group.free();
+      }
+    }
+  }
+  function develop(folk, group) {
+    const { world, sound } = app;
+    sound.event({ type: 'obturateur', good: true }, null);
+    app.feel('obturateur');
+    const photo = world.snap(...PHOTO, group.lens(PHOTO[0] / PHOTO[1]));
+    world.flash = 1;
+    const { hero, hiders, cat } = folk;
+    const near = (o) => Math.hypot(o.x - hero.x, o.z - hero.z) < 5;
+    writeCard(app, photo, { words: hiders.every(near) ? `Les six gardiens du phare${near(cat) ? ', et le chat' : ''}` : `${KEEPERS[hero.id].name}, ${KEEPERS[hero.id].role}` });
+  }
+
   const actions = {
+    groupe: () => {
+      if (!on || on.folk.group) return;
+      const { folk, walkers } = on;
+      const { carol } = choir;
+      const group = new Group(folk, carol && { still: true, front: carol.final ? carol.front : undefined });
+      if (!group.room) return void app.ui.hint('Pas assez de recul par ici. Fais quelques pas.', 3000);
+      if (!group.still) for (const o of [...folk.hiders, folk.cat]) walkers.hop(o.id, 0.4);
+      if (!group.still) app.ui.hint('Tout le monde arrive. Reste où tu es.', 5000);
+      app.sound.event({ type: 'compte-trois', n: 1 }, null);
+    },
     promenade: () => start(),
     chorale: () => app.world.noel && start({ sings: true }),
     // Là où il y a de la neige : ici, au Cap à Noël, ou à la Banquise.
@@ -211,6 +256,7 @@ export function makeFolk(app) {
         if (made.at) walkers.admire(made.at);
         for (const o of folk.hiders) walkers.hop(o.id, 0.8);
       }
+      pose(dt);
       trail(dt);
       if (on.card && !folk.hush) {
         on.card = false;
@@ -240,6 +286,7 @@ export function makeFolk(app) {
     pad(p) {
       if (!on) return false;
       on.legs.pad(p);
+      if (p.flash) actions.groupe();
       if (p.pause) actions['promenade-fin']();
       return true;
     },
