@@ -112,7 +112,7 @@ test('les prises : au-dessus de l’eau, hors de la tour, sans saut, et sans nav
       last = { ...deck, count };
     });
     assert.equal(hit, 0, `${sea} : un navire dans l’objectif`);
-    assert.deepEqual([...seen].sort(), Object.keys(SHOTS).filter((id) => id !== 'soleil').sort());
+    assert.deepEqual([...seen].sort(), Object.keys(SHOTS).filter((id) => !['soleil', 'gens'].includes(id)).sort());
   }
 });
 

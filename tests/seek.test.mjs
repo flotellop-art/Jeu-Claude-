@@ -192,7 +192,7 @@ test('les étoiles vont avec le temps', () => {
 });
 
 test('chaque bruit a sa légende, et chaque gardien son nom', () => {
-  for (const type of Object.keys(SEEK_SOUNDS)) if (type !== 'petit-pas') assert.ok(captionOf({ type, n: 2, who: 'nour' }, null), type);
+  for (const type of Object.keys(SEEK_SOUNDS)) if (!['petit-pas', 'parle'].includes(type)) assert.ok(captionOf({ type, n: 2, who: 'nour' }, null), type);
   for (const id of HIDERS) assert.ok(KEEPERS[id].name, id);
 });
 

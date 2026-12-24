@@ -115,9 +115,18 @@ export const SHOTS = {
     const a = Math.atan2(y, x) + mix(-0.28, 0.28, u) * (k[1] < 0.5 ? 1 : -1);
     return aim(ring(a, Math.hypot(x, y) + 30, 13), [x * 0.4, y * 0.4, 8.5], 36);
   } },
+  // Au village, de jour : quelqu'un va son chemin, et la caméra l'accompagne depuis la mer.
+  gens: { secs: 20, when: (c) => c.dawn > 0.5 && !!c.mark, cam: (u, k, c) => follow(c.mark, u, k) },
 };
+function follow({ x, y, high, way, lift }, u, k) {
+  const a = way + 0.24 * (u - 0.5) * (k[1] < 0.5 ? 1 : -1);
+  return aim([x + Math.cos(a) * 9.5, y + Math.sin(a) * 9.5, high + 3 + lift], [x, y, high + 0.9], 38);
+}
 export const FADE = 1.1; // secondes pour s'éteindre, autant pour revenir
 const STAY = 5; // prises sur une mer avant d'en changer
+const LOST = 1.6; // secondes derrière une maison avant de passer à autre chose
+const SIDES = [0, 0.4, -0.4, 0.75, -0.75]; // un peu à gauche, un peu à droite, pour contourner
+const AROUND = [[0, 0], ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [0.8, 1.6, 2.4].map((r) => [Math.cos((i * TAU) / 8) * r, Math.sin((i * TAU) / 8) * r]))]; // tout autour de la caméra
 const ROOM = 17; // un navire ne passe pas plus près de la caméra
 
 // Pendant toute la prise, aucun navire ne passe à travers la caméra, ni ne cache l'île.
@@ -137,7 +146,7 @@ export function clear(id, k, c) {
 // Le déroulement. `world` prête sa lampe, sa lune et son heure ; `next` donne la mer suivante, ou rien pour rester.
 export class Stroll {
   constructor(world, { seed = 1, next = () => null, eve = false, stay = STAY } = {}) {
-    Object.assign(this, { world, next, eve, stay, rand: makeRng(seed), bag: [], count: 0, fade: 0, t: 0, id: '' });
+    Object.assign(this, { world, next, eve, stay, rand: makeRng(seed), bag: [], count: 0, fade: 0, t: 0, id: '', mark: null });
     this.take('large');
     // Ce que le ciel a de rare ce soir passe en premier.
     this.wish = ['traineau', 'soleil', 'lune'].find((id) => this.fits(id)) ?? null;
@@ -147,9 +156,29 @@ export class Stroll {
     const { x, y, z } = world.moonDisc;
     const far = Math.hypot(x, y, z);
     const sun = world.daylight?.sun;
-    return { lamp: world.lampHeight, moon: [x / far, z / far, y / far], sun: sun && [sun[0], sun[2], sun[1]], time: world.time, sea: world.seaId, room: Math.max(0.35, Math.min(1, world.w / world.h / 1.4)), dawn: world.dawnGoal, eve: this.eve };
+    return { lamp: world.lampHeight, moon: [x / far, z / far, y / far], sun: sun && [sun[0], sun[2], sun[1]], time: world.time, sea: world.seaId, room: Math.max(0.35, Math.min(1, world.w / world.h / 1.4)), dawn: world.dawnGoal, eve: this.eve, mark: this.mark };
   }
-  fits(id) { return id !== this.id && (!SHOTS[id].when || !!SHOTS[id].when(this.context)); }
+  // Quelqu'un qu'on voie bien depuis la mer, et de quel côté se mettre. Rien quand il n'y a personne dehors.
+  spot() {
+    const { crowd } = this.world;
+    if (!crowd?.ground) return null;
+    for (const o of this.rand.shuffle(crowd.list.filter((q) => q.here).map((q) => q.who))) {
+      for (const side of SIDES) {
+        const mark = { who: o, side, way: Math.atan2(o.z, o.x) + side, lost: 0, lift: 0, x: o.x, y: o.z, high: o.y };
+        if (this.sees(mark)) return mark;
+      }
+    }
+    return null;
+  }
+  sees(mark) {
+    const { x, y, high } = follow(mark, 0.5, [0, 0]);
+    const { who } = mark;
+    return this.roof(mark) < high - 0.8 && this.world.crowd.ground.sees({ x, z: y, y: high }, { x: who.x, z: who.z, y: who.y + 0.7 });
+  }
+  fits(id) {
+    if (id === 'gens') this.mark = this.spot();
+    return id !== this.id && (!SHOTS[id].when || !!SHOTS[id].when(this.context));
+  }
   // La prise demandée si elle se peut, sinon la suivante du sac. Vrai si c'est bien celle qu'on voulait.
   take(wish) {
     let id = wish;
@@ -159,7 +188,7 @@ export class Stroll {
       id = this.bag.pop();
       k = this.fits(id) ? this.free(id) : null;
     }
-    Object.assign(this, { id, k, t: 0 });
+    Object.assign(this, { id, k, t: 0, end: SHOTS[id].secs });
     this.count++;
     return id === wish;
   }
@@ -173,13 +202,35 @@ export class Stroll {
   }
   // La prise en cours s'éteint tout de suite ; `voyage` pour changer aussi de mer.
   hurry(voyage = false) {
-    const end = SHOTS[this.id].secs - FADE * Math.min(1, this.fade);
-    this.t = Math.max(this.t, end);
+    this.end = Math.min(this.end, this.t + FADE * Math.min(1, this.fade));
     this.voyage ||= voyage;
+  }
+  // Ce qu'il y a de plus haut sous la caméra et tout autour d'elle.
+  roof(mark) {
+    const { x, y } = follow(mark, 0.5, [0, 0]);
+    return Math.max(...AROUND.map(([a, b]) => this.world.crowd.ground.high(x + a, y + b)));
+  }
+  // Il avance, on le suit doucement ; quand une maison le cache pour de bon, on regarde ailleurs.
+  track(dt) {
+    const { mark } = this;
+    const { who } = mark;
+    if (!this.world.crowd) return this.hurry();
+    const ease = 1 - Math.exp(-dt * 1.6);
+    mark.x += (who.x - mark.x) * ease;
+    mark.y += (who.z - mark.y) * ease;
+    mark.high += (who.y - mark.high) * ease;
+    // Toujours du côté de la mer, sans se presser ; un peu plus vite pour contourner.
+    mark.lift += (Math.max(0, this.roof(mark) + 1.4 - mark.high - 3) - mark.lift) * (1 - Math.exp(-dt * 4)); // par-dessus un toit s'il le faut
+    const turn = wrap(Math.atan2(mark.y, mark.x) + mark.side - mark.way);
+    mark.way += Math.max(-0.4, Math.min(0.4, turn * (mark.lost ? 1.2 : 0.3))) * dt;
+    mark.lost = this.sees(mark) ? 0 : mark.lost + dt;
+    if (mark.lost > 0.2) mark.side = SIDES.find((side) => this.sees({ ...mark, way: Math.atan2(mark.y, mark.x) + side })) ?? mark.side;
+    if (mark.lost > LOST) this.hurry();
   }
   step(dt) {
     this.t += dt;
-    if (this.t >= SHOTS[this.id].secs) {
+    if (this.id === 'gens') this.track(dt);
+    if (this.t >= this.end) {
       const sea = this.voyage || this.count % this.stay === 0 ? this.next(this.voyage) : null;
       this.voyage = false;
       if (sea) {
@@ -190,7 +241,7 @@ export class Stroll {
     }
     const { secs, cam } = SHOTS[this.id];
     const { world, t } = this;
-    this.fade = Math.min(1, t / FADE, Math.max(0, secs - t) / FADE);
+    this.fade = Math.min(1, t / FADE, Math.max(0, this.end - t) / FADE);
     const deck = cam(t / secs, this.k, this.context);
     // Sur un écran debout, on ouvre l'objectif pour garder de la largeur.
     const wide = world.w / world.h;

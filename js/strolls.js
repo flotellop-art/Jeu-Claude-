@@ -221,6 +221,13 @@ export function makeStrolls(app) {
   return {
     actions,
     leaveStage,
+    // On rentre d'une promenade à pied : l'île se revoit de loin.
+    again() {
+      app.mode = 'ile';
+      app.world.startVisit(-1);
+      stroll.spot = -1;
+      showIsle();
+    },
     // La mer d'une vitrine, quand il y en a une à l'écran.
     get night() {
       return showcase?.stage?.night ?? null;

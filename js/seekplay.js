@@ -1,33 +1,21 @@
 // « Cache-cache », côté main : marcher au doigt, au clavier ou à la manette, et suivre les rires.
 // Les règles sont dans seek.js, le sol dans ground.js, l'image dans seekview.js, les écrans dans seekui.js. `app` est le jeu (main.js).
 import { morning } from './daylight.js';
-import { Ground } from './ground.js';
 import { HIDERS, Seek } from './seek.js';
 import { SEA_IDS, isOpen } from './seas.js';
 import { VILLAGE, viewOf } from './village.js';
 import { Walkers } from './seekview.js';
 import { KEEPERS } from './keepers.js';
-import { SPEED } from './gamepad.js';
+import { Legs } from './legs.js';
 import { wrap } from './space.js';
 import { lower, of } from './text.js';
 import { save, saved } from './save.js';
 
-const REACH = 58; // pixels : le manche poussé à fond
 const LAUGH = 1.9; // secondes à l'écran
 const PARADE = 2.6; // secondes pour les voir sauter de joie
 
 export function makeSeek(app) {
-  let on = null; // { sea, game, walkers, stick, turn, keys, laughs, end, over, lesson }
-  let last = null; // le sol de la dernière île : { key, ground }
-
-  function groundOf(sea) {
-    const { world } = app;
-    const { festive } = world;
-    const built = world.built[sea];
-    const key = `${sea} ${built} ${festive.id} ${festive.year}`;
-    if (last?.key !== key) last = { key, ground: new Ground(sea, built, festive.meshes[0]?.geometry) };
-    return last.ground;
-  }
+  let on = null; // { sea, game, walkers, legs, laughs, end, over, lesson }
   const heard = (type, more) => app.sound.event({ type, ...more }, null);
   // De quel côté et à quelle distance, vu d'ici.
   function aside({ x, z }) {
@@ -48,8 +36,9 @@ export function makeSeek(app) {
     world.dawnGoal = world.dawn = 1;
     world.noon = 0;
     world.daylight = morning(0.35);
-    const game = new Seek({ sea, ground: groundOf(sea), you: saved().keeper, seed: 1 + Math.floor(Math.random() * 1e6) });
-    on = { sea, game, walkers: new Walkers(world, game), stick: null, turn: null, keys: new Set(), laughs: [], end: 0, over: false, lesson: !Object.keys(saved().cache).length };
+    const game = new Seek({ sea, ground: app.ground(sea), you: saved().keeper, seed: 1 + Math.floor(Math.random() * 1e6) });
+    const walkers = new Walkers(world, game);
+    on = { sea, game, walkers, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)), laughs: [], end: 0, over: false, lesson: !Object.keys(saved().cache).length };
     if (!saved().seen.cache) {
       saved().seen.cache = true;
       save();
@@ -132,8 +121,7 @@ export function makeSeek(app) {
       }
     } else if (e.type === 'fini') {
       on.end = PARADE;
-      on.stick = null;
-      ui.seekStick(null);
+      on.legs.rest();
       ui.hint('');
       app.sound.scene(e.won ? 'gagne' : 'aube', on.sea);
       ui.seekCount(e.won ? 'Tous trouvés !' : 'Temps écoulé');
@@ -157,20 +145,6 @@ export function makeSeek(app) {
     }));
   }
 
-  const FLY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
-  const TURN = { KeyQ: -1, KeyE: 1 };
-  const spin = (a) => (on.walkers.cam.yaw = wrap(on.walkers.cam.yaw + a));
-
-  // De l'écran à l'île : pousser vers le haut, c'est aller droit devant la caméra.
-  function wish() {
-    const keys = [...on.keys].filter((k) => FLY[k]).reduce(([x, y], k) => [x + FLY[k][0], y + FLY[k][1]], [0, 0]);
-    let [x, y] = keys[0] || keys[1] ? keys : on.pad ?? on.stick?.push ?? [0, 0];
-    const long = Math.hypot(x, y);
-    if (long > 1) [x, y] = [x / long, y / long];
-    const { yaw } = on.walkers.cam;
-    return { x: -y * Math.cos(yaw) - x * Math.sin(yaw), z: -y * Math.sin(yaw) + x * Math.cos(yaw) };
-  }
-
   const actions = {
     cache: () => {
       leave();
@@ -188,9 +162,8 @@ export function makeSeek(app) {
     step(dt) {
       if (!on || app.mode !== 'cache') return;
       const { game } = on;
-      for (const k of on.keys) if (TURN[k]) spin(TURN[k] * 2.2 * dt);
-      if (on.look) spin(on.look * 2.4 * dt);
-      game.step(dt * (app.calm ? 0.85 : 1), wish());
+      const wish = on.legs.step(dt);
+      game.step(dt * (app.calm ? 0.85 : 1), wish);
       game.takeEvents().forEach(handle);
       if (on.over) {
         if (Math.random() < dt * 0.9) on.walkers.hop(game.hiders[Math.floor(Math.random() * game.hiders.length)].id);
@@ -203,56 +176,26 @@ export function makeSeek(app) {
     grab(e) {
       if (!on) return false;
       if (on.over || on.end) return true;
-      e.target.setPointerCapture?.(e.pointerId);
-      // Le premier doigt marche, le second tourne la tête. À la souris, c'est le bouton de droite.
-      if (on.stick || e.button === 2) on.turn = { id: e.pointerId, x: e.clientX };
-      else on.stick = { id: e.pointerId, at: [e.clientX, e.clientY], push: [0, 0] };
-      on.walkers.cam.held = !!on.turn;
+      on.legs.grab(e);
       return true;
     },
     drag(e) {
       if (!on) return false;
-      const { stick, turn } = on;
-      if (turn?.id === e.pointerId) {
-        spin((e.clientX - turn.x) * 0.0062);
-        turn.x = e.clientX;
-      } else if (stick?.id === e.pointerId) {
-        let [x, y] = [e.clientX - stick.at[0], e.clientY - stick.at[1]];
-        const long = Math.hypot(x, y);
-        // Trop loin, le manche suit le doigt : on peut repartir dans l'autre sens sans tout refaire.
-        if (long > REACH) {
-          const k = 1 - REACH / long;
-          stick.at = [stick.at[0] + x * k, stick.at[1] + y * k];
-          [x, y] = [x - x * k, y - y * k];
-        }
-        stick.push = long < 7 ? [0, 0] : [x / REACH, y / REACH];
-        app.ui.seekStick(stick.at, [x, y]);
-      }
+      on.legs.drag(e);
       return true;
     },
     drop(e) {
       if (!on) return false;
-      if (on.stick?.id === e.pointerId) {
-        on.stick = null;
-        app.ui.seekStick(null);
-      }
-      if (on.turn?.id === e.pointerId) on.turn = null;
-      on.walkers.cam.held = !!on.turn;
+      on.legs.drop(e);
       return true;
     },
     key(e, down = true) {
       if (!on || on.over) return false;
-      if (!down) return on.keys.delete(e.code);
-      if (!FLY[e.code] && !TURN[e.code]) return false;
-      on.keys.add(e.code);
-      e.preventDefault();
-      return true;
+      return on.legs.key(e, down);
     },
     pad(p) {
       if (!on || on.over) return false;
-      const aim = p.aim.map((v) => v / SPEED);
-      on.pad = Math.hypot(...aim) > 0.15 ? aim : null;
-      on.look = p.look[0];
+      on.legs.pad(p);
       if (p.pause) actions['cache-fin']();
       return true;
     },

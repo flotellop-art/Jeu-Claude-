@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-9332a2bcae3f';
+const CACHE = 'le-phare-f3d73645d324';
 const FILES = [
   './',
   'index.html',
@@ -78,6 +78,10 @@ const FILES = [
   'js/fogui.js',
   'js/fogview.js',
   'js/fogwatch.js',
+  'js/folk.js',
+  'js/folkplay.js',
+  'js/folkui.js',
+  'js/foot.js',
   'js/fx.js',
   'js/galas.js',
   'js/gamepad.js',
@@ -108,6 +112,7 @@ const FILES = [
   'js/lamparoui.js',
   'js/lamparoview.js',
   'js/lap.js',
+  'js/legs.js',
   'js/letters.js',
   'js/looks.js',
   'js/main.js',

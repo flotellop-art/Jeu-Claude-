@@ -89,6 +89,17 @@ export class Ground {
     }
     return far;
   }
+  // Peut-on y aller tout droit, sans se cogner ni sauter une marche ?
+  straight(a, b) {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (CELL * 0.15));
+    let last = this.cell(a.x, a.z);
+    for (let i = 1; i <= n; i++) {
+      const k = this.cell(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n);
+      if (k !== last && (!this.free[k] || Math.abs(this.top[k] - this.top[last]) > STEP)) return false;
+      last = k;
+    }
+    return true;
+  }
   // Voit-on d'un point à l'autre, sans mur entre les deux ?
   sees(a, b) {
     const long = Math.hypot(b.x - a.x, b.z - a.z);

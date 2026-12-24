@@ -177,6 +177,7 @@ export class World {
     this.arts = newArts();
     this.helm = newHelm();
     this.deck = null; // en balade : voir safariview.js
+    this.crowd = null; // les gardiens, à pied sur l'île : voir seekview.js
     this.marks = new SkyMarks(this.scene);
     this.breeze = new Breeze();
     this.breeze.hang(this);
@@ -696,7 +697,7 @@ export class World {
       const { half, near, s, dist, eye } = this.frameVisit(wide);
       // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
       const yard = v.tower === 'facade';
-      const flat = (this.h < 480 && wide > 1.2) || (v.tower && wide > 1.1);
+      const flat = (this.h < 480 && wide > 1.2) || (v.tower && wide > 1.1) || (!v.frame && wide > 1.25 && this.w > 760);
       const aside = flat && !v.bare ? dist * half * wide * 0.3 : 0;
       const below = flat || v.bare ? 0 : dist * half * (yard ? 0.37 : wide < 0.85 ? 0.3 : 0.2);
       const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, eye - below, s.z + Math.sin(c.yaw) * aside);
@@ -2001,7 +2002,7 @@ export class World {
       if (this.nap) this.glow.put(-125, 2.2, -215, 4.5 + Math.sin(t * 1.7) * 0.6, CREAM, 0.9 * (1 - this.dawn)); // un grain de riz, à l'ouest
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
-    this.deck?.draw?.(this, dt); // à pied : voir seekview.js
+    this.crowd?.draw(dt); // les gens de l'île : voir seekview.js
     drawGhost(this, night?.beam.R ?? 0, dt);
     if (this.gears.value) turnWheels(this, night, dt);
     const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);

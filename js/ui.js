@@ -37,6 +37,7 @@ import { FOG_SCREENS } from './fogui.js';
 import { STAR_SCREENS } from './starui.js';
 import { SAFARI_SCREENS } from './safariui.js';
 import { SEEK_SCREENS } from './seekui.js';
+import { FOLK_SCREENS } from './folkui.js';
 import { TODAY_SCREENS } from './todayui.js';
 import { CONTENTS_SCREENS } from './contentsui.js';
 import { RELAY_SCREENS } from './relayui.js';
@@ -46,12 +47,11 @@ import { ALMANAC_SCREENS } from './almanacui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { WORDS_LONG, cleanWords } from './greetings.js';
-import { stars, door } from './bits.js';
+import { LATER, stars, door } from './bits.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
 const $ = (id) => document.getElementById(id);
-const LATER = ['Voir à l’aube', 'Voir de jour', 'Voir de nuit']; // la lumière d'après, selon `world.hour`
 const el = (tag, cls, html) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -691,14 +691,14 @@ export class UI {
       ? [SEAS[sea].name, `${fmt(saved)} ${many(saved, 'navire sauvé')} ici`, more]
       : i < n ? [list[i].name, `Construction ${i + 1} sur ${list.length}`, list[i].text] : ['Terrain libre', `Construction ${i + 1} sur ${list.length}`, `Il faut ${GOALS[i]} navires sauvés dans cette mer. Tu en es à ${fmt(saved)}.`];
     const html = `
-      <div class="mers">
+      <div class="mers autour">
         <button class="fleche" data-do="ile-voir" data-arg="${i < 0 ? list.length - 1 : i - 1}" aria-label="Construction précédente">${chevronSvg}</button>
         <div aria-live="polite"><b>${name}</b><span>${sub}</span>
           <i>${list.map((_, k) => `<u class="${k === i ? 'ici' : ''}${k < n ? ' gagnee' : ''}"></u>`).join('')}</i></div>
         <button class="fleche" data-do="ile-voir" data-arg="${i === list.length - 1 ? -1 : i + 1}" aria-label="Construction suivante">${chevronSvg}</button>
         <p>${text}</p>
       </div>
-      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="cache">${ICONS.cache}Cache-cache</button><button class="fin" data-do="ile-heure">${LATER[hour]}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
+      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="promenade">${ICONS.bottes}À pied</button><button class="fin" data-do="cache">${ICONS.cache}Cache-cache</button><button class="fin" data-do="ile-heure">${LATER[hour]}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
     this.legend(html);
   }
 
@@ -1317,4 +1317,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, SEEK_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, CONTENTS_SCREENS, RELAY_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, SEEK_SCREENS, FOLK_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, CONTENTS_SCREENS, RELAY_SCREENS);

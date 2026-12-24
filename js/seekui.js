@@ -72,7 +72,7 @@ export const SEEK_SCREENS = {
     }
   },
   // Le manche apparaît sous le doigt. `at` : là où il s'est posé, `to` : là où il est, ou rien.
-  seekStick(at, to) {
+  stick(at, to) {
     const stick = this.screen.querySelector('.manche');
     if (!stick) return;
     stick.hidden = !at;

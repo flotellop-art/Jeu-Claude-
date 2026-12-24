@@ -1,5 +1,5 @@
-// « Cache-cache », l'image : les petits gardiens à pied, et la caméra qui marche derrière nous.
-// Les règles sont dans seek.js. Les modèles regardent vers +x, les pieds à y = 0, et font un peu plus d'une unité de haut.
+// À pied sur l'île, l'image : les petits gardiens, et la caméra qui marche derrière nous.
+// Les règles sont dans seek.js pour « Cache-cache », dans folk.js pour la promenade. Les modèles regardent vers +x, les pieds à y = 0, et font un peu plus d'une unité de haut.
 import { AdditiveBlending, Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { clamp, wrap } from './space.js';
@@ -105,16 +105,68 @@ function disc() {
   return b.build();
 }
 
-export class Walkers {
-  constructor(world, game) {
+// Des gardiens debout sur l'île, vus de loin ou de près.
+export class Crowd {
+  // `ground` : le sol qu'ils ont sous les pieds, pour savoir d'où on les voit.
+  constructor(world, people, ground) {
     this.w = world;
-    this.game = game;
-    this.list = [game.hero, ...game.hiders].map((who, i) => {
+    this.ground = ground;
+    this.list = people.map((who, i) => {
       const mesh = world.add(new Mesh(world.model(`a-pied-${who.id}`, () => walker(who.id)), world.objMat({ base: 1.45 })));
       mesh.rotation.order = 'YXZ';
       const shade = world.add(new Mesh(world.model('ombre-ronde', disc), world.objMat({ base: 1, opacity: 0.4 })));
-      return { who, mesh, shade, beat: i * 1.7, hop: 0, lift: 0 };
+      return { who, mesh, shade, beat: i * 1.7, hop: 0, size: 1, here: true };
     });
+    world.crowd = this;
+    this.draw(0);
+  }
+  drop() {
+    const { w } = this;
+    for (const { mesh, shade } of this.list) for (const m of [mesh, shade]) w.drop({ mesh: m });
+    if (w.crowd === this) w.crowd = null;
+  }
+  // Qui est dehors en ce moment : les autres rapetissent, et réapparaissent. `now` : tout de suite.
+  show(ids, now = false) {
+    for (const o of this.list) {
+      o.here = ids.includes(o.who.id);
+      if (now) o.size = o.here ? 1 : 0;
+    }
+  }
+  // Un petit saut de joie.
+  hop(id, k = 1) {
+    const o = this.list.find((q) => q.who.id === id);
+    if (o) o.hop = k;
+  }
+  // Appelée à chaque image par le monde (scene.js).
+  draw(dt) {
+    for (const o of this.list) this.pose(o, dt);
+  }
+  pose(o, dt) {
+    const { who, mesh, shade } = o;
+    const t = this.w.time;
+    const pace = clamp((who.v ?? 0) / 4, 0, 1);
+    o.beat += dt * (5 + 9 * pace) * (pace > 0.05 ? 1 : 0.35);
+    o.hop = Math.max(0, o.hop - dt * 1.1);
+    o.size += ((o.here ? 1 : 0) - o.size) * Math.min(1, dt * 5);
+    mesh.visible = shade.visible = o.size > 0.03;
+    const joy = o.hop > 0 ? Math.abs(Math.sin(o.hop * TAU * 1.5)) * 0.5 * Math.min(1, o.hop * 2) : 0;
+    const swim = who.id === 'corbin' ? 0.1 + Math.sin(t * 2.1) * 0.04 : 0;
+    mesh.position.set(who.x, who.y + Math.abs(Math.sin(o.beat)) * 0.1 * pace + joy + swim, who.z);
+    // Caché, on se fait tout petit, et l'on pouffe.
+    const crouch = who.state === 'cache' ? 0.86 + (who.laugh > 6.6 ? Math.sin(t * 24) * 0.02 : 0) : 1 + Math.sin(t * 2.6 + o.beat) * 0.012 * (1 - pace);
+    const counting = who === this.game?.hero && this.game.wait > 0;
+    mesh.scale.set(2 - crouch, crouch, 2 - crouch).multiplyScalar(o.size);
+    mesh.rotation.set(Math.sin(o.beat) * 0.13 * pace, -who.h, counting ? -0.16 : -0.1 * pace);
+    shade.position.set(who.x, who.y + 0.035, who.z);
+    shade.scale.setScalar((1 - joy * 0.5) * o.size);
+  }
+}
+
+// Celui qu'on mène, le premier, et les autres : la caméra nous suit.
+export class Walkers extends Crowd {
+  constructor(world, game) {
+    super(world, [game.hero, ...game.hiders], game.ground);
+    this.game = game;
     // Derrière un mur, on se devine à travers : la même silhouette, dessinée là où quelque chose la cache.
     const { mesh } = this.list[0];
     for (const o of this.list) o.mesh.renderOrder = 2;
@@ -123,46 +175,22 @@ export class Walkers {
     Object.assign(this.ghost.material, { depthFunc: BEHIND, depthWrite: false, blending: AdditiveBlending });
     this.ghost.rotation.order = 'YXZ';
     this.cam = { yaw: game.hero.h, pitch: LOW, back: 3.4, x: game.hero.x, y: game.hero.y, z: game.hero.z };
-    // `draw` : appelée à chaque image par le monde (scene.js), comme le pont de la Bernique.
-    world.deck = { x: 0, y: 0, high: 6, yaw: 0, pitch: 0, roll: 0, fov: 50, draw: (w, dt) => this.draw(dt) };
+    world.deck = { x: 0, y: 0, high: 6, yaw: 0, pitch: 0, roll: 0, fov: 50, walk: true };
     this.draw(0);
   }
   drop() {
-    const { w } = this;
-    for (const { mesh, shade } of this.list) for (const m of [mesh, shade]) w.drop({ mesh: m });
-    w.drop({ mesh: this.ghost });
-    if (w.deck?.draw) w.deck = null;
-  }
-  // Un petit saut de joie.
-  hop(id) {
-    const o = this.list.find((q) => q.who.id === id);
-    if (o) o.hop = 1;
+    super.drop();
+    this.w.drop({ mesh: this.ghost });
+    if (this.w.deck?.walk) this.w.deck = null;
   }
 
   draw(dt) {
-    for (const o of this.list) this.pose(o, dt);
+    super.draw(dt);
+    if (!this.ghost) return;
     const { mesh } = this.list[0];
     for (const k of ['position', 'rotation', 'scale']) this.ghost[k].copy(mesh[k]);
     this.follow(dt);
   }
-  pose(o, dt) {
-    const { who, mesh, shade } = o;
-    const t = this.w.time;
-    const pace = clamp((who.v ?? 0) / 4, 0, 1);
-    o.beat += dt * (5 + 9 * pace) * (pace > 0.05 ? 1 : 0.35);
-    o.hop = Math.max(0, o.hop - dt * 1.1);
-    const joy = o.hop > 0 ? Math.abs(Math.sin(o.hop * TAU * 1.5)) * 0.5 * Math.min(1, o.hop * 2) : 0;
-    const swim = who.id === 'corbin' ? 0.1 + Math.sin(t * 2.1) * 0.04 : 0;
-    mesh.position.set(who.x, who.y + Math.abs(Math.sin(o.beat)) * 0.1 * pace + joy + swim, who.z);
-    // Caché, on se fait tout petit, et l'on pouffe.
-    const crouch = who.state === 'cache' ? 0.86 + (who.laugh > 6.6 ? Math.sin(t * 24) * 0.02 : 0) : 1 + Math.sin(t * 2.6 + o.beat) * 0.012 * (1 - pace);
-    const counting = who === this.game.hero && this.game.wait > 0;
-    mesh.scale.set(2 - crouch, crouch, 2 - crouch);
-    mesh.rotation.set(Math.sin(o.beat) * 0.13 * pace, -who.h, counting ? -0.16 : -0.1 * pace);
-    shade.position.set(who.x, who.y + 0.035, who.z);
-    shade.scale.setScalar(1 - joy * 0.5);
-  }
-
   // Derrière nous, un peu au-dessus ; plus haut quand une maison est entre les deux.
   follow(dt) {
     const { cam, game, w } = this;

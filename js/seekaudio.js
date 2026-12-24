@@ -16,6 +16,14 @@ function giggle(s, t, { who, near }) {
 
 export const SEEK_SOUNDS = {
   pouffe: giggle,
+  // Quelqu'un parle : sa voix, sans les mots.
+  parle: (s, t, { who, n = 5 }) => {
+    for (let i = 0; i < n; i++) {
+      const f = (PITCH[who] ?? 500) * [0.62, 0.7, 0.58, 0.66, 0.74, 0.6][(i * 5 + n) % 6] * (i === n - 1 ? 0.86 : 1);
+      s.tone('triangle', f, t + i * 0.105, 0.014, 0.055, 0.075, s.sfx, 0.93);
+      s.hiss(t + i * 0.105, 0.01, 0.014, 0.04, 'bandpass', f * 3.2, 2);
+    }
+  },
   // Il file : quatre pas pressés et un souffle.
   zou: (s, t, { near }) => {
     for (let i = 0; i < 5; i++) s.hiss(t + i * 0.085, 0.002, 0.06 + 0.1 * near, 0.035, 'bandpass', 700 + (i % 2) * 260, 1.4);
