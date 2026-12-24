@@ -1615,6 +1615,7 @@ function readPads(dt) {
       document.body.classList.add('manette');
       sound.unlock();
     }
+    if (p.used && radio.stir()) return;
     if (paired()) {
       padPost(p, k, dt);
       return;
@@ -1962,7 +1963,7 @@ function frame(now) {
   }
   advance(dt);
   // En pause ou devant la liste du cabinet, rien ne bouge : l'image reste, la batterie aussi.
-  const still = mode === 'pause' || mode === 'atelier' || strolls.still;
+  const still = mode === 'pause' || mode === 'atelier' || strolls.still || radio.asleep;
   if (!still || stale) world.render();
   stale = !still;
   film.develop();

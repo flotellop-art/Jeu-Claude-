@@ -85,6 +85,7 @@ export class Sound {
     this.bar = 0;
     this.nextBar = 0;
     this.ducked = false;
+    this.shy = 1; // la force de tout, quand la veilleuse baisse
     this.guests = 0; // jusqu'à quand un orchestre de passage joue à la place du nôtre
     this.lastLit = new Set();
     this.lastTing = 0;
@@ -203,14 +204,19 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const k = this.ducked ? 0.35 : 1;
-    this.effects.gain.setTargetAtTime(s.son ? 0.9 : 0, t, 0.08);
-    this.air.gain.setTargetAtTime(s.son ? 0.5 * k : 0, t, 0.15);
+    this.effects.gain.setTargetAtTime(s.son ? 0.9 * this.shy : 0, t, 0.08);
+    this.air.gain.setTargetAtTime(s.son ? 0.5 * k * this.shy : 0, t, 0.15);
     // Chaque mer ramenée à la même force. Sur un disque, le combat d'un maître ne couvre pas le reste.
     const even = (this.sceneName === 'chant' ? 1 : THEMES[this.sea]?.level ?? 1) * (this.sky.disc && this.sceneName === 'boss' ? 0.75 : 1);
-    this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * even * (this.guests ? 0.12 : 1) : 0, t, 0.15);
+    this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * even * this.shy * (this.guests ? 0.12 : 1) : 0, t, 0.15);
   }
   duck(on) {
     this.ducked = on;
+    this.levels(this.settings);
+  }
+  // Tout baisse ensemble, de 1 à 0.
+  soft(k) {
+    this.shy = k;
     this.levels(this.settings);
   }
   // Une prise pour enregistrer ce qu'on entend, ou null si le son n'est pas ouvert. `tape(false)` la débranche.

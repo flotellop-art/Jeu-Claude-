@@ -75,10 +75,10 @@ function bench(data) {
   const said = (name) => (...a) => log.push([name, ...a]);
   let html = '';
   const app = {
-    mode: 'titre', canvas: { classList: { add: () => {}, remove: () => {} } }, leave: said('sortie'),
-    world: { seaId: 'cap', pulse: 0, dawnGoal: 0, setSea(id) { this.seaId = id; } },
-    sound: { hidden: said('coupe'), lift: said('aiguille'), scene: said('scene'), event: () => {}, loud: () => 0.5 },
-    ui: { legend: (t) => (html = t), show: (_, t) => (html = t), voice: (_, t) => t, jumps: () => '', watchJumps: () => {}, screen: { classList: { toggle: () => {} }, querySelector: () => null } },
+    mode: 'titre', canvas: { style: {}, classList: { add: () => {}, remove: () => {} } }, leave: said('sortie'),
+    world: { seaId: 'cap', pulse: 0, dawnGoal: 0, setSea(id) { this.seaId = id; }, visit: null, startShow() { this.visit = { yaw: 0 }; } },
+    sound: { hidden: said('coupe'), lift: said('aiguille'), scene: said('scene'), event: () => {}, loud: () => 0.5, soft: said('baisse') },
+    ui: { legend: (t) => (html = t), show: (_, t) => (html = t), voice: (_, t) => t, jumps: () => '', watchJumps: () => {}, hint: said('bulle'), screen: { classList: { list: new Set(), toggle: () => {}, add(c) { this.list.add(c); }, remove(c) { this.list.delete(c); } }, querySelector: () => null } },
   };
   return { app, log, radio: makeRadio(app), html: () => html };
 }
@@ -132,4 +132,39 @@ test('tous les disques passent, et l’écran les nomme', () => {
   }
   radio.actions['radio-fin']();
   assert.equal(app.mode, 'titre');
+});
+
+test('la veilleuse : les boutons s’effacent, puis tout s’éteint à l’heure dite', () => {
+  const { app, log, radio, html } = bench(complete({}));
+  const { classList } = app.ui.screen;
+  const last = (name) => log.filter(([n]) => n === name).at(-1)?.[1];
+  radio.actions.radio();
+  radio.actions.disque('cap-titre');
+  assert.match(html(), /Veilleuse : sans fin/);
+  radio.actions.veilleuse();
+  assert.match(html(), /s’éteint dans 15 min/);
+  for (let t = 0; t < 14; t += 0.05) radio.step(0.05);
+  assert.ok(classList.list.has('repos'));
+  const yaw = app.world.visit.yaw;
+  radio.step(1);
+  assert.ok(app.world.visit.yaw > yaw, 'le tour de l’île');
+  assert.equal(radio.stir(), true, 'le premier geste ramène les boutons');
+  assert.equal(radio.stir(), false, 'le second fait ce qu’il doit');
+  assert.ok(!classList.list.has('repos') && app.world.visit === null);
+  for (let t = 14; t < 850; t += 0.05) radio.step(0.05);
+  assert.ok(last('baisse') < 0.75 && last('baisse') > 0.2);
+  assert.ok(Number(app.canvas.style.opacity) < 0.8);
+  assert.equal(radio.playing, true);
+  for (let t = 850; t < 920; t += 0.05) radio.step(0.05);
+  assert.equal(radio.asleep, true);
+  assert.equal(radio.playing, false, 'le téléphone peut dormir aussi');
+  assert.match(html(), /Bonne nuit/);
+  assert.equal(last('coupe'), true);
+  assert.equal(radio.back(), true);
+  assert.equal(radio.asleep, false);
+  assert.equal(app.canvas.style.opacity, '');
+  assert.equal(last('baisse'), 1);
+  assert.match(html(), /Reprendre/);
+  for (let i = 0; i < 4; i++) radio.actions.veilleuse();
+  assert.match(html(), /sans fin/);
 });

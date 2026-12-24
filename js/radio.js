@@ -6,6 +6,7 @@ import { ORDERS, ROOMS, after, collection, owned, shelf, wayTo } from './discs.j
 import { Reader } from './reader.js';
 import { chips } from './bits.js';
 import { save, saved } from './save.js';
+import { makeBedside } from './bedside.js';
 import { plural } from './text.js';
 
 const LABELS = {
@@ -13,6 +14,7 @@ const LABELS = {
 };
 const bars = '<path d="M7 5h4v14H7zM14 5h4v14h-4z" fill="currentColor"/>';
 const arrow = '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>';
+const moon = '<path d="M19.500 14.600A8 8 0 0 1 9.400 4.500 8 8 0 1 0 19.500 14.600z" fill="currentColor"/>';
 const sign = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const iconOf = (disc) => (disc.gala ? ICONS[disc.gala] : disc.song ? ICONS.partition : ICONS[disc.sea === 'route' ? 'sextant' : SEAS[disc.sea].boss]);
 // Le disque : des sillons, une étiquette aux couleurs de la mer, et un trait qui dit où l'on en est.
@@ -23,6 +25,20 @@ export function makeRadio(app) {
   let from = 'titre'; // l'écran d'où l'on vient
   let view = 'liste'; // liste ou mer
   let tick = 0;
+  const lamp = makeBedside(app);
+  // Les boutons se sont effacés : le premier geste les ramène, et rien d'autre. Au doigt, le clic qui suit tomberait
+  // sur un bouton à peine revenu : il ne compte pas non plus.
+  let woke = 0;
+  for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'click']) globalThis.addEventListener?.(type, (e) => {
+    if (app.mode !== 'radio' || !on || (type === 'pointermove' && !e.movementX && !e.movementY)) return;
+    const late = type === 'click' && e.timeStamp - woke < 900;
+    if (type === 'click') woke = 0;
+    else if (!lamp.stir() || type === 'pointermove') return;
+    else if (type === 'pointerdown') woke = e.timeStamp;
+    if (type === 'click' && !late) return;
+    e.stopPropagation();
+    if (type === 'keydown' || late) e.preventDefault();
+  }, true);
 
   const order = () => (Object.hasOwn(ORDERS, saved().settings.disques) ? saved().settings.disques : 'suite');
   const list = () => collection(saved());
@@ -79,6 +95,7 @@ export function makeRadio(app) {
           <button class="fleche" data-do="disque-saut" data-arg="-1" aria-label="Disque précédent">${chevronSvg}</button>
           <button class="fleche jouer" data-do="disque-pause" aria-label="${still ? 'Reprendre' : 'Pause'}">${sign(still ? arrow : bars)}</button>
           <button class="fleche apres" data-do="disque-saut" data-arg="1" aria-label="Disque suivant">${chevronSvg}</button>
+          <button class="lune" data-do="veilleuse" aria-label="Veilleuse : ${lamp.span ? `s’éteint dans ${minutesLeft()} min` : 'sans fin'}" aria-pressed="${lamp.span > 0}">${sign(moon)}<small>${lamp.span ? `${minutesLeft()} min` : 'Veilleuse'}</small></button>
         </div>
         ${chips('disque-ordre', Object.entries(ORDERS), order())}
       </div>
@@ -107,10 +124,21 @@ export function makeRadio(app) {
       <div class="pile bas"><button class="gros" data-do="radio-fin" data-retour>Retour au carnet</button></div></section>`);
     app.ui.watchJumps();
   }
-  // Le trait autour du disque, et la lampe qui suit la musique.
+  const minutesLeft = () => Math.max(1, Math.ceil(lamp.left / 60));
+  // Le trait autour du disque, et les minutes qui restent à la veilleuse.
   function mark() {
+    const late = lamp.span && app.ui.screen.querySelector('.lune small');
+    if (late && late.textContent !== `${minutesLeft()} min`) late.textContent = `${minutesLeft()} min`;
     const el = app.ui.screen.querySelector('.galette');
     el?.style.setProperty('--fait', (100 * Math.min(1, Math.max(0, on.t / on.disc.secs))).toFixed(1));
+  }
+
+  // La minuterie est passée. L'écran reste noir, et le téléphone peut s'endormir aussi.
+  function sleep() {
+    on.still = true;
+    app.world.pulse = 0;
+    app.sound.hidden(true);
+    app.ui.show('dodo', '<button data-do="reveil" data-retour><b>Bonne nuit</b><span>Touche pour rallumer</span></button>');
   }
 
   const actions = {
@@ -139,6 +167,16 @@ export function makeRadio(app) {
       save();
       show();
     },
+    veilleuse: () => {
+      lamp.turn();
+      show();
+      app.ui.hint(lamp.span ? `La musique et la lampe s’éteindront dans ${lamp.span} minutes.` : 'La lampe reste allumée.', 3200);
+    },
+    reveil: () => {
+      lamp.stop();
+      view = 'mer';
+      show();
+    },
     disques: () => {
       const { id } = on.disc;
       view = 'liste';
@@ -151,6 +189,7 @@ export function makeRadio(app) {
     },
     'radio-fin': () => {
       const played = on;
+      lamp.stop();
       on = null;
       app.world.pulse = 0;
       app.mode = from;
@@ -170,10 +209,14 @@ export function makeRadio(app) {
   return {
     actions,
     get still() { return Boolean(on?.still); },
+    get asleep() { return lamp.asleep; },
+    // Un geste à la manette. Vrai s'il n'a servi qu'à ramener les boutons.
+    stir: () => app.mode === 'radio' && !!on && lamp.stir(),
     get playing() { return Boolean(on && !on.still); },
     back() {
       if (app.mode !== 'radio') return false;
-      if (view === 'mer') actions.disques();
+      if (lamp.asleep) actions.reveil();
+      else if (view === 'mer') actions.disques();
       else actions['radio-fin']();
       return true;
     },
@@ -181,6 +224,7 @@ export function makeRadio(app) {
       if (app.mode !== 'radio' || !on) return;
       app.world.pulse += ((on.still ? 0 : app.sound.loud()) - app.world.pulse) * Math.min(1, dt * 14);
       if (on.still) return;
+      if (lamp.step(dt, view === 'mer')) return sleep();
       on.t += dt;
       on.reader?.step(dt, app.sound);
       if (on.t >= on.disc.secs) return put(order() === 'boucle' ? on.disc : after(list(), on.disc.id, order()));
