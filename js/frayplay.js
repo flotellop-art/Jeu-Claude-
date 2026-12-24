@@ -106,7 +106,7 @@ export function makeFray(app) {
       setTimeout(() => on?.game === game && ui.seekCount(''), 700);
       heard('sifflet-fin');
       if (on.lesson) ui.hint(app.touch ? 'Glisse un doigt pour marcher. Le bouton, ou un toucher n’importe où, lance une boule.' : 'Les flèches pour marcher. Espace, ou un clic, lance une boule.', 6500);
-    } else if (e.type === 'pas') heard('petit-pas');
+    } else if (e.type === 'pas') heard('petit-pas', { snow: !!on.view.prints });
     else if (e.type === 'lance') heard('jette-boule', ear(e));
     else if (e.type === 'roulee') {
       ui.frayPocket(e.left);

@@ -87,7 +87,7 @@ export function makeSeek(app) {
       setTimeout(() => on?.game === game && ui.seekCount(''), 900);
       heard('compte-trois', { n: 4 });
       if (on.lesson) ui.hint(app.touch ? 'Pose le doigt et glisse pour marcher. Tends l’oreille : ils pouffent.' : 'Les flèches pour marcher, ou la souris en glissant. Tends l’oreille : ils pouffent.', 6500);
-    } else if (e.type === 'pas') heard('petit-pas');
+    } else if (e.type === 'pas') heard('petit-pas', { snow: !!on.walkers.prints });
     else if (e.type === 'trouve') {
       ui.seekFound(e.id, game.found);
       walkers.hop(e.id);

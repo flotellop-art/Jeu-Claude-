@@ -136,7 +136,7 @@ export function makeFolk(app) {
   function handle(e) {
     const { folk, walkers } = on;
     const { ui, world } = app;
-    if (e.type === 'pas') app.sound.event({ type: 'petit-pas' }, null);
+    if (e.type === 'pas') app.sound.event({ type: 'petit-pas', snow: !!walkers.prints }, null);
     else if (e.type === 'dit') {
       told[e.id] = folk.hiders.find((o) => o.id === e.id).said;
       ui.hint('');

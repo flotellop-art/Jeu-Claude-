@@ -37,7 +37,13 @@ export const SEEK_SOUNDS = {
     for (let i = 0; i < 5; i++) s.hiss(t + i * 0.085, 0.002, 0.06 + 0.1 * near, 0.035, 'bandpass', 700 + (i % 2) * 260, 1.4);
     s.tone('sine', 420, t, 0.02, 0.05 + 0.05 * near, 0.3, s.sfx, 2.2);
   },
-  'petit-pas': (s, t) => s.hiss(t, 0.002, 0.05, 0.05, 'lowpass', 620 + Math.random() * 260, 0.7),
+  // Dans la neige, le pas crisse : le talon, puis la semelle.
+  'petit-pas': (s, t, { snow }) => {
+    if (!snow) return s.hiss(t, 0.002, 0.05, 0.05, 'lowpass', 620 + Math.random() * 260, 0.7);
+    const f = 1500 + Math.random() * 500;
+    s.hiss(t, 0.004, 0.05, 0.035, 'bandpass', f, 0.9);
+    s.hiss(t + 0.05, 0.012, 0.04, 0.07, 'bandpass', f * 1.35, 1.2, 0.8);
+  },
   'compte-trois': (s, t, { n }) => (n < 4 ? s.wood([0, 67, 69, 71][n], t, 0.16, s.sfx) : [74, 79].forEach((m, i) => s.bell(m, t + i * 0.09, 0.1))),
   // Une note de plus à chaque gardien trouvé.
   'trouve-la': (s, t, { n = 1 }) => {
