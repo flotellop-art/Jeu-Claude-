@@ -13,6 +13,8 @@ import { WARN } from './mirror.js';
 import { tailOf } from './bosses.js';
 import { CALL, KNOCK, MIRAGES } from './monsters.js';
 import { addGear } from './gears.js';
+import { leapAt } from './oddkit.js';
+import { BEAT, glintsOf } from './pastimes.js';
 
 // La ronde que font les nageurs, à l'est de l'île. Les autres se tiennent en son point de départ :
 // de là, on a le phare derrière la pièce et le soleil dans le dos.
@@ -328,7 +330,7 @@ const passing = (type, more) => (n) => {
   return one;
 };
 const SWIMMER = { id: 0, v: 6, r: 1.2, state: 'nage', held: 0 };
-const swims = (who) => [{ name: `${who} passe`, v: 6, shot: 2.2 }, { name: `${who} accompagne`, v: 4, cue: () => ({ type: 'escorte' }), set: (o) => (o.state = 'escorte') }];
+const swims = (who) => [{ name: `${who} passe`, v: 6, shot: 2.2, when: (t) => Math.abs(leapAt(t, 0) - 0.22) < 0.03 }, { name: `${who} accompagne`, v: 4, cue: () => ({ type: 'escorte' }), set: (o) => (o.state = 'escorte') }];
 
 const CHOSES = [
   thing('bouteille', 'cap', 'Bouteille à la mer', [7, 1], 'Quelqu’un écrit, quelqu’un lit. Entre les deux, il y a la mer, et maintenant il y a toi.', (n) => (n.bottle = { ...HOME, t: 30, held: 0 }), [
@@ -366,6 +368,18 @@ const CHOSES = [
   thing('orchestre', 'cap', 'L’orchestre à la dérive', [13, 3, 11], 'Engagé pour une noce, sur l’autre rive. La noce est finie depuis longtemps, mais personne n’a dit d’arrêter.', passing('orchestre', { v: 0, r: 2.8, lit: false, done: false, n: 0 }), [
     { name: 'Ils attendent', v: 2, set: (o) => Object.assign(o, { lit: false, n: 0 }) },
     { name: 'En musique', v: 2, every: [0.3, (o) => ({ type: 'note', x: o.x, y: o.y, i: o.n++ })], cue: () => ({ type: 'ovation' }), set: (o) => (o.lit = true) },
+  ]),
+  thing('moutons', 'cap', 'Le mouton', [7.5, 1.8, 6], 'Il a voulu voir la mer. Les quatre autres ont voulu voir ce qu’il regardait. La bouée est réglementaire.', passing('moutons', { id: 0, v: 1, r: 1.5, fear: 0, hop: 0, state: 'broute' }), [
+    { name: 'Il broute l’écume', v: 1, set: (o) => (o.fear = 0) },
+    { name: 'La lumière !', v: 7, every: [1.9, (o) => ({ type: 'bele', x: o.x, y: o.y })], cue: () => ({ type: 'bele' }), set: (o) => (o.fear = 1) },
+  ]),
+  thing('boule', 'cap', 'La boule à facettes', [16, 4.6, 13], 'Le bal a duré quarante ans. Un matin, on a démonté la piste sans prévenir la boule. Un rien de lumière, et elle recommence.', passing('boule', { v: 0, r: 2.4, spin: 0, a: 0, bar: 0 }), [
+    { name: 'Elle attend', v: 1, set: (o, t, n) => (n.glints = glintsOf(Object.assign(o, { spin: 0, bar: 0 }))) },
+    { name: 'Elle tourne', v: 1, every: [BEAT, (o) => ({ type: 'disco', x: o.x, y: o.y, i: o.bar++ })], cue: () => ({ type: 'fievre' }), set: (o, t, n) => (n.glints = glintsOf(Object.assign(o, { spin: Math.min(1, t), a: t * 0.75 }))) },
+  ]),
+  thing('reverberes', 'cap', 'Le réverbère', [13, 5, 13], 'La ville d’en bas a gardé ses trottoirs, ses réverbères et ses allumeurs. Il ne lui manque que le soir.', passing('reverberes', { id: 0, v: 0, r: 1.2, on: false, glow: 0, up: 1, held: 0 }), [
+    { name: 'Éteint', set: (o) => (o.glow = 0) },
+    { name: 'Allumé', every: [3, (o) => ({ type: 'montre', x: o.x, y: o.y, i: o.id })], cue: (o) => ({ type: 'montre', i: o.id }), set: (o, t) => (o.glow = Math.max(0.45, 1 - cycle(t, 3) * 0.9)) },
   ]),
   thing('iceberg', 'glace', 'Iceberg', [12, 2.6], 'Neuf dixièmes sous l’eau. Le dernier dixième suffit largement.', (n) => Object.assign(n.addIce(HOME, 4.2, 0), { vx: 0, vy: 0, seen: 1 }), [
     { name: 'Il dérive', set: (o) => (o.r = 4.2) }, { name: 'Il fond', set: (o, t) => Object.assign(o, { lit: true, r: 4.2 - 2.2 * swell(t, 6) }) },
@@ -410,7 +424,7 @@ const ELSEWHERE = {
   souveraine: (d) => !!d.fleet['La Souveraine'],
   remorqueur: (d) => !!d.wonders.vaillant,
   traineau: (d) => !!d.seen.traineau,
-  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'patineur', 'poisson', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre'].map((id) => [id, (d) => !!d.seen[id]])),
+  ...Object.fromEntries(['canard', 'dauphin', 'beluga', 'oie', 'fennec', 'patineur', 'poisson', 'regate', 'contrebandier', 'dormeur', 'sousmarin', 'orchestre', 'moutons', 'boule', 'reverberes'].map((id) => [id, (d) => !!d.seen[id]])),
   bouteille: (d) => !!d.seen.bouteille || Object.keys(d.letters).length > 0,
 };
 export function met(piece, data, all = false) {

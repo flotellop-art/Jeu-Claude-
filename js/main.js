@@ -35,7 +35,7 @@ import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
-import { newsOf } from './gazette.js';
+import { ODDITIES, newsOf } from './gazette.js';
 import { light, makePress } from './press.js';
 import { makeFilm } from './film.js';
 import { FEATS, Tracker } from './feats.js';
@@ -446,8 +446,8 @@ function curtain({ wishless, ...intro }) {
 
 // Ce que la Gazette retiendra de cette nuit.
 function gather() {
-  (run.news ??= []).push(newsOf(night, log.ships, (id) => crews.get(id)?.hull, run.guest));
-  run.guest = '';
+  (run.news ??= []).push(newsOf(night, log.ships, (id) => crews.get(id)?.hull, run.guest, run.oddity));
+  run.guest = run.oddity = '';
 }
 
 function finishNight() {
@@ -1513,6 +1513,7 @@ function react(events) {
       saved().seen.traineau = true;
     } else if (SURPRISES[e.type]) meet(e.type);
     else if (ODD_SAYS[e.type]) {
+      if (ODDITIES[e.type]) run.oddity = e.type; // la Gazette en parlera
       const p = world.project(e.x, e.y, 8);
       const words = ODD_SAYS[e.type](e);
       if (words) ui.float(words, p.x, p.y);
@@ -1606,6 +1607,13 @@ const ODD_SAYS = {
   surface: (e) => `Trouvé ! +${e.points}`,
   cachette: () => 'Il a gagné, il s’en va',
   ovation: (e) => `Bravo ! +${e.points}`,
+  bercail: (e) => (e.count < e.of ? `${e.count} sur ${e.of}` : ''),
+  troupeau: (e) => `Tous rentrés ! +${e.points}`,
+  fievre: (e) => `Quelle fièvre ! +${e.points}`,
+  attente: () => 'À toi !',
+  lampe: (e) => (e.count < e.of ? `${e.count} sur ${e.of}` : ''),
+  fausse: (e) => (e.left ? 'Raté : regarde encore' : 'Raté'),
+  bonsoir: (e) => `Bonsoir, bonsoir ! +${e.points}`,
   courrier: () => 'Le bateau-poste !',
   livre: () => 'Courrier livré',
   plongeuse: () => 'Sidonie plonge',

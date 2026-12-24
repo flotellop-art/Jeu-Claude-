@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-838bd3a394a3';
+const CACHE = 'le-phare-8fe8fbdbcfcd';
 const FILES = [
   './',
   'index.html',
@@ -74,9 +74,12 @@ const FILES = [
   'js/nudges.js',
   'js/oasis.js',
   'js/oddities.js',
+  'js/oddkit.js',
   'js/offline.js',
   'js/orchestra.js',
   'js/paint.js',
+  'js/pastimes.js',
+  'js/pastimeview.js',
   'js/pavilions.js',
   'js/photo.js',
   'js/planchart.js',

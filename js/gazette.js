@@ -14,12 +14,12 @@ const NIGHTS_KEPT = 14; // les veilles sans fin ne gardent que leurs dernières 
 // --- Ce que le journal retient d'une nuit --------------------------------------------------
 
 // `ships` : ce que le journal de bord a vu passer (Map id → { type, end, cause }). `nameOf(id)` : le nom sur la coque.
-export function newsOf(night, ships, nameOf, visitor = '') {
+export function newsOf(night, ships, nameOf, visitor = '', oddity = '') {
   const all = [...ships].map(([id, s]) => ({ ...s, name: nameOf(id) ?? '' })).filter((s) => s.name);
   const best = all.filter((s) => s.end === 'port').sort((a, b) => (SHIPS[b.type]?.points ?? 0) - (SHIPS[a.type]?.points ?? 0))[0];
   return {
     w: night.plan.special ?? night.plan.weather, s: night.saved, l: night.lost, k: night.kills, r: night.rescued,
-    x: all.filter((s) => s.end === 'perdu').slice(0, 2).map((s) => [s.name, s.cause ?? 'recif']), b: best ? [best.name, best.type] : null, v: visitor,
+    x: all.filter((s) => s.end === 'perdu').slice(0, 2).map((s) => [s.name, s.cause ?? 'recif']), b: best ? [best.name, best.type] : null, v: visitor, o: oddity,
   };
 }
 // `kind` : '' pour une partie, 'tour' pour la Tournée (`night` compte alors les phares rallumés), 'rush' pour la Grande Veille (les maîtres renvoyés).
@@ -37,7 +37,7 @@ export function readIssue(raw) {
   const news = (Array.isArray(raw.news) ? raw.news : []).filter((n) => n && typeof n === 'object').slice(-NIGHTS_KEPT).map((n) => ({
     w: own(WEATHER, n.w) ? n.w : 'calme', s: count(n.s), l: count(n.l), k: count(n.k), r: count(n.r),
     x: (Array.isArray(n.x) ? n.x : []).filter(Array.isArray).slice(0, 2).map((p) => [word(p[0]), word(p[1])]).filter(([name]) => name),
-    b: Array.isArray(n.b) && word(n.b[0]) ? [word(n.b[0]), word(n.b[1])] : null, v: own(VISITORS, n.v) ? n.v : '',
+    b: Array.isArray(n.b) && word(n.b[0]) ? [word(n.b[0]), word(n.b[1])] : null, v: own(VISITORS, n.v) ? n.v : '', o: own(ODDITIES, n.o) ? n.o : '',
   }));
   return {
     at: count(raw.at, 1e15), no: count(raw.no), day: raw.day, kind: own(TRIPS, raw.kind) ? raw.kind : '', night: count(raw.night, 9999), time: count(raw.time, 1e5), sea: raw.sea, keeper: raw.keeper, won: !!raw.won, score: count(raw.score, 1e9),
@@ -158,6 +158,20 @@ const GREAT = {
   bal: ['Le grand bal', 'On a dansé sur l’eau. Les chaussures sèchent sur toute la jetée.'],
   manege: ['Le grand manège tourne', 'Un tour, un sou. Le maire en a fait neuf.'],
 };
+// Comment a fini l'imprévu de la nuit : l'événement des règles, et ce qu'en dit le journal.
+export const ODDITIES = {
+  adopte: ['Un canard au port', 'Il est jaune, il est immense, il ne paie pas son anneau. Les enfants ont voté pour le garder.'],
+  regatiers: ['La régate est passée', 'Tout le monde a gagné, d’après les participants. Le jury cherche encore l’arrivée.'],
+  pris: ['Contrebande', 'On a saisi trois ballots de chaussettes. L’enquête se réchauffe.'],
+  audience: ['Visite officielle', 'L’invité de marque a serré toutes les mains du port, dont une deux fois.'],
+  songe: ['Chut', 'Un homme a traversé le large dans son lit. Merci de parler bas jusqu’à jeudi.'],
+  reveil: ['Tapage nocturne', 'Un dormeur se plaint d’une lumière dans les yeux. Le phare dit qu’il ne faisait que passer.'],
+  surface: ['Perdu à cache-cache', 'Un sous-marin demande sa revanche, et un endroit moins éclairé.'],
+  ovation: ['Concert en mer', 'L’orchestre a joué jusqu’au bout. Un cargo a dansé. Il s’en excuse auprès du quai.'],
+  troupeau: ['Cinq moutons au port', 'Ils sont arrivés trempés, mais ensemble. On les a comptés. Tout le port s’est endormi.'],
+  fievre: ['La fièvre de la nuit', 'Une boule à facettes dansait au large. Les monstres sont partis sans leur manteau.'],
+  bonsoir: ['Des réverbères au large', 'Il y en a quatre, allumés dans le bon ordre. On cherche maintenant la rue.'],
+};
 const GUESTS = {
   basile: 'Basile vend des bottes. Il n’en vend qu’une à la fois.', goemone: 'Goémone est repartie avec trois recettes et notre grande casserole.', perle: 'Madame Perle a tout regardé de près, surtout ce qui brillait.',
   octave: 'Octave a laissé une chanson. Elle ne veut plus sortir de la tête de personne.', zoe: 'Zoé est passée. Le quai a été réparé, puis recassé, puis réparé.', anatole: 'Anatole a raconté sa traversée. Il en est à la première heure.',
@@ -235,6 +249,7 @@ export function edition(issue) {
   const add = (weight, item) => items.some((it) => it.item[1] === item[1]) || items.push({ weight: weight + rand() * 1.5, item });
   for (const n of news) {
     if (SPECIALS[n.w] && GREAT[n.w]) add(5, GREAT[n.w]);
+    if (ODDITIES[n.o]) add(3.2, ODDITIES[n.o]);
     if (GUESTS[n.v]) add(2.4, [`${VISITORS[n.v].name} de passage`, GUESTS[n.v]]);
   }
   const wrecks = news.flatMap((n) => n.x);

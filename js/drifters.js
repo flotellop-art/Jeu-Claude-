@@ -9,7 +9,7 @@ const SKIN = '#f0c8a4';
 const PATCHES = ['#d6574a', '#f2c33c', '#3f8f9d', '#f7ead0', '#6fae6b', '#e8894a'];
 
 // Une boule à facettes.
-const ball = (b, x, y, z, r, color, glow) => b.lathe(x, z, [{ y: y - r * 0.8, r: r * 0.6, color, glow }, { y: y - r * 0.2, r, color, glow }, { y: y + r * 0.45, r: r * 0.85, color, glow }, { y: y + r * 0.95, r: r * 0.25, color, glow }], 9);
+export const ball = (b, x, y, z, r, color, glow) => b.lathe(x, z, [{ y: y - r * 0.8, r: r * 0.6, color, glow }, { y: y - r * 0.2, r, color, glow }, { y: y + r * 0.45, r: r * 0.85, color, glow }, { y: y + r * 0.95, r: r * 0.25, color, glow }], 9);
 
 // --- Le lit ------------------------------------------------------------------------------
 

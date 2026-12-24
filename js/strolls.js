@@ -30,8 +30,8 @@ export function makeStrolls(app) {
     if (!piece) return;
     const stage = putOnStage(piece);
     app.world.dawnGoal = app.world.dawn = 1;
-    const steps = (stage.pose.shot ?? 1.5) * 30;
-    for (let i = 0; i < steps; i++) {
+    const { shot = 1.5, when = () => true } = stage.pose; // `when` : on attend le bon moment, deux secondes au plus
+    for (let i = 0; i < shot * 30 || (i < (shot + 2) * 30 && !when(app.world.time)); i++) {
       stage.step(1 / 30);
       app.world.update(stage.night, 1 / 30);
     }

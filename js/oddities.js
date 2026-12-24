@@ -1,5 +1,5 @@
 // L'image des imprévus (surprises.js) : canard, dauphins, oies, fennecs, patineurs, poissons de fer-blanc, voiles de régate, contrebandier, fanion de l'invité.
-// Les commissions sont dans errandview.js ; le dormeur, le sous-marin et l'orchestre dans drifters.js. `w` est le monde (scene.js).
+// Les commissions sont dans errandview.js ; le dormeur, le sous-marin et l'orchestre dans drifters.js ; les moutons, la boule et les réverbères dans pastimeview.js. `w` est le monde (scene.js).
 import { Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { waveAt } from './shaders.js';
@@ -7,9 +7,11 @@ import { skated, skater, sledged } from './crystal.js';
 import { tinFish } from './clockwork.js';
 import { fennec, trailer } from './desert.js';
 import { CREAM, DANGER, FOAM, GOLD, WARM } from './fx.js';
+import { leapAt } from './oddkit.js';
 import { GUEST_TIME, SPIS } from './surprises.js';
 import { ERRAND_FX, drawErrand } from './errandview.js';
 import { DRIFT_FX, makeDrifters } from './drifters.js';
+import { PASTIME_FX, makePastimes } from './pastimeview.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -165,6 +167,7 @@ function part(w, key, geo, make, opts) {
 
 const DRAW = {
   ...makeDrifters(part),
+  ...makePastimes(part),
   canard(w, n, o, dt) {
     const t = w.time;
     const d = part(w, 'canard', 'canard', duckModel, { base: 1.7 });
@@ -218,8 +221,7 @@ const DRAW = {
         m.scale.setScalar(1.3);
         w.drawWake({ ...d, state: 'sail' }, k, dt);
       } else {
-        // Un bond toutes les deux secondes, chacun son tour.
-        const beat = (t * 0.55 + d.id * 0.23) % 1;
+        const beat = leapAt(t, d.id);
         const leap = Math.sin(clamp01(beat / 0.55) * Math.PI);
         const pitch = beat < 0.55 ? Math.cos((beat / 0.55) * Math.PI) * 0.85 : 0;
         const y = waveAt(d.x, d.y, t) * 0.8 - 0.35 + leap * 3.1;
@@ -303,6 +305,7 @@ export function drawOdd(w, night, dt) {
 export const ODD_FX = {
   ...ERRAND_FX,
   ...DRIFT_FX,
+  ...PASTIME_FX,
   coin(w, e) {
     w.ring(e.x, e.y, GOLD, 3, 16, 0.6);
     for (let i = 0; i < 8; i++) w.spark(e.x, 5, e.y, GOLD);

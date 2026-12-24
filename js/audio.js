@@ -18,6 +18,13 @@ const JAVA = {
   ],
 };
 
+// Le vieux tube de la boule à facettes, un demi-temps à la fois : quatre accords, et des violons par-dessus.
+const TUBE = {
+  chords: [[45, 60, 64, 69], [41, 60, 65, 69], [48, 60, 64, 67], [43, 59, 62, 67]],
+  tune: [81, 0, 0, 79, 76, 0, 72, 74, 77, 0, 0, 76, 72, 0, 69, 72, 76, 0, 0, 74, 72, 0, 67, 72, 74, 0, 71, 0, 74, 0, 79, 80],
+};
+const LAMPS = [67, 72, 76, 79]; // la note de chaque réverbère, pour retenir l'ordre à l'oreille
+
 export class Sound {
   constructor(ctx = null) {
     this.settings = { son: true, musique: true };
@@ -1095,6 +1102,52 @@ export class Sound {
         [57, 64, 69, 73, 76, 81].forEach((m) => this.reed(m, t, 0.7, 0.03, this.sfx));
         for (let i = 0; i < 60; i++) this.hiss(t + 0.35 + rnd(0, 1.5), 0.002, 0.11 * rnd(0.5, 1), 0.03, 'bandpass', rnd(1100, 2300), 1.6);
         break;
+      case 'moutons':
+        this.bleat(t, 1);
+        this.bleat(t + 0.55, 1.35, 0.6);
+        this.bleat(t + 1.05, 0.8, 0.8);
+        break;
+      case 'bele': this.bleat(t, rnd(0.85, 1.35), 0.8); break;
+      case 'bercail':
+        // La clochette du collier : chaque mouton rentré sonne plus haut
+        [0, 0.12, 0.3].forEach((at, i) => this.cowbell(t + at, 0.94 + e.count * 0.09, 0.13 - i * 0.03));
+        this.bell(67 + [0, 0, 2, 4, 7, 12][Math.min(e.count, 5)], t + 0.1, 0.08);
+        break;
+      case 'troupeau':
+        for (let i = 0; i < 14; i++) this.cowbell(t + i * 0.085 + rnd(0, 0.03), [1, 1.12, 1.26, 1.5, 1.68][i % 5], 0.09);
+        [72, 76, 79, 84].forEach((m, i) => this.bell(m, t + 0.2 + i * 0.12, 0.08));
+        this.bleat(t + 0.95, 1.1);
+        break;
+      case 'boule':
+        // L'aiguille se pose sur le disque
+        for (let i = 0; i < 14; i++) this.hiss(t + rnd(0, 1.1), 0.001, rnd(0.04, 0.12), 0.012, 'bandpass', rnd(1800, 4200), 2);
+        [57, 64, 69, 76].forEach((m, i) => this.reed(m, t + 0.5 + i * 0.1, 0.7 - i * 0.1, 0.03, this.sfx));
+        break;
+      case 'disco': this.disco(e.i, e.soft, t); break;
+      case 'fievre':
+        for (let i = 0; i < 12; i++) this.reed(69 + [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19][i], t + i * 0.045, 0.06, 0.045, this.sfx);
+        this.hiss(t + 0.5, 0.002, 0.2, 1.1, 'highpass', 5200);
+        [76, 81, 88].forEach((m) => this.reed(m, t + 0.54, 0.5, 0.035, this.sfx));
+        break;
+      case 'reverberes':
+        for (let i = 0; i < 9; i++) this.tone('sine', rnd(240, 420), t + i * 0.09, 0.006, 0.1, 0.08, this.sfx, 1.7);
+        LAMPS.forEach((m, i) => this.bell(m - 12, t + 0.5 + i * 0.05, 0.05));
+        break;
+      case 'montre': this.lamp(e.i, t, 0.8); break;
+      case 'attente': [72, 79].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.13, 0.008, 0.09, 0.12)); break;
+      case 'lampe':
+        this.lamp(e.i, t, 1);
+        this.bell(LAMPS[e.i % 4] + 12, t + 0.06, 0.05);
+        break;
+      case 'fausse':
+        [50, 49].forEach((m, i) => this.tone('square', hz(m), t + i * 0.16, 0.008, 0.09, 0.2));
+        this.hiss(t + 0.1, 0.01, 0.16, 0.5, 'bandpass', 1500, 0.8, 0.35);
+        break;
+      case 'bonsoir':
+        LAMPS.forEach((m, i) => this.lamp(i, t + 0.22 + i * 0.1, 0.6));
+        [84, 88, 91, 96].forEach((m, i) => this.bell(m, t + 0.7 + i * 0.09, 0.07));
+        break;
+      case 'replonge': for (let i = 0; i < 9; i++) this.tone('sine', 520 - i * 34, t + i * 0.09, 0.006, 0.1, 0.08, this.sfx, 0.6); break;
       case 'impatient': this.fanfare(t, [[63, 0, 0.12], [62, 0.3, 0.12], [61, 0.6, 0.12], [60, 0.9, 0.5]], 0.035); break;
       default: return false;
     }
@@ -1111,6 +1164,38 @@ export class Sound {
     } else for (const m of chord) this.reed(m, t, 0.05, 0.024, this.sfx);
     const now = JAVA.tune[i % JAVA.tune.length];
     now.forEach((m, k) => m && this.reed(m, t + (k * 0.3) / now.length, now.length > 1 ? 0.1 : 0.24, 0.075, this.sfx));
+  }
+  // La boule à facettes. `soft` : elle ralentit, on n'entend plus que la basse.
+  disco(i, soft, t) {
+    this.giveWay(t + 1.1);
+    const [root, ...chord] = TUBE.chords[Math.floor(i / 8) % 4];
+    const v = soft ? 0.5 : 1;
+    this.tone('triangle', hz(root + (i % 2 ? 12 : 0)), t, 0.006, 0.2 * v, 0.15);
+    if (i % 2) this.hiss(t, 0.002, 0.07 * v, 0.09, 'highpass', 7600);
+    else this.tone('sine', 128, t, 0.003, 0.26 * v, 0.14, this.sfx, 0.4);
+    if (soft) return;
+    if (i % 4 === 2) this.hiss(t, 0.002, 0.13, 0.1, 'bandpass', 1700, 0.9);
+    if (i % 8 === 3 || i % 8 === 6) for (const m of chord) this.tone('square', hz(m), t, 0.004, 0.022, 0.07);
+    const m = TUBE.tune[i % 32];
+    if (m) this.reed(m, t, 0.12, 0.06, this.sfx);
+  }
+  lamp(i, t, v) {
+    const m = LAMPS[i % 4];
+    this.bell(m, t, 0.12 * v);
+    this.tone('triangle', hz(m), t, 0.012, 0.13 * v, 0.42);
+  }
+  // Bêêê : une voix de nez, qui tremble. `k` : du bélier (0,8) à l'agneau (1,4).
+  bleat(t, k = 1, v = 1) {
+    for (let i = 0; i < 9; i++) {
+      const f = 415 * k * (1 + 0.05 * Math.sin((i / 8) * Math.PI)) * (i % 2 ? 0.97 : 1.02);
+      const swell = Math.min(1, 0.4 + i * 0.3) * Math.min(1, (9 - i) / 4);
+      this.tone('sawtooth', f, t + i * 0.062, 0.012, 0.055 * v * swell, 0.055);
+      this.hiss(t + i * 0.062, 0.01, 0.04 * v * swell, 0.04, 'bandpass', 1750 * k, 5);
+    }
+  }
+  // Une clochette de tôle, au cou d'un mouton
+  cowbell(t, k, v) {
+    for (const [f, a] of [[587, 1], [845, 0.8], [1290, 0.35]]) this.tone('square', f * k, t, 0.002, v * a * 0.4, 0.13);
   }
   // Grelots au trot : `n` foulées de quatre coups.
   sleighBells(t, n, v) {

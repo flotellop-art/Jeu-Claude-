@@ -46,7 +46,7 @@ Chaque nuit, le port fait un vœu : ramener tous les voiliers, garder son pouvoi
 
 Certains matins, quelqu'un frappe à la porte : un colporteur, une cueilleuse d'algues, un inspecteur… Chacun propose un marché, avec un gain et un prix, à prendre ou à laisser.
 
-Au milieu de certaines nuits, un imprévu passe : un canard géant à mener au port, des dauphins qui raccompagnent les navires, une régate à saluer, un contrebandier à coincer, un invité pressé, un dormeur à ne surtout pas éclairer, un sous-marin qui joue à cache-cache, un orchestre qui attend de la lumière. L'ignorer ne coûte rien.
+Au milieu de certaines nuits, un imprévu passe : un canard géant à mener au port, des dauphins qui raccompagnent les navires, une régate à saluer, un contrebandier à coincer, un invité pressé, un dormeur à ne surtout pas éclairer, un sous-marin qui joue à cache-cache, un orchestre qui attend de la lumière, des moutons à pousser vers le port, une boule à facettes à lancer, quatre réverbères à rallumer dans l'ordre. L'ignorer ne coûte rien.
 
 Des bouteilles flottent parfois entre les navires. Les repêcher à la lumière complète les soixante-trois lettres du carnet, qui racontent l'histoire de l'ancienne gardienne et de la ville sous la mer.
 
@@ -92,7 +92,7 @@ Après chaque partie paraît « La Gazette du port » : la une, une photo de l'�
 
 ![La Gazette du port : trois éditions, deux victoires et une défaite](docs/gazette.jpg)
 
-Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-sept navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
+Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
 
@@ -168,7 +168,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer. `js/field.js` : la carte des rochers (écume, ombres) que lit l'eau.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.
-- `js/surprises.js`, `js/oddities.js`, `js/drifters.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
+- `js/surprises.js`, `js/pastimes.js`, `js/oddkit.js`, `js/oddities.js`, `js/drifters.js`, `js/pastimeview.js` : les imprévus au milieu de la nuit, leurs règles et leur image.
 - `js/seachart.js` : le papier des cartes marines.
 - `js/nightlog.js`, `js/nightchart.js` : le journal de la nuit et la carte marine qu'on en tire à l'aube.
 - `js/reel.js`, `js/film.js` : la nuit enregistrée geste par geste, rejouée à l'identique, montée et filmée.

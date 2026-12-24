@@ -81,7 +81,10 @@ export const FEATS = [
   { id: 'chut', icon: 'dormeur', name: 'Chut', text: 'Laisse le dormeur traverser la nuit sans le réveiller.' },
   { id: 'coucou', icon: 'sousmarin', name: 'Coucou', text: 'Trouve trois fois le périscope du sous-marin de poche.' },
   { id: 'java', icon: 'orchestre', name: 'Encore une !', text: 'Éclaire l’orchestre jusqu’au bout de son morceau.' },
-  { id: 'imprevus', icon: 'couronne', name: 'Tout était prévu', text: 'Croise les huit imprévus de la nuit.' },
+  { id: 'bergerie', icon: 'moutons', name: 'Sans s’endormir', text: 'Compte cinq moutons au port, dans la même nuit.' },
+  { id: 'fievre', icon: 'boule', name: 'La fièvre de la nuit', text: 'Lance la boule à facettes à toute vitesse.' },
+  { id: 'allumeur', icon: 'reverberes', name: 'Allumeur de réverbères', text: 'Rallume les quatre réverbères dans l’ordre, du premier coup.' },
+  { id: 'imprevus', icon: 'couronne', name: 'Tout était prévu', text: 'Croise les onze imprévus de la nuit.' },
   { id: 'girouette', icon: 'courant', name: 'Ciel changeant', text: 'Termine sans naufrage une nuit où le temps tourne.' },
   { id: 'photo', icon: 'eye', name: 'Ne bougeons plus', text: 'Prends une photo au milieu d’une nuit.' },
   { id: 'lueur', icon: 'lantern', name: 'Dernière lueur', text: 'Vaincs un maître avec une seule lanterne.' },
@@ -127,6 +130,9 @@ export class Tracker {
     else if (e.type === 'songe') won.push('chut');
     else if (e.type === 'surface') won.push('coucou');
     else if (e.type === 'ovation') won.push('java');
+    else if (e.type === 'troupeau') won.push('bergerie');
+    else if (e.type === 'fievre') won.push('fievre');
+    else if (e.type === 'bonsoir' && e.first) won.push('allumeur');
     else if (e.type === 'porte' && ++this.gates >= 5) won.push('porte');
     else if (e.type === 'cloche' && e.heard >= 3) won.push('volee');
     else if (e.type === 'feu-artifice') won.push('lampions');

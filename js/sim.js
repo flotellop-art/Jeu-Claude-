@@ -478,6 +478,7 @@ export class Night {
     const b = this.beam;
     if (this.lightOn(o, r * 0.6)) return true;
     if (this.flare && dist(o, this.flare) < this.flare.R + r * 0.6) return true;
+    if (this.glints.some((g) => dist(o, g) < g.R + r * 0.6)) return true;
     return b.held && b.more.some((m) => dist(o, m) < m.R + r * 0.6);
   }
 

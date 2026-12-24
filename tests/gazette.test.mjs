@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ISSUES_MOST, edition, issueOf, newsOf, readIssue } from '../js/gazette.js';
+import { ISSUES_MOST, ODDITIES, edition, issueOf, newsOf, readIssue } from '../js/gazette.js';
 import { light } from '../js/press.js';
 import { SEA_IDS, WEATHER } from '../js/seas.js';
 import { KEEPERS } from '../js/keepers.js';
@@ -27,7 +27,7 @@ function randomRun(seed) {
   const stats = { saved: Math.floor(rand() * 90), lost: won && rand() < 0.5 ? 0 : Math.floor(rand() * 20), kills: Math.floor(rand() * 70) };
   const news = Array.from({ length: night }, () => ({
     w: rand.pick(weathers), s: Math.floor(rand() * 12), l: Math.floor(rand() * 3), k: Math.floor(rand() * 9), r: rand() < 0.2 ? Math.floor(rand() * 4) : 0,
-    x: rand() < 0.4 ? [[hull(), rand.pick(CAUSES)]] : [], b: rand() < 0.8 ? [hull(), rand.pick(kinds)] : null, v: rand() < 0.4 ? rand.pick(people) : '',
+    x: rand() < 0.4 ? [[hull(), rand.pick(CAUSES)]] : [], b: rand() < 0.8 ? [hull(), rand.pick(kinds)] : null, v: rand() < 0.4 ? rand.pick(people) : '', o: rand() < 0.2 ? rand.pick(Object.keys(ODDITIES)) : '',
   }));
   return [{ sea: rand.pick(SEA_IDS), keeper: rand.pick(Object.keys(KEEPERS)), night, score: Math.floor(rand() * 90000), stats, seed, news }, won];
 }
@@ -84,10 +84,13 @@ test('une vraie nuit donne ses nouvelles', () => {
   const night = new Night({ sea: 'cap', night: 2, seed: 5, lives: 3, mods: modsFrom([]), bounds: boundsFor(0.6) });
   const ships = new Map([[1, { type: 'barque', end: 'port' }], [2, { type: 'cargo', end: 'port' }], [3, { type: 'voilier', end: 'perdu', cause: 'kraken' }], [4, { type: 'barque', end: 'port' }]]);
   const names = { 1: 'La Mouette', 2: 'Le Gros Louis', 3: 'Bel Air' };
-  const it = newsOf(night, ships, (id) => names[id], 'chat');
+  const it = newsOf(night, ships, (id) => names[id], 'chat', 'troupeau');
   assert.deepEqual(it.x, [['Bel Air', 'kraken']]);
   assert.deepEqual(it.b, ['Le Gros Louis', 'cargo']); // le plus gros, et seulement ceux qui ont un nom
-  assert.equal(it.v, 'chat');
+  assert.deepEqual([it.v, it.o], ['chat', 'troupeau']);
+  // Ce que l'imprévu a laissé derrière lui a sa brève, une seule fois.
+  const alone = readIssue(issueOf({ sea: 'cap', keeper: 'nour', night: 3, score: 1, stats: { saved: 3, lost: 1, kills: 0 }, seed: 4, news: [{ w: 'calme', o: 'troupeau' }, { w: 'calme', o: 'troupeau' }, { w: 'calme', o: 'toString' }] }, { won: false, at: 1, day: '2026-12-24', no: 1 }));
+  assert.deepEqual(edition(alone).columns.filter(([head]) => head === ODDITIES.troupeau[0]).length, 1);
 });
 
 test('le kiosque garde douze éditions, et réunit celles de deux appareils', () => {

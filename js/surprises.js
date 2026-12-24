@@ -3,6 +3,8 @@
 import { makeRng, mixSeed } from './rng.js';
 import { ISLAND_R, PORT, dist, steer, toward, wrap } from './space.js';
 import { MONSTERS } from './monsters.js';
+import { go, lane, outside, reward, sail } from './oddkit.js';
+import { boule, moutons, reverberes } from './pastimes.js';
 
 const CHANCE = 0.62;
 export const GUEST_TIME = 32; // secondes de patience de l'invité
@@ -15,40 +17,6 @@ const PEEK = 5.5; // secondes où le périscope reste dehors
 export const PEEKS = 6; // fois où il se montre, au plus
 const TUNE = 3.2; // secondes de lumière pour que l'orchestre finisse son morceau
 const HEARD = 34; // jusqu'où les navires l'entendent
-
-const round = (n, points) => Math.round((points * n.scoreMul) / 10) * 10;
-function reward(n, points, flash = 0) {
-  const gain = round(n, points);
-  n.score += gain;
-  n.flash = Math.min(n.mods.flashMax, n.flash + flash);
-  return gain;
-}
-const outside = (n, o, margin) => Math.abs(o.x) > n.hw + margin || Math.abs(o.y) > n.hh + margin;
-const go = (o, dt) => {
-  o.x += Math.cos(o.h) * o.v * dt;
-  o.y += Math.sin(o.h) * o.v * dt;
-};
-
-// Une route d'un bord à l'autre, à côté de l'île.
-function lane(n) {
-  const { fun } = n;
-  const side = fun.sign();
-  const y = fun.sign() * fun.range(ISLAND_R + 14, Math.max(ISLAND_R + 16, n.hh * 0.66));
-  return { side, y };
-}
-
-// Contourne les rochers et l'île sans jamais les heurter.
-function sail(n, o, want, turn, dt) {
-  o.h = steer(o.h, n.safeHeading(o, want, 9 + o.v, n.solid ?? []), turn * dt);
-  go(o, dt);
-  for (const rock of n.solid ?? []) {
-    const d = dist(o, rock);
-    const min = rock.r * 0.95 + o.r;
-    if (d >= min || d === 0) continue;
-    o.x += ((o.x - rock.x) / d) * (min - d);
-    o.y += ((o.y - rock.y) / d) * (min - d);
-  }
-}
 
 // --- Le canard géant ---------------------------------------------------------------------
 // Il suit la lumière. Ce qu'il touche s'en souvient : les navires prennent la route du port, les monstres s'en vont.
@@ -424,7 +392,7 @@ const orchestre = {
   },
 };
 
-export const SURPRISES = { canard, dauphins, regate, contrebandier, invite, dormeur, sousmarin, orchestre };
+export const SURPRISES = { canard, dauphins, regate, contrebandier, invite, dormeur, sousmarin, orchestre, moutons, boule, reverberes };
 export const SURPRISE_IDS = Object.keys(SURPRISES);
 
 // Ce qu'on en dit à la première rencontre, puis aux suivantes.
@@ -436,19 +404,27 @@ const SAYS = {
   invite: ['Un invité de marque, et pressé : fais vite rentrer le navire à la couronne.', 'Un invité de marque arrive, et il est pressé.'],
   dormeur: ['Un dormeur dérive dans son lit. Chut : garde ta lumière loin de lui.', 'Le dormeur repasse. Surtout, ne le réveille pas.'],
   sousmarin: ['Un petit sous-marin joue à cache-cache. Éclaire son périscope trois fois.', 'Le sous-marin de poche veut rejouer.'],
+  moutons: ['Il y a des moutons sur la mer ! Ils ont peur de la lumière : pousse-les vers le port.', 'Les moutons sont de retour. Pousse-les vers le port.'],
+  boule: ['Une boule à facettes ! Lance-la avec ta lumière : ses éclats brûlent les monstres.', 'La boule à facettes repasse. Que ça tourne !'],
+  reverberes: ['Quatre réverbères ! Regarde dans quel ordre ils s’allument, puis éclaire-les dans le même.', 'Les réverbères reviennent. Retiens l’ordre.'],
   orchestre: ['Un orchestre dérive dans le noir. Éclaire sa partition : sa musique guide les navires.', 'L’orchestre repasse, et il attend ta lumière.'],
 };
 const LOCAL = {
   glace: { dauphins: ['Des bélugas ! Éclaire-les : chacun raccompagnera un navire.', 'Les bélugas repassent.'] },
-  ciel: { dauphins: ['Des oies sauvages ! Éclaire-les : chacune raccompagnera un navire.', 'Les oies repassent.'] },
+  ciel: {
+    dauphins: ['Des oies sauvages ! Éclaire-les : chacune raccompagnera un navire.', 'Les oies repassent.'],
+    moutons: ['Il y a des moutons dans les nuages ! Ils ont peur de la lumière : pousse-les vers le port.', 'Les moutons des nuages sont de retour. Pousse-les vers le port.'],
+  },
   miroir: {
     dauphins: ['Des patineurs ! Éclaire-les : chacun raccompagnera un navire.', 'Les patineurs repassent.'],
+    moutons: ['Des moutons sur le miroir ! Ils ont peur de la lumière : pousse-les vers le port.', 'Les moutons sont de retour. Pousse-les vers le port.'],
     regate: ['Une course de voiles à patins ! Salue les cinq voiles avant qu’elles sortent.', 'Les voiles à patins repassent : cinq à saluer.'],
     orchestre: ['Un orchestre glisse sur le miroir. Éclaire sa partition : sa musique guide les navires.', 'L’orchestre repasse, et il attend ta lumière.'],
   },
   meca: { dauphins: ['Des poissons à ressort ! Éclaire-les : chacun raccompagnera un navire.', 'Les poissons à ressort repassent.'] },
   sable: {
     dauphins: ['Des fennecs ! Éclaire-les : chacun raccompagnera un navire.', 'Les fennecs repassent.'],
+    moutons: ['Un troupeau traverse les dunes ! Il a peur de la lumière : pousse-le vers le port.', 'Le troupeau repasse. Pousse-le vers le port.'],
     regate: ['Une course de chars à voile ! Salue les cinq voiles avant qu’elles sortent.', 'Les chars à voile repassent : cinq voiles à saluer.'],
     orchestre: ['Un orchestre s’est perdu dans les dunes. Éclaire sa partition : sa musique guide les navires.', 'L’orchestre repasse, et il attend ta lumière.'],
   },
@@ -474,6 +450,7 @@ export function surpriseFor(seed, night, sea, seen = null) {
 // Prépare l'imprévu d'une nuit ordinaire. Un maître ou une grande nuit suffisent à occuper tout le monde.
 export function planSurprise(n, seed, id) {
   n.odd = null;
+  n.glints = []; // les éclats de la boule à facettes
   n.fun = makeRng(mixSeed(seed ^ 0x0dd5, n.night));
   n.oddId = SURPRISES[id] && !n.plan.boss && !n.special && !n.trial ? id : null;
   n.oddAt = n.oddId ? n.fun.range(10, 22) : Infinity;
