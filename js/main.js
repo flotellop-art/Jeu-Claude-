@@ -16,7 +16,7 @@ import { FAMILY, MOVED, familyEarned, familyOpen } from './family.js';
 import { SONGS, SONG_IDS, songOf } from './songs.js';
 import { LEVELS, gradeOf, logSong, slide } from './veillee.js';
 import { CALLS } from './helm.js';
-import { HORN, makeHelm } from './crossing.js';
+import { BLAZE, HORN, atHelm, makeHelm } from './crossing.js';
 import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
@@ -72,6 +72,7 @@ const pointer = { id: null, x: 0, y: 0, touch: matchMedia('(pointer: coarse)').m
 const seats = [pointer, { id: null, x: 0, y: 0, byKeys: false }];
 const lights = [input, input.mate];
 const duo = () => mode === 'nuit' && !!run?.duo;
+const paired = () => mode === 'nuit' && !!run?.helm?.pair; // à quatre mains : la barre, puis la lumière
 
 let world;
 let ui;
@@ -191,9 +192,9 @@ function openSea(more) {
   ui.hide();
   ui.quiet();
   ui.last = {};
-  ui.power(night.helm ? HORN : night.keeper, night.maxLives);
-  Object.assign(seats[1], { id: null, byKeys: false });
-  input.mate.held = false;
+  ui.power(night.helm?.pair ? BLAZE : night.helm ? HORN : night.keeper, night.maxLives);
+  Object.assign(seats[1], { id: null, byKeys: false, x: world.w / 2, y: world.h * 0.42 });
+  input.mate.held = paired() && !pointer.touch;
   ui.hud(true);
   captions.clear();
   ui.wish(null);
@@ -944,6 +945,7 @@ const crossing = makeHelm({
   get rivals() { return rivals; },
   get calm() { return unhurried(); },
   get mode() { return mode; },
+  get touch() { return pointer.touch; },
   get world() { return world; },
   get ui() { return ui; },
   get run() { return run; },
@@ -1394,12 +1396,22 @@ function skipIntro() {
   ui.hint('');
   return true;
 }
+// À quatre mains, l'endroit où le doigt se pose dit ce qu'il tient. Un troisième doigt ne prend rien.
+function takePost(e) {
+  if (e.pointerType !== 'touch') return aim(e, seats[1]);
+  const i = atHelm(e.clientX, e.clientY, world.w, world.h) ? 0 : 1;
+  if (seats[i].id !== null) return;
+  Object.assign(seats[i], { id: e.pointerId, byKeys: false, from: e.clientX });
+  lights[i].held = true;
+  aim(e, seats[i]);
+}
 canvas.addEventListener('pointerdown', (e) => {
   sound?.unlock();
   pointer.touch = e.pointerType === 'touch';
   if (e.button === 2) input.flash = true;
   if (mode === 'nuit') skipIntro();
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
+  if (paired()) return takePost(e);
   pointer.byKeys = false;
   if (turning()) grips.set(e.pointerId, [e.clientX, e.clientY]);
   if (e.pointerType === 'touch' && pointer.id !== null && pointer.id !== e.pointerId) {
@@ -1415,14 +1427,14 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (turning() && pinch(e)) return;
-  const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : pointer;
+  const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : seats[paired() ? 1 : 0];
   if (!seat) return;
   if (turning()) {
     if (e.pointerId === pointer.id) world[e.buttons & 2 || e.shiftKey ? 'panVisit' : 'turnVisit'](e.clientX - pointer.lastX, e.clientY - pointer.lastY);
     [pointer.lastX, pointer.lastY] = [e.clientX, e.clientY];
     return;
   }
-  if (e.pointerType !== 'touch') input.held = !night?.trial?.oil || !!(e.buttons & 1);
+  if (e.pointerType !== 'touch') lights[seats.indexOf(seat)].held = !night?.trial?.oil || !!(e.buttons & 1);
   seat.byKeys = false;
   aim(e, seat);
 });
@@ -1442,7 +1454,7 @@ canvas.addEventListener('pointerup', (e) => {
 });
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', (e) => {
-  if (e.pointerType !== 'touch') input.held = false;
+  if (e.pointerType !== 'touch' && !paired()) input.held = false;
 });
 canvas.addEventListener('wheel', (e) => {
   if (!turning()) return;
@@ -1499,11 +1511,33 @@ function step(way) {
 }
 
 addEventListener('gamepadconnected', () => (pads.seen = true));
+// À quatre mains : le premier manche tient la barre, l'autre promène la lumière sur l'écran. Avec deux manettes, chacun la sienne.
+function padPost(p, k, dt) {
+  const [helm, mate] = seats;
+  const light = k ? p.aim.map((v) => v / SPEED) : pads.list.length === 1 ? p.look : [0, 0];
+  if (!k) {
+    helm.tilted = !!p.aim[0];
+    if (helm.tilted) helm.tilt = p.aim[0] / SPEED;
+  }
+  if (light[0] || light[1]) {
+    const reach = Math.max(world.w, world.h) * 0.8;
+    mate.x = Math.max(0, Math.min(world.w, mate.x + light[0] * reach * dt));
+    mate.y = Math.max(0, Math.min(world.h, mate.y + light[1] * reach * dt));
+    input.mate.held = true;
+  }
+  if (p.flash && !skipIntro()) input.flash = true;
+  if (p.pause) togglePause();
+}
+
 function readPads(dt) {
   pads.poll(dt).forEach((p, k) => {
     if (p.used) {
       document.body.classList.add('manette');
       sound.unlock();
+    }
+    if (paired()) {
+      padPost(p, k, dt);
+      return;
     }
     if (mode === 'nuit') {
       // À deux, une seule manette tient la lumière bleue.
@@ -1531,7 +1565,7 @@ function readPads(dt) {
 }
 
 function readInput(dt) {
-  if (night.helm) return crossing.steer({ pointer, seat: seats[0], input, width: world.w, ways: [...pointer.keys].reduce((n, k) => n + ARROWS[k][0], 0) });
+  if (night.helm) return crossing.steer({ pointer, seat: seats[0], mate: seats[1], input, width: world.w, ways: [...pointer.keys].reduce((n, k) => n + ARROWS[k][0], 0) });
   night.beams.forEach((_, i) => {
     const [seat, light] = [seats[i], lights[i]];
     if (!seat.byKeys) {

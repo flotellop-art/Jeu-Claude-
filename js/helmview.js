@@ -221,7 +221,8 @@ function chase(w, night, dt) {
   c.yaw = wrap(c.yaw + wrap(yaw - c.yaw) * Math.min(1, dt * 2.6));
   c.lean += (spin - c.lean) * Math.min(1, dt * 3);
   const fast = clamp((ship.v - 7) / 5, 0, 1);
-  const [dist, elev, fov] = [(tall ? 38 : 42) + quay * 22, (tall ? 0.35 : 0.3) + quay * 0.03, (tall ? 56 : 43) + fast * 4];
+  const both = night.helm.pair ? 1 : 0; // à quatre mains, un peu plus haut : l'autre a besoin de viser
+  const [dist, elev, fov] = [(tall ? 38 : 42) + quay * 22 + both * 8, (tall ? 0.35 : 0.3) + quay * 0.03 + both * 0.09, (tall ? 56 : 43) + fast * 4];
   const f = c.age < 3.4 ? come : Math.min(1, dt * 1.8);
   c.dist = lerp(c.dist, dist, f);
   c.elev = lerp(c.elev, elev, f);

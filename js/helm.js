@@ -12,6 +12,7 @@ import { HULL, kitOf, legOf } from './haul.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
 export { HULL } from './haul.js';
+export const PAIR_HULL = 4; // à quatre mains, un choc de plus
 export const CALLS = 2; // coups de corne
 const QUAY = { x: 0, y: 14.5 };
 const DARK = 7.4; // vitesse dans le noir, puis dans la lumière
@@ -22,6 +23,8 @@ const TURN = 1.12; // radians par seconde, barre à fond
 const LEAD = 11; // la lumière marche devant
 const REACH = 5.2; // une bouée s'allume à cette distance
 const MERCY = 1.6; // secondes de répit après un choc
+export const ARM = 62; // à quatre mains, la lumière va jusque-là du bateau
+const SWEEP = 66; // et à cette vitesse
 
 // Une traversée par mer. `bends` : les méandres du chenal ; `scenes` : ce qui arrive en route, à cette part du chemin ;
 // `prey` : la bête que la lumière part chasser.
@@ -44,6 +47,7 @@ export function helmPlan({ sea }) {
 }
 
 export const HELM = {
+  // `helm.pair` : à quatre mains, l'un tient la barre et l'autre la lumière (`input.mate`).
   // `helm.haul` : cette traversée est une étape d'un voyage au long cours, et la Bernique a ses pièces (voir haul.js).
   setup(n) {
     const { sea, haul } = n.helm;
@@ -65,8 +69,8 @@ export const HELM = {
       rain: 0, drop: 0, fall: [], dark: 0, wind: { side: 1, t: 0 },
     };
     PASSAGES[n.helm.sea].lay(n, n.helm, rand);
-    n.maxLives = HULL + kit.hull;
-    n.lives = haul?.hull ?? HULL;
+    n.maxLives = (n.helm.pair ? PAIR_HULL : HULL) + kit.hull;
+    n.lives = haul?.hull ?? n.maxLives;
     n.flash = n.mods.flashMax = CALLS + kit.calls;
     aimLamp(n, n.helm.light.x, n.helm.light.y);
     n.tale = { act: 'mer' };
@@ -78,7 +82,7 @@ export const HELM = {
     const sea = PASSAGES[helm.sea];
     n.time += dt;
     n.flashTime = Math.max(0, n.flashTime - dt);
-    if (input.flash) call(n);
+    if (input.flash || (helm.pair && input.mate.flash)) call(n);
     helm.safe = Math.max(0, helm.safe - dt);
     helm.gust = Math.max(0, helm.gust - dt);
     if (helm.act === 'mer') {
@@ -91,7 +95,8 @@ export const HELM = {
         SCENES[scene.kind](n);
       }
     } else landing(n, dt);
-    guide(n, dt);
+    if (helm.pair) lead(n, dt, input.mate);
+    else guide(n, dt);
     remember(n, dt);
     hurt(n, sea.step?.(n, dt));
     for (const f of n.foes) hurt(n, stepFoe(n, f, dt));
@@ -107,10 +112,22 @@ function call(n) {
   const { light, act } = n.helm;
   if (n.flash < 1 || act !== 'mer' || light.mode === 'corne') return;
   n.flash -= 1;
+  if (n.helm.pair) return blaze(n);
   Object.assign(light, { mode: 'corne', t: 5, prey: null });
   n.helm.dark = Math.min(n.helm.dark, 0.1); // même une lampe éteinte se rallume
   n.emit('appel', { x: n.helm.ship.x, y: n.helm.ship.y });
   if (n.helm.kit.burns) for (const f of n.foes) if (dist(f, n.helm.ship) < 32) f.hp = 0;
+}
+
+// À quatre mains, personne n'a besoin de rappeler la lumière : le bouton donne un éclat. Il montre les rochers et brûle les bêtes.
+function blaze(n) {
+  const { helm } = n;
+  const { ship } = helm;
+  helm.dark = Math.min(helm.dark, 0.1);
+  n.flashTime = 0.7;
+  for (const r of n.reefs) if (dist(r, ship) < 80) r.seen = 1;
+  for (const f of n.foes) if (dist(f, ship) < 32) f.hp = 0;
+  n.emit('eclat', { icon: 'flash', x: ship.x, y: ship.y });
 }
 
 function steerShip(n, dt, input) {
@@ -169,6 +186,20 @@ function guide(n, dt) {
     light.y += ((goal.y - light.y) / d) * step;
   }
   aimLamp(n, light.x, light.y, light.mode === 'corne' ? 1.75 : 1.4, dt);
+}
+// La lumière tenue par le second joueur : elle va où il veut, pas trop loin du bateau.
+function lead(n, dt, mate) {
+  const { ship, light, act } = n.helm;
+  const want = act === 'mer' && mate.held ? mate : { x: ship.x + Math.cos(ship.h) * LEAD * 0.6, y: ship.y + Math.sin(ship.h) * LEAD * 0.6 };
+  const far = Math.min(1, ARM / Math.max(1, dist(want, ship)));
+  const goal = { x: ship.x + (want.x - ship.x) * far, y: ship.y + (want.y - ship.y) * far };
+  const d = dist(goal, light);
+  const step = Math.min(d, Math.min(SWEEP, d * 7) * dt);
+  if (d > 0.001) {
+    light.x += ((goal.x - light.x) / d) * step;
+    light.y += ((goal.y - light.y) / d) * step;
+  }
+  aimLamp(n, light.x, light.y, 1.4, dt);
 }
 function aimLamp(n, x, y, wide = 1.4, dt = 1) {
   const b = n.beam;

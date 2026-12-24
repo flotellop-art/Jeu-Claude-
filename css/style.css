@@ -45,6 +45,7 @@ svg { display: block; }
 #nuit, #score { display: grid; line-height: 1.15; }
 #nuit { text-align: center; }
 #nuit b { font: 400 19px/1.1 Limelight, serif; }
+@media (max-width: 400px) { .barre #lanternes { gap: 1px; } .barre #lanternes svg { width: 15px; height: 22px; } .barre #score span { font-size: 13px; } }
 #nuit span, #score span { font-size: 14px; opacity: .85; min-height: 1.15em; font-variant-numeric: tabular-nums; }
 #score { text-align: right; }
 #score b { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -117,6 +118,19 @@ svg { display: block; }
 /* À la barre : la coque, la distance, les bouées, le bouton de la corne, et la barre qui tourne sous la poupe. */
 #barre { display: none; }
 .barre #barre { position: absolute; left: 50%; bottom: calc(14px + var(--bas)); display: block; width: 84px; height: 84px; margin-left: -42px; color: var(--creme); opacity: .82; filter: drop-shadow(0 2px 6px #04141c); pointer-events: none; }
+/* À quatre mains, au doigt : la place de chacun, le temps de la montrer (les mêmes parts d'écran que `atHelm`, dans crossing.js). */
+#places { position: absolute; inset: 66% 0 0; display: none; border-top: 2px dashed #fff3d980; background: linear-gradient(#ffd98a1c, transparent 60%); pointer-events: none; opacity: 0; transition: opacity .6s; }
+.mains #places { display: block; }
+.mains #places.vu { opacity: 1; }
+#places b { position: absolute; left: 20px; top: 10px; color: var(--creme); font: 400 21px/1.1 Limelight, serif; text-shadow: 0 2px 8px #04141c; white-space: nowrap; }
+#places b:first-child { top: auto; bottom: calc(100% + 10px); }
+@media (orientation: landscape) and (pointer: coarse) {
+  .barre.mains #barre { left: 21%; }
+  #places { inset: 0 58% 0 0; border: 0; border-right: 2px dashed #fff3d980; background: linear-gradient(-90deg, #ffd98a1c, transparent 60%); }
+  #places b { left: 50%; translate: -50% 0; }
+  #places b, #places b:first-child { top: 34%; bottom: auto; }
+  #places b:first-child { left: 169%; }
+}
 .barre #conseil { bottom: calc(116px + var(--bas)); }
 .barre #legendes { bottom: calc(18px + var(--bas)); max-width: calc(50vw - 56px); }
 button.conte { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-align: left; }

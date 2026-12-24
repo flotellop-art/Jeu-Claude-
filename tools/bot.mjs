@@ -540,3 +540,21 @@ export function makeHelmBot({ sight = 22, greedy = true, seed = 1, lag = 0.2, lo
     return { x: Math.max(-1, Math.min(1, wheel + wander * 0.15)), y: 0, held: true, flash: lost && n.flash >= 1 };
   };
 }
+
+// « À quatre mains » : le même barreur, et un second robot à la lumière. Il brûle ce qui approche, sinon il éclaire la route.
+export function makePairBot({ calm = 0.25, watch = 46, ...rest } = {}) {
+  const steer = makeHelmBot(rest);
+  let [t, at] = [0, null];
+  return (n, dt = 1 / 60) => {
+    const { helm, foes } = n;
+    const { ship } = helm;
+    if ((t -= dt) <= 0 || !at) {
+      t = calm;
+      const foe = foes.filter((f) => f.type !== 'narval' && dist(f, ship) < watch).sort((a, b) => dist(a, ship) - dist(b, ship))[0];
+      const ahead = along(helm.path, helm.s + 11);
+      at = foe ? { x: foe.x, y: foe.y } : { x: ahead.x * (helm.twin && ship.x < 0 ? -1 : 1), y: ahead.y };
+    }
+    const input = steer(n, dt);
+    return { ...input, flash: n.flash >= 1 && foes.filter((f) => f.hunts && dist(f, ship) < 12).length > 1, mate: { ...at, held: true, flash: false } };
+  };
+}

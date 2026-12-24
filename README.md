@@ -94,6 +94,10 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 
 ![Au long cours : la Bernique avec toutes ses pièces, et une escale](docs/long-cours.jpg)
 
+Ces traversées se jouent aussi à deux, sur le même écran : « À quatre mains ». L'un tient la barre, l'autre tient la lumière du phare. Elle ne part plus chasser toute seule : c'est au second joueur de montrer les rochers, de garder les bêtes dans le faisceau, et de lancer l'éclat. Au téléphone, un doigt en bas de l'écran (à gauche s'il est couché) prend la barre, un doigt au-dessus prend la lumière. Sur ordinateur, les flèches et la souris ; à la manette, un manche chacun.
+
+![À quatre mains : l'un barre sous le volcan, l'autre surveille la mer de nuages](docs/quatre-mains.jpg)
+
 « La Veillée » transforme la mer en instrument. Douze airs connus, au moins un par mer, d'« Au clair de la lune » au « Galop infernal » : chaque note a sa lanterne, rangée du grave à l'aigu autour de l'île, et un feu follet saute de l'une à l'autre en touchant chacune pile sur le temps. Pose la lumière avec lui et la note sonne, portée par un orchestre synthétisé. Deux allures, trois étoiles par air, rien à perdre. À la fin, chaque note jouée s'envole en lanterne céleste. Au clavier, les flèches gauche et droite font glisser la lumière d'une lanterne à l'autre.
 
 ![La Veillée : trois airs, et leur salut](docs/veillee.jpg)

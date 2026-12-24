@@ -4,13 +4,15 @@ import { TALE_SEAS } from './seas.js';
 
 const CREAM = '#f3ead6';
 const got = (data, id) => !!data.feats[id];
+// Les étoiles d'une traversée : les meilleures, seul ou à quatre mains.
+const wakes = ({ helm, pair }) => [...new Set([...Object.keys(helm), ...Object.keys(pair)])].map((id) => Math.max(helm[id]?.stars ?? 0, pair[id]?.stars ?? 0));
 const COUNTS = {
   exploits: (d) => Object.keys(d.feats).length,
   étoiles: (d) => Object.values(d.trials).reduce((n, t) => n + (t.stars ?? 0), 0),
   navires: (d) => d.totals.saved,
   merveilles: (d) => Object.keys(d.wonders).length,
-  traversées: (d) => Object.values(d.helm).filter((it) => it.stars > 0).length,
-  sillages: (d) => Object.values(d.helm).reduce((n, it) => n + (it.stars ?? 0), 0),
+  traversées: (d) => wakes(d).filter(Boolean).length,
+  sillages: (d) => wakes(d).reduce((n, stars) => n + stars, 0),
   ports: (d) => d.haul.best,
   maîtres: (d) => TALE_SEAS.filter((id) => d.seas[id].won > 0).length,
 };

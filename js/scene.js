@@ -1571,7 +1571,7 @@ export class World {
       } else if (e.type === 'eclat') {
         const soft = e.icon !== 'flash';
         this.flash = soft ? 0.35 : 1;
-        this.ring(0, 0, POWER_TINTS[e.icon] ?? CREAM, 6, soft ? 60 : 95, 0.9);
+        this.ring(e.x ?? 0, e.y ?? 0, POWER_TINTS[e.icon] ?? CREAM, 6, soft ? 60 : 95, 0.9);
         if (e.echo) this.ring(0, 0, GOLD, 4, 80, 1.3);
       } else if (e.type === 'embrase') {
         this.ring(e.x, e.y, LAVA, 3, 24, 0.55);

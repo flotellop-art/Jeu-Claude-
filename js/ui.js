@@ -230,6 +230,7 @@ export class UI {
     this.story = story;
     document.body.classList.toggle('conte', !!story && !story.helm);
     document.body.classList.toggle('barre', !!story?.helm);
+    document.body.classList.toggle('mains', !!story?.pair);
     clearTimeout(this.lineTimer);
     [this.lines, this.telling] = [[], false];
   }
@@ -263,6 +264,7 @@ export class UI {
     this.toasts = [];
     this.dropToast();
     $('annonce').classList.remove('vu');
+    this.places(0);
     this.hint('');
   }
 
@@ -608,6 +610,7 @@ export class UI {
       <div class="pile">
         ${run ? `<button class="gros" data-do="reprendre" data-arg="duo">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}, ${SEAS[run.sea].name}</button>` : ''}
         <button class="${run ? 'fin' : 'gros'}" data-do="duo-jouer">${run ? 'Nouvelle partie' : 'Jouer'}, ${SEAS[sea].name}</button>
+        <button class="fin" data-do="quatre-mains">${ICONS.wheel}À quatre mains sur la Bernique</button>
         <button class="fin" data-do="titre">Retour à l’accueil</button>
       </div>
       ${best ? `<header><p>Record à deux : ${fmt(best)} points, nuit ${night}</p></header>` : ''}</section>`);

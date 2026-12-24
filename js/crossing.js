@@ -1,10 +1,11 @@
 // Jouer « À la barre » : lancer une traversée, tourner la barre, donner les conseils et garder les étoiles.
 // `app` est le jeu (main.js). Les règles sont dans helm.js, l'image dans helmview.js.
-import { BUOYS, CALLS, CROSSINGS, CROSSING_IDS, HULL, LONG, WIDE, helmStars, logHelm } from './helm.js';
+import { BUOYS, CALLS, CROSSINGS, CROSSING_IDS, HULL, LONG, PAIR_HULL, WIDE, helmStars, logHelm } from './helm.js';
 import { LAST_NIGHT, isOpen } from './seas.js';
 import { raceOf } from './ghost.js';
 import { named } from './rivals.js';
 import { seconds } from './text.js';
+import { HANDS } from './helmui.js';
 import { equip, hullOf, logHaul, moor, setOff, tally } from './haul.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
@@ -15,19 +16,23 @@ const SAID = {
   recif: 'Récif !', toit: 'Un toit !', pic: 'Un pic !', iceberg: 'Iceberg !', pignon: 'Un pignon !', lave: 'Touché par la lave', etoile: 'Touché par une étoile', tourbillon: 'Recraché', sables: 'Enlisé', fente: 'Une fêlure !',
 };
 
-// Le bouton rond, sur la Bernique.
+// Le bouton rond, sur la Bernique. À quatre mains, la lumière a déjà quelqu'un.
 export const HORN = { icon: 'horn', power: 'Coup de corne', text: 'la lumière revient aussitôt sur le bateau.' };
+export const BLAZE = { icon: 'flash', power: 'Éclat', text: 'il montre les rochers et brûle les bêtes autour du bateau.' };
+// Au doigt, à quatre mains : la barre tient le bas d'un écran debout, la gauche d'un écran couché. Le reste est à la lumière.
+export const atHelm = (x, y, w, h) => (w > h ? x < w * 0.42 : y > h * 0.66);
 
 export function makeHelm(app) {
   let step = 0; // où en est la leçon, la première fois
   let hush = 0;
 
-  // Part sur `sea`. `haul` : le voyage dont c'est une étape.
-  function cast(sea, story, haul) {
-    app.run = { tale: 'barre', helm: { sea, haul }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? HULL, combo: 0, flash: CALLS, score: 0, owned: [] };
+  // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains.
+  function cast(sea, story, { haul, pair = false } = {}) {
+    const hull = pair ? PAIR_HULL : haul ? hullOf(haul) : HULL;
+    app.run = { tale: 'barre', helm: { sea, haul, pair }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
     app.world.rig = haul?.parts ?? [];
-    app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: haul ? hullOf(haul) : HULL }, { ...story, helm: true });
-    step = app.saved().seen.barre ? 0 : 1;
+    app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: hull }, { ...story, helm: true, pair });
+    step = app.saved().seen[pair ? 'mains' : 'barre'] ? 0 : 1;
     hush = 0;
   }
   const open = () => CROSSING_IDS.filter((id) => isOpen(id, app.saved().seas));
@@ -38,7 +43,7 @@ export function makeHelm(app) {
     app.rivals.clear();
     app.save();
     const { name, words } = CROSSINGS[haul.sea];
-    cast(haul.sea, { name: `Étape ${haul.leg + 1}`, text: `<em>${name}.</em> ${words}` }, haul);
+    cast(haul.sea, { name: `Étape ${haul.leg + 1}`, text: `<em>${name}.</em> ${words}` }, { haul });
   }
   function moored(night, haul) {
     const { haul: book } = app.saved();
@@ -55,20 +60,43 @@ export function makeHelm(app) {
     else app.ui.haulEnd({ haul, record: haul.far, best: book, near: Math.max(0, path.length - s), feats: app.news });
   }
 
+  // Les conseils à quatre mains : à chacun le sien, puis ce qu'ils ont en commun.
+  function coach({ helm, time }, touch) {
+    if (time < hush) return;
+    const say = (text, ms) => {
+      app.ui.hint(text, ms);
+      hush = time + ms / 1000;
+      step++;
+    };
+    if (step === 1 && touch) app.ui.places(6400);
+    if (step === 1) say(touch ? `Un doigt ${app.world.w > app.world.h ? 'à gauche' : 'en bas'} tient la barre, un autre tient la lumière.` : 'La barre : les flèches du clavier. La lumière : la souris.', 6400);
+    else if (step === 2 && helm.s > 30) say('Lumière, montre les rochers devant l’étrave. Barre, frôle les bouées pour les rallumer.', 5600);
+    else if (step === 3 && helm.lit) say('Une bête arrive ? Garde la lumière dessus : elle brûle.', 5000);
+    else if (step === 4 && helm.s > 150) {
+      say(`L’éclat montre tout et brûle ce qui rôde : ${touch ? 'bouton rond' : 'touche Espace ou clic droit'}, deux fois par traversée.`, 5600);
+      app.saved().seen.mains = true;
+      step = 0;
+    }
+  }
+
   const crossing = {
     begin(sea) {
+      const pair = app.saved().settings.mains === 'quatre' && !app.rivals.faces(`barre-${sea}`);
       // Un défi peut venir d'une mer encore fermée : on le court, sans rien gagner d'autre.
       if (!Object.hasOwn(CROSSINGS, sea) || !(isOpen(sea, app.saved().seas) || app.rivals.faces(`barre-${sea}`))) return;
       const { name, words } = CROSSINGS[sea];
-      const rival = app.rivals.begin(raceOf(`barre-${sea}`));
-      cast(sea, { name, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : words });
+      if (pair) app.rivals.clear();
+      const rival = pair ? null : app.rivals.begin(raceOf(`barre-${sea}`));
+      cast(sea, { name, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : words }, { pair });
     },
 
     // La barre : le doigt glisse à partir d'où il s'est posé, la souris compte depuis le milieu de l'écran.
-    steer({ pointer, seat, input, width, ways }) {
+    // À quatre mains, `mate` est la place de la lumière : l'endroit de l'écran qu'elle vise.
+    steer({ pointer, seat, mate, input, width, ways }) {
       let x;
       if (seat.tilted) x = seat.tilt;
       else if (seat.byKeys) x = ways;
+      else if (app.run.helm.pair && !(pointer.touch && seat.id !== null)) x = ways;
       else if (pointer.touch) {
         // Le point d'appui suit un doigt parti trop loin : revenir répond tout de suite.
         pointer.from = Math.max(seat.x - SLIDE * 1.15, Math.min(seat.x + SLIDE * 1.15, pointer.from ?? seat.x));
@@ -78,6 +106,9 @@ export function makeHelm(app) {
       input.x = Math.sign(x) * Math.abs(x) ** 1.35;
       input.y = 0;
       if (seat.byKeys || seat.tilted) input.held = x !== 0;
+      if (!app.run.helm.pair) return;
+      input.held = x !== 0;
+      Object.assign(input.mate, app.world.pick(mate.x, mate.y));
     },
 
     // Les conseils de la première traversée, puis un mot quand la lumière s'en va.
@@ -87,6 +118,7 @@ export function makeHelm(app) {
         app.ui.hint(`Chaque bouée rapporte un clou. Avec ${night.helm.kit.nails} clous, la coque se répare toute seule.`, 5600);
       }
       if (!step) return;
+      if (night.helm.pair) return coach(night, touch);
       const { helm, time } = night;
       const say = (text, ms) => {
         app.ui.hint(text, ms);
@@ -131,25 +163,38 @@ export function makeHelm(app) {
     finish(night) {
       const { sea, haul } = app.run.helm;
       if (haul) return moored(night, haul);
+      const { pair } = app.run.helm;
       const data = app.saved();
+      const book = pair ? data.pair : data.helm;
       const stars = helmStars(night);
       const { lit, hits, clock } = night.helm;
-      const old = data.helm[sea] && { ...data.helm[sea] };
-      const better = isOpen(sea, data.seas) && logHelm(data.helm, sea, { stars, lit, time: stars ? clock : 0 });
+      const old = book[sea] && { ...book[sea] };
+      const better = isOpen(sea, data.seas) && logHelm(book, sea, { stars, lit, time: stars ? clock : 0 });
       if (stars) data.seen.barre = true;
-      const against = app.rivals.finish(night, { stars, calm: app.calm });
+      const against = pair ? null : app.rivals.finish(night, { stars, calm: app.calm });
       const list = open();
       const next = list[(list.indexOf(sea) + 1) % list.length];
       app.close(stars > 0);
       if (against?.duel) return app.ui.duelEnd({ trial: raceOf(`barre-${sea}`), stars, feats: app.news, against });
-      app.ui.helmEnd({ sea, stars, lit, hits, time: clock, old, better: better && !!old?.time, next: next === sea ? null : next, all: BUOYS, near: Math.max(0, night.helm.path.length - night.helm.s), feats: app.news, send: stars > 0 && against?.send });
+      app.ui.helmEnd({ sea, stars, lit, hits, time: clock, old, better: better && !!old?.time, next: next === sea ? null : next, all: BUOYS, near: Math.max(0, night.helm.path.length - night.helm.s), feats: app.news, pair, send: stars > 0 && against?.send });
     },
 
     actions: {
       traversees: () => {
         if (app.mode !== 'titre') app.toTitle();
         app.rivals.forget();
-        app.ui.crossings(app.saved());
+        app.ui.crossings(app.saved(), app.touch);
+      },
+      mains: (id) => {
+        if (!Object.hasOwn(HANDS, id)) return;
+        app.saved().settings.mains = id;
+        app.save();
+        app.ui.crossings(app.saved(), app.touch);
+      },
+      'quatre-mains': () => {
+        app.saved().settings.mains = 'quatre';
+        app.save();
+        crossing.actions.traversees();
       },
       barrer: (sea) => crossing.begin(sea),
       // `suite` : le voyage gardé, sinon un nouveau.

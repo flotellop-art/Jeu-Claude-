@@ -20,8 +20,13 @@ export const SCENES = {
     const p = along(helm.path, helm.s + 34);
     const side = p.x > 0 ? -1 : 1;
     const prey = shade(n, helm.spec.prey ?? 'ombre', clamp(p.x + side * 34, -WIDE + 4, WIDE - 4), p.y + 8);
-    Object.assign(helm.light, { mode: 'chasse', t: 6.5, prey });
-    n.emit('sentinelle', { x: prey.x, y: prey.y });
+    if (!helm.pair) {
+      Object.assign(helm.light, { mode: 'chasse', t: 6.5, prey });
+      return void n.emit('sentinelle', { x: prey.x, y: prey.y });
+    }
+    // À quatre mains, la lumière ne part pas toute seule : la bête vient, et une autre avec elle.
+    prey.hunts = true;
+    shade(n, prey.type, clamp(p.x - side * 34, -WIDE + 4, WIDE - 4), p.y - 6, { hunts: true });
   },
   // Deux ombres remontent le sillage : la lumière est le seul abri.
   meute(n) {

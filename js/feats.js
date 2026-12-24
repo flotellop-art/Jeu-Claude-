@@ -52,7 +52,7 @@ export const FEATS = [
   { id: 'pari', icon: 'medaille', name: 'Registre impeccable', text: 'Gagne le pari de l’inspecteur.' },
   { id: 'voeuport', icon: 'jeton', name: 'Rien à redire', text: 'Exauce dix vœux du port.' },
   { id: 'habitues', icon: 'navire', name: 'Tu connais tout le monde', text: 'Fais de dix navires des habitués du port.' },
-  { id: 'duo', icon: 'mirror', name: 'À quatre mains', text: 'À deux, tenez trois nuits.' },
+  { id: 'duo', icon: 'mirror', name: 'Double garde', text: 'À deux, tenez trois nuits.' },
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
   { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 162 étoiles des épreuves.' },

@@ -54,8 +54,10 @@ export function merge(mine, theirs, base) {
   out.trials = best(out.trials, {});
 
   // Les traversées aussi : le plus d'étoiles, et le meilleur temps.
-  out.helm = structuredClone(a.helm);
-  for (const [id, it] of Object.entries(b.helm)) logHelm(out.helm, id, it);
+  for (const k of ['helm', 'pair']) {
+    out[k] = structuredClone(a[k]);
+    for (const [id, it] of Object.entries(b[k])) logHelm(out[k], id, it);
+  }
   out.haul = { best: a.haul.best, lit: a.haul.lit, run: pickRun((d) => d.haul.run) };
   logHaul(out.haul, { leg: b.haul.best, lit: b.haul.lit });
 

@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Night } from '../js/sim.js';
-import { BUOYS, CALLS, CROSSINGS, CROSSING_IDS, ENOUGH, HULL, LONG, NEARLY, TOP_WAKES, WIDE, helmStars, logHelm, starsOfHelm } from '../js/helm.js';
+import { ARM, BUOYS, CALLS, CROSSINGS, CROSSING_IDS, ENOUGH, HULL, LONG, NEARLY, PAIR_HULL, TOP_WAKES, WIDE, helmStars, logHelm, starsOfHelm } from '../js/helm.js';
 import { along, progress } from '../js/channel.js';
 import { SCENES } from '../js/passages.js';
-import { makeHelm } from '../js/crossing.js';
+import { atHelm, makeHelm } from '../js/crossing.js';
+import { makePairBot } from '../tools/bot.mjs';
 import { HELM_SCREENS } from '../js/helmui.js';
 import { HAUL_SCREENS } from '../js/haului.js';
 import { tuneOf } from '../js/helmaudio.js';
@@ -235,7 +236,7 @@ test('chaque mer a assez de notes pour ses bouées', () => {
 });
 
 test('la barre suit le doigt, la souris, les flèches et l’inclinaison', () => {
-  const { steer } = makeHelm({});
+  const { steer } = makeHelm({ run: { helm: {} } });
   const input = {};
   const pointer = { touch: true, from: 200 };
   const seat = { x: 200 };
@@ -272,7 +273,7 @@ test('une traversée fermée ne s’ouvre pas, une clé inconnue non plus', () =
   assert.deepEqual(opened, []);
   actions.barrer('cap');
   assert.deepEqual(opened, [`${CROSSINGS.cap.name}. ${CROSSINGS.cap.words}`]);
-  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined });
+  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined, pair: false });
   // Un défi reçu ouvre sa mer, et elle seule.
   facing = { id: 'barre-meca', who: 'Jo', value: 71.3 };
   begin('meca');
@@ -346,4 +347,107 @@ test('une traversée voyage dans un message, comme une épreuve', async () => {
   assert.match(sketch(ghost), /^<svg.*<path d="M/);
   assert.match(markOf(ghost), / s$|:/);
   assert.equal(duelWon(ghost, { stars: 1, value: ghost.value - 1 }), 1, 'au port le premier, quelles que soient les étoiles');
+});
+
+// --- À quatre mains -----------------------------------------------------------------
+
+function both(sea = 'cap') {
+  const mods = { ...modsFrom([], KEEPERS.rosalie), flashMax: CALLS };
+  return new Night({ seed: 7, night: 7, sea, mods, lives: PAIR_HULL, flash: CALLS, tale: 'barre', helm: { sea, pair: true }, maxLives: PAIR_HULL, bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 } });
+}
+const mate = (x, y, more = {}) => ({ ...STILL, mate: { x, y, held: true, flash: false }, ...more });
+
+test('à quatre mains, la lumière va où le second joueur la pose, sans s’éloigner du bateau', () => {
+  const n = alone(both());
+  n.reefs = [];
+  const { ship, light } = n.helm;
+  hold(n, 1.5, () => mate(ship.x + 20, ship.y - 20));
+  assert.ok(dist(light, { x: ship.x + 20, y: ship.y - 20 }) < 4, 'elle est où il la pose');
+  hold(n, 1.5, () => mate(ship.x + 900, ship.y - 900));
+  assert.ok(dist(light, ship) < ARM + 2 && dist(light, ship) > ARM - 6, 'mais pas au bout de la mer');
+  hold(n, 1.5, () => ({ ...STILL, mate: { x: 0, y: 0, held: false, flash: false } }));
+  assert.ok(dist(light, ship) < 10, 'sans personne, elle revient devant l’étrave');
+});
+
+test('à quatre mains, la lumière ne part jamais chasser : c’est la bête qui vient, et on la brûle', () => {
+  const n = alone(both());
+  n.reefs = [];
+  SCENES.chasse(n);
+  assert.equal(n.helm.light.mode, 'guide');
+  assert.equal(n.foes.filter((f) => f.hunts).length, 2);
+  const seen = hold(n, 12, () => {
+    const f = n.foes[0] ?? n.helm.ship;
+    return mate(f.x, f.y);
+  });
+  assert.equal(seen.filter((e) => e.type === 'brule').length, 2);
+  assert.equal(n.lives, PAIR_HULL);
+});
+
+test('à quatre mains, l’éclat montre les rochers et brûle les bêtes proches, deux fois', () => {
+  const n = alone(both());
+  const { ship } = n.helm;
+  hold(n, 0.2, () => mate(ship.x, ship.y - 10));
+  for (const r of n.reefs) r.seen = 0;
+  n.foes = [];
+  SCENES.meute(n);
+  assert.ok(n.foes.length >= 2);
+  const seen = hold(n, 0.5, () => mate(ship.x, ship.y - 10, { flash: n.flash === CALLS }));
+  assert.ok(seen.some((e) => e.type === 'eclat'));
+  assert.equal(seen.filter((e) => e.type === 'brule').length, 2);
+  assert.ok(n.reefs.filter((r) => dist(r, ship) < 70).every((r) => r.seen > 0.8));
+  // L'autre joueur peut le lancer aussi.
+  hold(n, 0.1, () => ({ ...STILL, mate: { ...mate(0, 0).mate, flash: true } }));
+  assert.equal(n.flash, 0);
+});
+
+test('à quatre mains, deux bons robots rentrent, et leurs étoiles ont leur propre carnet', () => {
+  const data = complete({ settings: { mains: 'quatre' } });
+  let shown = null;
+  const app = { rivals: { begin: () => assert.fail('pas de fantôme à quatre mains'), faces: () => false, clear() {} }, world: {}, news: [], saved: () => data, open: (more) => (app.more = more), close() {}, ui: { helmEnd: (it) => (shown = it) } };
+  const { begin, finish } = makeHelm(app);
+  begin('cap');
+  assert.deepEqual(app.run.helm, { sea: 'cap', haul: undefined, pair: true });
+  assert.equal(app.run.lives, PAIR_HULL);
+  assert.equal(app.more.maxLives, PAIR_HULL);
+  const n = both();
+  const bot = makePairBot({ sight: 26, lag: 0.2, seed: 2 });
+  while (!n.over && n.time < 200) n.step(DT, bot(n, DT));
+  assert.equal(n.over, 'aube');
+  finish(n);
+  assert.equal(shown.pair, true);
+  assert.equal(data.pair.cap.stars, helmStars(n));
+  assert.deepEqual(data.helm, {});
+  // Et d'un appareil à l'autre, il suit comme l'autre.
+  const there = complete({ pair: { cap: { stars: 1, lit: 6, time: 60 }, feu: { stars: 2, lit: 9, time: 80 } } });
+  assert.equal(merge(data, there).pair.feu.lit, 9);
+  assert.equal(merge(data, there).pair.cap.stars, Math.max(1, helmStars(n)));
+});
+
+test('à quatre mains, chaque doigt a sa place, et les flèches suffisent à la barre', () => {
+  assert.ok(atHelm(200, 800, 412, 892) && !atHelm(200, 400, 412, 892), 'debout : la barre en bas');
+  assert.ok(atHelm(120, 200, 844, 390) && !atHelm(600, 380, 844, 390), 'couché : la barre à gauche');
+  const world = { pick: (x, y) => ({ x: x / 10, y: -y / 10 }) };
+  const { steer } = makeHelm({ run: { helm: { pair: true } }, world });
+  const input = { mate: {} };
+  const seat = { x: 0, id: null };
+  const go = (touch, ways) => steer({ pointer: { touch, from: 0 }, seat, mate: { x: 300, y: 200 }, input, width: 800, ways }) ?? input.x;
+  assert.equal(go(false, 0), 0, 'la souris est à la lumière : elle ne tourne pas la barre');
+  assert.equal(go(false, 1), 1);
+  assert.deepEqual([input.mate.x, input.mate.y], [30, -20]);
+  assert.equal(go(true, 0), 0, 'aucun doigt sur la barre');
+  Object.assign(seat, { id: 4, x: 90 });
+  assert.equal(go(true, 0), 1);
+});
+
+test('l’écran des traversées montre le carnet de chacun : seul, ou à quatre mains', () => {
+  let html = '';
+  const it = { stars: 2, lit: 11, time: 74.2 };
+  const show = (data) => HELM_SCREENS.crossings.call({ ...HAUL_SCREENS, show: (_, text) => (html = text) }, complete(data), true);
+  show({ pair: { cap: it }, settings: { mains: 'quatre' } });
+  assert.match(html, /L’un tient la barre/);
+  assert.match(html, /11 bouées, 1:14/);
+  assert.doesNotMatch(html, /long-cours/);
+  show({ pair: { cap: it } });
+  assert.doesNotMatch(html, /11 bouées/);
+  assert.match(html, /data-do="mains" data-arg="quatre"/);
 });
