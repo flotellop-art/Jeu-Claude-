@@ -3,6 +3,7 @@ import { Group, Mesh } from '../vendor/three.min.js';
 import { DAZZLE, HIGH, RISE, SINK } from './lamparo.js';
 import { PORT, TAU, clamp } from './space.js';
 import { fishOf } from './fishbook.js';
+import { CRUMBS } from './vivier.js';
 import { Crowd } from './crowd.js';
 import { corkModel, fishModel, sealModel } from './fishmodels.js';
 import { waveAt } from './shaders.js';
@@ -55,7 +56,7 @@ function drawFish(w, night, g, dt) {
     const { kind, look } = f.sp;
     doll.position.set(f.x, floor(w, f.x, f.y) + jump * 4.2, f.y);
     doll.rotation.set(look.objet ? Math.sin(t * 1.3 + f.place) * 0.25 : 0, look.objet ? t * 0.35 + f.place : -f.h, f.hop > 0 ? (f.hop / 0.55 - 0.5) * 1.3 : 0);
-    doll.scale.setScalar(SIZE[kind] * (0.8 + 0.4 * Math.min(1.3, f.cm / f.sp.cm - 0.35)));
+    doll.scale.setScalar(SIZE[kind] * (night.big ?? 1) * (0.8 + 0.4 * Math.min(1.3, f.cm / f.sp.cm - 0.35)));
     stand(schoolOf(w, g, f.sp.id), f.beat, f.hooked ? 0.2 + 0.08 * Math.sin(t * 6 + f.place * 3) : 0);
     if (f.hooked && some(0.5, dt)) w.glow.add({ x: f.x + spread(1), y: 1.2, z: f.y + spread(1), vy: 1, size: 0.8, grow: -0.8, life: 0.6, color: CREAM, alpha: 0.9, kind: 3 });
     if (kind === 'roi' && f.charm > 0 && f.charm < 1) w.glow.put(f.x, 0.8, f.y, 6 + 9 * (1 - f.charm), GOLD, 0.85, 2); // un roi se fait prier
@@ -181,14 +182,54 @@ function drawSeals(w, night, g, dt) {
   for (const [id, mesh] of g.seals) if (!night.seals.some((s) => s.id === id)) mesh.visible = false;
 }
 
+// Les miettes du vivier : une poignée qui flotte, et qu'on se dispute.
+function drawCrumbs(w, night, g, dt) {
+  for (const c of night.crumbs) {
+    const k = clamp(c.left / CRUMBS, 0, 1);
+    const fall = clamp((night.time - c.at) / 0.35, 0, 1);
+    for (let i = 0; i < 16; i++) {
+      if (i / 16 > k) break;
+      const a = i * 2.4 + 0.3 * Math.sin(w.time * 0.9 + i);
+      const r = (0.8 + Math.sqrt(i) * 1.15) * fall;
+      const [x, y] = [c.x + Math.cos(a) * r, c.y + Math.sin(a) * r];
+      w.glow.put(x, floor(w, x, y) + 0.6 + (1 - fall) * 7, y, 1.5 + 0.3 * Math.sin(w.time * 5 + i), i % 3 ? CREAM : GOLD, 0.95);
+    }
+    if (some(7 * k, dt)) w.bubble(c.x + spread(8), c.y + spread(8));
+    w.addSeaGlow(c.x, c.y, 8, 0.35 * k, GOLD);
+  }
+}
+
+const tidy = (g) => {
+  for (const o of g.crowds?.values() ?? []) o.n = 0;
+};
+const show = (g) => {
+  for (const { mesh, n } of g.crowds.values()) mesh.show(n);
+};
+
+export const vivier = {
+  draw(w, night, g, dt) {
+    tidy(g);
+    drawFish(w, night, g, dt);
+    drawCrumbs(w, night, g, dt);
+    show(g);
+  },
+  handle(w, g, e) {
+    if (e.type === 'miettes') {
+      w.splash(e.x, e.y, 9, 4);
+      w.ring(e.x, e.y, CREAM, 2, 12, 0.7);
+    } else if (e.type === 'miam') w.splash(e.x + spread(8), e.y + spread(8), 2, 3);
+    else if (e.type === 'cabriole') w.splash(e.x, e.y, 3, 4);
+  },
+};
+
 export const lamparo = {
   draw(w, night, g, dt) {
-    for (const o of g.crowds?.values() ?? []) o.n = 0;
+    tidy(g);
     drawFish(w, night, g, dt);
     drawBag(w, night, g, dt);
     drawNet(w, night, g);
     drawSeals(w, night, g, dt);
-    for (const { mesh, n } of g.crowds.values()) mesh.show(n);
+    show(g);
   },
   handle(w, g, e) {
     if (e.type === 'filet') {

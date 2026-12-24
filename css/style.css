@@ -120,6 +120,7 @@ svg { display: block; }
 .peche #nuit { grid-column: 2; }
 .peche #score { grid-column: 3; }
 .peche #btn-pause { grid-column: 4; }
+.vivier #score { display: none; }
 /* À la barre : la coque, la distance, les bouées, le bouton de la corne, et la barre qui tourne sous la poupe. */
 #barre { display: none; }
 .barre #barre { position: absolute; left: 50%; bottom: calc(14px + var(--bas)); display: block; width: 84px; height: 84px; margin-left: -42px; color: var(--creme); opacity: .82; filter: drop-shadow(0 2px 6px #04141c); pointer-events: none; }

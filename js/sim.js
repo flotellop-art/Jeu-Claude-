@@ -12,6 +12,7 @@ import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { FAMILLE, familyPlan } from './family.js';
 import { VEILLEE, veilleePlan } from './veillee.js';
 import { LAMPARO, lamparoPlan } from './lamparo.js';
+import { VIVIER, vivierPlan } from './vivier.js';
 import { HELM, helmPlan } from './helm.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
@@ -38,7 +39,7 @@ const IDLE = { held: false };
 const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 // Les nuits où rien ne se perd : leur programme, puis leurs règles.
-const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM], lamparo: [lamparoPlan, LAMPARO] };
+const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM], lamparo: [lamparoPlan, LAMPARO], vivier: [vivierPlan, VIVIER] };
 
 export class Night {
   constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, helm = null, lamparo = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {

@@ -17,7 +17,7 @@ import { SONGS, SONG_IDS, songOf } from './songs.js';
 import { LEVELS, gradeOf, logSong, slide } from './veillee.js';
 import { CALLS } from './helm.js';
 import { BLAZE, HORN, atHelm, makeHelm } from './crossing.js';
-import { WINCH, makeLamparo } from './fishing.js';
+import { BREAD, WINCH, makeLamparo } from './fishing.js';
 import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
@@ -194,7 +194,7 @@ function openSea(more) {
   ui.hide();
   ui.quiet();
   ui.last = {};
-  ui.power(night.helm?.pair ? BLAZE : night.helm ? HORN : night.lamparo ? WINCH : night.keeper, night.maxLives);
+  ui.power(night.helm?.pair ? BLAZE : night.helm ? HORN : night.lamparo ? (night.lamparo.known ? BREAD : WINCH) : night.keeper, night.maxLives);
   Object.assign(seats[1], { id: null, byKeys: false, x: world.w / 2, y: world.h * 0.42 });
   input.mate.held = paired() && !pointer.touch;
   ui.hud(true);
@@ -1198,7 +1198,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.lamparo ? fishing.begin(run.lamparo.sea) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.lamparo ? fishing.again(run.lamparo) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),

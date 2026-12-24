@@ -66,6 +66,13 @@ export const LAMPARO_SOUNDS = {
     s.hiss(t + 0.3, 0.004, 0.34, 0.5, 'bandpass', 1100, 0.7, 0.5);
     [74, 81].forEach((m, i) => s.bell(m, t + 0.12 + i * 0.09, 0.09));
   },
+  // Au vivier : des miettes qui tombent, et des bouches pleines.
+  miettes(s, t) {
+    for (let i = 0; i < 7; i++) s.tone('sine', 520 + ((i * 137) % 400), t + 0.28 + i * 0.045, 0.004, 0.06, 0.07, s.sfx, 1.5);
+  },
+  miam(s, t) {
+    if (often('miam', t, 0.2)) s.tone('sine', 300 + Math.random() * 160, t, 0.005, 0.07, 0.08, s.sfx, 0.55);
+  },
   maree(s, t) {
     s.tollBell(62, t, 0.09, s.sfx);
     s.tollBell(62, t + 0.9, 0.07, s.sfx);

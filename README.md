@@ -118,7 +118,7 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 
 ![La boîte à musique : la grille, l'air joué en mer, et sa fiche](docs/boite.jpg)
 
-« Le lamparo » est une pêche à la lumière, de cent secondes, dans chacune des neuf mers. Un filet attend entre deux barques ; les bancs suivent le faisceau, le fuient, tournent autour ou avancent par bonds, chacun à sa façon. On les amène au-dessus du filet, sans gestes brusques, puis on hisse : plus il est plein, plus chaque poisson rapporte. Un phoque passe se servir, sauf si la lumière l'éblouit. L'album compte quarante-cinq poissons, de la sardine à la tanche des mille et une nuits, et neuf choses qui n'en sont pas. Le roi d'une mer ne vient que pour qui connaît tout son petit monde.
+« Le lamparo » est une pêche à la lumière, de cent secondes, dans chacune des neuf mers. Un filet attend entre deux barques ; les bancs suivent le faisceau, le fuient, tournent autour ou avancent par bonds, chacun à sa façon. On les amène au-dessus du filet, sans gestes brusques, puis on hisse : plus il est plein, plus chaque poisson rapporte. Un phoque passe se servir, sauf si la lumière l'éblouit. L'album compte quarante-cinq poissons, de la sardine à la tanche des mille et une nuits, et neuf choses qui n'en sont pas. Le roi d'une mer ne vient que pour qui connaît tout son petit monde. Depuis l'album, « Le vivier » les fait tous revenir nager autour du phare : plus de montre ni de points, seulement leurs noms, et du pain à leur jeter.
 
 ![Le lamparo : le banc qui suit la lumière, deux coups de filet, une page de l'album](docs/lamparo.jpg)
 
@@ -200,7 +200,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
 - `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
-- `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers.
+- `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.

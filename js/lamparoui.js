@@ -50,6 +50,9 @@ export const LAMPARO_SCREENS = {
       <div class="pile bas"><button class="gros" data-do="epreuves" data-retour>Retour aux épreuves</button></div></section>`);
   },
 
+  // En pause au vivier : la même baignade ailleurs, ou l'album.
+  tankMoves: ({ sea, next }) => `${next === sea ? '' : `<button class="fin" data-do="vivier" data-arg="${next}">Les emmener voir ${SEAS[next].name}</button>`}<button class="fin" data-do="album">L’album de pêche</button>`,
+
   // `home` : l'écran où l'on retourne.
   album({ peche: { book }, seas }, home) {
     const part = (id) => {
@@ -58,6 +61,7 @@ export const LAMPARO_SCREENS = {
     };
     const total = Object.values(book).reduce((sum, { n }) => sum + n, 0);
     this.show('panneau', `<section class="carte"><header><h2>L’album de pêche</h2><p>${plural(caught(book, FISH), 'trouvaille', 'trouvailles')} sur ${FISH.length}. ${total ? `${fmt(total)} ${many(total, 'prise')} en tout.` : 'Tout reste à pêcher.'}</p></header>
+      ${total ? `<div class="pile"><button class="fin" data-do="vivier">${ICONS.pain}Les voir nager</button></div>` : ''}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`peche-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}
       <div class="pile bas"><button class="gros" data-do="${home}" data-retour>Retour</button></div></section>`);
@@ -65,7 +69,7 @@ export const LAMPARO_SCREENS = {
   },
 
   // Sous le titre : le temps qu'il reste. Sous les points : ce qu'on a pris.
-  tideTime: ({ act, left }) => (act === 'peche' ? minutes(Math.ceil(left)) : 'le jour se lève'),
+  tideTime: ({ act, left, kinds }) => (act === 'vivier' ? plural(kinds, 'espèce', 'espèces') : act === 'peche' ? minutes(Math.ceil(left)) : 'le jour se lève'),
 
   tideEnd({ sea, book, stars: n, points, count, haul, basket, old, fresh, longer, record, king, feats }) {
     const goal = gradesOf(sea)[n];

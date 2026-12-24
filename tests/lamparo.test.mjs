@@ -176,3 +176,41 @@ test('l’album garde le plus grand, et le meilleur coup', () => {
   assert.deepEqual(both.book, { rouget: { n: 1, cm: 20 }, sardine: { n: 15, cm: 25 }, sole: { n: 2, cm: 30 } });
   assert.deepEqual(both.best.cap, { points: 2500, haul: 14 });
 });
+
+test('au vivier, tout l’album revient nager, et rien ne presse', () => {
+  const pond = (known, aspect = 0.5) => new Night({ tale: 'vivier', lamparo: { sea: 'cap', known }, seed: 5, night: 12, sea: 'cap', keeper: 'rosalie', mods: modsFrom([]), lives: 3, bounds: boundsFor(aspect) });
+  const run = (n, secs, each = () => dark) => {
+    for (let i = 0; i < secs * 60; i++) {
+      n.step(STEP, each());
+      n.takeEvents();
+    }
+  };
+  const everyone = FISH.map((f) => f.id);
+  const n = pond(everyone);
+  const met = new Set();
+  run(n, 240, () => {
+    for (const f of n.fish) {
+      met.add(f.sp.id);
+      assert.ok(Math.hypot(f.x, f.y) > 12, `${f.sp.id} nage sur l’île`);
+    }
+    assert.ok(n.fish.length <= 64);
+    return dark;
+  });
+  assert.ok(!n.over && !n.seals.length && !n.ships.length && n.score === 0);
+  assert.ok(met.size > 40, `en quatre minutes, on n’en a vu que ${met.size}`);
+  // Un album d'une seule page remplit quand même un coin de mer, et rien d'autre n'y nage.
+  const small = pond(['sardine']);
+  run(small, 60);
+  assert.ok(small.fish.length >= 12 && small.fish.every((f) => f.sp.id === 'sardine'));
+  // Les miettes l'emportent sur tout, même chez ceux qui fuient la lumière.
+  const shy = pond(FISH.filter((f) => f.way === 'farouche').map((f) => f.id));
+  run(shy, 20);
+  const near = () => shy.fish.filter((f) => shy.crumbs[0] && Math.hypot(f.x - shy.crumbs[0].x, f.y - shy.crumbs[0].y) < 14).length;
+  const there = { held: true, x: 0, y: -shy.hh * 0.5, flash: false };
+  run(shy, 3, () => there);
+  shy.step(STEP, { ...there, flash: true });
+  run(shy, 5, () => there);
+  assert.ok(near() > shy.fish.length * 0.4, `${near()} sur ${shy.fish.length} au goûter`);
+  run(shy, 12);
+  assert.equal(shy.crumbs.length, 0, 'il ne reste rien');
+});

@@ -1,13 +1,14 @@
 // Jouer « Le lamparo » : lancer une marée, donner les conseils, nommer les poissons et ranger la pêche dans l'album.
 // `app` est le jeu (main.js). Les règles sont dans lamparo.js, l'image dans lamparoview.js, les écrans dans lamparoui.js.
-import { LAST_NIGHT, SEAS, isOpen } from './seas.js';
+import { LAST_NIGHT, SEAS, SEA_IDS, isOpen } from './seas.js';
 import { MAX_LIVES } from './sim.js';
-import { WAY_WORDS, fishOf, fishesOf, kingReady } from './fishbook.js';
+import { FISH, WAY_WORDS, fishOf, fishesOf, kingReady } from './fishbook.js';
 import { fishSvg } from './fishart.js';
 import { logCatch, starsOfTide } from './lamparo.js';
 import { lower } from './text.js';
 
-// Le bouton rond, ces nuits-là.
+// Le bouton rond, au vivier et au lamparo.
+export const BREAD = { icon: 'pain', power: 'Du pain', text: 'une poignée de miettes, et tout le monde accourt.' };
 export const WINCH = { icon: 'filet', power: 'Hisser', text: 'le filet remonte avec tout ce qui nage au-dessus.' };
 const ENOUGH = 4; // poissons à la lumière, puis au-dessus du filet, pour passer au conseil suivant
 
@@ -27,6 +28,21 @@ export function makeLamparo(app) {
   };
 
   const fishing = {
+    again: ({ sea, known }) => (known ? fishing.watch(sea) : fishing.begin(sea)),
+
+    // « Le vivier » : tous ceux de l'album, dans l'eau de cette mer.
+    watch(sea) {
+      const data = app.saved();
+      const known = FISH.filter((f) => data.peche.book[f.id]).map((f) => f.id);
+      const open = SEA_IDS.filter((id) => isOpen(id, data.seas));
+      if (!known.length) return;
+      if (!open.includes(sea)) sea = open.includes(data.sea) ? data.sea : 'cap';
+      app.run = { tale: 'vivier', lamparo: { sea, known, next: open[(open.indexOf(sea) + 1) % open.length] }, seed: Math.floor(Math.random() * 2 ** 31), sea, keeper: 'rosalie', night: LAST_NIGHT, lives: MAX_LIVES, combo: 0, flash: 1, score: 0, owned: [] };
+      app.open({}, { name: 'Le vivier', text: `<em>${SEAS[sea].name}.</em> Tout ce que tu as pêché est revenu nager. Rien à gagner : regarde.`, fish: true, calm: true });
+      step = 0;
+      hush = 0;
+    },
+
     begin(sea) {
       const data = app.saved();
       if (!Object.hasOwn(SEAS, sea) || !isOpen(sea, data.seas)) return;
@@ -62,6 +78,14 @@ export function makeLamparo(app) {
     react(e, night) {
       const { ui } = app;
       const { seen, peche } = app.saved();
+      if (night.lamparo.known) {
+        if (e.type !== 'croise') return true;
+        const { name, words } = fishOf(e.id);
+        const p = above(e);
+        ui.float(name, p.x, p.y + 34, 'nom');
+        if (night.time >= hush) say(night, `${name}. ${words}`, 4200);
+        return true;
+      }
       if (e.type === 'croise') {
         const { kind, name, way } = fishOf(e.id);
         const p = above(e);
@@ -109,6 +133,7 @@ export function makeLamparo(app) {
         app.ui.tides(app.saved());
       },
       pecher: (sea) => fishing.begin(sea),
+      vivier: (sea) => fishing.watch(sea),
       // `from` : l'écran d'où l'on vient, pour y retourner.
       album: (from) => app.ui.album(app.saved(), from === 'carnet' ? 'carnet' : 'lamparo'),
     },

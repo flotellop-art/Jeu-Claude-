@@ -12,6 +12,7 @@ export const SINK = 0.85; // et redescend
 export const RELOAD = RISE + HIGH + SINK;
 const MOST = 84; // poissons à la fois
 const STAY = 40; // secondes avant qu'un banc s'en aille
+const VISIT = 26; // au vivier, on se relaie plus vite
 const BRUSQUE = 24; // vitesse du rond qui effraie les plus calmes
 const STILL = 4; // en dessous, il ne bouge pas
 const BORED = 1.3; // secondes sans bouger avant de lasser les plus vifs
@@ -126,7 +127,7 @@ export const LAMPARO = {
     for (const s of n.seals) stepSeal(n, s, dt);
     n.seals = n.seals.filter((s) => s.state !== 'loin');
     for (const f of n.fish) swim(n, f, dt);
-    part(n.fish, dt);
+    crowdFish(n.fish, dt, 1.7);
     n.fish = n.fish.filter((f) => !f.gone);
     n.inside = netted(n).length;
     n.flash = net.act === 'bas' ? 1 : Math.min(0.99, (net.t + { monte: 0, haut: RISE, descend: RISE + HIGH }[net.act]) / RELOAD);
@@ -203,18 +204,20 @@ function schedule(n) {
   return calls.sort((a, b) => a.at - b.at);
 }
 
+const GIRTH = { banc: 2.5, rare: 4, roi: 8, truc: 3 }; // vus de près, ils ne frôlent plus l'île
+
 const many = (sp, rand) => (sp.kind === 'roi' || sp.kind === 'truc' ? 1 : sp.kind === 'rare' ? rand.int(2, 3) : SHOAL[sp.way] + rand.int(-1, 2));
 
-function arrive(n, { sp }) {
+// `count` et `spot` : combien ils sont, et d'où ils viennent, quand on le sait déjà.
+export function arrive(n, { sp, count = many(sp, n.rand), spot }) {
   const { rand, carrelet: net } = n;
-  const from = gate(n);
-  const shoal = { sp, x: from.x, y: from.y, t: STAY, goal: null, h: toward(from, { x: 0, y: 0 }) };
-  const count = many(sp, rand);
+  const from = spot ?? gate(n);
+  const shoal = { sp, x: from.x, y: from.y, t: n.big ? VISIT : STAY, goal: null, h: toward(from, { x: 0, y: 0 }) };
   for (let i = 0; i < count; i++) {
-    const [a, r] = [rand.range(0, TAU), Math.sqrt(rand()) * (1.5 + count * 0.35)];
+    const [a, r] = [rand.range(0, TAU), Math.sqrt(rand()) * (1.5 + count * 0.35) * (n.big ?? 1)];
     n.fish.push({
       id: n.nextId++, sp, shoal, x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r, dx: Math.cos(a) * r, dy: Math.sin(a) * r, h: shoal.h, v: 4,
-      place: a, spin: 0, wide: rand.range(0.35, 1), turn: rand.sign(), scare: 0, hop: 0, rest: rand.range(0, 1.2), charm: 0, hooked: false,
+      place: a, spin: 0, wide: rand.range(0.35, 1) * (n.big ?? 1), turn: rand.sign(), scare: 0, hop: 0, rest: rand.range(0, 1.2), charm: n.big ? 1 : 0, girth: n.big ? GIRTH[sp.kind] : 0, hooked: false,
       cm: Math.round(sp.cm * (0.72 + 0.28 * (rand() + rand())) * (rand() < 0.04 ? 1.35 : 1)),
       course: sp.kind === 'truc' ? toward(from, { x: net.x + rand.range(-3, 3), y: net.y + rand.range(-3, 3) }) : 0,
     });
@@ -234,7 +237,8 @@ function gate(n) {
 
 // --- Les poissons -------------------------------------------------------------------------
 
-function swim(n, f, dt) {
+// `n.lure`, s'il existe, est plus fort que la lumière : les miettes du vivier.
+export function swim(n, f, dt) {
   const { beam: b, carrelet: net } = n;
   const { sp, shoal } = f;
   const d = dist(f, b);
@@ -247,11 +251,11 @@ function swim(n, f, dt) {
     n.met.add(sp.id);
     n.emit('croise', { x: f.x, y: f.y, id: sp.id });
   }
-  if (sp.kind === 'roi') f.charm = clamp(f.charm + (d < b.R * SEE ? dt / CHARM : -dt * 0.2), 0, 1);
+  if (sp.kind === 'roi' && !n.big) f.charm = clamp(f.charm + (d < b.R * SEE ? dt / CHARM : -dt * 0.2), 0, 1);
   // On ne voit le phoque qu'au dernier moment, et pas du tout quand on a les yeux dans la lampe.
   const seal = !f.hooked && n.seals.find((s) => s.state === 'chasse' && dist(s, f) < WARY);
   const shy = sp.kind === 'roi' && f.charm < 1;
-  let move = sp.way !== 'derive' && seal ? [toward(seal, f), 10.5] : shy ? null : WAYS[sp.way](n, f, b, d);
+  let move = n.lure?.(f) ?? (sp.way !== 'derive' && seal ? [toward(seal, f), 10.5] : shy ? null : WAYS[sp.way](n, f, b, d));
   const was = f.hooked;
   f.hooked = !!move && !seal && sp.way !== 'derive' && f.scare <= 0;
   if (f.hooked && !was && sp.way !== 'farouche') n.emit('mord', { x: f.x, y: f.y, id: sp.id });
@@ -266,7 +270,8 @@ function swim(n, f, dt) {
   f.y += Math.sin(f.h) * f.v * dt;
   if (f.hop <= 0) for (const o of [ISLE, QUAY]) {
     const gap = dist(f, o);
-    if (gap < o.r) [f.x, f.y] = [o.x + ((f.x - o.x) / gap) * o.r, o.y + ((f.y - o.y) / gap) * o.r];
+    const r = o.r + f.girth;
+    if (gap < r) [f.x, f.y] = [o.x + ((f.x - o.x) / gap) * r, o.y + ((f.y - o.y) / gap) * r];
   }
   if (!shoal.head || shoal.head.gone) shoal.head = f;
   if (shoal.head === f) lead(n, shoal, dt);
@@ -308,25 +313,26 @@ function roam(n, f) {
 function around(o, h) {
   for (const rock of [ISLE, QUAY]) {
     const d = dist(o, rock);
-    if (d > rock.r + 9) continue;
+    const r = rock.r + (o.girth ?? 0);
+    if (d > r + 9) continue;
     const to = toward(o, rock);
     const off = wrap(h - to);
-    const wide = Math.asin(clamp((rock.r + 2) / Math.max(d, rock.r + 2.01), 0, 1));
+    const wide = Math.asin(clamp((r + 2) / Math.max(d, r + 2.01), 0, 1));
     if (Math.abs(off) < wide) h = wrap(to + (off < 0 ? -1 : 1) * wide);
   }
   return h;
 }
 
-// Deux poissons ne partagent pas la même place.
-function part(fish, dt) {
+// Deux poissons ne partagent pas la même place. `room` : l'écart qu'ils gardent.
+export function crowdFish(fish, dt, room) {
   for (let i = 0; i < fish.length; i++) for (let j = i + 1; j < fish.length; j++) {
     const [a, b] = [fish[i], fish[j]];
     const dx = a.x - b.x;
-    if (dx > 1.7 || dx < -1.7) continue;
+    if (dx > room || dx < -room) continue;
     const dy = a.y - b.y;
     const d = Math.hypot(dx, dy);
-    if (d > 1.7 || d < 1e-6 || a.hop > 0 || b.hop > 0) continue;
-    const k = ((1.7 - d) / d) * Math.min(0.5, dt * 5);
+    if (d > room || d < 1e-6 || a.hop > 0 || b.hop > 0) continue;
+    const k = ((room - d) / d) * Math.min(0.5, dt * 5);
     a.x += dx * k;
     a.y += dy * k;
     b.x -= dx * k;
