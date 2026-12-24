@@ -1041,6 +1041,7 @@ export class World {
     this.scene.remove(o.mesh);
     o.mesh.material?.dispose();
     if (o.own) o.mesh.geometry.dispose();
+    if (o.mesh.isInstancedMesh) o.mesh.dispatchEvent({ type: 'dispose' }); // le moteur rend la mémoire des copies
     if (o.frost) {
       this.scene.remove(o.frost);
       o.frost.material.dispose();
