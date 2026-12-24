@@ -926,10 +926,20 @@ button.veillee > :last-child { width: 20px; height: 20px; transform: scaleX(-1);
   .panneau.jour .carte:has(> .choix) h2 { font-size: 46px; }
   .panneau.jour .carte:has(> .choix) header p { margin-top: 4px; }
 }
+/* La fin d'une partie aussi : plus large, son titre sur une ligne, ses boutons par deux. */
+@media (min-width: 700px) and (max-height: 800px) {
+  .panneau .carte.etroite:has(> .chiffres) { width: min(600px, 100%); gap: 13px; }
+  .panneau .carte.etroite:has(> .chiffres) h2 { font-size: 46px; }
+  .panneau .carte.etroite:has(> .chiffres) > .pile:not(.bas) { grid-template-columns: 1fr 1fr; }
+  .panneau .carte.etroite:has(> .chiffres) > .pile > .gros, .panneau .carte.etroite:has(> .chiffres) > .pile:has(> .gros) > .fin:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .panneau .bas:has(> .gros):has(> .fin:nth-child(3):last-child) { grid-template-columns: 1fr 1fr; }
+  .panneau .bas:has(> .gros):has(> .fin:nth-child(3):last-child) > .gros { grid-column: 1 / -1; }
+}
 /* Petits écrans : les cartes à choisir d'abord, les nouvelles ensuite. */
 @media (max-height: 480px), (max-height: 660px) and (max-width: 620px) {
   .panneau.jour .gagnes { order: 9; }
   .panneau.jour .voix, .panneau.jour .pli:not(.relance) { order: 8; }
+  .panneau .carte.etroite:has(> .chiffres):has(> .pile:not(.bas)) > :is(.voix, .pli, .gagnes, .voix ~ header, .possede) { order: 8; }
 }
 @media (max-height: 480px) {
   #ecran.titre { padding-top: calc(4vh + var(--haut)); }
