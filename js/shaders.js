@@ -27,7 +27,7 @@ export const shared = {
   uFogRange: { value: new Vector2(300, 900) },
 };
 
-export const LIGHT = /* glsl */ `
+const LIGHT = /* glsl */ `
 uniform float uTime, uFlash, uDawn;
 uniform float uTwin;
 uniform vec3 uTwinCol;
@@ -100,7 +100,7 @@ function ridgeAt(x, y) {
   const tall = 0.65 + 0.35 * sin(px * 0.037 - py * 0.029 + 2);
   return 1.75 * ridge * tall - 0.75 + 0.18 * sin(px * 0.31 - py * 0.22);
 }
-export function duneAt(x, y) {
+function duneAt(x, y) {
   const d = Math.hypot(x, y);
   const near = step01(12, 24, d) * (1 - step01(95, 140, d));
   const far = step01(110, 190, d);
@@ -891,5 +891,3 @@ void main() {
   col = mix(col, mix(vec3(1.0, 0.62, 0.42), vec3(0.55, 0.72, 0.80), pow(h, 0.5)), uDawn);
   gl_FragColor = vec4(col, 1.0);
 }`;
-
-export const seaWave = WAVE;

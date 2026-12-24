@@ -50,7 +50,7 @@ const same = (a, b) => a.id === b.id && a.path === b.path && a.value === b.value
 export function sketch(ghost, tint = '#ffb39c') {
   if (raceOf(ghost.id)?.helm) {
     const pts = Array.from({ length: ghost.path.length / 4 }, (_, k) => shipAt(ghost, k / 4)).filter(Boolean);
-    return `<svg class="trace" viewBox="-20 -165 660 330" aria-hidden="true"><path d="M${pts.map((p) => `${(620 - p.y).toFixed(0)} ${(p.x * 4).toFixed(0)}`).join('L')}" fill="none" stroke="${tint}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="604" r="34" fill="#f2dfb0"/><circle cx="604" r="13" fill="#d2543c"/></svg>`;
+    return `<svg class="sillage-carte" viewBox="-20 -165 660 330" aria-hidden="true"><path d="M${pts.map((p) => `${(620 - p.y).toFixed(0)} ${(p.x * 4).toFixed(0)}`).join('L')}" fill="none" stroke="${tint}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="604" r="34" fill="#f2dfb0"/><circle cx="604" r="13" fill="#d2543c"/></svg>`;
   }
   const [w, h] = ghost.at;
   const lines = [];
@@ -62,7 +62,7 @@ export function sketch(ghost, tint = '#ffb39c') {
     else lines.push((line = [p]));
   }
   const d = lines.map((l) => `M${l.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}${l.length < 2 ? 'h.1' : ''}`).join('');
-  return `<svg class="trace" viewBox="${-w} ${-h} ${2 * w} ${2 * h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${tint}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle r="8.500" fill="#f2dfb0"/><circle r="3" fill="#d2543c"/></svg>`;
+  return `<svg class="sillage-carte" viewBox="${-w} ${-h} ${2 * w} ${2 * h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${tint}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle r="8.500" fill="#f2dfb0"/><circle r="3" fill="#d2543c"/></svg>`;
 }
 
 export function makeRivals(app) {

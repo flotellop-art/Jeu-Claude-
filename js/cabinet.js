@@ -2,7 +2,6 @@
 // Une scène est une vraie nuit, vidée, où une seule chose prend la pose. Rien n'y suit les règles du jeu.
 import { Night, BOMB_TIME } from './sim.js';
 import { SHIPS } from './nights.js';
-import { SEAS } from './seas.js';
 import { FLEET } from './fleet.js';
 import { modsFrom } from './upgrades.js';
 import { boundsFor } from './space.js';

@@ -42,7 +42,7 @@ export const CALM = {
 // Les yeux se ferment quand il dort. La Baleine, apprivoisée, n'a plus l'œil rouge.
 const HEADS = { leviathan: leviathanHead, tortue: turtleModel, baleine: (asleep) => whaleModel(asleep, '#ffe2a0') };
 
-export function drawFriend(w, o, m, dt) {
+function drawFriend(w, o, m, dt) {
   const t = w.time;
   // Il grelotte tant qu'il a froid.
   const cold = 1 - m.warm;

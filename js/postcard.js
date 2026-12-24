@@ -13,7 +13,7 @@ export const HELLO = {
   miroir: 'Bons baisers, et leurs reflets',
   meca: 'Un bonjour remonté à la main',
 };
-export const CARD = { w: 1080, h: 1350, edge: 44, foot: 210 };
+const CARD = { w: 1080, h: 1350, edge: 44, foot: 210 };
 export const PHOTO = [CARD.w - CARD.edge * 2, CARD.h - CARD.edge - CARD.foot];
 const PAPER = '#f8ebcb';
 const INK = '#3a2a1c';

@@ -46,7 +46,7 @@ export const COATS = [
   { id: 'rouages', name: 'Horlogerie', text: 'Trente pignons et pas une vis de trop. On le remonte le dimanche.', need: 'minuit', how: 'Dans la Mer mécanique, vaincs Minuit.', draw: 'rouages', colors: ['#24365c', '#e8b75a', '#c9674a'], cap: ['#7d531c', '#e8b75a', '#24365c'] },
 ];
 
-export const CREAM_LIGHT = [1, 0.93, 0.77];
+const CREAM_LIGHT = [1, 0.93, 0.77];
 export const LIGHTS = [
   { id: 'creme', name: 'Huile douce', text: 'La couleur d’une fenêtre où l’on t’attend.', color: CREAM_LIGHT },
   { id: 'lune', name: 'Clair de lune', text: 'La lune ne prête sa lumière qu’aux gens soigneux.', need: 'parfaite', how: 'Termine une nuit sans perdre de lanterne.', color: [0.78, 0.9, 1.06] },

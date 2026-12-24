@@ -7,7 +7,7 @@ export const taleEarned = (seas) => TALE_SEAS.every((id) => seas[id].won > 0);
 export const taleOpen = (seas) => gates.open || taleEarned(seas);
 
 export const BERTH_R = 7; // rayon du cercle où un maître vient se coucher
-export const TOLL = 6.5; // secondes entre le premier coup de minuit et la panne
+const TOLL = 6.5; // secondes entre le premier coup de minuit et la panne
 const TOUCH = 0.22; // secondes à garder la main sur un ami pour l'allumer
 const ISLE = { x: 0, y: 0, r: ISLAND_R };
 

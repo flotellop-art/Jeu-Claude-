@@ -81,7 +81,7 @@ export function toyModel(w, s) {
   return w.model(K.toyModels[s.type] ? `meca-${s.type}` : s.type, K.toyModels[s.type] ?? shipModels[s.type]);
 }
 const HOP = 1.15; // secondes d'un bond de grenouille
-export const bound = (time, id) => Math.max(0, Math.sin((((time + id * 0.37) / HOP) % 1) * Math.PI * 1.55 - 0.3));
+const bound = (time, id) => Math.max(0, Math.sin((((time + id * 0.37) / HOP) % 1) * Math.PI * 1.55 - 0.3));
 
 // La clé dit tout : vive, lente, arrêtée. Un arc sur l'eau le redit, pour qui regarde de loin.
 export function drawSpring(w, s, o, y, dt) {

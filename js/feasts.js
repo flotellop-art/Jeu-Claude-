@@ -30,7 +30,7 @@ export const FEASTS = [
   { id: 'halloween', name: 'Halloween', from: [10, 24], to: [11, 2], motto: 'On a frappé. Il n’y avait personne, et il était trempé.', text: 'Les citrouilles viennent du potager. Les chauves-souris sont venues seules.', bg: '#3a2b57', icon: `<ellipse cx="18" cy="20" rx="13" ry="10.500" fill="#f08a2c"/><path d="M18 10c0-3 1-5 4-5" stroke="#5f8a45" stroke-width="3" fill="none"/><path d="M10 18l3-4 3 4zM20 18l3-4 3 4zM10 22h16l-3 4-3-2-2 2-3-2-2 2z" fill="#ffe08a"/>` },
   { id: 'noel', name: 'Noël', from: [12, 18], to: [12, 30], motto: '', text: 'Un sapin, une guirlande, et un traîneau qui passe certaines nuits.', bg: '#24536b', icon: `<path d="M18 4l8 11h-4l6 8h-5l4 6H9l4-6H8l6-8h-4z" fill="#3f8a5c"/><circle cx="18" cy="13" r="1.800" fill="${Y}"/><circle cx="14" cy="20" r="1.800" fill="${R}"/><circle cx="22" cy="24" r="1.800" fill="${Y}"/>` },
 ];
-export const feastOf = (id) => FEASTS.find((f) => f.id === id) ?? null;
+const feastOf = (id) => FEASTS.find((f) => f.id === id) ?? null;
 
 const DAY = 86400000;
 // Premier et dernier jour d'une fête pour une année donnée, en jours pleins. Le Nouvel an enjambe l'année.

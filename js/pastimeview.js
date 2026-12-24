@@ -13,7 +13,7 @@ const POSTS = ['#ffc65a', '#ff7f92', '#7fdcff', '#8df0a0'];
 // --- Le mouton -----------------------------------------------------------------------------
 
 // Une boule de laine sur quatre pattes, avec sa bouée : on ne sait jamais.
-export function sheepModel() {
+function sheepModel() {
   const b = new Builder();
   const [wool, light, face] = ['#f3ead8', '#fffaf0', '#3d3547'];
   for (const [x, y, z, r] of [[0, 1.35, 0, 1.3], [-1.0, 1.4, 0, 1.0], [0.95, 1.45, 0, 0.98]]) ball(b, x, y, z, r, wool);
@@ -39,7 +39,7 @@ export function sheepModel() {
 // --- La boule à facettes -------------------------------------------------------------------
 
 // Le radeau : une piste de danse en damier, et le portique.
-export function floorModel() {
+function floorModel() {
   const b = new Builder();
   b.box(0, -0.7, 0, 7.4, 1.1, 7.4, '#3a2a55', { topColor: '#241a38' });
   const tiles = ['#ff5f9e', '#4cd9ff', '#ffd34d', '#73f08a', '#b885ff'];
@@ -52,8 +52,8 @@ export function floorModel() {
   b.pole(0, 7.4, 0, 0.9, 0.09, '#8f7a4a');
   return b.build();
 }
-export const BALL_AT = 5.3;
-export function mirrorBallModel() {
+const BALL_AT = 5.3;
+function mirrorBallModel() {
   const b = new Builder();
   const tints = ['#ffffff', '#b9cbd6', '#dfeaf0', '#8ea6b6', '#f6d7e6', '#cfeaff', '#fff0c4'];
   const r = 2.25;
@@ -67,7 +67,7 @@ export function mirrorBallModel() {
 
 // --- Le réverbère --------------------------------------------------------------------------
 
-export function streetlampModel(id) {
+function streetlampModel(id) {
   const b = new Builder();
   const [iron, light, color] = ['#2f4a4d', '#4a6d6c', POSTS[id]];
   b.lathe(0, 0, [{ y: -0.8, r: 1.6, color: shade(color, 0.6) }, { y: 0.35, r: 2.1, color: shade(color, 0.85) }, { y: 0.75, r: 1.9, color: '#fff1dc' }, { y: 1.0, r: 0.9, color: iron }, { y: 1.5, r: 0.55, color: light }], 12);

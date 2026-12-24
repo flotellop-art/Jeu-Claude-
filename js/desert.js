@@ -7,8 +7,7 @@ const CREAM = '#f6ecd8';
 const WARM = '#ffd58a';
 const BRASS = '#e6b64e';
 const WOOD = '#9a6238';
-const ROPE = '#8a6a48';
-export const OCHRE = ['#8a4a38', '#b4633f', '#cf8350', '#e6a768', '#f0c48a'];
+const OCHRE = ['#8a4a38', '#b4633f', '#cf8350', '#e6a768', '#f0c48a'];
 
 const lantern = (b, x, y, z, s = 0.4) => b.box(x, y, z, s, s * 1.2, s, '#ffd98c', { glow: 1 });
 

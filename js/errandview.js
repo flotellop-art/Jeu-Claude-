@@ -10,7 +10,7 @@ const COPPER = arr('#ffb06a');
 // --- Modèles ------------------------------------------------------------------------------
 
 // Une enveloppe cachetée, qui se lit de loin.
-export function letterModel() {
+function letterModel() {
   const b = new Builder();
   b.glow = 0.6;
   const [paper, fold, seal] = ['#fff3d9', '#eccb8a', '#d6433a'];
@@ -24,7 +24,7 @@ export function letterModel() {
 }
 
 // La bouée jaune, son pavillon de plongée, et la corde qui descend.
-export function diveModel() {
+function diveModel() {
   const b = new Builder();
   const [yellow, deep, band] = ['#ffc62e', '#e09a1c', '#d6433a'];
   b.lathe(0, 0, [
@@ -41,7 +41,7 @@ export function diveModel() {
 }
 
 // Un casque de cuivre qui dépasse de l'eau.
-export function helmetModel() {
+function helmetModel() {
   const b = new Builder();
   const [light, dark] = ['#e09a52', '#a8672f'];
   b.lathe(0, 0, [{ y: -0.9, r: 1.45, color: dark }, { y: -0.2, r: 1.2, color: light }, { y: 0.1, r: 1.25, color: light }, { y: 0.9, r: 1.35, color: light }, { y: 1.6, r: 1.0, color: '#f0b46a' }, { y: 1.95, r: 0.35, color: '#f0b46a' }], 12);
@@ -51,7 +51,7 @@ export function helmetModel() {
   return b.build();
 }
 
-export function chestModel() {
+function chestModel() {
   const b = new Builder();
   const [wood, lid, iron] = ['#a8672f', '#c98544', '#4a3a30'];
   b.box(0, -0.7, 0, 2.0, 1.5, 3.0, wood);
@@ -66,7 +66,7 @@ export function chestModel() {
 }
 
 // Assis, la queue autour des pattes. Le nez vers x.
-export function catModel() {
+function catModel() {
   const b = new Builder();
   const [fur, light, white] = ['#4c4a52', '#625f68', '#fff8ea'];
   b.lathe(-0.15, 0, [{ y: 0, r: 0.72, color: fur }, { y: 0.5, r: 0.78, color: fur }, { y: 1.1, r: 0.56, color: light }, { y: 1.55, r: 0.36, color: light }], 9);

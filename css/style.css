@@ -623,9 +623,9 @@ button.veillee > :last-child { width: 20px; height: 20px; transform: scaleX(-1);
 .duels .gagne { color: #a4efc0; opacity: 1; }
 .duels button { min-width: 0; padding-inline: 10px; }
 .duels .gros { grid-column: 1 / 3; }
-.trace { display: block; width: 84px; height: 84px; border-radius: 14px; background: #123d4c; }
+.sillage-carte { display: block; width: 84px; height: 84px; border-radius: 14px; background: #123d4c; }
 .defis .epreuves small { opacity: .85; }
-.cartel .trace { width: 100%; height: 150px; margin-bottom: 14px; background: #e9d6a6; }
+.cartel .sillage-carte { width: 100%; height: 150px; margin-bottom: 14px; background: #e9d6a6; }
 .cartel .gros { width: 100%; margin-bottom: 10px; }
 .cartel .nom { margin: 14px 0; font-size: 16px; }
 .cartel .nom input { min-height: 48px; background: #fffaf0; box-shadow: inset 0 0 0 2px #3a2a1c33; }

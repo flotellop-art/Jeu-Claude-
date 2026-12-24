@@ -43,7 +43,7 @@ function closeSea() {
 
 // La Bernique : un petit baliseur ventru, sa grue, ses bouées sur le pont, et quelqu'un à la barre.
 // `parts` : ce qu'on y a monté pendant un voyage au long cours.
-export function berniqueModel(parts = []) {
+function berniqueModel(parts = []) {
   const b = new Builder();
   b.hull(9.6, 4.3, -1.1, 1.2, { side: '#1f5a5e', stripe: '#f3ead6', bottom: '#9a3b32', floor: '#b98a5b', bow: 0.66, sheer: 0.95, rail: 0.36 });
   // La timonerie : trois faces vitrées, ouverte sur l'arrière

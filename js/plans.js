@@ -60,7 +60,7 @@ const FIRST = ['La passe', 'La baie', 'Le détroit', 'L’anse', 'Le raz', 'Le c
 const LAST = ['aux Loups', 'du Pendu', 'des Trois Sœurs', 'aux Mouettes', 'du Vieux Paulin', 'sans Retour', 'des Marmites', 'aux Sardines', 'de la Bosse', 'du Dimanche', 'des Soupirs', 'aux Fantômes'];
 const pick = (list, rand = Math.random) => list[Math.floor(rand() * list.length)];
 export const NAME_LONG = 26;
-export const newName = (rand) => `${pick(FIRST, rand)} ${pick(LAST, rand)}`;
+const newName = (rand) => `${pick(FIRST, rand)} ${pick(LAST, rand)}`;
 
 export function blankPlan(sea = 'cap', rand = Math.random) {
   return { name: newName(rand), sea, sky: 'calme', then: '', ships: 8, pace: 0, fleet: 0, foes: {}, boss: false, seed: 1 + Math.floor(rand() * 99998), pieces: [] };

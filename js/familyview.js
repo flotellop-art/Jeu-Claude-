@@ -12,7 +12,7 @@ const spread = (k) => (Math.random() - 0.5) * k;
 const some = (rate, dt) => Math.random() < rate * dt;
 
 // L'heure que montre Minuit, en minutes après onze heures.
-export function clockAt(tale) {
+function clockAt(tale) {
   if (tale.act === 'place') return 36 + tale.placed * 2;
   if (tale.act === 'pret') return 54;
   if (tale.act === 'pose') return 55 + (1 - tale.left / TIMER) * 3;

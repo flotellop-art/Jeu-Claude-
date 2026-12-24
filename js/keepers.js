@@ -4,11 +4,11 @@ import { MONSTERS } from './monsters.js';
 import { hurt } from './bosses.js';
 import { FIRST_SEAS, gates } from './seas.js';
 
-export const RECALL_TIME = 6;
-export const SLOW_TIME = 5;
+const RECALL_TIME = 6;
+const SLOW_TIME = 5;
 export const SLOW = 0.28; // allure du monde pendant la nuit suspendue
 export const FLARE_TIME = 15;
-export const PHASE_TIME = 5;
+const PHASE_TIME = 5;
 
 export const KEEPERS = {
   rosalie: {

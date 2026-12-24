@@ -23,7 +23,7 @@ function supple(b, pts, color, glow, bends) {
 // --- Modèles -------------------------------------------------------------------------------
 
 // Un canard de bain, gonflé à bloc. Le nez vers x.
-export function duckModel() {
+function duckModel() {
   const b = new Builder();
   const [body, light, deep, beak] = ['#ffc62e', '#ffd95c', '#eea81c', '#f2702c'];
   b.loft([
@@ -48,7 +48,7 @@ export function duckModel() {
 }
 
 // Un dauphin, ou un béluga selon la mer.
-export function dolphinModel(white) {
+function dolphinModel(white) {
   const b = new Builder();
   const [back, side, belly] = white ? ['#eef3f4', '#dde8ec', '#c3d5dc'] : ['#4f7f98', '#6b9cb2', '#dfecee'];
   const snout = white ? [{ x: 2.3, y: 0.15, h: 0.55, w: 0.5, color: side }, { x: 2.75, y: 0.05, h: 0.2, w: 0.25, color: side }, { x: 2.85, y: 0.05, h: 0.02, w: 0.02, color: side }] : [{ x: 2.2, y: 0.1, h: 0.42, w: 0.4, color: side }, { x: 2.5, y: -0.05, h: 0.2, w: 0.24, color: side }, { x: 3.2, y: -0.1, h: 0.12, w: 0.16, color: side }, { x: 3.26, y: -0.1, h: 0.02, w: 0.02, color: side }];
@@ -66,7 +66,7 @@ export function dolphinModel(white) {
 }
 
 // Une oie sauvage, ailes battantes (défini WING).
-export function gooseModel() {
+function gooseModel() {
   const b = new Builder();
   b.loft([
     { x: -2.0, y: 0.1, h: 0.1, w: 0.4, color: '#f4efe4' }, { x: -1.2, y: 0, h: 0.4, w: 0.45, color: '#a08a72' }, { x: 0.1, y: 0, h: 0.52, w: 0.55, color: '#b39c82' },
@@ -80,7 +80,7 @@ export function gooseModel() {
 }
 
 // Un petit voilier de régate et son spi de couleur.
-export function racerModel(color) {
+function racerModel(color) {
   const b = new Builder();
   b.hull(4.8, 1.7, -0.5, 0.45, { side: '#fbf7ec', stripe: color, bottom: shade(color, 0.7), floor: '#d9b483', sheer: 0.35, rail: 0.1 });
   b.pole(0.4, 0.4, 0, 6.6, 0.07, '#6f4e33');
@@ -138,7 +138,7 @@ function whiteFlag() {
 }
 
 // Le fanion doré de l'invité, et sa couronne.
-export function pennantModel() {
+function pennantModel() {
   const b = new Builder();
   const [gold, deep] = ['#ffcf5a', '#d9952c'];
   b.glow = 0.75;

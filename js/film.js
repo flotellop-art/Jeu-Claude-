@@ -70,7 +70,7 @@ export function paint(c, w, h, { t, title, place, hour, words, wordsT, wordsFor,
 }
 
 // D'où regarder un moment : la caméra tourne le dos au large, le phare dans le fond.
-export const yawFor = ({ x, y }, side = 1) => Math.atan2(x, y) + 0.5 * side;
+const yawFor = ({ x, y }, side = 1) => Math.atan2(x, y) + 0.5 * side;
 
 export function makeFilm(app) {
   const canvas = document.createElement('canvas');

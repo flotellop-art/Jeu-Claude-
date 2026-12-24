@@ -143,7 +143,7 @@ export const stopOf = (run) => chartOf(run).at[run.tour.path.at(-1)] ?? null;
 export const stopSeed = (run) => mixSeed(run.seed, 0x5e7 + boatRow(run));
 // Les phares déjà rallumés ; celui où l'on vient de perdre ne compte pas.
 export const litStops = (run, won) => run.tour.path.filter((id) => STOPS[chartOf(run).at[id].kind].night).length - (won ? 0 : 1);
-export const boatRow = (run) => run.tour.path.length;
+const boatRow = (run) => run.tour.path.length;
 
 // Les étapes ouvertes depuis celle où l'on est.
 export function ahead(run) {
@@ -177,7 +177,7 @@ export function sail(run, id, hail) {
 }
 
 // Des trouvailles qu'on n'a pas encore. Le même coffre contient toujours les mêmes.
-export function findOffer(run, n, not = '') {
+function findOffer(run, n, not = '') {
   const rand = makeRng(mixSeed(run.seed ^ 0xf1d5, run.tour.path.length * 10 + run.tour.finds.length));
   const list = rand.shuffle(FINDS.filter((f) => f.id !== not && !run.tour.finds.includes(f.id))).slice(0, n).map((f) => f.id);
   return list.length ? list : null;

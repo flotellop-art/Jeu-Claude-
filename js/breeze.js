@@ -3,7 +3,7 @@ import { Mesh } from '../vendor/three.min.js';
 import { Builder } from './models.js';
 import { steer } from './space.js';
 
-export const SOCK_AT = [-6.3, 5.5, 14.2]; // en haut du mât, sur la jetée de gauche
+const SOCK_AT = [-6.3, 5.5, 14.2]; // en haut du mât, sur la jetée de gauche
 const RINGS = [{ r: 0.62, color: '#f06a2c' }, { r: 0.52, color: '#fff3e0' }, { r: 0.42, color: '#f06a2c' }, { r: 0.32 }];
 const LONG = 1.15; // un anneau de la manche
 

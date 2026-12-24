@@ -59,7 +59,7 @@ function fill(c, text, room, tall, sizes, gap) {
 }
 
 // La photo en trame, comme dans un vrai journal : des points d'encre, plus gros là où il fait sombre.
-export function halftone(photo) {
+function halftone(photo) {
   const [w, h] = [photo.width, photo.height];
   const step = 4;
   const [cols, rows] = [Math.ceil(w / step) + 1, Math.ceil(h / step) + 1];

@@ -3,7 +3,7 @@
 import { Mesh } from '../vendor/three.min.js';
 import * as D from './desert.js';
 import { join } from './heights.js';
-import { shipModels, tug } from './models.js';
+import { tug } from './models.js';
 import { MIRE_TIME } from './dunes.js';
 import { GULP_R, ringAt } from './bosses.js';
 import { waveAt } from './shaders.js';

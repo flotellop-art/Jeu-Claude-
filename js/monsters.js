@@ -749,7 +749,7 @@ const marteau = {
 
 // --- La Mer mécanique ------------------------------------------------------------
 
-export const GNAW = 1.6; // secondes pour vider un ressort plein
+const GNAW = 1.6; // secondes pour vider un ressort plein
 // La souris mécanique court sur le bord des roues. Elle saute sur les navires et mange leur ressort, puis la coque.
 // Sa force lui vient de la roue : arrête l'une, l'autre ralentit.
 const souris = {

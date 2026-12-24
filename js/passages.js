@@ -91,7 +91,7 @@ export const SCENES = {
 };
 
 // Ce qui rôde : une ombre, ou la bête de cette mer. Elle nage vers le bateau, ou fuit devant la lampe, qui la brûle.
-export function stepShade(n, f, dt) {
+function stepShade(n, f, dt) {
   const { ship, light, act } = n.helm;
   f.age += dt;
   f.lit = n.inLight(f, f.r * 0.5);

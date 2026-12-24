@@ -21,7 +21,7 @@ const cell = (n, p) => {
   return key(Math.round((p.x + n.hw) / BED - (j % 2 ? 0.5 : 0)), j);
 };
 export const bedAt = (n, p) => n.bedMap.get(cell(n, p)) ?? null;
-export const flowered = (n, p) => Boolean(bedAt(n, p)?.open);
+const flowered = (n, p) => Boolean(bedAt(n, p)?.open);
 
 export const floraison = {
   plan: (p) => Object.assign(p, { ships: Math.round(p.ships * 1.15), gap: p.gap * 0.86, cap: p.cap + 1, mires: 4 }),
@@ -267,7 +267,7 @@ const bal = {
 // Six chevaux de bois dorment sur le bord des roues. Une seconde de lumière, et l'un d'eux part au galop :
 // les navires qu'il croise repartent remontés, et connaissent le chemin. Tous éveillés à la fois, ils ne s'endorment plus.
 
-export const HORSES = 6;
+const HORSES = 6;
 export const GALLOP = 17; // secondes de galop
 export const RIDE_R = 10; // portée d'un cheval au galop
 const WAKE = 0.5;

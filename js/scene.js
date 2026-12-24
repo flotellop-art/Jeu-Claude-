@@ -26,7 +26,7 @@ import { WindLines } from './windlines.js';
 import { Breeze } from './breeze.js';
 import { Particles, Ribbons, hex, arr, WARM, DANGER, CREAM, GHOST, FOAM, VIOLET, ICE, LAVA, GOLD, SKY, PINK } from './fx.js';
 import { PALETTES, MIST, paletteFor } from './looks.js';
-import { PORT, ISLAND_R, FLASH_TIME, BOMB_TIME } from './sim.js';
+import { PORT, FLASH_TIME, BOMB_TIME } from './sim.js';
 import { FLARE_TIME } from './keepers.js';
 import { LAMP_R } from './wonders.js';
 import { SONG_R } from './tides.js';

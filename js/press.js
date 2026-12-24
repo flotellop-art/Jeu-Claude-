@@ -1,6 +1,6 @@
 // Le kiosque : l'édition qui sort après chaque partie, et les douze dernières, gardées dans le carnet de bord.
 import { ISSUES_MOST, edition, issueOf, readIssue } from './gazette.js';
-import { PAGE, PLATE, printGazette } from './gazetteview.js';
+import { PLATE, printGazette } from './gazetteview.js';
 import { keeperOf } from './postcard.js';
 import { dayName } from './share.js';
 import { ended, typo } from './text.js';

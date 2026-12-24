@@ -27,14 +27,14 @@ import { ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, TAU, clamp, w
 export { STEP, ISLAND_R, PORT, SPOT_R, FLASH_TIME, MAX_LIVES, RAFT_TIME, boundsFor } from './space.js';
 
 const ISLAND = { x: 0, y: 0, r: ISLAND_R };
-export const POOL_R = 12;
-export const BOMB_R = 4.8;
+const POOL_R = 12;
+const BOMB_R = 4.8;
 export const BOMB_TIME = 2.8;
 const CLOSE_CALL = 1.5; // secondes avant le choc
 const FAIR = 4.5; // secondes de mer libre devant un navire qui arrive
 const HOMING = 6; // secondes de route faites seul, quand les pigeons sont passés
 const IDLE = { held: false };
-export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
+const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 // Les nuits où rien ne se perd : leur programme, puis leurs règles.
 const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM] };

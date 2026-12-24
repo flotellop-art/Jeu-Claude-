@@ -40,7 +40,7 @@ function quilt(b, flat) {
     b.quad(at(x0, z0), at(x1, z0), at(x1, z1), at(x0, z1), PATCHES[(i * 2 + j) % 6]);
   }
 }
-export function sleeperModel() {
+function sleeperModel() {
   const b = new Builder();
   bed(b);
   quilt(b, false);
@@ -69,7 +69,7 @@ function cap(b, [x, y, z], path) {
   });
   ball(b, p[0], p[1], p[2], 0.34, white, 0.3);
 }
-export function wokenModel() {
+function wokenModel() {
   const b = new Builder();
   bed(b);
   quilt(b, true);
@@ -91,8 +91,8 @@ export function wokenModel() {
 
 // --- Le sous-marin ------------------------------------------------------------------------
 
-export const SUB_DEEP = 4.3; // en plongée, seul le périscope dépasse
-export function subModel() {
+const SUB_DEEP = 4.3; // en plongée, seul le périscope dépasse
+function subModel() {
   const b = new Builder();
   const [hull, light, belly, brass, dark] = ['#e2703a', '#f08c4c', '#ffe6bd', '#ffc95c', '#8c3a22'];
   b.loft([
@@ -126,7 +126,7 @@ function player(b, x, z, turn, coat, hat, tool) {
     tool();
   });
 }
-export function bandModel() {
+function bandModel() {
   const b = new Builder();
   const brass = '#ffc648';
   b.hull(9.6, 5.2, -0.7, 0.5, { side: '#8e2f3c', stripe: '#ffd98a', bottom: '#4f1a26', floor: '#b98652', bow: 0.5, sheer: 0.25, rail: 0.16 });

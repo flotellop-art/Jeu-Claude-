@@ -2,7 +2,7 @@
 // Ces méthodes sont ajoutées à la classe UI (voir ui.js).
 import { ICONS } from './icons.js';
 import { SEAS, isOpen } from './seas.js';
-import { BUOYS, CROSSINGS, CROSSING_IDS, ENOUGH, NEARLY, TOP_WAKES, starsOfHelm } from './helm.js';
+import { CROSSINGS, CROSSING_IDS, ENOUGH, NEARLY, TOP_WAKES, starsOfHelm } from './helm.js';
 import { lower, minutes, plural } from './text.js';
 import { dayName } from './share.js';
 import { routeOf, snagOf } from './dayroute.js';

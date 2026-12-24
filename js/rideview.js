@@ -1,14 +1,14 @@
 // L'image des « Six rennes » : des chalets sous la neige, des sapins géants, le traîneau et son attelage, les rennes perdus.
 // Les règles sont dans sleighride.js ; la caméra et la mer, dans helmview.js.
 import { Mesh } from '../vendor/three.min.js';
-import { Builder, TAU, shade } from './models.js';
+import { Builder, shade } from './models.js';
 import { giftModel, reindeer, sleigh } from './noel.js';
 import { CREAM, GOLD, WARM } from './fx.js';
 import { clamp, wrap } from './space.js';
 import { makeRng } from './rng.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
-export const UP = 6.4; // le traîneau vole à cette hauteur
+const UP = 6.4; // le traîneau vole à cette hauteur
 const BIG = 1.3;
 const SNOW = '#eef4fb';
 const SHADOW = [0.02, 0.05, 0.12];

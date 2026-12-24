@@ -9,7 +9,7 @@ const GILT = '#e8bd62';
 const SILVER = '#d3d9e8';
 const ROSE = '#c43a4c';
 const WARM = '#ffdc9a';
-export const QUARTZ = ['#4a3f78', '#6a62a8', '#8f93cf', '#bcd0ec', '#eaf6ff'];
+const QUARTZ = ['#4a3f78', '#6a62a8', '#8f93cf', '#bcd0ec', '#eaf6ff'];
 
 const lantern = (b, x, y, z, s = 0.42) => b.box(x, y, z, s, s * 1.25, s, WARM, { glow: 1 });
 const spar = (b, p, q, w, color) => {
