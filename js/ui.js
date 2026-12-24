@@ -33,6 +33,7 @@ import { HELM_SCREENS } from './helmui.js';
 import { HAUL_SCREENS } from './haului.js';
 import { RIDE_SCREENS } from './rideui.js';
 import { LAMPARO_SCREENS } from './lamparoui.js';
+import { ALMANAC_SCREENS } from './almanacui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { stars } from './bits.js';
@@ -370,6 +371,12 @@ export class UI {
   }
   // Un écran plus haut que le téléphone garde son bouton de retour sous les yeux.
   measure() {
+    // Les grands caractères du téléphone ne poussent pas le titre hors de l'écran.
+    for (const h of this.screen.querySelectorAll('h1, h2')) {
+      h.style.fontSize = '';
+      const over = h.scrollWidth / h.clientWidth;
+      if (over > 1.005) h.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(h).fontSize) / over)}px`;
+    }
     this.screen.classList.toggle('long', this.screen.scrollHeight > this.screen.clientHeight + 8);
   }
   // Une longue liste a ses raccourcis, qui restent en haut : `items` = [ancre, nom, dessin].
@@ -540,7 +547,7 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? 'Teinte à essayer' : 'Exploit');
+    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? 'Teinte à essayer' : f.page ? 'Page finie' : 'Exploit');
     return `<div class="possede gagnes">${list.map((f) => `<span>${f.svg ?? ICONS[f.icon]}<em>${kind(f)}<b>${f.name}</b></em></span>`).join('')}</div>`;
   }
 
@@ -551,7 +558,7 @@ export class UI {
     this.show('panneau', `<section class="carte etroite"><header><h2>Carnet de bord</h2></header>
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
-      <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
+      <div class="pile"><button class="fin" data-do="almanach">${ICONS.almanach}L’almanach du gardien</button><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
       <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}${papers ? `<button class="fin" data-do="kiosque">${ICONS.gazette}La Gazette</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${Object.keys(data.peche.book).length ? `<button class="fin" data-do="album" data-arg="carnet">${ICONS.poisson}Album de pêche</button>` : ''}<button class="fin" data-do="radio">${ICONS.phono}Radio-Port</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}${familyOpen(data.seas) ? `<button class="fin" data-do="famille">${ICONS.famille}${FAMILY.name}</button>` : ''}</div>
       ${got && got < feats.length ? `<nav class="sauts" aria-label="Exploits">${[['tous', 'Tous'], ['faits', `Réussis (${got})`], ['restants', `À faire (${feats.length - got})`]].map(([id, name]) => `<button data-do="exploits" data-arg="${id}" aria-pressed="${id === sort}">${name}</button>`).join('')}</nav>` : ''}
       <ul class="guide" id="exploits">${feats.filter((f) => sort === 'tous' || !!data.feats[f.id] === (sort === 'faits')).map((f) => `<li class="${data.feats[f.id] || sort === 'restants' ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
@@ -1246,4 +1253,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, ALMANAC_SCREENS);

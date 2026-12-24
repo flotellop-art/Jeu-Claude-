@@ -11,7 +11,7 @@ import { complete } from '../js/save.js';
 import { FISH } from '../js/fishbook.js';
 
 const ALL = [...COATS, ...LIGHTS];
-const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length, traversées: CROSSING_IDS.length, sillages: TOP_WAKES, ports: 1e4, jours: 1e4, rennes: 6, espèces: FISH.length, rois: SEA_IDS.length };
+const TOPS = { exploits: FEATS.length, étoiles: TRIALS.length * 3, navires: 1e4, merveilles: WONDERS.length, maîtres: TALE_SEAS.length, traversées: CROSSING_IDS.length, sillages: TOP_WAKES, ports: 1e4, jours: 1e4, hiver: 3, printemps: 3, été: 3, automne: 3, pages: 12, rennes: 6, espèces: FISH.length, rois: SEA_IDS.length };
 
 test('chaque teinte peut se gagner, et dit comment', () => {
   assert.equal(new Set(ALL.map((p) => p.id)).size, ALL.length);

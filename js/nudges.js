@@ -2,6 +2,7 @@
 import { rushOpen } from './rush.js';
 import { tourOpen } from './tour.js';
 import { taleOpen } from './epilogue.js';
+import { PAGES, current } from './almanac.js';
 
 const none = (o) => !Object.keys(o).length;
 
@@ -12,6 +13,7 @@ export const NUDGES = [
   { id: 'lamparo', name: 'pêcher à la lumière', do: 'lamparo', when: (d) => none(d.peche.book) },
   { id: 'barre', name: 'prendre la barre d’un bateau', do: 'traversees', when: (d) => none(d.helm) && none(d.pair) },
   { id: 'voyage', name: 'partir au long cours', do: 'traversees', when: (d) => !none(d.helm) && !d.haul.best && !d.haul.run && d.settings.mains !== 'quatre' },
+  { id: 'almanach', name: 'feuilleter l’almanach', do: 'almanach', when: (d) => none(d.almanach) },
   { id: 'jour', name: 'la traversée du jour', do: 'traversees', when: (d) => !none(d.helm) && !d.route.day && d.settings.mains !== 'quatre' },
   { id: 'quatre', name: 'à deux : la barre et la lumière', do: 'quatre-mains', when: (d) => !none(d.helm) && none(d.pair) },
   { id: 'radio', name: 'écouter Radio-Port', do: 'radio', when: (d) => !d.seen.radio && d.totals.runs > 3 },
@@ -27,7 +29,8 @@ export const NUDGES = [
 export function nudgeFor(data, day) {
   if (data.totals.runs < 2) return null;
   const list = NUDGES.filter((n) => n.when(data));
-  if (!list.length) return null;
+  // Quand tout a été essayé, l'almanach a toujours une page en cours.
+  if (!list.length) return PAGES.every((p) => data.almanach[p.id]) ? null : { id: 'page', name: `la page ${current(data).of} de l’almanach`, do: 'almanach' };
   const turn = [...day].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);
   return list[turn % list.length];
 }

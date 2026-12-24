@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt-deux robes pour la tour et dix couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose vingt-six robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
 
@@ -133,6 +133,8 @@ Après chaque partie paraît « La Gazette du port » : la une, une photo de l'�
 Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
+
+« L’almanach du gardien » propose par où passer. Il a douze pages, une par mois, avec une image, un dicton et trois choses à faire quelque part dans le jeu : une épreuve, un air, une traversée, une robe à passer. Deux choses faites décollent la page suivante, la troisième donne un coup de tampon. Chaque saison finie offre une robe à la tour, et l’année entière une lumière.
 
 Certains matins, quelqu'un frappe à la porte avec un marché. Neuf habitués se relaient : une factrice et son bateau-poste, une scaphandrière qui cherche un coffre sous sa bouée, un chat qui saute du phare sur les monstres…
 
@@ -221,6 +223,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/reel.js`, `js/film.js` : la nuit enregistrée geste par geste, rejouée à l'identique, montée et filmée.
 - `js/plans.js`, `js/planchart.js`, `js/atelier.js` : les mers dessinées, leur règle, leur carte et l'atelier où on les trace.
 - `js/strolls.js` : ce qui se regarde sans jouer, de la promenade sur l'île au mode photo.
+- `js/almanac.js`, `js/seasons.js`, `js/almanacart.js`, `js/almanacui.js` : les pages de l’almanach et leurs tâches, les saisons, les douze images et l’écran.
 - `js/cabinet.js` : les pièces du cabinet de curiosités, leurs notes et leurs poses.
 - `js/photo.js` : le mode photo de la pause, ses sujets, ses teintes et le tirage.
 - `js/save.js`, `js/transfer.js` : la partie enregistrée, et le code qui l'emporte ailleurs.

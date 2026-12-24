@@ -313,6 +313,41 @@ function tower(b, y0, h, R, bands, coat) {
     }
     return undefined;
   }
+  // Des motifs posés sur la tour, un rang après l'autre : `art(i, taille)` dessine le i-ième, à plat.
+  const scatter = (rows, across, size, art) => {
+    for (let k = 0; k < rows; k++) for (let i = 0; i < across; i++) {
+      const [t, a] = [(k + 0.6) / rows, ((i + (k % 2) / 2) / across) * TAU + Math.sin(k * 5.3 + i * 2.1) * 0.16];
+      b.place([Math.cos(a) * (R(t) + 0.05), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * (R(t) + 0.05)], a, () => art(k * across + i, size * (R(t) / R(0)) * (0.8 + 0.4 * Math.abs(Math.sin(k * 3.7 + i * 1.9)))));
+    }
+  };
+  // Un losange plat, de la longueur `l` et de la largeur `w`, tourné de `turn`.
+  const blade = (l, w, turn, color, from = 0, out = 0.05) => {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const p = (u, v) => [out, u * s + v * c, u * c - v * s];
+    b.quad(p(from, 0), p(from + l / 2, w), p(from + l, 0), p(from + l / 2, -w), color, 0.45);
+  };
+  if (draw === 'flocons') {
+    skin(14, 16, (k) => mix(colors[0], colors[1], k / 13));
+    return scatter(7, 5, 0.95, (n, s) => {
+      for (let j = 0; j < 6; j++) blade(s, s * 0.13, (j / 6) * TAU + n, colors[2]);
+    });
+  }
+  if (draw === 'petales') {
+    skin(14, 16, (k) => mix(colors[0], colors[1], k / 13));
+    return scatter(7, 5, 0.86, (n, s) => {
+      for (let j = 0; j < 5; j++) blade(s, s * 0.34, (j / 5) * TAU + n, j % 2 ? colors[2] : shade(colors[2], 1.08));
+      for (let j = 0; j < 2; j++) blade(s * 0.4, s * 0.2, j * 1.57 + n, colors[3], -s * 0.2, 0.09);
+    });
+  }
+  // Des rayures de toile, un volant en haut, la mer en bas.
+  if (draw === 'parasol') return skin(16, 24, (k, i, up) => (k < 2 ? colors[3] : k > 13 || (k === 13 && (i + up) % 2) ? colors[2] : colors[Math.floor(i / 3) % 2]), { stagger: 0 });
+  if (draw === 'feuilles') {
+    skin(14, 16, (k, i) => shade(mix(colors[1], colors[0], k / 13), 0.95 + ((k * 3 + i * 5) % 4) * 0.03));
+    return scatter(9, 6, 1.5, (n, s) => {
+      blade(s, s * 0.3, n * 2.4, colors[2 + (n % 3)], -s / 2);
+      blade(s * 0.5, s * 0.05, n * 2.4, shade(colors[4], 0.8), -s * 0.75, 0.04);
+    });
+  }
   if (draw === 'zellige') {
     // Un treillis de losanges, une étoile à huit branches dans chacun, et une frise en haut et en bas.
     skin(24, 24, (k, i) => (k < 2 || k > 21 ? colors[(i + k) % 2 ? 1 : 2] : (i + k) % 6 === 0 || (i - k + 24) % 6 === 0 ? colors[1] : shade(colors[0], 0.94 + ((k * 5 + i * 3) % 4) * 0.03)));

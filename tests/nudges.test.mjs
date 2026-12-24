@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NUDGES, nudgeFor } from '../js/nudges.js';
 import { complete } from '../js/save.js';
+import { PAGES } from '../js/almanac.js';
 import { drawAir } from '../js/airs.js';
 
 const days = Array.from({ length: 40 }, (_, i) => `2026-12-${String(i % 31 + 1).padStart(2, '0')}`);
@@ -21,6 +22,9 @@ test('ce qui a été essayé n’est plus proposé', () => {
   data.plans = [{}];
   data.paint.coat = 'rouge';
   data.seen.radio = true;
+  data.almanach = { janvier: '2026-12-24', fevrier: '2026-12-24' };
+  for (const day of days) assert.deepEqual(nudgeFor(data, day), { id: 'page', name: 'la page de mars de l’almanach', do: 'almanach' });
+  for (const { id } of PAGES) data.almanach[id] = '2026-12-24';
   for (const day of days) assert.equal(nudgeFor(data, day), null);
 });
 

@@ -55,6 +55,7 @@ import { builtFor, GOALS } from './village.js';
 import { isEve } from './noel.js';
 import { decorFor, feastOn } from './feasts.js';
 import { freshPaints, swatch } from './paint.js';
+import { current, freshPages } from './almanac.js';
 import { Tuner } from './quality.js';
 import { Haptics } from './haptics.js';
 import { Pads, SPEED } from './gamepad.js';
@@ -99,6 +100,7 @@ let crews = new Map(); // navires de la nuit : id, vers { name, hull, read } ; `
 let captain = null; // nouvel habitué du port, qui laisse un mot à l'aube
 let newLetter = null; // lettre repêchée cette nuit : { sea, i }
 let ending = null; // dernier écran de fin, pour y revenir après une visite de l'île
+let leaf = 'carnet'; // l'écran d'où l'on a ouvert l'almanach
 let retry = false; // la même épreuve vient d'être jouée : on passe la consigne
 
 // --- Partie ------------------------------------------------------------------
@@ -871,8 +873,9 @@ function meetKeepers() {
   }
   findPaints();
 }
-// De même pour les teintes gagnées.
+// De même pour les pages finies de l'almanach, et les teintes gagnées.
 function findPaints() {
+  for (const p of freshPages(saved(), today())) newFeats.push({ page: p.id, name: p.name, icon: 'almanach' });
   for (const p of freshPaints(saved())) newFeats.push({ paint: p.id, name: p.name, svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>` });
 }
 
@@ -1194,6 +1197,14 @@ const actions = {
     screen.classList.add('fixe'); // seule la liste change : rien d'autre ne bouge
     const top = document.getElementById('exploits').getBoundingClientRect().top + screen.scrollTop - 76;
     screen.scrollTop = Math.min(scrollTop, top);
+  },
+  // Ce qui s'est fait sans finir une partie, un air composé ou une tour repeinte, compte à l'ouverture.
+  almanach: (id) => {
+    const fresh = freshPages(saved(), today()).map((p) => p.id);
+    for (const p of freshPaints(saved())) ui.toast({ svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>`, name: p.name, label: 'Teinte à essayer' });
+    save();
+    if (!id) leaf = ui.screen.classList.contains('titre') ? 'titre' : 'carnet';
+    ui.almanac(saved(), id ?? fresh[0] ?? current(saved()).id, fresh, leaf);
   },
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
