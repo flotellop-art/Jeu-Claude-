@@ -1252,6 +1252,7 @@ body:has(.cache-jeu) #conseil { bottom: calc(22px + var(--bas)); }
 .course > span:first-child { padding-left: 12px; }
 .course .portrait { flex: none; width: 40px; height: 40px; }
 .course b { display: block; color: var(--lampe); font-size: 18px; }
+@media (max-width: 960px) { body:has(.course.vu) #conseil { bottom: calc(92px + var(--bas)); } }
 @media (max-height: 480px) and (min-width: 600px) {
   .cache-cache .bas:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
   .cache-cache .bas > * { padding-inline: 10px; }

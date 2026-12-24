@@ -8,6 +8,7 @@ const STROLL = 1.25; // on n'est pas pressé
 export const NAMING = 5; // secondes pour lire ce qu'on découvre, avant qu'on nous parle
 const PICK = 0.8; // en marchant dessus, on ramasse
 const AGAIN = 9; // secondes avant que quelqu'un d'autre perde quelque chose
+const CAT = 2.3; // le chat trotte
 const HELLO = 2; // à cette distance, on se parle
 const BYE = 4.6; // et là, on ne s'entend plus
 const NEAR = 2.8; // tout contre une construction, ou au plus près quand elle est grande
@@ -143,8 +144,9 @@ export const readingTime = (text) => 1.8 + text.length * 0.058;
 
 export class Folk extends Foot {
   // `done` : combien d'objets perdus on a déjà rendus ici (lost.js), ou rien pour n'en perdre aucun.
+  // `cat` : le chat du phare est là aussi.
   // `ids` : qui se promène. `places` : où sont les constructions, { x, z }. `you` : le gardien qu'on mène, ou rien si l'on regarde de loin.
-  constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null }) {
+  constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null, cat = false }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
     Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set() });
@@ -157,6 +159,7 @@ export class Folk extends Foot {
       this.hiders.push({ id, x, y, z, h: this.rand.range(0, TAU), v: 0, state: 'reste', left: this.rand.range(0, 5), path: null, said: 0, quiet: 0, talk: 0 });
     }
     if (you && done !== null) this.lose();
+    this.cat = cat ? { id: 'chat', ...this.somewhere(), h: this.rand.range(0, TAU), v: 0, state: 'assis', left: 3, quiet: 0, think: 0, path: null } : null;
   }
   // Quelqu'un a perdu quelque chose, quelque part, loin de lui et de nous.
   lose() {
@@ -190,6 +193,7 @@ export class Folk extends Foot {
       this.seek(dt);
     }
     for (const o of this.hiders) this.live(o, dt);
+    if (this.cat) this.prowl(this.cat, dt);
   }
   // Une construction qu'on découvre en passant devant. Une chose à la fois : pas pendant qu'on nous parle.
   look() {
@@ -229,6 +233,42 @@ export class Folk extends Foot {
     }
     const lines = linesOf(o.id, this.sea, this.feast);
     return lines[o.said++ % lines.length];
+  }
+  // Le chat fait ce qu'il veut. Il va s'asseoir près de quelqu'un, repart, et nous suit un moment si l'on passe tout près.
+  prowl(o, dt) {
+    const { hero } = this;
+    this.settle(o, dt);
+    o.quiet = Math.max(0, o.quiet - dt);
+    o.left -= dt;
+    const far = hero ? Math.hypot(hero.x - o.x, hero.z - o.z) : Infinity;
+    if (o.state !== 'suit' && far < 1.6 && !o.quiet) {
+      Object.assign(o, { state: 'suit', left: 16, think: 0 });
+      this.events.push({ type: 'miaou', x: o.x, z: o.z });
+    }
+    if (o.state === 'suit') {
+      if (o.left < 0 || far > 9) return void Object.assign(o, { state: 'assis', left: 6, quiet: 14, v: 0 });
+      o.v = 0;
+      if (far < 1.15) return void (o.h += wrap(Math.atan2(hero.z - o.z, hero.x - o.x) - o.h) * Math.min(1, dt * 6));
+      if ((o.think -= dt) <= 0) Object.assign(o, { think: 0.4, path: this.route(o, hero) });
+      if (o.path.length) this.tread(o, Math.min(CAT + 1.6, 0.8 + far * 1.3), dt);
+      return;
+    }
+    if (o.state === 'va') {
+      if (!this.tread(o, CAT, dt)) return;
+      Object.assign(o, { state: 'assis', v: 0, left: this.rand.range(4, 14), way: this.outward(o) });
+    }
+    o.v = 0;
+    if (o.way !== undefined) o.h += wrap(o.way - o.h) * Math.min(1, dt * 3);
+    if (o.left > 0) return;
+    const friend = this.rand() < 0.6 && this.hiders.length ? this.rand.pick(this.hiders) : null;
+    const goal = friend ? this.at(this.floor.reduce((best, k) => (Math.abs(this.gap(k, friend) - 0.9) < Math.abs(this.gap(best, friend) - 0.9) ? k : best))) : this.somewhere();
+    const path = this.route(o, goal);
+    if (path.length) Object.assign(o, { state: 'va', path });
+    else o.left = 2;
+  }
+  gap(k, o) {
+    const { x, z } = this.ground.spot(k);
+    return Math.hypot(x - o.x, z - o.z);
   }
   live(o, dt) {
     this.settle(o, dt);

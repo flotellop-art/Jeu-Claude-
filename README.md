@@ -164,7 +164,7 @@ Chaque jour, le « Défi du jour » choisit une des trois premières mers et un 
 
 ![Cache-cache : la chasse entre les maisons, un rire derrière le toit, et la bande au complet](docs/cache-cache.jpg)
 
-On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les gardiens vaquent à leurs affaires, se parlent, et racontent quelque chose quand on s'approche : ce qu'ils pensent de cette mer, de leur métier, et de Noël fin décembre. En passant devant une construction, on apprend ce que c'est. Et chacun a égaré quelque chose, une botte, un harmonica, une étoile en papier : ça brille et ça tinte quelque part, il reste à trouver où, et à qui le rendre. Les mêmes gens se voient de loin, tout petits, pendant la visite de l'île et à « La fenêtre », qui en suit parfois un dans ses courses. La nuit, tout le monde dort, sauf Corbin.
+On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les gardiens vaquent à leurs affaires, se parlent, et racontent quelque chose quand on s'approche : ce qu'ils pensent de cette mer, de leur métier, et de Noël fin décembre. En passant devant une construction, on apprend ce que c'est. Et chacun a égaré quelque chose, une botte, un harmonica, une étoile en papier : ça brille et ça tinte quelque part, il reste à trouver où, et à qui le rendre. Les mêmes gens se voient de loin, tout petits, pendant la visite de l'île et à « La fenêtre », qui en suit parfois un dans ses courses. Le chat du phare va où il veut ; si l'on passe tout près, il miaule et nous suit un moment. La nuit, tout le monde dort, sauf Corbin et lui.
 
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 

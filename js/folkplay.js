@@ -12,7 +12,8 @@ import { Treasure } from './trinkets.js';
 import { save, saved } from './save.js';
 
 const ALL = Object.keys(KEEPERS);
-const AWAKE = ['corbin']; // la nuit, les autres dorment
+const OUT = [...ALL, 'chat'];
+const AWAKE = ['corbin', 'chat']; // la nuit, les autres dorment
 
 export function makeFolk(app) {
   let on = null; // la promenade : { folk, walkers, legs, nap, card, lost, ting, thanked }
@@ -22,7 +23,7 @@ export function makeFolk(app) {
   function people(sea, more) {
     const { world } = app;
     const places = VILLAGE[sea].slice(0, world.built[sea]).map((_, i) => viewOf(sea, i));
-    return new Folk({ sea, ground: app.ground(sea), places, feast: app.feast(), seed: 1 + Math.floor(Math.random() * 1e6), ...more });
+    return new Folk({ sea, ground: app.ground(sea), places, feast: app.feast(), cat: true, seed: 1 + Math.floor(Math.random() * 1e6), ...more });
   }
   function clear() {
     life?.crowd.drop();
@@ -37,11 +38,11 @@ export function makeFolk(app) {
       clear();
       if (!here) return;
       const folk = people(world.seaId, { ids: ALL });
-      life = { key, folk, crowd: new Crowd(world, folk.hiders, folk.ground) };
-      life.crowd.show(world.dawnGoal > 0.5 ? ALL : AWAKE, true);
+      life = { key, folk, crowd: new Crowd(world, [...folk.hiders, folk.cat], folk.ground) };
+      life.crowd.show(world.dawnGoal > 0.5 ? OUT : AWAKE, true);
     }
     if (!life) return;
-    life.crowd.show(world.dawnGoal > 0.5 ? ALL : AWAKE);
+    life.crowd.show(world.dawnGoal > 0.5 ? OUT : AWAKE);
     life.folk.step(dt);
   }
 
@@ -125,6 +126,12 @@ export function makeFolk(app) {
       on.card = true;
       ui.sight(VILLAGE[world.seaId][e.i], e.i, folk.known.size === folk.places.length);
       app.sound.event({ type: 'compte-trois', n: 1 + (folk.known.size % 3) }, null);
+    } else if (e.type === 'miaou') {
+      const p = world.project(e.x, e.z, folk.ground.high(e.x, e.z) + 0.8);
+      ui.float('Miaou', p.x, p.y, 'nom');
+      walkers.hop('chat', 0.3);
+      app.sound.event({ type: 'miaou', x: 0 }, null);
+      setTimeout(() => on?.folk === folk && app.sound.event({ type: 'ronron' }, null), 1500);
     } else if (e.type === 'cherche') ui.errand(e.errand);
     else if (e.type === 'ramasse') {
       ui.errand(e.errand);

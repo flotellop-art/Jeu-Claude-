@@ -66,9 +66,9 @@ function chestModel() {
 }
 
 // Assis, la queue autour des pattes. Le nez vers x.
-function catModel() {
-  const b = new Builder();
-  const [fur, light, white] = ['#4c4a52', '#625f68', '#fff8ea'];
+export const FUR = ['#4c4a52', '#625f68', '#fff8ea'];
+export function sittingCat(b) {
+  const [fur, light, white] = FUR;
   b.lathe(-0.15, 0, [{ y: 0, r: 0.72, color: fur }, { y: 0.5, r: 0.78, color: fur }, { y: 1.1, r: 0.56, color: light }, { y: 1.55, r: 0.36, color: light }], 9);
   b.box(0.42, 0.05, 0, 0.34, 1.15, 0.5, white, { top: 0.7 });
   b.box(0.3, 1.4, 0, 0.82, 0.72, 0.92, fur, { topColor: light });
@@ -83,6 +83,10 @@ function catModel() {
     const a = Math.PI + i * 0.42;
     b.box(-0.15 + Math.cos(a) * 0.95, 0.05, Math.sin(a) * 0.95, 0.3, 0.28, 0.42, i > 4 ? white : fur);
   }
+}
+function catModel() {
+  const b = new Builder();
+  sittingCat(b);
   return b.build();
 }
 

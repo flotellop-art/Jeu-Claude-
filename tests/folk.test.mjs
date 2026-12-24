@@ -206,3 +206,26 @@ test('les objets rendus se gardent, et suivent d’un appareil à l’autre', ()
   assert.equal(returned(a.perdus), 7);
   assert.equal(TOP_LOST, 45);
 });
+
+test('le chat va où il veut, nous suit un moment, puis nous oublie', () => {
+  const far = [];
+  for (const sea of SEA_IDS) {
+    const folk = walkOn(sea, { cat: true });
+    const { cat, hero } = folk;
+    const from = { ...cat };
+    far.push(0);
+    for (let i = 0; i < 60 * 20; i++) {
+      folk.step(1 / 20);
+      far[far.length - 1] = Math.max(far.at(-1), apart(cat, from));
+      assert.ok(dry(folk.ground, cat), sea);
+    }
+    for (const late = folk.time + 60; folk.time < late && !(cat.state === 'suit' && cat.left > 10);) if (goTo(folk, { x: cat.x, z: cat.z }, 1.2, 0.5)) folk.step(1 / 30);
+    assert.ok(folk.takeEvents().some((e) => e.type === 'miaou'), sea);
+    // On s'éloigne à pas d'homme : il suit.
+    goTo(folk, folk.at(folk.floor.reduce((best, k) => (folk.far[k] > folk.far[best] ? k : best))), 1, 4);
+    assert.ok(apart(cat, hero) < 5, `${sea} : ${apart(cat, hero)}`);
+    for (let i = 0; i < 20 * 20 && cat.state === 'suit'; i++) folk.step(1 / 20);
+    assert.notEqual(cat.state, 'suit', sea);
+  }
+  assert.ok(far.filter((d) => d > 3).length >= 8, String(far));
+});

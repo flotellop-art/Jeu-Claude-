@@ -2,6 +2,7 @@
 // Les règles sont dans seek.js pour « Cache-cache », dans folk.js pour la promenade. Les modèles regardent vers +x, les pieds à y = 0, et font un peu plus d'une unité de haut.
 import { AdditiveBlending, Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
+import { FUR, sittingCat } from './errandview.js';
 import { clamp, wrap } from './space.js';
 
 const SKIN = { rosalie: '#f6c9a4', anselme: '#eec09b', nour: '#a86c46', barnabe: '#e8a982', yse: '#f3d7c4', corbin: '#a9ffe6' };
@@ -93,6 +94,23 @@ const LOOKS = {
     b.lathe(0.09, 0, [{ y: 0.4, r: 0.03 }, { y: 0.56, r: 0.15 }, { y: 0.67, r: 0.165 }].map((o) => ({ ...o, color: '#2f9c8c', glow })), 7);
     b.lathe(0, 0, [{ y: 0.86, r: 0.37, color: '#174f55', glow: 0.1 }, { y: 0.92, r: 0.24, color: '#5ff0cf', glow: 0.5 }, { y: 0.96, r: 0.22, color: '#174f55', glow: 0.1 }, { y: 1.14, r: 0.12, color: '#174f55', glow: 0.1 }], 3, { turn: 0 });
   },
+  // Le chat du phare, le même qu'à la galerie : au trot, et assis.
+  chat(b) {
+    const [fur, light, white] = FUR;
+    for (const x of [-0.16, 0.17]) for (const s of [-1, 1]) b.box(x, 0, s * 0.065, 0.075, 0.2, 0.07, x > 0 ? white : fur);
+    b.box(0, 0.17, 0, 0.5, 0.19, 0.2, fur, { topColor: light });
+    b.box(0.22, 0.17, 0, 0.09, 0.15, 0.15, white);
+    b.box(0.3, 0.29, 0, 0.21, 0.19, 0.24, fur, { topColor: light });
+    b.box(0.41, 0.29, 0, 0.05, 0.09, 0.13, white);
+    for (const s of [-1, 1]) {
+      b.box(0.4, 0.385, s * 0.06, 0.03, 0.055, 0.05, '#ffd04a', { glow: 0.6 });
+      b.tri([0.33, 0.48, s * 0.12], [0.33, 0.48, s * 0.02], [0.3, 0.62, s * 0.09], fur);
+      b.tri([0.27, 0.48, s * 0.02], [0.27, 0.48, s * 0.12], [0.3, 0.62, s * 0.09], light);
+    }
+    b.box(-0.26, 0.3, 0, 0.06, 0.32, 0.06, fur, { shift: -0.08 });
+    b.box(-0.34, 0.6, 0, 0.055, 0.08, 0.055, white);
+  },
+  'chat-assis': (b) => b.place([0, 0, 0], 0, () => sittingCat(b), 0.21),
 };
 export function walker(id) {
   const b = new Builder();
@@ -156,6 +174,10 @@ export class Crowd {
     // Caché, on se fait tout petit, et l'on pouffe.
     const crouch = who.state === 'cache' ? 0.86 + (who.laugh > 6.6 ? Math.sin(t * 24) * 0.02 : 0) : 1 + Math.sin(t * 2.6 + o.beat) * 0.012 * (1 - pace);
     const counting = who === this.game?.hero && this.game.wait > 0;
+    if (who.id === 'chat') {
+      const id = pace > 0.05 ? 'chat' : 'chat-assis';
+      mesh.geometry = this.w.model(`a-pied-${id}`, () => walker(id));
+    }
     mesh.scale.set(2 - crouch, crouch, 2 - crouch).multiplyScalar(o.size);
     mesh.rotation.set(Math.sin(o.beat) * 0.13 * pace, -who.h, counting ? -0.16 : -0.1 * pace);
     shade.position.set(who.x, who.y + 0.035, who.z);
@@ -166,7 +188,7 @@ export class Crowd {
 // Celui qu'on mène, le premier, et les autres : la caméra nous suit.
 export class Walkers extends Crowd {
   constructor(world, game) {
-    super(world, [game.hero, ...game.hiders], game.ground);
+    super(world, [game.hero, ...game.hiders, ...(game.cat ? [game.cat] : [])], game.ground);
     this.game = game;
     // Derrière un mur, on se devine à travers : la même silhouette, dessinée là où quelque chose la cache.
     const { mesh } = this.list[0];
