@@ -33,6 +33,7 @@ export const CONTENTS = [
   { do: 'puree', icon: 'horn', name: 'La purée de pois', text: 'On n’y voit rien. Il reste la corne, et l’oreille.', moods: 'corse', nudge: 'puree' },
   { do: 'voutes', icon: 'constellation', name: 'Nuit claire', text: 'Des constellations à tracer d’un seul trait, sans montre.', moods: 'calme', nudge: 'claire' },
   { do: 'chasse', icon: 'appareil', name: 'La chasse aux images', text: 'Un tour en mer au petit matin, l’appareil photo à la main.', moods: 'calme', nudge: 'chasse' },
+  { do: 'cache', icon: 'cache', name: 'Cache-cache', text: 'À pied sur l’île, à chercher les gardiens entre les maisons.', moods: 'calme court', nudge: 'cache' },
   { do: 'atelier', icon: 'courant', name: 'Atelier des mers', text: 'Dessine ta mer, défends-la, puis navigue dedans.', moods: 'calme', nudge: 'atelier' },
   { do: 'repeindre', icon: 'pinceau', name: 'Le ravalement', text: 'Une tour blanche, seize pots, et personne pour te dire non.', moods: 'calme', nudge: 'repeindre' },
   { do: 'tournee', icon: 'map', name: 'La Tournée', text: 'Rallume les phares de la côte, port après port.', moods: 'corse', nudge: 'tournee', open: (d) => tourOpen(d.seas), shut: 'S’ouvre au premier maître vaincu.' },

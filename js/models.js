@@ -428,6 +428,26 @@ function tower(b, y0, h, R, bands, coat) {
       blade(s * 0.5, s * 0.05, n * 2.4, shade(colors[4], 0.8), -s * 0.75, 0.04);
     });
   }
+  // Du lierre serré, et quelqu'un derrière, de loin en loin.
+  if (draw === 'lierre') {
+    skin(16, 18, (k, i) => shade(mix(colors[1], colors[0], k / 15), 0.9 + ((k * 3 + i * 5) % 4) * 0.05));
+    return scatter(16, 13, 1.2, (n, s) => {
+      if (n % 17 !== 8 && n % 17 !== 9) {
+        for (const lean of [0, 1.15, -1.15]) blade(s * (lean ? 0.62 : 0.8), s * 0.27, lean + Math.sin(n) * 0.5, shade(colors[2 + (n % 3)], lean ? 0.86 : 1), -s * 0.12, lean ? 0.05 : 0.07);
+        return;
+      }
+      if (n % 17 === 9) return;
+      const eye = 0.24;
+      b.quad([0.09, -0.4, -0.85], [0.09, 0.4, -0.85], [0.09, 0.4, 0.85], [0.09, -0.4, 0.85], colors[5]);
+      for (const side of [-0.36, 0.36]) {
+        const at = (r, out, a, x = 0) => [out, Math.sin(a) * r, side + x - Math.cos(a) * r];
+        for (let j = 0; j < 8; j++) {
+          b.tri([0.13, 0, side], at(eye, 0.12, ((j + 1) / 8) * TAU), at(eye, 0.12, (j / 8) * TAU), '#fff8e8', 0.7);
+          b.tri([0.16, 0, side + 0.07], at(eye * 0.48, 0.15, ((j + 1) / 8) * TAU, 0.07), at(eye * 0.48, 0.15, (j / 8) * TAU, 0.07), '#16252c');
+        }
+      }
+    });
+  }
   if (draw === 'zellige') {
     // Un treillis de losanges, une étoile à huit branches dans chacun, et une frise en haut et en bas.
     skin(24, 24, (k, i) => (k < 2 || k > 21 ? colors[(i + k) % 2 ? 1 : 2] : (i + k) % 6 === 0 || (i - k + 24) % 6 === 0 ? colors[1] : shade(colors[0], 0.94 + ((k * 5 + i * 3) % 4) * 0.03)));

@@ -36,6 +36,7 @@ import { RIDE_SCREENS } from './rideui.js';
 import { FOG_SCREENS } from './fogui.js';
 import { STAR_SCREENS } from './starui.js';
 import { SAFARI_SCREENS } from './safariui.js';
+import { SEEK_SCREENS } from './seekui.js';
 import { TODAY_SCREENS } from './todayui.js';
 import { CONTENTS_SCREENS } from './contentsui.js';
 import { RELAY_SCREENS } from './relayui.js';
@@ -592,14 +593,14 @@ export class UI {
   }
 
   // `waiting` : les défis reçus, pas encore relevés.
-  trials({ trials, seas, rush, songs, peche, brume, voute, album }, sea, waiting) {
+  trials({ trials, seas, rush, songs, peche, brume, voute, album, cache }, sea, waiting) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
-      <div class="cote">${canCarry() ? this.challengeCard(waiting) : ''}${this.songCard(songs)}${this.fishCard(peche)}${this.fogCard(brume)}${this.skyCard(voute)}${this.safariCard(album)}${door('relais-seul', ICONS.hourglass, 'Chacun son quart', 'Des jeux de trente secondes, seul contre les gardiens du phare.')}</div>
+      <div class="cote">${canCarry() ? this.challengeCard(waiting) : ''}${this.songCard(songs)}${this.fishCard(peche)}${this.fogCard(brume)}${this.skyCard(voute)}${this.safariCard(album)}${this.seekCard(cache)}${door('relais-seul', ICONS.hourglass, 'Chacun son quart', 'Des jeux de trente secondes, seul contre les gardiens du phare.')}</div>
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}
@@ -697,7 +698,7 @@ export class UI {
         <button class="fleche" data-do="ile-voir" data-arg="${i === list.length - 1 ? -1 : i + 1}" aria-label="Construction suivante">${chevronSvg}</button>
         <p>${text}</p>
       </div>
-      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="ile-heure">${LATER[hour]}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
+      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="cache">${ICONS.cache}Cache-cache</button><button class="fin" data-do="ile-heure">${LATER[hour]}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
     this.legend(html);
   }
 
@@ -1316,4 +1317,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, CONTENTS_SCREENS, RELAY_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, SEEK_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, CONTENTS_SCREENS, RELAY_SCREENS);

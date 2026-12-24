@@ -24,6 +24,7 @@ export const NUDGES = [
   { id: 'voyage', name: 'partir au long cours', do: 'traversees', when: (d) => !none(d.helm) && !d.haul.best && !d.haul.run && d.settings.mains !== 'quatre' },
   { id: 'repeindre', name: 'repeindre la tour toi-même', do: 'repeindre', when: (d) => !d.robes.length },
   { id: 'chasse', name: 'la chasse aux images', do: 'chasse', when: (d) => none(d.album.vues) },
+  { id: 'cache', name: 'jouer à cache-cache sur l’île', do: 'cache', when: (d) => !d.seen.cache },
   { id: 'almanach', name: 'feuilleter l’almanach', do: 'almanach', when: (d) => none(d.almanach) },
   { id: 'jour', name: 'la traversée du jour', do: 'traversees', when: (d) => !none(d.helm) && !d.route.day && d.settings.mains !== 'quatre' },
   { id: 'quatre', name: 'à deux : la barre et la lumière', do: 'quatre-mains', when: (d) => !none(d.helm) && none(d.pair) },

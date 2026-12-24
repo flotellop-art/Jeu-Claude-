@@ -96,6 +96,8 @@ const WORDS = {
   bouge: [2, 'Raté : il a bougé'], declic: [3, 'Clic ! Et la poudre fait pouf'], coup: [1, 'Un coup de minuit'], an: [3, 'Tout le port sonne'],
   // La chasse aux images
   obturateur: [1, 'Clic, et la pellicule avance'],
+  // Cache-cache
+  pouffe: [2, 'On pouffe, par là'], zou: [2, 'Des petits pas pressés'], 'petit-pas': null, 'compte-trois': [1, (e) => (e.n < 4 ? ['Un…', 'Deux…', 'Trois…'][e.n - 1] : 'J’arrive !')], 'trouve-la': [2, 'Trouvé !'], 'tous-la': [2, 'Un air de fête'], 'sifflet-fin': [2, 'Deux coups de sifflet'],
   // La Veillée
   reverence: [2, 'Les navires applaudissent'],
   // Le pouvoir

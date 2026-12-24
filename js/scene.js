@@ -513,7 +513,7 @@ export class World {
     shared.uFogRange.value.set(helm ? 110 : lerp(70, far + 60, up), helm ? 820 : lerp(560, far + 420, up));
   }
 
-  // Du pont, l'appareil photo à la main : `deck` dit où l'on est, où l'on regarde et ce que voit l'objectif.
+  // Du pont l'appareil photo à la main, ou à pied sur l'île : `deck` dit où l'on est, où l'on regarde et ce que voit l'objectif.
   lookOut() {
     const { camera: cam, deck: { x, y, high, yaw, pitch, fov, roll } } = this;
     this.seaU.uGlint.value = 1;
@@ -1974,7 +1974,7 @@ export class World {
       drawOdd(this, night, dt);
       drawArts(this, night, dt);
       if (night.helm) drawHelm(this, night, dt);
-      if (this.deck) drawDeck(this, dt);
+      if (this.deck?.outing) drawDeck(this, dt);
       this.gusts = Math.max(0, this.gusts - dt);
       const push = Math.hypot(night.current.x, night.current.y);
       this.windLines.draw(this.ribbons, night, night.over ? 0 : Math.max(this.gusts > 0 ? 3 : 0, push), night.drift, dt);
@@ -2001,6 +2001,7 @@ export class World {
       if (this.nap) this.glow.put(-125, 2.2, -215, 4.5 + Math.sin(t * 1.7) * 0.6, CREAM, 0.9 * (1 - this.dawn)); // un grain de riz, à l'ouest
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
+    this.deck?.draw?.(this, dt); // à pied : voir seekview.js
     drawGhost(this, night?.beam.R ?? 0, dt);
     if (this.gears.value) turnWheels(this, night, dt);
     const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);

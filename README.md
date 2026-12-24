@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose trente et une robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
+Sur l'île, l'atelier du peintre propose trente-deux robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
 
 ![Quatre cartes postales : Noël, le Nouvel an, la Saint-Valentin et les grandes vacances](docs/cartes.jpg)
 
@@ -160,6 +160,10 @@ Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf 
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
+« Cache-cache » se joue à pied. On compte jusqu'à trois, le nez contre la tour, puis on part chercher les cinq autres gardiens entre les maisons, derrière les rochers ou au bout de la jetée. Ils pouffent toutes les dix secondes : on entend de quel côté, et une bulle le montre au-dessus des toits. Deux d'entre eux changent de cachette si on approche sans les voir. Ceux qu'on a trouvés suivent à la queue leu leu. Les neuf îles se parcourent en entier, avec les constructions que les navires sauvés ont fait bâtir et le décor de la fête du moment. On marche en glissant le doigt (un second doigt tourne la tête), avec les flèches ou à la manette.
+
+![Cache-cache : la chasse entre les maisons, un rire derrière le toit, et la bande au complet](docs/cache-cache.jpg)
+
 Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions. Livrer la commande du jour de « La chasse aux images » en sort une spéciale : la photo du joueur fait la une, avec un titre pour chacun des cinquante-trois sujets.
 
 ![La Gazette du port : trois éditions, deux victoires et une défaite](docs/gazette.jpg)
@@ -249,6 +253,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.
+- `js/ground.js`, `js/seek.js`, `js/seekview.js`, `js/seekplay.js`, `js/seekui.js`, `js/seekaudio.js` : « Cache-cache », le sol d'une île relevé sur ses modèles, les cachettes et la marche, les petits gardiens et la caméra, le déroulement, les écrans, les bruits.
 - `js/safari.js`, `js/album.js`, `js/snaps.js`, `js/safariview.js`, `js/safariui.js`, `js/safariaudio.js` : « La chasse aux images », la route, les rendez-vous et la note d'une photo, l'album et la commande du jour, le déroulement, la vue du bateau, les écrans et le bruit du déclencheur.
 - `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.

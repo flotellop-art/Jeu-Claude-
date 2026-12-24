@@ -69,6 +69,8 @@ export function merge(mine, theirs, base) {
   const [was, now] = a.route.day > b.route.day ? [b.route, a.route] : [a.route, b.route];
   out.route = { ...now, days: Math.max(was.days, now.days) };
   if (was.day === now.day) logRoute(out.route, was.day, was);
+  // Cache-cache : le temps le plus court.
+  for (const [sea, t] of Object.entries(b.cache)) out.cache[sea] = Math.min(t, a.cache[sea] ?? Infinity);
   // Les rennes ramenés, d'un côté ou de l'autre.
   out.noel = structuredClone(a.noel);
   logRide(out.noel, { ...b.noel, team: Object.keys(b.noel.herd) });
