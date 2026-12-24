@@ -32,7 +32,7 @@ export function dayAfter(day) {
 }
 
 // Copie un texte. Dans une page intégrée, le presse-papiers moderne est parfois refusé : l'ancienne méthode prend le relais.
-export async function copy(text) {
+export async function copy(text, host = document.body) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -40,7 +40,7 @@ export async function copy(text) {
     const area = document.createElement('textarea');
     area.value = text;
     area.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(area);
+    host.append(area);
     area.select();
     const ok = document.execCommand('copy');
     area.remove();

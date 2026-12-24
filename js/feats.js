@@ -54,6 +54,8 @@ export const FEATS = [
   { id: 'assidu', icon: 'hourglass', name: 'Fidèle au poste', text: 'Joue le défi du jour trois jours d’affilée.' },
   { id: 'epreuves', icon: 'medaille', name: 'À l’épreuve', text: 'Gagne 24 étoiles dans les épreuves.' },
   { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 162 étoiles des épreuves.' },
+  { id: 'ombre', icon: 'duel', name: 'Plus vite que son ombre', text: 'Dans une épreuve au temps, bats ton propre fantôme.' },
+  { id: 'beaujoueur', icon: 'duel', name: 'Beau joueur', text: 'Gagne un défi reçu dans un message.' },
   { id: 'cartographe', icon: 'map', name: 'Cartographe', text: 'Dans l’atelier, traverse une mer que tu as dessinée.' },
   { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },

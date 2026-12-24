@@ -64,6 +64,10 @@ L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, cou
 
 Cinquante-quatre épreuves durent environ une minute chacune, avec une règle à part et trois étoiles à gagner : un port qui n'ouvre qu'au bon numéro, une lampe à l'envers, de l'huile comptée, un convoi où chacun suit le précédent, un duel contre chaque maître…
 
+Chaque épreuve réussie laisse un fantôme : la lumière, telle qu'elle a couru. À l'essai suivant, il repasse là où l'on est passé, et l'écart s'affiche à chaque navire rentré. « Défis entre amis », en tête des épreuves, l'envoie dans un message : l'autre colle ce message dans son jeu, court contre cette lumière, puis renvoie la sienne. Les fantômes restent sur l'appareil, à part de la partie.
+
+![Défis entre amis : le message reçu, la course contre le fantôme rouge, le résultat](docs/defis.jpg)
+
 À partir de la quatrième nuit, une fois sur deux, le temps tourne : au milieu de la nuit, la brume se lève, l'orage éclate ou la lune se dégage. Le jeu prévient quelques secondes avant.
 
 La Grande Veille réunit les cinq maîtres, l'un après l'autre, avec les mêmes lanternes du début à la fin. Elle s'ouvre quand ceux des trois premières mers sont vaincus, dure six à sept minutes, et garde le meilleur temps. La tenir pose une girouette d'or sur tous les phares.
@@ -151,6 +155,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
 - `js/winds.js` : les vents contraires.
 - `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
+- `js/ghost.js`, `js/ghostview.js`, `js/rivals.js` : les fantômes des épreuves, leur image, et les défis envoyés à d'autres.
 - `js/rush.js` : la Grande Veille.
 - `js/tour.js`, `js/meetings.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.

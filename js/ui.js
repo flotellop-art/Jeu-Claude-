@@ -27,6 +27,8 @@ import { tourOpen } from './tour.js';
 import { TOUR_SCREENS } from './tourui.js';
 import { WORLD_SCREENS } from './worldmap.js';
 import { VEILLEE_SCREENS } from './veilleeui.js';
+import { RIVAL_SCREENS, markOf, named } from './rivals.js';
+import { canCarry } from './transfer.js';
 import { stars } from './bits.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
@@ -315,6 +317,12 @@ export class UI {
     this.marks.clear();
   }
 
+  // Un temps de passage, sous la montre.
+  split(text, cls) {
+    const { left, width, bottom } = $('score').getBoundingClientRect();
+    this.float(text, left + width / 2, bottom + 46, `${cls} ecart`);
+  }
+
   float(text, x, y, cls = '') {
     const n = el('div', `points ${cls}`);
     n.append(el('span'));
@@ -476,8 +484,9 @@ export class UI {
     return ms;
   }
 
-  trialIntro(trial, touch) {
-    const best = trial.by === 'temps' ? `Trois étoiles en ${plural(trial.best[0], 'seconde', 'secondes')}.` : 'Une étoile par lanterne encore allumée.';
+  trialIntro(trial, touch, rival) {
+    const best = rival ? `${named(rival.who)} te défie : ${markOf(rival).toLowerCase()}.`
+      : trial.by === 'temps' ? `Trois étoiles en ${plural(trial.best[0], 'seconde', 'secondes')}.` : 'Une étoile par lanterne encore allumée.';
     const text = (!touch && trial.mouse) || trial.text;
     this.introAt = performance.now();
     this.announce(trial.name, `${text}<br><b>${best}</b>`, 2600 + (text.length + best.length) * 28);
@@ -540,13 +549,15 @@ export class UI {
     return `<section class="veillee${open ? '' : ' ferme'}">${ICONS.girouette}<div><h3>La Grande Veille</h3><p>${open ? `Les cinq maîtres à la suite, sans changer de lanternes. ${best}` : 'Les cinq maîtres à la suite. Elle s’ouvre quand ceux des trois premières mers sont vaincus.'}</p></div>${go}</section>`;
   }
 
-  trials({ trials, seas, rush, songs }, sea) {
+  // `waiting` : les défis reçus, pas encore relevés.
+  trials({ trials, seas, rush, songs }, sea, waiting) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
+      ${canCarry() ? this.challengeCard(waiting) : ''}
       ${this.songCard(songs)}
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
@@ -556,13 +567,14 @@ export class UI {
     if (sea !== SEA_IDS[0]) this.jump(`mer-${sea}`);
   }
 
-  trialEnd({ trial, stars: n, value, lost, record, faster, best, next, late, feats }) {
+  trialEnd({ trial, stars: n, value, lost, record, faster, best, next, late, feats, against }) {
+    if (against?.duel) return this.duelEnd({ trial, stars: n, late, feats, against });
     const timed = trial.by === 'temps';
     const [three, two] = trial.best ?? [];
     const failed = late ? (timed ? 'Le jour s’est levé avant toi.' : 'Aucun navire n’est rentré.') : 'La dernière lanterne s’est éteinte.';
     const lights = ['Pas une lanterne perdue.', 'Une lanterne perdue.', 'Deux lanternes perdues.'][lost];
     const goal = !timed ? '' : n === 3 ? '' : ` ${n === 2 ? 'Trois' : 'Deux'} étoiles en ${n === 2 ? three : two} secondes.<br>`;
-    const old = timed && best ? (record || faster ? 'C’est ton record.' : `Ton record : ${seconds(best.best)}.`) : '';
+    const old = timed && best ? (record || faster ? `C’est ton record${against?.gain >= 0.1 ? `, ${seconds(against.gain)} de mieux` : ''}.` : `Ton record : ${seconds(best.best)}.`) : '';
     this.show(n ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve">
       <header><h2>${n ? trial.name : 'Raté'}</h2></header>
       <div class="gagnees n${n}">${stars(n)}</div>
@@ -572,6 +584,7 @@ export class UI {
       <div class="pile">
         ${n === 3 ? `<button class="gros" data-do="epreuve" data-arg="${next.id}">Suivante : ${next.name}</button><button class="fin" data-do="epreuve" data-arg="${trial.id}">Rejouer</button>`
     : `<button class="gros" data-do="epreuve" data-arg="${trial.id}">Réessayer</button>${n ? `<button class="fin" data-do="epreuve" data-arg="${next.id}">Suivante : ${next.name}</button>` : ''}`}
+        ${n && against?.send ? `<button class="fin" data-do="defi-envoyer" data-arg="${trial.id}">Défier quelqu’un</button>` : ''}
         <button class="fin" data-do="carte-nuit">Revoir la nuit</button>
         <button class="fin" data-do="epreuves">Toutes les épreuves</button>
       </div></section>`);
@@ -1219,4 +1232,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS);

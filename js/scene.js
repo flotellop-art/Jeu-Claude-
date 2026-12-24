@@ -33,6 +33,7 @@ import { SONG_R } from './tides.js';
 import { visible } from './specials.js';
 import { GALAS, PLANKTON } from './galas.js';
 import { ODD_FX, crateModel, drawOdd } from './oddities.js';
+import { drawGhost, newGhost } from './ghostview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
 
@@ -67,6 +68,7 @@ export class World {
     this.quality = Math.min(2, globalThis.devicePixelRatio || 1);
     this.insets = { top: 60, bottom: 20 };
     this.view = 0; // 0 : écran titre, 1 : jeu
+    this.phantom = null; // où passe le fantôme d'une épreuve : voir ghostview.js
     this.lampAt = null; // à l'accueil, la hauteur d'écran où montrer la lampe, en pixels
     this.viewGoal = 0;
     this.dawn = 0;
@@ -273,6 +275,9 @@ export class World {
     // Le reflet de chaque lumière, dans la Mer miroir
     this.twins = [0, 1].map(() => ({ value: new Vector4(0, 0, 1, 0) }));
     for (const aim of this.twins) this.sideBeams.push({ aim, mesh: make(aim, shared.uTwinCol) });
+    // Le fantôme d'une épreuve
+    this.ghost = newGhost();
+    this.sideBeams.push({ aim: this.ghost.aim, mesh: make(this.ghost.aim, this.ghost.col) });
   }
 
   buildWeather() {
@@ -1807,6 +1812,7 @@ export class World {
       if (this.nap) this.glow.put(-125, 2.2, -215, 4.5 + Math.sin(t * 1.7) * 0.6, CREAM, 0.9 * (1 - this.dawn)); // un grain de riz, à l'ouest
       if (this.fleet && this.seaId === 'bout') this.drawFleet();
     }
+    drawGhost(this, night?.beam.R ?? 0, dt);
     if (this.gears.value) turnWheels(this, night, dt);
     const used = (list) => 1 + list.findLastIndex((v) => v.z > 0);
     this.seaU.uMany.value.set(this.glowCount, used(this.seaU.uIce.value), used(this.seaU.uPools.value));

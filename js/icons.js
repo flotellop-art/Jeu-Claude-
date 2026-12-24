@@ -30,6 +30,7 @@ export const ICONS = {
   sail: wrap(`${fill('M22 6v26H6z', W)}${fill('M26 12v20h15z', R)}${line('M22 6v26H6zM26 12v20h15zM6 37h36l-5 6H12z')}${fill('M6 37h36l-5 6H12z', '#a8672f')}`),
   coin: wrap(`<circle cx="24" cy="24" r="17" fill="${Y}" stroke="${K}" stroke-width="2.600"/><circle cx="24" cy="24" r="11.500" stroke="#b67a17" stroke-width="2"/>${line('M24 16v15M18 25c0 8 12 8 12 0M20 19h8')}`),
   lantern: wrap(`${fill('M15 17h18l2 21H13z', '#ffe3a6')}${fill('M24 20c2 4 5 6 5 10a5 5 0 0 1-10 0c0-4 3-6 5-10z', R)}${line('M15 17h18l2 21H13zM11 42h26M17 17c0-10 14-10 14 0M24 4v4')}`),
+  duel: wrap(`${fill('M21 4L3 30a13 9 0 0 0 26 0z', '#8fb4ff')}${fill('M27 4l18 26a13 9 0 0 1-26 0z', '#ff9f80')}${fill('M24 10l-5 20a13 9 0 0 0 5 6.500 13 9 0 0 0 5-6.500z', '#fff0cf')}<g fill="${K}"><circle cx="9" cy="30" r="1.800"/><circle cx="15" cy="30" r="1.800"/><circle cx="33" cy="30" r="1.800"/><circle cx="39" cy="30" r="1.800"/></g>${line('M4 44c4-3 7-3 10 0s7 3 10 0 7-3 10 0 7 3 10 0', T, 3)}`),
   ombre: wrap(`${fill('M42 24C34 10 14 8 4 24c10 16 30 14 38 0z', '#3a2b5c')}${fill('M20 12L12 3l-1 14zM20 36l-8 9-1-14z', '#2a1f45')}<circle cx="34" cy="20" r="2.800" fill="#ff5d6c"/><circle cx="34" cy="28" r="2.800" fill="#ff5d6c"/>`),
   feu: wrap(`${fill('M24 3c3 10 12 14 12 25a12 12 0 0 1-24 0C12 17 21 13 24 3z', '#5b78f0')}${fill('M24 17c2 6 6 7 6 13a6 6 0 0 1-12 0c0-6 4-7 6-13z', '#e4eaff')}`),
   kraken: wrap(`${line('M24 44c0-14-14-8-14-20 0-6 7-7 8-2M24 44c0-14 14-8 14-20 0-6-7-7-8-2M24 44V14c0-8 9-9 9-3', '#c0577d', 5)}`),

@@ -35,6 +35,7 @@ import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
+import { makeRivals } from './rivals.js';
 import { ODDITIES, newsOf } from './gazette.js';
 import { light, makePress } from './press.js';
 import { makeFilm } from './film.js';
@@ -201,10 +202,11 @@ function beginTrial(which) {
   run = { trial: trial.id, drawn: trial.drawn ? trial : null, seed: trial.seed, sea: trial.sea, keeper: trial.keeper, night: trial.duel ? LAST_NIGHT : 4, lives: trial.lives, combo: 0, flash: 1, score: 0, owned: trial.owned, stats: { saved: 0, lost: 0, kills: 0 } };
   world.setSea(run.sea);
   openSea({ trial, maxLives: trial.lives });
+  const rival = rivals.begin(trial);
   // Une lampe à huile ne brûle pas toute seule sous la souris.
   if (trial.oil) input.held = false;
   lesson = 0;
-  wait = again ? 0.7 : Math.min(6, ui.trialIntro(trial, pointer.touch) / 1000 - 0.8);
+  wait = again ? 0.7 : Math.min(6, ui.trialIntro(trial, pointer.touch, rival) / 1000 - 0.8);
   sound.scene(night.plan.boss ? 'boss' : 'nuit', run.sea, night.plan.sky);
 }
 
@@ -219,7 +221,10 @@ function finishTrial() {
   }
   const value = Math.round(clock(night) * 10) / 10;
   const before = starsIn(trials);
-  const record = stars > 0 && logTrial(trials, trial, stars, value);
+  // Un défi peut venir d'une mer encore fermée : on le joue, sans rien gagner d'autre.
+  const known = isOpen(trial.sea, saved().seas) && (!trial.duel || duelOpen(trials, saved().seas, trial.sea));
+  const record = known && stars > 0 && logTrial(trials, trial, stars, value);
+  const against = rivals.finish(night, { stars, calm: unhurried() });
   const total = starsIn(trials);
   if (total >= 24) unlockFeat('epreuves');
   if (total >= TRIALS.length * 3) unlockFeat('etoiles');
@@ -229,7 +234,7 @@ function finishTrial() {
   const next = list[(list.indexOf(trial) + 1) % list.length];
   const { lost, lives } = night;
   closeTrial(stars);
-  ui.trialEnd({ trial, stars, value, lost, record: record && total > before, faster: record && total === before, best: trials[trial.id], next, feats: newFeats, late: lives > 0 });
+  ui.trialEnd({ trial, stars, value, lost, record: record && total > before, faster: record && total === before, best: trials[trial.id], next, feats: newFeats, late: lives > 0, against });
 }
 function closeTrial(stars) {
   mode = 'fin';
@@ -777,6 +782,7 @@ function toTitle() {
   retry = false;
   mode = 'titre';
   night = null;
+  rivals.clear();
   world.visit = null;
   world.clear();
   world.setPaint(saved().paint);
@@ -907,6 +913,15 @@ const press = makePress({
   today,
 });
 
+const rivals = makeRivals({
+  get mode() { return mode; },
+  get world() { return world; },
+  get ui() { return ui; },
+  unlockFeat: (id) => unlockFeat(id),
+  play: (id) => actions.epreuve(id),
+  rest: () => toTitle(),
+});
+
 // Le kiosque reprend la mer de l'accueil pour ses photos : il est fermé pendant une nuit.
 const papers = () => back !== 'pause' && saved().press.length > 0;
 
@@ -929,6 +944,7 @@ const actions = {
   ...strolls.actions,
   ...atelier.actions,
   ...boite.actions,
+  ...rivals.actions,
   ...press.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
@@ -1077,7 +1093,8 @@ const actions = {
   lettres: () => ui.letters(saved()),
   epreuves: () => {
     if (mode !== 'titre') toTitle();
-    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea);
+    rivals.forget();
+    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea, rivals.waiting);
   },
   epreuve: (id) => {
     if (run?.trial !== id) retry = false;
@@ -1680,6 +1697,7 @@ export function advance(dt) {
         input.flash = input.mate.flash = false;
       }
     }
+    if (run.trial) rivals.follow(night);
     const events = night.takeEvents();
     log.step(night, dt, events);
     reel.note(events);
