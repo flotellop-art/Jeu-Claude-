@@ -184,7 +184,7 @@ On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les g
 
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 
-La nuit, chacun se promène avec sa lanterne. Dans la neige, chacun laisse ses pas, sauf Corbin, qui flotte ; à Cache-cache, ils trahissent qui change de cachette. Si l'on ne touche plus à rien, les gardiens nous laissent tranquille, les boutons s'effacent, et la caméra recule et fait le tour. Au premier pas, tout revient.
+La nuit, chacun se promène avec sa lanterne. Dans la neige, chacun laisse ses pas, sauf Corbin, qui flotte ; à Cache-cache, ils trahissent qui change de cachette. Si l'on ne touche plus à rien, les gardiens nous laissent tranquille, les boutons s'effacent, et la caméra recule et fait le tour. Au premier pas, tout revient. Et si l'on est dehors à minuit, à Noël ou au Nouvel an, on compte les dix dernières secondes, on lève la tête, et tout le monde crie la même chose sous les fusées.
 
 L'appareil photo, sous le pouce pendant la promenade, appelle tout le monde. Les cinq autres gardiens accourent, se serrent sur deux rangs, le chat s'assoit devant, et l'on compte jusqu'à trois. La photo se prend du côté le plus dégagé, le phare dans le dos si possible, et devient une carte postale à écrire et à garder.
 

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lightAt, momentOf, moonAt, morning, sunAt, towards } from '../js/daylight.js';
 import { SHOTS, Stroll, clear, isSleighNight, sleighPath, traffic } from '../js/shots.js';
-import { CHOICES, choiceOf, clockOf, skyAt, vigilAt } from '../js/outlook.js';
+import { CHOICES, choiceOf, clockOf, skyAt } from '../js/outlook.js';
+import { vigilAt } from '../js/vigil.js';
 import { LANTERN_AT } from '../js/models.js';
 import { SEA_IDS } from '../js/seas.js';
 import { complete } from '../js/save.js';
@@ -181,9 +182,9 @@ test('le 24 décembre, l’accueil le propose une fois', () => {
 test('les deux minuits où l’on veille : la dernière minute se compte, puis on fête', () => {
   const t = (m, d, h, min, s = 0, y = 2026) => vigilAt(new Date(y, m - 1, d, h, min, s));
   assert.equal(t(12, 31, 23, 58, 59), null);
-  assert.deepEqual(t(12, 31, 23, 59, 50), { id: 'an', left: 10, word: '' });
+  assert.deepEqual(t(12, 31, 23, 59, 50), { id: 'an', left: 10, word: '', cry: 'Bonne année !' });
   assert.equal(t(12, 31, 23, 59, 59).left, 1);
-  assert.deepEqual(t(1, 1, 0, 0, 0, 2027), { id: 'an', left: 0, word: 'Bonne année 2027 !' });
+  assert.deepEqual(t(1, 1, 0, 0, 0, 2027), { id: 'an', left: 0, word: 'Bonne année 2027 !', cry: 'Bonne année !' });
   assert.equal(t(1, 1, 0, 4, 0, 2027), null);
   assert.equal(t(12, 24, 23, 59, 30).id, 'noel');
   assert.equal(t(12, 25, 0, 3, 59).word, 'Joyeux Noël !');

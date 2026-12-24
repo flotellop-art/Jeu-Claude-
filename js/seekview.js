@@ -197,6 +197,8 @@ export class Walkers extends Crowd {
     super(world, [game.hero, ...game.hiders, ...(game.cat ? [game.cat] : [])], game.ground);
     this.game = game;
     this.calm = 0; // de 0 à 1 : on ne touche plus à rien, et l'on regarde la vue
+    this.sky = 0; // de 0 à 1 : il se passe quelque chose en l'air, et l'on lève la tête
+    this.up = 0; // où elle en est
     // Derrière un mur, on se devine à travers : la même silhouette, dessinée là où quelque chose la cache.
     const { mesh } = this.list[0];
     for (const o of this.list) o.mesh.renderOrder = 2;
@@ -271,6 +273,7 @@ export class Walkers extends Crowd {
     back = Math.max(1.9, Math.min(far, room(cam.pitch)));
     cam.back += (back - cam.back) * ease(back < cam.back ? 14 : 2.2);
     const e = eye(cam.pitch, cam.back);
-    Object.assign(w.deck, { x: e.x, y: e.z, high: Math.max(e.y, ground.high(e.x, e.z) + 0.4), yaw: cam.yaw, pitch: -cam.pitch + 0.09, fov: tall ? 62 : 50, roll: 0 });
+    this.up += (this.sky - this.up) * ease(1.2);
+    Object.assign(w.deck, { x: e.x, y: e.z, high: Math.max(e.y, ground.high(e.x, e.z) + 0.4), yaw: cam.yaw, pitch: -cam.pitch + 0.09 + (tall ? 0.26 : 0.2) * this.up, fov: tall ? 62 : 50, roll: 0 });
   }
 }

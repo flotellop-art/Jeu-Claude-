@@ -1081,7 +1081,7 @@ const seek = makeSeek(onFoot);
 const fray = makeFray(onFoot);
 
 const folk = makeFolk({
-  ground: groundOf, today,
+  ground: groundOf, today, now: () => new Date(),
   get mode() { return mode; },
   set mode(m) { mode = m; },
   get touch() { return pointer.touch; },
@@ -1747,7 +1747,7 @@ addEventListener('keydown', (e) => {
     if (stargazer.busy && stargazer.key(e)) return;
     if (globe.key(e) || safari.key(e) || seek.key(e) || fray.key(e) || folk.key(e)) return;
     if (turning() && !facade.busy && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
-    else if (way && !e.defaultPrevented && !e.target.matches('input:not([type="checkbox"])') && step(way)) e.preventDefault();
+    else if (way && !e.defaultPrevented && !e.target.matches?.('input:not([type="checkbox"])') && step(way)) e.preventDefault();
     if (target) target.click();
     else if (e.code === 'Enter' && mode !== 'visite' && document.activeElement === document.body) ui.mainButton()?.click();
     return;

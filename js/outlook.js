@@ -4,11 +4,10 @@ import { SEAS, SEA_IDS, isOpen } from './seas.js';
 import { lightAt, momentOf, moonAt, sunAt, towards } from './daylight.js';
 import { Stroll, isSleighNight, traffic } from './shots.js';
 import { litOf, moonName, phaseAt } from './moon.js';
-import { firework } from './galas.js';
+import { salvo, vigilAt } from './vigil.js';
 import { onlyWakes } from './bedside.js';
 import { save, saved } from './save.js';
 
-const GOLDS = [[1, 0.8, 0.35], [1, 0.95, 0.85], [1, 0.45, 0.32]];
 const ALONE = 7; // secondes sans un geste avant que les boutons s'effacent
 const HIGHEST = 32; // la lune ne monte pas plus haut dans l'image, pour rester près de la tour
 
@@ -37,16 +36,6 @@ export function skyAt(date, choice = 'ici') {
   return { ...light, sun: high, moon: towards({ ...moon, height: up > 0 ? HIGHEST * (1 - Math.exp(-up / HIGHEST)) : up }), name: names.join(', ') };
 }
 export const clockOf = (d) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
-// Les deux minuits où l'on veille. La dernière minute se compte, et l'on fête la suite.
-const VIGILS = { '11-25': { id: 'noel', word: () => 'Joyeux Noël !' }, '0-1': { id: 'an', word: (d) => `Bonne année ${d.getFullYear()} !` } };
-const PARTY = 4; // minutes de feu d'artifice
-export function vigilAt(date) {
-  const tomorrow = new Date(date.getTime() + 60_000);
-  const v = VIGILS[`${tomorrow.getMonth()}-${tomorrow.getDate()}`];
-  if (!v) return null;
-  if (date.getDate() !== tomorrow.getDate()) return { id: v.id, left: 60 - date.getSeconds(), word: '' };
-  return !date.getHours() && date.getMinutes() < PARTY ? { id: v.id, left: 0, word: v.word(date) } : null;
-}
 const dayOf = (d) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
 
 export function makeOutlook(app) {
@@ -147,11 +136,10 @@ export function makeOutlook(app) {
     on.stroll.vigil = true;
     on.stroll.ask('veille');
     if (left || (on.rocket -= dt) > 0) return;
-    on.rocket = id === 'an' ? 0.15 + Math.random() * 0.7 : 1.1 + Math.random() * 1.8;
     const { x, z } = app.world.camera.position;
     const a = Math.atan2(-z, -x) + (Math.random() - 0.5) * 2.2;
     const far = 10 + Math.random() * 45;
-    firework(app.world, id === 'an' ? undefined : GOLDS[Math.floor(Math.random() * GOLDS.length)], [Math.cos(a) * far, 30 + Math.random() * 26, Math.sin(a) * far], id === 'an' ? 1.6 + Math.random() : 1.8);
+    on.rocket = salvo(app.world, id, [Math.cos(a) * far, 30 + Math.random() * 26, Math.sin(a) * far]);
   }
 
   function stir() {

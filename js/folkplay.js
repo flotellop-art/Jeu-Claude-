@@ -17,6 +17,7 @@ import { makeCarol } from './carolplay.js';
 import { Group } from './group.js';
 import { PHOTO } from './postcard.js';
 import { writeCard } from './cardplay.js';
+import { salvo, vigilAt } from './vigil.js';
 
 const ALL = Object.keys(KEEPERS);
 const OUT = [...ALL, 'chat'];
@@ -197,6 +198,47 @@ export function makeFolk(app) {
     app.ui.screen.classList.toggle('songeur', !calm);
     if (!calm) app.ui.hint('');
   }
+  // À minuit, à Noël et au Nouvel an : on compte, la cloche sonne, et chacun crie la même chose sous les fusées.
+  function midnight(dt) {
+    const { folk, walkers } = on;
+    const { cam } = walkers;
+    const { world, ui, sound } = app;
+    const vigil = vigilAt(app.now());
+    walkers.sky = 0;
+    if (!vigil) return void (on.eve = null);
+    const { id, left, word, cry } = vigil;
+    const eve = (on.eve ??= { left: 0, rocket: 0, cry: 0, cries: 0 });
+    const before = eve.left;
+    eve.left = left;
+    if (left && left <= 10 && left !== before) {
+      ui.hint(`Minuit dans ${left}`, 1400);
+      folk.hush = Math.max(folk.hush, 1.5);
+    }
+    if (left) return;
+    if (before) {
+      world.hour = 0;
+      ui.walkHour(0);
+      ui.hint(word, 7000);
+      sound.event({ type: 'carillon' }, null);
+      if (id === 'an') sound.event({ type: 'an' }, null);
+      folk.hush = Math.max(folk.hush, NAMING * 2);
+      eve.cries = 16;
+    }
+    if (world.dawnGoal > 0.5) return;
+    walkers.sky = eve.cries || walkers.calm ? 1 : 0.4;
+    if ((eve.rocket -= dt) <= 0) {
+      const [a, far] = [cam.yaw + (Math.random() - 0.5) * 1.1, 60 + Math.random() * 40];
+      eve.rocket = salvo(world, id, [cam.x + Math.cos(a) * far, 9 + Math.random() * 26, cam.z + Math.sin(a) * far]);
+    }
+    if (!eve.cries || (eve.cry -= dt) > 0) return;
+    eve.cry = 0.35 + Math.random() * 0.5;
+    eve.cries--;
+    const o = folk.hiders[eve.cries % folk.hiders.length];
+    walkers.hop(o.id, 0.8);
+    if (Math.cos(Math.atan2(o.z - cam.z, o.x - cam.x) - cam.yaw) < 0.5) return;
+    const p = world.project(o.x, o.z, o.y + 1.7);
+    ui.float(cry, p.x, p.y, 'nom');
+  }
   // La photo de groupe : on compte, on ne bouge plus, et cela fait une carte postale.
   function pose(dt) {
     const { folk, walkers } = on;
@@ -286,6 +328,7 @@ export function makeFolk(app) {
         if (made.at) walkers.admire(made.at);
         for (const o of folk.hiders) walkers.hop(o.id, 0.8);
       }
+      midnight(dt);
       pose(dt);
       dream(dt);
       trail(dt);

@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-1b808a0af82c';
+const CACHE = 'le-phare-a61792e62d59';
 const FILES = [
   './',
   'index.html',
@@ -234,6 +234,7 @@ const FILES = [
   'js/veillee.js',
   'js/veilleeui.js',
   'js/veilleeview.js',
+  'js/vigil.js',
   'js/vignettes.js',
   'js/village.js',
   'js/visitors.js',
