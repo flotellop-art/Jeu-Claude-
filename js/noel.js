@@ -75,10 +75,9 @@ export function giftModel(i) {
   return b.build();
 }
 
-// Deux rennes et un traîneau, le nez vers x.
-export function sleighModel() {
-  const b = new Builder();
-  const [red, gold, dark] = ['#c93a30', '#e6b64e', '#6b4630'];
+// Le traîneau, son sac et son cocher, le nez vers x.
+export function sleigh(b) {
+  const [red, gold] = ['#c93a30', '#e6b64e'];
   // Caisse et patins
   b.box(-3.2, 0.5, 0, 2.9, 0.7, 1.7, red, { top: 1.08 });
   b.box(-4.6, 1.1, 0, 0.35, 1.3, 1.8, red, { shift: -0.2 });
@@ -88,6 +87,15 @@ export function sleighModel() {
     b.box(-1.15, 0.05, s * 0.85, 0.16, 0.6, 0.16, gold, { shift: 0.3 });
     for (const x of [-4.2, -2.4]) b.box(x, 0.1, s * 0.8, 0.13, 0.5, 0.13, gold);
     b.box(-3.2, 1.2, s * 0.92, 3.1, 0.14, 0.12, gold, { glow: 0.3 });
+  }
+  // Le dossier, vu de derrière : un liseré et une étoile dorés
+  for (const s of [-1, 1]) b.box(-4.85, 1.1, s * 0.86, 0.12, 1.34, 0.12, gold, { glow: 0.3, shift: -0.2 });
+  b.box(-5.03, 2.36, 0, 0.14, 0.14, 1.84, gold, { glow: 0.3 });
+  for (let i = 0; i < 5; i++) {
+    const p = (k, r) => [-4.86 - 0.12 * (0.7 + Math.sin(k) * r), 1.75 + Math.sin(k) * r, Math.cos(k) * r];
+    const a = (i / 5) * TAU + Math.PI / 2;
+    b.tri(p(a, 0.42), p(a + 0.63, 0.17), p(a - 0.63, 0.17), '#ffe08a', 0.8);
+    b.tri(p(a - 0.63, 0.17), p(a + 0.63, 0.17), p(a, 0), '#ffe08a', 0.8);
   }
   // Le sac et les paquets
   b.lathe(-3.9, 0, [{ y: 1.1, r: 0.8, color: '#8a5f36' }, { y: 1.9, r: 0.85, color: '#9c7250' }, { y: 2.6, r: 0.3, color: '#8a5f36' }], 7);
@@ -99,22 +107,29 @@ export function sleighModel() {
   b.box(-2.15, 1.85, 0, 0.3, 0.5, 0.52, '#ffffff');
   b.box(-2.42, 2.6, 0, 0.62, 0.16, 0.62, '#ffffff');
   b.box(-2.45, 2.75, 0, 0.5, 0.55, 0.5, red, { top: 0.2, shift: -0.25 });
-  // Les rennes
-  for (const [i, x] of [[0, 1.0], [1, 3.6]]) {
-    const z = i ? -0.35 : 0.35;
-    b.box(x, 0.95, z, 1.7, 0.75, 0.7, '#a9764c', { topColor: '#8a5c3a' });
-    b.box(x + 0.85, 1.4, z, 0.45, 0.95, 0.42, '#a9764c', { shift: 0.28 });
-    b.box(x + 1.45, 2.05, z, 0.75, 0.42, 0.42, '#b98a5f');
-    b.box(x + 1.86, 2.12, z, 0.2, 0.2, 0.2, i ? '#ff4a36' : '#3a2a20', { glow: i ? 1 : 0 });
-    b.box(x - 0.9, 1.45, z, 0.25, 0.3, 0.2, '#f3ead6');
-    for (const s of [-1, 1]) {
-      b.box(x + 1.15, 2.45, z + s * 0.2, 0.09, 0.8, 0.09, dark, { shift: -0.2 });
-      b.box(x + 1.0, 2.85, z + s * 0.34, 0.09, 0.5, 0.09, dark, { shift: 0.25 });
-      b.box(x + 0.62, 0.35, z + s * 0.22, 0.16, 0.65, 0.16, '#8a5c3a', { shift: 0.35 });
-      b.box(x - 0.62, 0.35, z + s * 0.22, 0.16, 0.65, 0.16, '#8a5c3a', { shift: -0.35 });
-    }
-    b.box(x + 0.62, 1.15, z, 0.14, 0.6, 0.78, red);
+}
+
+// Un renne à (x, z), le nez vers x. `nose` : son nez brille. `stride` : l'élan de ses pattes, vers l'avant s'il est positif.
+export function reindeer(b, x, z, { nose = false, stride = -0.3, strap = '#c93a30', coat = '#a9764c', back = '#8a5c3a', muzzle = '#b98a5f', horn = '#6b4630' } = {}) {
+  b.box(x, 0.95, z, 1.7, 0.75, 0.7, coat, { topColor: back });
+  b.box(x + 0.85, 1.4, z, 0.45, 0.95, 0.42, coat, { shift: 0.28 });
+  b.box(x + 1.45, 2.05, z, 0.75, 0.42, 0.42, muzzle);
+  b.box(x + 1.86, 2.12, z, 0.2, 0.2, 0.2, nose ? '#ff4a36' : '#3a2a20', { glow: nose ? 1 : 0 });
+  b.box(x - 0.9, 1.45, z, 0.25, 0.3, 0.2, '#f3ead6');
+  for (const s of [-1, 1]) {
+    b.box(x + 1.15, 2.45, z + s * 0.2, 0.09, 0.8, 0.09, horn, { shift: -0.2 });
+    b.box(x + 1.0, 2.85, z + s * 0.34, 0.09, 0.5, 0.09, horn, { shift: 0.25 });
+    for (const end of [-1, 1]) b.box(x + end * (0.7 + stride), 0.35, z + s * 0.22, 0.16, 0.65, 0.16, back, { shift: -end * stride });
   }
-  for (const s of [-1, 1]) b.quad([-1.7, 1.3, s * 0.5], [3.9, 1.5, s * 0.5 - 0.35], [3.9, 1.58, s * 0.5 - 0.35], [-1.7, 1.38, s * 0.5], dark);
+  b.box(x + 0.62, 1.15, z, 0.14, 0.6, 0.78, strap);
+}
+
+// Celui qui passe certaines nuits : deux rennes devant, pour ce qu'il en reste.
+export function sleighModel() {
+  const b = new Builder();
+  sleigh(b);
+  reindeer(b, 1.0, 0.35);
+  reindeer(b, 3.6, -0.35, { nose: true });
+  for (const s of [-1, 1]) b.quad([-1.7, 1.3, s * 0.5], [3.9, 1.5, s * 0.5 - 0.35], [3.9, 1.58, s * 0.5 - 0.35], [-1.7, 1.38, s * 0.5], '#6b4630');
   return b.build();
 }

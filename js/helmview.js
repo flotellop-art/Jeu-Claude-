@@ -4,6 +4,7 @@ import { Builder } from './models.js';
 import { bunches, join } from './heights.js';
 import { trailer } from './desert.js';
 import { rig } from './rigging.js';
+import { clearRide, drawRide } from './rideview.js';
 import { CREAM, FOAM, GOLD, WARM } from './fx.js';
 import { clamp, wrap } from './space.js';
 import { shared, waveAt } from './shaders.js';
@@ -101,6 +102,7 @@ export const newHelm = () => ({ buoys: new Map(), chase: null, sea: null, echo: 
 export function clearHelm(w) {
   for (const o of w.helm.buoys.values()) w.drop(o);
   w.helm.buoys.clear();
+  clearRide(w);
   if (w.helm.echo) w.drop(w.helm.echo);
   w.helm.echo = null;
   if (!w.helm.chase) return;
@@ -127,8 +129,9 @@ export function drawHelm(w, night, dt) {
   w.seaU.uHere.value.set(ship.x, ship.y, helm.path.length + 300);
   for (const r of night.reefs) w.reefs.get(r.id).mesh.visible = Math.abs(r.y - ship.y) < FAR;
 
+  if (helm.ride) drawRide(w, night, dt);
   // Les bouées : éteintes, un clin d'œil pâle ; rallumées, un vrai feu.
-  for (const b of helm.buoys) {
+  else for (const b of helm.buoys) {
     let o = w.helm.buoys.get(b.id);
     if (!o || o.lit !== b.lit) {
       if (o) w.drop(o);
@@ -154,7 +157,7 @@ export function drawHelm(w, night, dt) {
     }
   }
   // La fumée de la cheminée, et les embruns de l'étrave quand on file.
-  if (ship.state === 'sail') {
+  if (ship.state === 'sail' && !helm.ride) {
     const [c, n] = [Math.cos(ship.h), Math.sin(ship.h)];
     if (Math.random() < dt * 7) w.soft.add({ x: ship.x - c * 0.2 - n * 0.75, y: 5.4, z: ship.y - n * 0.2 + c * 0.75, vy: 1.5, vx: -c * ship.v * 0.1, vz: -n * ship.v * 0.1, size: 0.5, grow: 0.9, life: 1.9, color: [0.42, 0.47, 0.5], alpha: 0.32 });
     if (ship.v > 7 && Math.random() < dt * 34) {
@@ -213,7 +216,7 @@ function chase(w, night, dt) {
   const come = smooth(clamp(c.age / 3.4, 0, 1)); // au début, elle descend du ciel jusqu'à la poupe
   const ahead = tall ? 11.5 : 13;
   const quay = act === 'quai' ? 1 : 0;
-  const goal = { x: ship.x + Math.cos(ship.h) * ahead, y: (tall ? 3.4 : 1.6) + quay * 8, z: ship.y + Math.sin(ship.h) * ahead };
+  const goal = { x: ship.x + Math.cos(ship.h) * ahead, y: (tall ? 3.4 : 1.6) + quay * 8 + (night.helm.ride ? 4 : 0), z: ship.y + Math.sin(ship.h) * ahead };
   const e = c.age < 3.4 ? come : Math.min(1, dt * 9);
   c.target.x += (goal.x - c.target.x) * e;
   c.target.y += (goal.y - c.target.y) * (c.age < 3.4 ? come : Math.min(1, dt * 1.6));
@@ -221,8 +224,9 @@ function chase(w, night, dt) {
   c.yaw = wrap(c.yaw + wrap(yaw - c.yaw) * Math.min(1, dt * 2.6));
   c.lean += (spin - c.lean) * Math.min(1, dt * 3);
   const fast = clamp((ship.v - 7) / 5, 0, 1);
+  const fly = night.helm.ride ? 1 : 0; // le traîneau vole, et son attelage tient de la place
   const both = night.helm.pair ? 1 : 0; // à quatre mains, un peu plus haut : l'autre a besoin de viser
-  const [dist, elev, fov] = [(tall ? 38 : 42) + quay * 22 + both * 8, (tall ? 0.35 : 0.3) + quay * 0.03 + both * 0.09, (tall ? 56 : 43) + fast * 4];
+  const [dist, elev, fov] = [(tall ? 38 : 42) + quay * 22 + both * 8 + fly * 9, (tall ? 0.35 : 0.3) + quay * 0.03 + both * 0.09 + fly * 0.05, (tall ? 56 : 43) + fast * 4];
   const f = c.age < 3.4 ? come : Math.min(1, dt * 1.8);
   c.dist = lerp(c.dist, dist, f);
   c.elev = lerp(c.elev, elev, f);

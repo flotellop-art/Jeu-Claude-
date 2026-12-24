@@ -31,6 +31,7 @@ import { WORLD_SCREENS } from './worldmap.js';
 import { VEILLEE_SCREENS } from './veilleeui.js';
 import { HELM_SCREENS } from './helmui.js';
 import { HAUL_SCREENS } from './haului.js';
+import { RIDE_SCREENS } from './rideui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { stars } from './bits.js';
@@ -409,7 +410,8 @@ export class UI {
     const [a, b] = ['header', 'nav'].map((tag) => this.screen.querySelector(tag)?.getBoundingClientRect());
     return a && b && b.top > a.bottom && b.width > innerWidth / 2 ? (a.bottom + b.top) / 2 : null;
   }
-  title(data, day, daySea, dayKeeper, motto) {
+  // `noel` : c'est la saison, et le monsieur en rouge attend.
+  title(data, day, daySea, dayKeeper, motto, noel) {
     const { sea, seas, daily, totals, tale, family, tour } = data;
     const nudge = nudgeFor(data, day);
     const known = totals.runs > 0 || gates.open;
@@ -432,7 +434,7 @@ export class UI {
         </div>
         ${guards.length ? `<button class="gros" data-do="mer-suivante" data-arg="${guards[0]}">D’abord, ${SEAS[guards[0]].to}</button>` : run ? `<button class="gros" data-do="reprendre">Reprendre la nuit ${run.night + (run.dawn ? 1 : 0)}</button>`
     : '<button class="gros" data-do="nouvelle">Allumer le phare</button>'}
-        ${taleOpen(seas) && !tale ? `<button class="fin conte" data-do="conte">${ICONS.bougie}<span><b>${TALE.name}</b>Un dernier soir au Cap</span></button>` : familyOpen(seas) && !family.won ? `<button class="fin conte" data-do="famille">${ICONS.famille}<span><b>${FAMILY.name}</b>Ils sont tous venus</span></button>` : ''}
+        ${noel && data.noel.stars < 3 ? this.rideButton() : taleOpen(seas) && !tale ? `<button class="fin conte" data-do="conte">${ICONS.bougie}<span><b>${TALE.name}</b>Un dernier soir au Cap</span></button>` : familyOpen(seas) && !family.won ? `<button class="fin conte" data-do="famille">${ICONS.famille}<span><b>${FAMILY.name}</b>Ils sont tous venus</span></button>` : ''}
         <div class="deux">
           ${run && !guards.length ? '<button class="fin" data-do="nouvelle">Nouvelle partie</button>' : ''}
           ${tourOpen(seas) ? `<button class="fin" data-do="${tour.run ? 'reprendre-tournee' : 'tournee'}">${tour.run ? 'Reprendre la Tournée' : 'La Tournée'}</button>` : ''}
@@ -558,13 +560,14 @@ export class UI {
   }
 
   // `waiting` : les défis reçus, pas encore relevés.
-  trials({ trials, seas, rush, songs, helm }, sea, waiting) {
+  trials({ trials, seas, rush, songs, helm, noel }, sea, waiting, season) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
+      ${season || noel.stars ? this.rideCard(noel) : ''}
       ${canCarry() ? this.challengeCard(waiting) : ''}
       ${this.helmCard(helm)}
       ${this.songCard(songs)}
@@ -1132,7 +1135,7 @@ export class UI {
   }
 
   pause({ settings, owned, sea, turned, trial, tale, song, helm, rush, tour }) {
-    const again = song ? 'cet air' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+    const again = song ? 'cet air' : helm?.ride ? 'la tournée' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
@@ -1143,7 +1146,7 @@ export class UI {
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${helm?.haul || helm?.route ? this.haulParts(helm.haul ?? helm.route) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 
@@ -1238,4 +1241,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS);

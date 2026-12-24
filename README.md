@@ -58,7 +58,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt robes pour la tour et huit couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose vingt et une robes pour la tour et neuf couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
 
@@ -99,6 +99,10 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 Ces traversées se jouent aussi à deux, sur le même écran : « À quatre mains ». L'un tient la barre, l'autre tient la lumière du phare. Elle ne part plus chasser toute seule : c'est au second joueur de montrer les rochers, de garder les bêtes dans le faisceau, et de lancer l'éclat. Au téléphone, un doigt en bas de l'écran (à gauche s'il est couché) prend la barre, un doigt au-dessus prend la lumière. Sur ordinateur, les flèches et la souris ; à la manette, un manche chacun.
 
 ![À quatre mains : l'un barre sous le volcan, l'autre surveille la mer de nuages](docs/quatre-mains.jpg)
+
+Du 18 décembre au 2 janvier, un monsieur en rouge cherche un cocher. Dans « Les six rennes », on tient les rênes de son traîneau au ras des sapins : un cadeau par cheminée, une note de « Vive le vent » à chaque chalet qui se rallume, et six rennes perdus que la lumière du phare part montrer à l'écart de la route. Chacun a son caractère, et l'attelage s'allonge à mesure qu'on les ramène. Les six, même en plusieurs fois, donnent au phare une houppelande.
+
+![Les six rennes : le premier retrouvé, puis l'attelage presque au complet en vue du phare](docs/rennes.jpg)
 
 « La Veillée » transforme la mer en instrument. Douze airs connus, au moins un par mer, d'« Au clair de la lune » au « Galop infernal » : chaque note a sa lanterne, rangée du grave à l'aigu autour de l'île, et un feu follet saute de l'une à l'autre en touchant chacune pile sur le temps. Pose la lumière avec lui et la note sonne, portée par un orchestre synthétisé. Deux allures, trois étoiles par air, rien à perdre. À la fin, chaque note jouée s'envole en lanterne céleste. Au clavier, les flèches gauche et droite font glisser la lumière d'une lanterne à l'autre.
 
@@ -182,7 +186,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
-- `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
+- `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.

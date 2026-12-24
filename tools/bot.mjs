@@ -494,7 +494,7 @@ export function makeHelmBot({ sight = 22, greedy = true, seed = 1, lag = 0.2, lo
     const twin = helm.twin && ship.x < 0 ? -1 : 1;
     const closed = helm.twin && n.cracks.some((c) => c.pts[5].y < ship.y && Math.sign(c.pts[5].x) === twin);
     const hunted = foes.some((f) => f.hunts && !f.lit && dist(f, ship) < 34) && n.out < 0.5 && love < 2; // la lumière est le seul abri
-    const treat = !hunted && (n.stars.find((o) => o.y < ship.y - 2 && dist(o, ship) < 26) || (greedy && buoys.find((b) => !b.passed && b.s > helm.s - 4 && b.s - helm.s < 30)));
+    const treat = !hunted && (helm.herd?.find((r) => r.called && !r.got && !r.lost && dist(r, ship) < 34) || n.stars.find((o) => o.y < ship.y - 2 && dist(o, ship) < 26) || (greedy && buoys.find((b) => !b.passed && b.s > helm.s - 4 && b.s - helm.s < 30)));
     const lane = [1, 2, 3].map((k) => along(path, helm.s + ship.v * 0.9 * k)).map((p) => ({ x: p.x * (closed ? -twin : twin), y: p.y }));
     const things = n.reefs.filter((r) => Math.abs(r.y - ship.y) < 46 && (r.seen > 0.3 || dist(r, ship) < sight)).map((r) => ({ x: r.x, y: r.y, r: r.r * 0.92 + 1.5, q: n.wheels[r.wheel] }))
       .concat(foes.filter((f) => !f.lit && !f.hunts).map((f) => ({ x: f.x, y: f.y, r: 5 })), n.ice.map((o) => ({ ...o, r: o.r + 1.8 })), n.pools.map((p) => ({ ...p, r: 5.5 })),

@@ -10,16 +10,34 @@ export function tuneOf(sea) {
   return tunes.get(sea);
 }
 
+// En traîneau, le refrain de « Vive le vent » : une note par cheminée, dans le ton de la banquise.
+let refrain = null;
+const carol = () => (refrain ??= unroll(songsOf('glace').find((song) => song.id === 'vent')).notes.map((n) => n.m - 5));
+
 // `s` : le son du jeu, `t` : l'instant, `e` : l'événement.
 export const HELM_SOUNDS = {
   bouee(s, t, e, { helm }) {
-    const m = tuneOf(helm.sea)[(e.i - 1) % tuneOf(helm.sea).length] + 12;
+    const tune = helm.ride ? carol() : tuneOf(helm.sea);
+    const m = tune[(e.i - 1) % tune.length] + 12;
     s.bell(m, t, 0.16);
     s.bell(m + 12, t + 0.07, 0.05);
     s.hiss(t, 0.02, 0.16, 0.5, 'bandpass', 900, 0.8, 2.4); // l'élan
     if (e.i === e.all) [0, 4, 7, 12].forEach((k, i) => s.bell(m + k, t + 0.3 + i * 0.09, 0.1));
   },
   ratee: (s, t) => s.tollBell(55, t, 0.025, s.sfx),
+  // Un renne, quelque part à l'écart.
+  sabots(s, t) {
+    s.sleighBells(t, 1, 0.045);
+    s.bell(86, t + 0.1, 0.05);
+    s.bell(83, t + 0.34, 0.04);
+  },
+  // Quatre coups de sabot, un renâclement, et le voilà attelé.
+  attele(s, t, e) {
+    [0, 0.09, 0.2, 0.29].forEach((d, i) => s.hiss(t + d, 0.001, 0.4 - i * 0.05, 0.045, 'bandpass', 820 + (i % 2) * 330, 4));
+    s.hiss(t + 0.42, 0.03, 0.1, 0.24, 'bandpass', 900, 1.2, 0.6);
+    [71, 74, 79, 83].slice(0, 2 + Math.ceil(e.i / 3)).forEach((m, i) => s.bell(m, t + 0.3 + i * 0.08, 0.09));
+    s.sleighBells(t + 0.3, e.i === e.all ? 4 : 2, 0.06);
+  },
   // La corne de la Bernique, puis celle du phare, loin devant, qui répond.
   appel(s, t) {
     s.horn(147, t, 0.5, 0.075);
@@ -56,9 +74,19 @@ export const HELM_SOUNDS = {
 // Gérard bat plus vite quand on file. Il se tait à quai.
 export function engine(s, helm, now) {
   if (helm.act !== 'mer' || now < (s.nextPuff ?? 0)) return;
+  if (helm.ride) return trot(s, helm, now);
   const { v } = helm.ship;
   s.nextPuff = Math.max(now, (s.nextPuff ?? 0) + 0.02) + 0.34 - Math.min(0.2, v * 0.0145);
   s.puffs = ((s.puffs ?? 0) + 1) % 2;
   s.tone('sine', s.puffs ? 66 : 58, now, 0.004, 0.15, 0.1, s.sfx, 0.7);
   s.hiss(now, 0.002, 0.045, 0.05, 'bandpass', s.puffs ? 420 : 340, 1.4);
+}
+
+// Les grelots de l'attelage : un battement sur deux plus fort, et d'autant plus de grelots qu'il y a de rennes.
+function trot(s, { ship, team }, now) {
+  s.nextPuff = Math.max(now, (s.nextPuff ?? 0) + 0.02) + 0.36 - Math.min(0.16, ship.v * 0.012);
+  s.puffs = ((s.puffs ?? 0) + 1) % 2;
+  const v = (s.puffs ? 0.011 : 0.018) * (0.75 + team.length * 0.09);
+  for (const f of [4180, 5230, 6640]) s.tone('sine', f * (0.985 + Math.random() * 0.03), now + Math.random() * 0.012, 0.002, v, 0.14);
+  s.hiss(now, 0.002, v * 1.6, 0.06, 'highpass', 7000, 0.8);
 }

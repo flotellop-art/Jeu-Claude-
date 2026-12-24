@@ -10,6 +10,7 @@ import { PASSAGES, SCENES, stepFoe } from './passages.js';
 import { placeTwins } from './mirror.js';
 import { HULL, kitOf, legOf } from './haul.js';
 import { kitFor, layRoute } from './dayroute.js';
+import { RIDE, SLEIGH, rideKit } from './sleighride.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
 export { HULL } from './haul.js';
@@ -42,19 +43,22 @@ export const CROSSINGS = {
 };
 export const CROSSING_IDS = SEA_IDS.filter((id) => CROSSINGS[id]);
 
-export function helmPlan({ sea }) {
+// Ce que la route sème, et ce qui la fait vivre.
+const groundOf = ({ ride, sea }) => (ride ? SLEIGH : PASSAGES[sea]);
+
+export function helmPlan({ sea, ride }) {
   const { air, dry, glass, gears, stars } = SEAS[sea];
-  return { ...talePlan(), sea, special: 'barre', weather: 'veillee', sky: { swell: glass ? 0.12 : dry ? 0.4 : 0.95, spot: 1, clear: false }, salt: 0xba44, air, dry, glass, gears, stars };
+  return { ...talePlan(), sea, special: 'barre', weather: 'veillee', sky: { swell: glass ? 0.12 : dry ? 0.4 : 0.95, spot: 1, clear: false }, salt: 0xba44, air, dry, glass, gears, stars, ...(ride && { firs: true, sky: { swell: 0.4, snow: 0.6, aurora: 1, spot: 1, clear: true } }) };
 }
 
 export const HELM = {
   // `helm.pair` : à quatre mains, l'un tient la barre et l'autre la lumière (`input.mate`).
   // `helm.haul` : cette traversée est une étape d'un voyage au long cours, et la Bernique a ses pièces (voir haul.js).
-  // `helm.route` : c'est la traversée du jour (voir dayroute.js).
+  // `helm.route` : c'est la traversée du jour (voir dayroute.js). `helm.ride` : la nuit de Noël, en traîneau (voir sleighride.js).
   setup(n) {
-    const { sea, haul, route } = n.helm;
-    const spec = haul ? legOf(CROSSINGS[sea], haul) : route ? layRoute(CROSSINGS[sea], route) : CROSSINGS[sea];
-    const kit = route ? kitFor(route) : kitOf(haul);
+    const { sea, haul, route, ride } = n.helm;
+    const spec = ride ? RIDE : haul ? legOf(CROSSINGS[sea], haul) : route ? layRoute(CROSSINGS[sea], route) : CROSSINGS[sea];
+    const kit = ride ? rideKit() : route ? kitFor(route) : kitOf(haul);
     const rand = makeRng(spec.seed * 977 + 5);
     const path = channel(spec);
     const buoys = layBuoys(path, rand, spec.marks);
@@ -63,14 +67,14 @@ export const HELM = {
     n.reefs = [];
     n.wheels = [];
     const from = along(path, 0);
-    const ship = n.spawnShip('barque', { x: from.x, y: from.y, h: from.h, quiet: true, with: { type: 'bernique', r: 2, guide: 0, entered: true, v: 3 } });
+    const ship = n.spawnShip('barque', { x: from.x, y: from.y, h: from.h, quiet: true, with: { type: ride ? 'traineau' : 'bernique', r: 2, guide: 0, entered: true, v: 3 } });
     n.helm = {
       ...n.helm, spec, path, buoys, ship, rand, s: 0, off: 0, wheel: 0, spin: 0, vx: 0, vy: 0, safe: 0, gust: 0, act: 'mer', rest: 0, lit: 0, hits: 0, clock: 0, row: 0, pals: false,
       kit, all: buoys.length, from: spec.from ?? START, nails: haul?.nails ?? 0, tyres: kit.tyres, duck: haul ? haul.duck : kit.duck,
       light: { s: LEAD, mode: 'guide', t: 0, prey: null, x: from.x, y: from.y - 4 }, scenes: spec.scenes.map(([at, kind]) => ({ at, kind, done: false })),
       rain: 0, drop: 0, fall: [], dark: 0, wind: { side: 1, t: 0 },
     };
-    PASSAGES[n.helm.sea].lay(n, n.helm, rand);
+    groundOf(n.helm).lay(n, n.helm, rand);
     n.maxLives = (n.helm.pair ? PAIR_HULL : HULL) + kit.hull;
     n.lives = haul?.hull ?? n.maxLives;
     n.flash = n.mods.flashMax = CALLS + kit.calls;
@@ -81,7 +85,7 @@ export const HELM = {
   // La traversée a son propre pas : ni arrivées, ni points, ni gardien qui vise.
   own(n, dt, input) {
     const { helm } = n;
-    const sea = PASSAGES[helm.sea];
+    const ground = groundOf(helm);
     n.time += dt;
     n.flashTime = Math.max(0, n.flashTime - dt);
     if (input.flash || (helm.pair && input.mate.flash)) call(n);
@@ -100,12 +104,12 @@ export const HELM = {
     if (helm.pair) lead(n, dt, input.mate);
     else guide(n, dt);
     remember(n, dt);
-    hurt(n, sea.step?.(n, dt));
+    hurt(n, ground.step?.(n, dt));
     for (const f of n.foes) hurt(n, stepFoe(n, f, dt));
     n.foes = n.foes.filter((f) => !f.dead);
     passBuoys(n, dt);
     swim(n, dt);
-    if (helm.act === 'mer') touch(n, sea.rocks?.(n));
+    if (helm.act === 'mer') touch(n, ground.rocks?.(n));
   },
 };
 
@@ -138,7 +142,7 @@ function steerShip(n, dt, input) {
   const want = input.held ? clamp(input.x, -1, 1) : 0;
   helm.wheel += clamp(want - helm.wheel, -4.5 * dt, 4.5 * dt);
   ship.lit = n.out < 0.5 && n.lamps.some((b) => dist(ship, b) < b.R + 1);
-  const goal = (helm.gust > 0 ? FAST : ship.lit || helm.pals ? LIT : DARK) * (helm.safe > MERCY - 0.7 ? 0.45 : ship.stuck ? 1 - 0.58 * kit.push : 1) * kit.pace;
+  const goal = (helm.gust > 0 ? FAST : ship.lit || helm.pals || kit.nose ? LIT : DARK) * (helm.safe > MERCY - 0.7 ? 0.45 : ship.stuck ? 1 - 0.58 * kit.push : 1) * kit.pace;
   ship.v += clamp(goal - ship.v, -9 * dt, (helm.gust > 0 ? 8 : 3.4) * dt);
   // La barre répond mieux quand le bateau file, et l'étrave traîne un peu derrière elle.
   helm.spin += (helm.wheel * TURN * kit.turn * kit.pace * (0.6 + 0.4 * Math.min(1, ship.v / LIT)) - helm.spin) * Math.min(1, dt * 7);
@@ -285,7 +289,7 @@ function touch(n, more = []) {
   const { helm } = n;
   const { ship } = helm;
   if (ship.y < 29 && Math.abs(ship.x) < 11) return arrive(n); // le port ouvre grand les bras
-  for (const o of [...n.reefs, ...more]) if (Math.abs(o.y - ship.y) < 12) knock(n, o, o.vx !== undefined ? 'iceberg' : o.wheel !== undefined ? 'pignon' : o.roof ? 'toit' : n.plan.air ? 'pic' : 'recif');
+  for (const o of [...n.reefs, ...more]) if (Math.abs(o.y - ship.y) < 12) knock(n, o, o.vx !== undefined ? 'iceberg' : o.wheel !== undefined ? 'pignon' : o.roof ? 'toit' : n.plan.firs ? 'sapin' : n.plan.air ? 'pic' : 'recif');
   if (ship.y < 40) knock(n, ISLE, 'recif');
 }
 function knock(n, o, cause) {

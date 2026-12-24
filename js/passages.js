@@ -158,6 +158,15 @@ function spots(path, list) {
   return kept.map(([k, off]) => along(path, path.length * k * stretch, off));
 }
 
+// Une rafale pousse de travers, le temps de le sentir dans la barre.
+export function gale(n, dt) {
+  const { act, kit, ship, wind } = n.helm;
+  wind.t = Math.max(0, wind.t - dt);
+  const push = kit.push * wind.side * 5.2 * Math.min(1, wind.t, (5.5 - wind.t) * 1.5);
+  n.current = { x: push, y: 0 };
+  if (act === 'mer') ship.x += push * dt;
+}
+
 export const PASSAGES = {
   cap: { lay: (n, { path, buoys }, rand) => layReefs(n, [path], buoys, rand) },
 
@@ -261,12 +270,9 @@ export const PASSAGES = {
     },
     step(n, dt) {
       const { helm } = n;
-      const { ship, wind } = helm;
-      wind.t = Math.max(0, wind.t - dt);
-      const push = helm.kit.push * wind.side * 5.2 * Math.min(1, wind.t, (5.5 - wind.t) * 1.5);
-      n.current = { x: push, y: 0 };
+      const { ship } = helm;
+      gale(n, dt);
       if (helm.act !== 'mer') return;
-      ship.x += push * dt;
       ship.alt = (ship.alt ?? 0.5) + ((helm.gust > 0 ? 1 : 0.55) - (ship.alt ?? 0.5)) * Math.min(1, dt * 2);
       for (const v of n.vents) {
         if (dist(v, ship) >= VENT_R) continue;

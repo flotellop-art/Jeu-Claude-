@@ -328,6 +328,12 @@ i.teinte.teinte { width: 24px; height: 24px; margin: 3px; flex: none; opacity: 1
 .gagnes .portrait.portrait { width: 34px; height: 34px; padding: 0; }
 .gagnes .teinte.teinte { width: 30px; height: 30px; margin: 2px; }
 .possede svg { width: 22px; height: 22px; }
+.etable { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.etable li { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 18px; background: #0c2a36d9; color: #f3ead6; font-size: 16px; }
+.etable svg { width: 28px; height: 28px; flex: none; }
+.etable li + li circle:last-of-type { fill: #3a2a20; }
+.etable .dehors { background: #0c2a3666; color: #f3ead6b0; }
+.etable .dehors svg { filter: grayscale(1) brightness(.6); opacity: .6; }
 .possede .merveille { background: linear-gradient(#ffe2a3, #f2b54c); color: var(--encre); font-weight: 600; }
 .possede i { display: inline-flex; align-items: center; margin-left: 3px; opacity: .55; font-style: normal; }
 .possede i svg { width: 18px; height: 18px; }

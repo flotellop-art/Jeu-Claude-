@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pack, unpack } from '../js/transfer.js';
-import { complete } from '../js/save.js';
+import { complete, slim } from '../js/save.js';
 import { newTour } from '../js/tour.js';
 import { SEA_IDS } from '../js/seas.js';
 import { FEATS } from '../js/feats.js';
@@ -20,7 +20,7 @@ const rich = () => {
 
 test('une partie emportée revient à l’identique', async () => {
   const d = rich();
-  const code = await pack(d);
+  const code = await pack(slim(d));
   assert.deepEqual(complete(await unpack(code)), d);
   assert.ok(code.length < 4000, `${code.length} signes`);
 });

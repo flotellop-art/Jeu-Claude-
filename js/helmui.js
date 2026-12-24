@@ -60,8 +60,8 @@ export const HELM_SCREENS = {
   helmHud({ helm }) {
     const left = Math.max(0, helm.path.length - helm.s);
     this.set('nuit-reste', helm.act === 'mer' ? `le port à ${Math.round(left / 10) * 10} m` : helm.act === 'quai' ? 'à quai' : '');
-    this.set('score-val', `${helm.lit}`);
-    this.set('serie', helm.kit.nails ? `clous ${helm.nails}/${helm.kit.nails}` : `${helm.lit > 1 ? 'bouées' : 'bouée'} sur ${helm.all}`);
+    this.set('score-val', helm.ride ? `${helm.team.length}/${helm.herd.length}` : `${helm.lit}`);
+    this.set('serie', helm.ride ? `rennes, ${plural(helm.lit, 'cadeau', 'cadeaux')}` : helm.kit.nails ? `clous ${helm.nails}/${helm.kit.nails}` : `${helm.lit > 1 ? 'bouées' : 'bouée'} sur ${helm.all}`);
     const bar = document.getElementById('jauge');
     if (this.last.way === undefined) bar.hidden = false;
     const way = Math.round((100 * helm.s) / helm.path.length);

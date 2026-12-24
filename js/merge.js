@@ -9,6 +9,7 @@ import { complete } from './save.js';
 import { logHelm } from './helm.js';
 import { logHaul } from './haul.js';
 import { logRoute } from './dayroute.js';
+import { logRide } from './sleighride.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -63,6 +64,9 @@ export function merge(mine, theirs, base) {
   const [was, now] = a.route.day > b.route.day ? [b.route, a.route] : [a.route, b.route];
   out.route = { ...now, days: Math.max(was.days, now.days) };
   if (was.day === now.day) logRoute(out.route, was.day, was);
+  // Les rennes ramenés, d'un côté ou de l'autre.
+  out.noel = structuredClone(a.noel);
+  logRide(out.noel, { ...b.noel, team: Object.keys(b.noel.herd) });
   out.haul = { best: a.haul.best, lit: a.haul.lit, run: pickRun((d) => d.haul.run) };
   logHaul(out.haul, { leg: b.haul.best, lit: b.haul.lit });
 

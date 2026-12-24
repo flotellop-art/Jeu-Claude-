@@ -9,17 +9,19 @@ import { HANDS } from './helmui.js';
 import { equip, hullOf, logHaul, moor, setOff, tally } from './haul.js';
 import { logRoute, routeOf, snagOf } from './dayroute.js';
 import { copy, dayName, routeText } from './share.js';
+import { RIDE_HULL } from './sleighride.js';
+import { makeRide } from './rideui.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
 const ROCKS = { sable: 'Un rocher !', miroir: 'Un cristal !', meca: 'Un rouage !' };
 const SAID = {
   ombre: 'Mordu par une ombre', givre: 'Mordu par un givre', meduse: 'Piqué par une méduse', sirene: 'Heurté par une sirène', feu: 'Brûlé par un feu follet', nimbe: 'Trempé par un nimbe',
   scorpion: 'Piqué par un scorpion', gerris: 'Croqué par un gerris', souris: 'Rongé par une souris', narval: 'Percé par un narval', djinn: 'Bousculé par une trombe',
-  recif: 'Récif !', toit: 'Un toit !', pic: 'Un pic !', iceberg: 'Iceberg !', pignon: 'Un pignon !', lave: 'Touché par la lave', etoile: 'Touché par une étoile', tourbillon: 'Recraché', sables: 'Enlisé', fente: 'Une fêlure !',
+  sapin: 'Un sapin !', recif: 'Récif !', toit: 'Un toit !', pic: 'Un pic !', iceberg: 'Iceberg !', pignon: 'Un pignon !', lave: 'Touché par la lave', etoile: 'Touché par une étoile', tourbillon: 'Recraché', sables: 'Enlisé', fente: 'Une fêlure !',
 };
 
 // Le bouton rond, sur la Bernique. À quatre mains, la lumière a déjà quelqu'un.
-export const HORN = { icon: 'horn', power: 'Coup de corne', text: 'la lumière revient aussitôt sur le bateau.' };
+export const HORN = { icon: 'horn', power: 'Coup de corne', text: 'la lumière revient aussitôt sur toi.' };
 export const BLAZE = { icon: 'flash', power: 'Éclat', text: 'il montre les rochers et brûle les bêtes autour du bateau.' };
 // Au doigt, à quatre mains : la barre tient le bas d'un écran debout, la gauche d'un écran couché. Le reste est à la lumière.
 export const atHelm = (x, y, w, h) => (w > h ? x < w * 0.42 : y > h * 0.66);
@@ -29,16 +31,17 @@ export function makeHelm(app) {
   let hush = 0;
   let last = null; // la traversée du jour qui vient de finir, prête à raconter
 
-  // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains.
-  function cast(sea, story, { haul, route, pair = false } = {}) {
-    const hull = pair ? PAIR_HULL : haul ? hullOf(haul) : HULL;
-    app.run = { tale: 'barre', helm: { sea, haul, route, pair }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
+  // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains. `ride` : en traîneau.
+  function cast(sea, story, { haul, route, ride, pair = false } = {}) {
+    const hull = ride ? RIDE_HULL : pair ? PAIR_HULL : haul ? hullOf(haul) : HULL;
+    app.run = { tale: 'barre', helm: { sea, haul, route, pair, ...(ride && { ride }) }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
     app.world.rig = (haul ?? route)?.parts ?? [];
     app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: hull }, { ...story, helm: true, pair });
     step = app.saved().seen[pair ? 'mains' : 'barre'] ? 0 : 1;
     hush = 0;
   }
   const open = () => CROSSING_IDS.filter((id) => isOpen(id, app.saved().seas));
+  const sleigh = makeRide(app, cast);
 
   // --- Au long cours ------------------------------------------------------------------
 
@@ -109,7 +112,7 @@ export function makeHelm(app) {
   const crossing = {
     // Une course déjà connue : une traversée, ou celle d'un jour.
     race: ({ sea, day }) => (day ? daily(day) : crossing.begin(sea)),
-    again: ({ sea, route }) => crossing.race({ sea, day: route?.day }),
+    again: ({ sea, route, ride }) => (ride ? sleigh.begin() : crossing.race({ sea, day: route?.day })),
     begin(sea) {
       const pair = app.saved().settings.mains === 'quatre' && !app.rivals.faces(`barre-${sea}`);
       // Un défi peut venir d'une mer encore fermée : on le court, sans rien gagner d'autre.
@@ -143,6 +146,7 @@ export function makeHelm(app) {
 
     // Les conseils de la première traversée, puis un mot quand la lumière s'en va.
     teach(night, touch) {
+      if (night.helm.ride) return sleigh.teach(night, touch);
       if (night.helm.haul && !step && night.helm.lit && !app.saved().seen.clous) {
         app.saved().seen.clous = true;
         app.ui.hint(`Chaque bouée rapporte un clou. Avec ${night.helm.kit.nails} clous, la coque se répare toute seule.`, 5600);
@@ -169,10 +173,11 @@ export function makeHelm(app) {
     // Ce que la traversée dit à l'écran. Renvoie vrai si c'était à elle de répondre.
     react(e, night) {
       const { ui } = app;
+      if (sleigh.react(e, night)) return true;
       const at = (up) => app.world.project(e.x, e.y, up);
       if (e.type === 'bouee') {
         const p = at(8);
-        ui.float(e.i === e.all ? 'Toutes rallumées !' : `${e.i} sur ${e.all}`, p.x, p.y);
+        ui.float(e.i === e.all ? (night.helm.ride ? 'Tous livrés !' : 'Toutes rallumées !') : `${e.i} sur ${e.all}`, p.x, p.y);
       } else if (e.type === 'choc' || e.type === 'perdu') {
         const p = at(8);
         ui.float((e.cause === 'recif' && ROCKS[app.run.sea]) || SAID[e.cause] || 'Choc !', p.x, p.y, 'rouge');
@@ -191,7 +196,8 @@ export function makeHelm(app) {
     },
 
     finish(night) {
-      const { sea, haul, route } = app.run.helm;
+      const { sea, haul, route, ride } = app.run.helm;
+      if (ride) return sleigh.finish(night);
       if (haul) return moored(night, haul);
       if (route) return landed(night, route);
       const { pair } = app.run.helm;
@@ -228,6 +234,7 @@ export function makeHelm(app) {
         crossing.actions.traversees();
       },
       barrer: (sea) => crossing.begin(sea),
+      rennes: () => sleigh.begin(),
       'traversee-jour': (day) => daily(day || app.today()),
       'jour-copier': async () => {
         const text = routeText(last);

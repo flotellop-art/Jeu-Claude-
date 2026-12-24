@@ -31,7 +31,7 @@ import { MASTERS } from './bestiary.js';
 import { TRIALS, clock, duelOpen, logTrial, PENALTY, starsIn, starsNow, trialOf } from './trials.js';
 import { lower } from './text.js';
 import { SEA_IDS, FIRST_SEAS, WEATHER, gates, isOpen, hazards, LAST_NIGHT } from './seas.js';
-import { adopt, complete, load, onChange, save, saved } from './save.js';
+import { adopt, complete, load, onChange, save, saved, slim } from './save.js';
 import { Cloud } from './cloud.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
@@ -111,7 +111,7 @@ const daySeed = (day) => Math.imul(Number(day.replaceAll('-', '')), 2654435761) 
 const daySea = (day) => FIRST_SEAS[(daySeed(day) >>> 8) % FIRST_SEAS.length];
 const dayKeeper = (day) => KEEPER_IDS[(daySeed(day) >>> 13) % KEEPER_IDS.length];
 const showTitle = () => {
-  ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''));
+  ui.title(saved(), today(), daySea(today()), dayKeeper(today()), isEve() ? 'Veille de Noël. Laisse la lampe allumée.' : feastOn()?.motto || (saved().tale ? 'Ils dorment. Laisse la lampe allumée.' : ''), world.noel);
   world.lampAt = ui.clearing();
 };
 
@@ -1168,7 +1168,7 @@ const actions = {
   epreuves: () => {
     if (mode !== 'titre') toTitle();
     rivals.forget();
-    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea, rivals.waiting);
+    ui.trials(saved(), trialOf(run?.trial)?.sea ?? saved().sea, rivals.waiting, world.noel);
   },
   epreuve: (id) => {
     if (run?.trial !== id) retry = false;
@@ -1211,7 +1211,7 @@ const actions = {
   },
   transfert: () => ui.transfer(cloud.on),
   emporter: async () => {
-    const code = await pack(light(saved()));
+    const code = await pack(slim(light(saved())));
     ui.carried(await copy(code), code);
   },
   // Le code collé est relu à chaque frappe ; la partie ne change qu'une fois confirmée.

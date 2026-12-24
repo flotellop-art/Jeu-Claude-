@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-3bf58b1f10fb';
+const CACHE = 'le-phare-8b44d75b9211';
 const FILES = [
   './',
   'index.html',
@@ -107,6 +107,8 @@ const FILES = [
   'js/radio.js',
   'js/reader.js',
   'js/reel.js',
+  'js/rideui.js',
+  'js/rideview.js',
   'js/rigging.js',
   'js/rivals.js',
   'js/rng.js',
@@ -121,6 +123,7 @@ const FILES = [
   'js/sim.js',
   'js/sky.js',
   'js/sleepers.js',
+  'js/sleighride.js',
   'js/songs.js',
   'js/space.js',
   'js/specials.js',

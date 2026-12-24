@@ -11,7 +11,7 @@ const CHOICE = 3;
 
 // Ce que la Bernique sait faire toute nue. Les pièces changent ces nombres, et helm.js les lit.
 const BARE = {
-  turn: 1, reach: 1, glow: 1, push: 1, hunt: 1, calls: 0, tyres: 0, hull: 0, friends: 3, nails: NAILS, pace: 1, room: 6.6, burns: false, ram: false, duck: false,
+  turn: 1, reach: 1, glow: 1, push: 1, hunt: 1, calls: 0, tyres: 0, hull: 0, friends: 3, nails: NAILS, pace: 1, room: 6.6, burns: false, ram: false, duck: false, nose: false,
 };
 // `most` : combien de fois on peut la monter.
 export const PARTS = [

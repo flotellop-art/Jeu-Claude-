@@ -289,6 +289,8 @@ function tower(b, y0, h, R, bands, coat) {
   if (draw === 'rayures') return skin(6, 16, (k, i) => colors[Math.floor(i / 2) % 2]);
   // Du grand fond à la surface, une ligne d'écume toutes les trois rangées.
   if (draw === 'vagues') return skin(15, 24, (k) => (k % 3 === 2 ? colors[0] : mix(colors[1], colors[2], k / 14)), { swell: 0.024 });
+  // Une bordure de fourrure en bas, au col et devant, et la ceinture avec sa boucle.
+  if (draw === 'houppelande') return skin(18, 20, (k, i) => (k < 2 || k > 15 ? colors[1] : k === 7 || k === 8 ? colors[i > 2 && i < 7 ? 3 : 2] : i === 4 || i === 5 ? colors[1] : colors[0]), { swell: 0.004 });
   // Chaque losange tient sur deux rangs, autour de l'arête du milieu.
   if (draw === 'losanges') return skin(12, 12, (k, i, up) => colors[(k + up) % 2 ? 0 : 1 + ((i + (k + up) / 2) % 4)], { stagger: 0.5 });
   if (draw === 'nuages') {
@@ -865,4 +867,4 @@ export function bottle() {
   return b.build();
 }
 
-export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], bernique: [2.3, 6.3], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6], gondole: [1.75, 1.9], aviron: [4.7, 1.2], catamaran: [2.2, 1.6], opera: [6.0, 2.7], ferblanc: [3.05, 1.8], grenouille: [2.35, 1.7], tortillard: [3.95, 2.45], boite: [5.8, 2.4] };
+export const LANTERN_AT = { canot: [1.0, 2.8], barque: [-1.4, 4.8], voilier: [0.3, 9.3], cargo: [4.9, 4.5], paquebot: [4.8, 6.1], fantome: [-3.6, 1.7], briseglace: [3.2, 4.9], pirogue: [3.0, 1.9], jonque: [5.2, 3.2], thonier: [1.0, 9.0], souveraine: [8.6, 11.0], corbin: [-6.6, 4.2], bernique: [2.3, 6.3], traineau: [1.6, 1.9], ballon: [0, 1.9], avion: [2.1, 2.1], dirigeable: [3.3, 1.5], palace: [5.8, 1.6], felouque: [2.75, 2.5], char: [2.3, 1.6], roulotte: [3.0, 2.6], serail: [6.2, 3.6], gondole: [1.75, 1.9], aviron: [4.7, 1.2], catamaran: [2.2, 1.6], opera: [6.0, 2.7], ferblanc: [3.05, 1.8], grenouille: [2.35, 1.7], tortillard: [3.95, 2.45], boite: [5.8, 2.4] };

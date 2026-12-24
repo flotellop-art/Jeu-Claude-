@@ -1,6 +1,7 @@
 // L'atelier du peintre : les robes du phare et les couleurs de sa lumière.
 // Elles se gagnent en jouant et ne changent rien aux règles.
 import { TALE_SEAS } from './seas.js';
+import { HERD_IDS } from './sleighride.js';
 
 const CREAM = '#f3ead6';
 const got = (data, id) => !!data.feats[id];
@@ -15,6 +16,7 @@ const COUNTS = {
   sillages: (d) => wakes(d).reduce((n, stars) => n + stars, 0),
   ports: (d) => d.haul.best,
   jours: (d) => d.route.days,
+  rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   maîtres: (d) => TALE_SEAS.filter((id) => d.seas[id].won > 0).length,
 };
 
@@ -29,6 +31,7 @@ export const COATS = [
   { id: 'cabine', name: 'Cabine de bain', text: 'Il ne manque que la serviette.', need: 'village', how: 'Fais bâtir les six constructions d’une île.', draw: 'rayures', colors: ['#fdf8ea', '#2f9a98'], cap: ['#1c6664', '#f0b445', '#dd9c2c'] },
   { id: 'arlequin', name: 'Arlequin', text: 'Cousu avec les pavillons des navires rentrés.', need: ['exploits', 20], how: 'Débloque vingt exploits.', draw: 'losanges', colors: ['#f6e9cf', '#d6433a', '#f0b445', '#2f7f8c', '#6a4f8f'], cap: ['#4a3768', '#6a4f8f', '#f0b445'] },
   { id: 'sapin', name: 'Sapin', text: 'Celui-là ne perd pas ses aiguilles.', need: 'cadeaux', how: 'Du 18 décembre au 2 janvier, repêche trois cadeaux du traîneau en une nuit.', draw: 'guirlande', colors: ['#1f5a44', '#2b6e52'], cap: ['#8d2f2c', '#d6433a', '#f7f3e8'] },
+  { id: 'houppelande', name: 'Houppelande', text: 'Du feutre rouge, de la fourrure blanche, et une ceinture qu’il a fallu rallonger.', need: ['rennes', 6], how: 'Du 18 décembre au 2 janvier, retrouve les six rennes. En plusieurs fois, ça compte.', draw: 'houppelande', colors: ['#c9342d', '#f7f3ea', '#2a2430', '#f0c45c'], cap: ['#8d2f2c', '#d6433a', '#f7f3ea'] },
   { id: 'noir', name: 'Phare noir', text: 'Il appartient à quelqu’un qui dort, maintenant. Rallume-le pour de bon.', need: 'tour', how: 'Au Bout du monde, abats le Phare noir.', draw: 'braises', colors: ['#2a2440', '#1d1930', '#a07bff'], cap: ['#17132a', '#3a2f63', '#241d42'] },
   { id: 'pavois', name: 'Grand pavois', text: 'Une bande par mer. Il y en a une de trop, pour l’instant.', need: ['maîtres', 5], how: 'Vaincs les cinq maîtres.', draw: 'bandes', colors: ['#d6433a', '#f2a23c', '#f3dc7a', '#3f9a7e', '#2f6fa8', '#5d4a9c'], cap: ['#3b2f6b', '#5d4a9c', CREAM] },
   { id: 'or', name: 'Vieil or', text: 'Astiqué chaque matin par Mathurin, qui ne laisse le chiffon à personne.', need: 'rush', how: 'Vaincs les cinq maîtres de la Grande Veille.', draw: 'anneaux', rows: 7, shine: 0.3, colors: ['#f0c45c', '#cc9436'], cap: ['#7d531c', '#f2cd72', '#d9a441'] },
@@ -105,6 +108,7 @@ export function swatch(p, sea) {
     case 'zellige': return `conic-gradient(from 45deg at 50% 50%, ${b} 25%, ${p.colors[2]} 0 50%, ${b} 0 75%, ${p.colors[3]} 0) 0 0 / 16px 16px, ${a}`;
     case 'kintsugi': return `linear-gradient(62deg, #0000 47%, ${b} 48% 52%, #0000 53%), linear-gradient(118deg, #0000 66%, ${b} 67% 70%, #0000 71%), linear-gradient(8deg, #0000 28%, ${b} 29% 31%, #0000 32%), ${a}`;
     case 'rouages': return `radial-gradient(circle at 34% 36%, ${a} 0 2px, ${b} 3px 6px, ${a} 7px 8px, ${b} 9px 11px, #0000 12px), radial-gradient(circle at 74% 66%, ${a} 0 2px, ${p.colors[2]} 3px 7px, #0000 8px), radial-gradient(circle at 26% 84%, ${b} 0 5px, #0000 6px), ${a}`;
+    case 'houppelande': return `linear-gradient(90deg, #0000 40%, ${b} 40% 60%, #0000 60%), linear-gradient(${a} 0 52%, ${p.colors[2]} 52% 68%, ${a} 68% 82%, ${b} 82%)`;
     case 'braises': return `repeating-linear-gradient(${a} 0 9px, ${p.colors[2]} 9px 11px)`;
     case 'bandes': return `linear-gradient(${p.colors.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
     default: return `repeating-linear-gradient(${a} 0 7px, ${b} 7px 14px)`;

@@ -35,6 +35,7 @@ import { GALAS, PLANKTON } from './galas.js';
 import { ODD_FX, crateModel, drawOdd } from './oddities.js';
 import { drawGhost, newGhost } from './ghostview.js';
 import { berniqueOf, clearHelm, drawHelm, newHelm } from './helmview.js';
+import { firModel, poseSleigh, sleighOf, trailSleigh } from './rideview.js';
 import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
@@ -918,10 +919,10 @@ export class World {
       }
       for (const r of night.reefs) if (!this.reefs.has(r.id)) {
         const lamp = r.buoy && night.mods.lamps;
-        const make = () => (r.roof ? Y.roof(r.r, r.shape, r.buoy ? M.perch(r.r, lamp) : null)
+        const make = () => (night.plan.firs ? firModel(r.r, r.shape) : r.roof ? Y.roof(r.r, r.shape, r.buoy ? M.perch(r.r, lamp) : null)
           : night.plan.air ? H.crag(r.r, r.shape, r.low, r.buoy ? (b, top) => M.signal(b, top, r.r, true, lamp) : null)
             : night.plan.dry ? D.rock(r.r, r.shape, r.buoy, lamp) : night.plan.glass ? C.crystals(r.r, r.shape, r.buoy, lamp) : night.plan.gears ? K.cogs(r.r, r.shape, r.buoy, lamp) : M.reef(r.r, r.shape, r.buoy, this.seaId, lamp));
-        const mesh = new Mesh(make(), this.objMat({ base: r.roof ? 0.8 : night.plan.air ? 0.95 : night.plan.dry ? 0.8 : night.plan.glass ? 0.85 : night.plan.gears ? 0.8 : 0.62 }));
+        const mesh = new Mesh(make(), this.objMat({ base: r.roof || night.plan.firs ? 0.8 : night.plan.air ? 0.95 : night.plan.dry ? 0.8 : night.plan.glass ? 0.85 : night.plan.gears ? 0.8 : 0.62 }));
         mesh.position.set(r.x, 0, r.y);
         this.scene.add(mesh);
         this.reefs.set(r.id, { mesh, own: true, rise: r.born > 0 ? 0 : 1 });
@@ -932,7 +933,7 @@ export class World {
       if (night.helm ? r.y - night.helm.ship.y < 25 && r.y - night.helm.ship.y > -100 : i < S.MOST.reefs - 1) this.seaU.uSeen.value[i % (S.MOST.reefs - 1)] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
-      u.uHide.value = r.buoy ? 0.3 : (r.roof ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : night.plan.glass ? 0.6 : night.plan.gears ? 0.62 : 0.74) * (1 - r.seen);
+      u.uHide.value = r.buoy ? 0.3 : (r.roof || night.plan.firs ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : night.plan.glass ? 0.6 : night.plan.gears ? 0.62 : 0.74) * (1 - r.seen);
       if (r.roof && night.tide) this.tideRoof(r, night.tide);
     });
     this.seaU.uSeen.value[S.MOST.reefs - 1] = 0.3; // la côte de l'île : on la voit toujours un peu
@@ -1217,7 +1218,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(s.type === 'bernique' ? berniqueOf(this) : this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.gears.value ? toyModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
+        const mesh = new Mesh(s.type === 'bernique' ? berniqueOf(this) : s.type === 'traineau' ? sleighOf(this) : this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.gears.value ? toyModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
@@ -1226,11 +1227,12 @@ export class World {
       const t = this.time;
       const c = Math.cos(s.h);
       const n = Math.sin(s.h);
-      const y = this.cloud.value ? poseAir(this, o, s, dt, night) : this.pose(mesh, s, s.state === 'sink' ? Math.min(1, s.dockT / 2.6) : 0);
+      const sleigh = s.type === 'traineau';
+      const y = sleigh ? (this.helm.high = poseSleigh(this, mesh, s)) : this.cloud.value ? poseAir(this, o, s, dt, night) : this.pose(mesh, s, s.state === 'sink' ? Math.min(1, s.dockT / 2.6) : 0);
       this.frost(s, o, y);
       if (s.numb > 0 && Math.random() < dt * 24) this.spark(s.x + (Math.random() - 0.5) * 4, 2.5, s.y + (Math.random() - 0.5) * 4, VIOLET);
       const scale = s.state === 'dock' && s.inside ? Math.max(0.01, Math.min(1, (s.y - 10.6) / 5)) : s.post ? clamp01(s.age - 0.4) + 0.01 : 1;
-      mesh.scale.setScalar(scale * 1.06);
+      mesh.scale.setScalar(scale * (sleigh ? 1.3 : 1.06));
       const u = mesh.material.uniforms;
       if (s.ghost) u.uOpacity.value = 0.35 + 0.45 * clamp01(s.hp / 2.4);
       const pale = s.green ? 0.45 * s.green : this.seaId === 'bout' && !s.raft ? 0.2 : 0; // les navires perdus gardent un air de fantôme
@@ -1239,7 +1241,8 @@ export class World {
       mesh.visible = clear > 0.02;
       u.uHide.value += (Math.max(s.dark && !s.lit ? 0.7 : 0, 0.92 * (1 - clear)) - u.uHide.value) * Math.min(1, dt * (ink ? 12 : 5));
       u.uHurt.value = Math.max(clamp01(s.bump) * 0.5, s.bite > 0.05 ? 0.3 + 0.25 * Math.sin(t * 16) : 0);
-      if (this.cloud.value) trailAir(this, s, o, y, dt);
+      if (sleigh) trailSleigh(this, s, y, dt);
+      else if (this.cloud.value) trailAir(this, s, o, y, dt);
       else {
         this.drawWake(s, o, dt, clear);
         if (this.sand.value) drawMired(this, mesh, s);
@@ -1383,7 +1386,7 @@ export class World {
 
   // Ligne pointillée devant chaque navire : sa route s'il n'est plus guidé.
   drawCourse(s) {
-    if (this.candid) return; // sur une photo, la mer sans les repères du jeu
+    if (this.candid || s.type === 'traineau') return; // sur une photo, la mer sans les repères du jeu
     const danger = s.danger < 4.2;
     const len = Math.min(danger ? Math.max(3, s.danger * s.v) : 15, 17);
     const col = danger ? DANGER : CREAM;
