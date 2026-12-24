@@ -136,7 +136,7 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 
 ![Nuit claire : quatre constellations, en route et finies](docs/nuit-claire.jpg)
 
-« La chasse aux images » se joue au petit matin, du pont de la Bernique, un appareil photo à la main. Le bateau fait seul le tour de l'île ; on regarde autour de soi en glissant le doigt, on écarte pour rapprocher, on touche pour déclencher. Six rendez-vous par mer, cinquante-quatre en tout, et vingt vues par pellicule. Une photo se juge sur trois choses : de près, bien cadrée, au bon moment. Un coup de corne, et le sujet se montre : le canard couine, le volcan de la tortue fume, le coucou sort de sa boîte. L'album garde la meilleure photo de chacun, avec une marque pour ceux qu'on a pris devant le phare, et la Gazette passe une commande par jour.
+« La chasse aux images » se joue au petit matin, du pont de la Bernique, un appareil photo à la main. Le bateau fait seul le tour de l'île ; on regarde autour de soi en glissant le doigt, on écarte pour rapprocher, on touche pour déclencher. Six rendez-vous par mer, cinquante-quatre en tout, et vingt vues par pellicule. Une photo se juge sur trois choses : de près, bien cadrée, au bon moment. Le jour se lève pendant la sortie : on part dans l'orange, on rentre en plein soleil. Un coup de corne, et le sujet se montre : le canard couine, le volcan de la tortue fume, le coucou sort de sa boîte. L'album garde la meilleure photo de chacun, avec une marque pour ceux qu'on a pris devant le phare, et la Gazette passe une commande par jour.
 
 ![La chasse aux images : le viseur, et les cinquante-quatre photos de l'album](docs/chasse-aux-images.jpg)
 
@@ -158,7 +158,7 @@ Après chaque partie paraît « La Gazette du port » : la une, une photo de l'�
 
 ![La Gazette du port : trois éditions, deux victoires et une défaite](docs/gazette.jpg)
 
-Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, de jour ou de nuit, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
+Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, la nuit, à l'aube ou en plein jour, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
 ![Le cabinet de curiosités, avec toutes ses pièces](docs/cabinet.jpg)
 

@@ -182,7 +182,7 @@ const moreLetters = (sea) => (saved().letters[sea] ?? 0) < LETTERS[sea].list.len
 const surprise = (seed, night) => surpriseFor(seed, night, run.sea, run.day ? null : saved().seen);
 
 function openSea(more) {
-  world.dawnGoal = 0;
+  world.hour = 0;
   world.resize();
   // En Tournée, chaque étape a son phare, et chaque phare sa robe.
   world.setPaint(run.tour ? { ...saved().paint, coat: stopOf(run).coat } : saved().paint);
@@ -822,7 +822,7 @@ function toTitle() {
   ui.taleHud();
   world.vane = saved().rush.won > 0;
   world.viewGoal = 0;
-  world.dawnGoal = 0;
+  world.hour = 0;
   ui.quiet();
   ui.hud(false);
   sound.scene('titre', saved().sea);

@@ -42,8 +42,8 @@ export function makeFacade(app) {
     if (!mine(robe.id)) saved().robes.push(robe);
     wear(robe);
     const { world } = app;
-    work = { robe, grid: gridOf(robe.rows), past: [], stroke: null, ghost: [], spot: null, fingers: new Map(), dawn: world.dawnGoal, tip: 0 };
-    world.dawnGoal = 1; // les couleurs se voient mieux de jour
+    work = { robe, grid: gridOf(robe.rows), past: [], stroke: null, ghost: [], spot: null, fingers: new Map(), hour: world.hour, tip: 0 };
+    world.hour = 2; // les couleurs se voient mieux de jour
     world.lookAtSpot(-1, 'facade');
     world.openYard(true);
     world.cradle.color.set(POTS[kit.pot].color);
@@ -52,8 +52,8 @@ export function makeFacade(app) {
   }
   function leave() {
     if (!work) return;
-    const { robe, dawn } = work;
-    app.world.dawnGoal = dawn;
+    const { robe, hour } = work;
+    app.world.hour = hour;
     app.world.openYard(false);
     work = null;
     // Une tour restée blanche n'est pas une robe.

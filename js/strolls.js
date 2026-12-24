@@ -14,8 +14,8 @@ import { save, saved } from './save.js';
 
 export function makeStrolls(app) {
   const { pointer, canvas } = app;
-  let stroll = null; // promenade : { from, spot, day }
-  let showcase = null; // cabinet : { from, dawn, day, todo, stage }
+  let stroll = null; // promenade : { from, spot, hour }
+  let showcase = null; // cabinet : { from, hour, light, todo, stage }
   let lens = null; // mode photo : { list, i, tint }
   const thumbs = new Map(); // vignettes du cabinet déjà tirées
 
@@ -32,7 +32,8 @@ export function makeStrolls(app) {
     const piece = showcase.todo.shift();
     if (!piece) return;
     const stage = putOnStage(piece);
-    app.world.dawnGoal = app.world.dawn = 1;
+    app.world.hour = 2;
+    app.world.dawn = app.world.noon = app.world.sunUp = 1;
     const { shot = 1.5, when = () => true } = stage.pose; // `when` : on attend le bon moment, deux secondes au plus
     for (let i = 0; i < shot * 30 || (i < (shot + 2) * 30 && !when(app.world.time)); i++) {
       stage.step(1 / 30);
@@ -55,7 +56,7 @@ export function makeStrolls(app) {
     const { stage } = showcase;
     const list = collected(saved(), gates.open);
     const at = list.indexOf(stage.piece);
-    app.ui.piece({ piece: stage.piece, pose: stage.pose, i: at, list, book: saved().fleet, day: app.world.dawnGoal > 0 });
+    app.ui.piece({ piece: stage.piece, pose: stage.pose, i: at, list, book: saved().fleet, hour: app.world.hour });
   }
   // Range la pièce et rend la mer à l'écran d'accueil.
   function leaveStage() {
@@ -64,19 +65,19 @@ export function makeStrolls(app) {
     app.world.visiting = 0;
     app.world.clear();
     app.world.setSea(saved().sea, true);
-    app.world.dawnGoal = showcase.dawn;
+    app.world.hour = showcase.hour;
     showcase = null;
   }
 
   function showIsle() {
-    if (stroll.tab) return app.ui.painter(saved(), stroll, app.world.seaId, app.world.dawnGoal > 0);
-    app.ui.isle(app.world.seaId, saved().seas[app.world.seaId].saved, stroll.spot, app.world.dawnGoal > 0);
+    if (stroll.tab) return app.ui.painter(saved(), stroll, app.world.seaId, app.world.hour);
+    app.ui.isle(app.world.seaId, saved().seas[app.world.seaId].saved, stroll.spot, app.world.hour);
   }
 
   const actions = {
     // Visite de l'île, depuis l'accueil, l'aube ou la fin d'une partie.
     ile: (i = -1) => {
-      stroll = { from: app.mode, dawn: app.world.dawnGoal, spot: Number(i) };
+      stroll = { from: app.mode, hour: app.world.hour, spot: Number(i) };
       app.mode = 'ile';
       pointer.id = null;
       app.world.startVisit(stroll.spot);
@@ -97,7 +98,7 @@ export function makeStrolls(app) {
       setTimeout(() => app.mode === 'ile' && actions.photo(), 700);
     },
     'ile-heure': () => {
-      app.world.dawnGoal = app.world.dawnGoal ? 0 : 1;
+      app.world.hour = (app.world.hour + 1) % 3;
       showIsle();
     },
     // L'atelier du peintre : la 'robe' de la tour ou sa 'lumiere'.
@@ -106,7 +107,7 @@ export function makeStrolls(app) {
       Object.assign(stroll, { tab, spot: -1, coat, light });
       app.world.setPaint(stroll);
       app.world.lookAtSpot(-1, tab === 'decor' ? 'tout' : true);
-      if (tab === 'lumiere') app.world.dawnGoal = 0;
+      if (tab === 'lumiere') app.world.hour = 0;
       showIsle();
     },
     decorer: (id) => {
@@ -138,16 +139,16 @@ export function makeStrolls(app) {
       if (app.ui.page === page) app.ui.postcard(src, keep, { hellos, draw });
     },
     'ile-retour': () => {
-      const { from, dawn } = stroll;
+      const { from, hour } = stroll;
       app.world.visit = null;
       app.world.setPaint(saved().paint);
-      app.world.dawnGoal = dawn;
+      app.world.hour = hour;
       app.mode = from;
       app.resume(from);
     },
     // Le cabinet : la liste, puis chaque pièce en grand, sur sa mer.
     cabinet: () => {
-      if (app.mode !== 'cabinet') showcase = { from: app.mode, dawn: app.world.dawnGoal, day: 0 };
+      if (app.mode !== 'cabinet') showcase = { from: app.mode, hour: app.world.hour, light: 0 };
       app.mode = 'cabinet';
       const seen = showcase.stage?.piece.id;
       showcase.stage = null;
@@ -163,7 +164,7 @@ export function makeStrolls(app) {
     piece: (id) => {
       pointer.id = null;
       putOnStage(pieceOf(id));
-      app.world.dawnGoal = showcase.day;
+      app.world.hour = showcase.light;
       showPiece();
     },
     pose: () => {
@@ -172,7 +173,7 @@ export function makeStrolls(app) {
       showPiece();
     },
     'piece-heure': () => {
-      app.world.dawnGoal = showcase.day = showcase.day ? 0 : 1;
+      app.world.hour = showcase.light = (showcase.light + 1) % 3;
       showPiece();
     },
     // Le mode photo, depuis la pause : la nuit reste arrêtée, seule la caméra bouge.

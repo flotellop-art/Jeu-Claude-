@@ -63,6 +63,7 @@ const LOW_SUN = shared.uSunCol.value.clone(); // la couleur du soleil bas, et ce
 const HIGH_SUN = new Color(1, 0.95, 0.84);
 const MORNING_SUN = shared.uSun.value.clone();
 const TINT = new Color();
+const NOONDAY = { noon: 1, sun: [0.60, 0.60, 0.53], moon: [0.5, -0.5, -0.7] }; // le soleil dans le dos de qui regarde l'île
 const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
 const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks }, sable: { make: D.mesas, fog: 0.8 }, miroir: { make: C.stillWaves, fog: 0.8 }, meca: { make: K.works, fog: 0.82 } };
@@ -94,6 +95,7 @@ export class World {
     this.dawn = 0;
     this.dawnGoal = 0;
     this.noon = 0;
+    this.sunUp = 0;
     this.daylight = null; // { noon, sun, moon } : la vraie lumière du moment, voir outlook.js
     this.traffic = null; // les navires qui passent, à la place de ceux de l'accueil
     this.passing = null; // le traîneau du 24, voir shots.js
@@ -720,6 +722,12 @@ export class World {
     return { x: o.x + v.x * t, y: o.z + v.z * t };
   }
 
+  // La lumière qu'on choisit pour regarder l'île : 0 la nuit, 1 l'aube, 2 le plein jour.
+  get hour() { return this.daylight ? 2 : this.dawnGoal > 0 ? 1 : 0; }
+  set hour(h) {
+    this.dawnGoal = h ? 1 : 0;
+    this.daylight = h === 2 ? NOONDAY : null;
+  }
   get lampHeight() { return shared.uLamp.value.y; }
   project(x, y, z = 0) {
     const v = new Vector3(x, z, y).project(this.camera);
@@ -1861,10 +1869,15 @@ export class World {
     this.noon += ((this.daylight?.noon ?? 0) - this.noon) * Math.min(1, dt * 1.3);
     if (this.noon < 0.001) this.noon = 0;
     shared.uNoon.value = this.noon;
+    this.sunUp += ((this.daylight ? 1 : 0) - this.sunUp) * Math.min(1, dt * 2.5);
     if (this.daylight) shared.uSun.value.set(...this.daylight.sun, 1);
-    else shared.uSun.value.copy(MORNING_SUN);
+    else if (this.sunUp < 0.02) shared.uSun.value.copy(MORNING_SUN);
+    if (this.daylight || this.sunUp >= 0.02) shared.uSun.value.w = this.sunUp;
     shared.uSunCol.value.copy(LOW_SUN).lerp(HIGH_SUN, this.noon);
-    shared.uFog.value.copy(this.palNow.horizon).lerp(TINT.copy(MORNING).lerp(MIDDAY, this.noon), this.dawn);
+    const peach = 4 * this.noon * (1 - this.noon);
+    TINT.copy(MORNING).lerp(MIDDAY, this.noon);
+    TINT.setRGB(TINT.r + 0.13 * peach, TINT.g + 0.09 * peach, TINT.b + 0.02 * peach);
+    shared.uFog.value.copy(this.palNow.horizon).lerp(TINT, this.dawn);
     this.far.visible = !!FAR[this.seaId] && (this.view < 0.6 || !!this.candid || !!this.deck);
     this.farFog.copy(shared.uFog.value).multiplyScalar(FAR[this.seaId]?.fog ?? 1);
     if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {

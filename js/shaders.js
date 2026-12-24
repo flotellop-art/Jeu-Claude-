@@ -269,7 +269,7 @@ void main() {
     // Le verre n'est pas tout à fait plat : l'image ondule à peine, et les facettes la décalent d'un cheveu.
     vec2 bow = vec2(sin(vW.z * 0.31 + 1.7 * sin(vW.x * 0.13) + uTime * 0.35), sin(vW.x * 0.27 + 1.3 * sin(vW.z * 0.17) - uTime * 0.28)) * 0.0016 + N.xz * 0.018;
     if (uGlass > 0.75) image = texture2D(uMirror, clamp(vClip.xy / vClip.w * 0.5 + 0.5 + bow, 0.0, 1.0)).rgb;
-    else image = mix(uMid, uFog, slant) * (0.6 + 0.7 * tone);
+    else image = mix(mix(uMid, uFog, slant) * (0.6 + 0.7 * tone), mix(mix(vec3(0.62, 0.66, 0.72), vec3(0.34, 0.58, 0.74), uNoon), uFog, slant) * (0.86 + 0.2 * tone), uDawn);
     col = mix(col, image, 0.66 + 0.3 * slant);
     // Des reflets longs, comme sur un parquet ciré
     float sheen = sin(vW.x * 0.045 + vW.z * 0.075 + 1.4 * sin(vW.x * 0.021 - 0.4));
@@ -536,7 +536,7 @@ void main() {
   }
   if (uDawn > 0.0) {
     float glare = pow(max(dot(reflect(-sunward(), N), V), 0.0), 7.0);
-    vec3 sunny = mix(mix(vec3(0.20, 0.42, 0.50), vec3(0.07, 0.34, 0.47), uNoon), mix(vec3(0.45, 0.68, 0.70), vec3(0.32, 0.64, 0.71), uNoon), tone) + uSunCol * (0.10 + 0.62 * glare);
+    vec3 sunny = mix(mix(vec3(0.20, 0.42, 0.50), vec3(0.07, 0.34, 0.47), uNoon), mix(vec3(0.45, 0.68, 0.70), vec3(0.32, 0.64, 0.71), uNoon), tone) + uSunCol * (0.10 + mix(0.62, 0.5, uNoon) * glare);
     sunny = mix(sunny, mix(vec3(0.62, 0.56, 0.72), vec3(1.0, 0.86, 0.78), clamp(tone, 0.0, 1.0)), uCloud);
     sunny = mix(sunny, mix(vec3(0.62, 0.36, 0.34), vec3(1.0, 0.80, 0.56), clamp(slope * 0.9 + 0.14 * ripple + 0.1, 0.0, 1.0)), uSand);
     if (uGlass > 0.0) sunny = mix(sunny, image * 1.04, 0.62);
@@ -941,7 +941,7 @@ void main() {
       float puff = cloud(vec3(q * 0.9, uTime * 0.006)) * 0.62 + cloud(vec3(q * 2.3, 4.0)) * 0.26 + cloud(vec3(q * 5.6, 9.0)) * 0.12;
       vec3 blue = mix(vec3(0.80, 0.88, 0.89), vec3(0.20, 0.49, 0.70), pow(h, 0.5));
       blue = mix(blue, mix(vec3(0.80, 0.86, 0.90), vec3(1.0, 0.98, 0.94), smoothstep(0.50, 0.72, puff)), smoothstep(0.47, 0.60, puff) * smoothstep(0.03, 0.24, h) * 0.9);
-      air = mix(air, blue, uNoon);
+      air = mix(air, blue, uNoon) + vec3(0.13, 0.09, 0.02) * 4.0 * uNoon * (1.0 - uNoon); // entre les deux, un ciel de pêche plutôt que gris
     }
     // Le soleil, quand on sait où il est.
     float sd = length(d - uSun.xyz);

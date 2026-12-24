@@ -48,6 +48,7 @@ import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
 const $ = (id) => document.getElementById(id);
+const LATER = ['Voir à l’aube', 'Voir de jour', 'Voir de nuit']; // la lumière d'après, selon `world.hour`
 const el = (tag, cls, html) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -669,7 +670,7 @@ export class UI {
   }
 
   // Promenade autour de l'île : `i` vaut -1 pour la vue d'ensemble.
-  isle(sea, saved, i, day) {
+  isle(sea, saved, i, hour) {
     const list = VILLAGE[sea];
     const n = builtFor(saved);
     const left = GOALS[n] - saved;
@@ -685,7 +686,7 @@ export class UI {
         <button class="fleche" data-do="ile-voir" data-arg="${i === list.length - 1 ? -1 : i + 1}" aria-label="Construction suivante">${chevronSvg}</button>
         <p>${text}</p>
       </div>
-      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
+      <div class="deux"><button class="fin" data-do="peindre">${ICONS.pinceau}Peindre</button><button class="fin" data-do="ile-heure">${LATER[hour]}</button><button class="fin" data-do="photo">Carte postale</button><button class="fin" data-do="ile-retour">Retour</button></div>`;
     this.legend(html);
   }
 
@@ -702,8 +703,8 @@ export class UI {
   }
 
   // L'atelier du peintre : on essaie tout, on garde ce qu'on a gagné.
-  painter(data, { tab, coat, light }, sea, day) {
-    if (tab === 'decor') return this.decorator(data.paint.decor, day);
+  painter(data, { tab, coat, light }, sea, hour) {
+    if (tab === 'decor') return this.decorator(data.paint.decor, hour);
     const tower = tab === 'robe';
     const now = tower ? coatOf(coat) : lampOf(light);
     const open = earned(now, data);
@@ -715,7 +716,7 @@ export class UI {
         ${now.own ? `<div class="soi">${[['peindre', 'Retoucher'], ['envoyer', 'Envoyer'], ['nommer', 'Nommer'], ['jeter', 'Jeter']].map(([id, name]) => `<button data-do="facade-${id}" data-arg="${now.id}">${name}</button>`).join('')}</div>` : `<p>${open ? now.text : now.how}</p>`}
         <div class="teintes">${tower ? '<button class="neuve" data-do="facade-neuf" aria-label="À ma façon : peindre la tour soi-même"></button>' : ''}${(tower ? [...data.robes.map(coatFrom), ...COATS] : LIGHTS).map((p) => `<button class="${earned(p, data) ? '' : 'verrou'}" data-do="teinte" data-arg="${p.id}" aria-pressed="${p.id === now.id}" aria-label="${p.name}${earned(p, data) ? '' : ', à gagner'}" style="--teinte: ${swatch(p, ISLES[sea].bands)}"></button>`).join('')}</div>
       </div>
-      ${this.painterTabs(tab, day)}`);
+      ${this.painterTabs(tab, hour)}`);
   }
   // Peindre la tour soi-même : par où commencer.
   facadeStart(full) {
@@ -726,9 +727,9 @@ export class UI {
       </div>
       <div class="deux"><button class="gros" data-do="facade-peindre" ${full ? 'disabled' : ''}>Peindre</button><button class="fin" data-do="facade-coller" ${full ? 'disabled' : ''}>Coller une robe</button><button class="fin" data-do="peindre" data-retour>Retour</button></div>`);
   }
-  painterTabs(tab, day) {
+  painterTabs(tab, hour) {
     const tabs = [['robe', 'pinceau', 'La tour'], ['lumiere', 'lens', 'La lumière'], ['decor', 'fanions', 'Le décor']].filter(([id]) => id !== tab);
-    return `<div class="deux">${tabs.map(([id, icon, name]) => `<button class="fin" data-do="peindre" data-arg="${id}">${ICONS[icon]}${name}</button>`).join('')}<button class="fin" data-do="ile-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="ile-voir" data-arg="-1">Retour à l’île</button></div>`;
+    return `<div class="deux">${tabs.map(([id, icon, name]) => `<button class="fin" data-do="peindre" data-arg="${id}">${ICONS[icon]}${name}</button>`).join('')}<button class="fin" data-do="ile-heure">${LATER[hour]}</button><button class="fin" data-do="ile-voir" data-arg="-1">Retour à l’île</button></div>`;
   }
   // Le décor de l'île : celui du calendrier, ou n'importe quelle fête, n'importe quand.
   decorator(choice, day) {
@@ -1062,7 +1063,7 @@ export class UI {
   }
 
   // Une pièce du cabinet, en grand sur sa mer.
-  piece({ piece, pose, i, list, book, day }) {
+  piece({ piece, pose, i, list, book, hour }) {
     const go = (k) => list[(i + k + list.length) % list.length].id;
     const { saved, lost } = voyages(piece, book);
     const trips = saved ? `${plural(saved, 'retour', 'retours')}${lost ? `, ${plural(lost, 'naufrage', 'naufrages')}` : ''}` : SEAS[piece.sea].name;
@@ -1073,7 +1074,7 @@ export class UI {
         <button class="fleche" data-do="piece" data-arg="${go(1)}" aria-label="Pièce suivante">${chevronSvg}</button>
         <p>${piece.note}</p>
       </div>
-      <div class="deux">${piece.poses.length > 1 ? `<button class="fin" data-do="pose">${piece.poses[(piece.poses.indexOf(pose) + 1) % piece.poses.length].name}</button>` : ''}<button class="fin" data-do="piece-heure">${day ? 'Voir de nuit' : 'Voir de jour'}</button><button class="fin" data-do="cabinet">Retour au cabinet</button></div>`);
+      <div class="deux">${piece.poses.length > 1 ? `<button class="fin" data-do="pose">${piece.poses[(piece.poses.indexOf(pose) + 1) % piece.poses.length].name}</button>` : ''}<button class="fin" data-do="piece-heure">${LATER[hour]}</button><button class="fin" data-do="cabinet">Retour au cabinet</button></div>`);
   }
 
   // Les grandes nuits déjà tenues. Les autres gardent leur surprise.

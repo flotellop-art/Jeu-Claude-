@@ -47,3 +47,9 @@ export function momentOf(height, date) {
   if (Math.abs(hour - 12) < 0.5) return 'Midi';
   return early ? 'Matin' : hour < 18 ? 'Après-midi' : 'Soirée';
 }
+
+// Une matinée en deux minutes, pour la chasse aux images : on part dans l'orange du petit jour, on rentre en plein soleil.
+export function morning(k) {
+  const [height, side] = [4 + 44 * smooth(k * 1.3), (-125 + 80 * k) * RAD];
+  return { noon: smooth(k * 1.9), sun: towards({ height, side }), moon: towards({ height: -20, side: 0 }) };
+}

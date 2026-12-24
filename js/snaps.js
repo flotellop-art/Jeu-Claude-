@@ -1,5 +1,6 @@
 // « La chasse aux images », côté main : tenir l'appareil, déclencher, sonner la corne, puis développer.
 // La route et la note sont dans safari.js, l'image dans safariview.js, les écrans dans safariui.js. `app` est le jeu (main.js).
+import { morning } from './daylight.js';
 import { FIELD, Outing, nameOf, shotKey } from './safari.js';
 import { PRINT, deliver, delivered, imageOf, orderOf, paste, shotsInAlbum } from './album.js';
 import { boardDeck, snap } from './safariview.js';
@@ -108,7 +109,7 @@ export function makeSafari(app) {
     const { world } = app;
     world.clear();
     world.setSea(saved().sea, true);
-    world.dawnGoal = 0;
+    world.hour = 0;
     app.mode = 'titre';
     app.sound.scene('titre', saved().sea);
   }
@@ -128,6 +129,8 @@ export function makeSafari(app) {
       world.visiting = 0;
       world.beginNight(outing.night);
       world.dawnGoal = world.dawn = 1;
+      world.noon = 0;
+      world.daylight = morning(0);
       ui.finder({ sea, film: outing.film });
       boardDeck(world, outing, 300);
       fit();
@@ -202,6 +205,7 @@ export function makeSafari(app) {
         app.sound.event({ ...e, x: Math.sin(turn) * Math.min(1, far / 20) * outing.night.hw }, outing.night);
       }
       if (on.lesson) teach();
+      app.world.daylight = morning(outing.s / outing.path.length);
       app.ui.sight(outing.seen(app.world.time), outing);
       if (on.end && (on.end -= dt) <= 0) finish();
       else if (outing.done && !on.end) on.end = 1.2;

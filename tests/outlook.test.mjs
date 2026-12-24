@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lightAt, momentOf, moonAt, sunAt, towards } from '../js/daylight.js';
+import { lightAt, momentOf, moonAt, morning, sunAt, towards } from '../js/daylight.js';
 import { SHOTS, Stroll, clear, isSleighNight, sleighPath, traffic } from '../js/shots.js';
 import { CHOICES, choiceOf, clockOf, skyAt } from '../js/outlook.js';
 import { LANTERN_AT } from '../js/models.js';
@@ -34,6 +34,17 @@ test('la lumière monte avec lui, sans marche', () => {
   const names = [3, 8, 9, 11, 12, 15, 17, 18, 23].map((h) => momentOf(sunAt(at(12, 24, h)).height, at(12, 24, h)));
   assert.deepEqual(names, ['Nuit', 'Petit jour', 'Lever du soleil', 'Matin', 'Midi', 'Après-midi', 'Coucher du soleil', 'Tombée du jour', 'Nuit']);
   assert.equal(momentOf(sunAt(at(6, 21, 20)).height, at(6, 21, 20)), 'Soirée');
+});
+
+test('la chasse aux images : une matinée entière en une sortie', () => {
+  assert.equal(morning(0).noon, 0);
+  assert.equal(morning(1).noon, 1);
+  let last = morning(0);
+  for (let k = 0.02; k <= 1; k += 0.02) {
+    const now = morning(k);
+    assert.ok(now.noon >= last.noon && now.sun[1] >= last.sun[1] - 1e-9 && now.sun[1] > 0.05, `à ${k}`);
+    last = now;
+  }
 });
 
 test('la pleine lune est en face du soleil, la nouvelle à côté de lui', () => {
