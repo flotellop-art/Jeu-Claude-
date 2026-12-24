@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Phare</title>
+<meta name="claude:search" content="Le Phare est un jeu d'adresse en 3D, au doigt ou à la souris : on dirige le faisceau d'un phare, la nuit, pour guider des navires jusqu'au port et brûler des monstres marins, avec une amélioration à choisir à chaque aube. Neuf mers et leurs maîtres, six gardiens, cinquante-quatre épreuves d’une minute, un défi du jour, un mode à deux, un atelier pour dessiner ses propres mers et une histoire qui se termine. Le joueur fait grandir son île et peint son phare. Style low poly, mer sombre et lumière chaude ; proche de Flight Control et des jeux roguelike courts.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2b38">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/phare-192.png">
+<link rel="apple-touch-icon" href="icons/phare-192.png">
+<!-- Le temps du chargement : de quoi montrer la lampe sans attendre la feuille de style, qui vient après. -->
+<style>
+body { margin: 0; overflow: hidden; position: fixed; inset: 0; background: #0a2b38; color: #fff3d9; font: 500 17px/1.45 Jost, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+#mer { position: absolute; inset: 0; }
+#ecran.allumage { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; animation: paraitre .4s both; }
+.allumage p { margin: 0; opacity: .8; }
+.allumage #panne { max-width: 30ch; opacity: 1; }
+#ecran.allumage :has(~ #panne:not([hidden])):not(svg) { display: none; }
+.allumage a { color: #ffd58a; }
+.allumage .feux { fill: #ffd58a; opacity: .34; transform-origin: 80px 34px; animation: tour 3.2s infinite linear; }
+#mesure { width: 160px; height: 4px; border-radius: 4px; background: #ffd58a22; overflow: hidden; }
+#mesure b { display: block; height: 100%; border-radius: 4px; background: #ffd58a; transform: translateX(-100%); transition: transform .3s; }
+@keyframes tour { 0%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(.02); } 50% { transform: scaleX(-1); } }
+@keyframes paraitre { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .allumage .feux { animation: none; } }
+</style>
+<link rel="preload" href="fonts/limelight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<!-- modules -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/upgrades.js">
+<link rel="modulepreload" href="js/specials.js">
+<link rel="modulepreload" href="js/surprises.js">
+<link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/fleet.js">
+<link rel="modulepreload" href="js/wishes.js">
+<link rel="modulepreload" href="js/winds.js">
+<link rel="modulepreload" href="js/visitors.js">
+<link rel="modulepreload" href="js/epilogue.js">
+<link rel="modulepreload" href="js/family.js">
+<link rel="modulepreload" href="js/songs.js">
+<link rel="modulepreload" href="js/veillee.js">
+<link rel="modulepreload" href="js/helm.js">
+<link rel="modulepreload" href="js/crossing.js">
+<link rel="modulepreload" href="js/fishing.js">
+<link rel="modulepreload" href="js/fogwatch.js">
+<link rel="modulepreload" href="js/familyview.js">
+<link rel="modulepreload" href="js/photo.js">
+<link rel="modulepreload" href="js/rush.js">
+<link rel="modulepreload" href="js/meetings.js">
+<link rel="modulepreload" href="js/tour.js">
+<link rel="modulepreload" href="js/nights.js">
+<link rel="modulepreload" href="js/nightlog.js">
+<link rel="modulepreload" href="js/reel.js">
+<link rel="modulepreload" href="js/nightchart.js">
+<link rel="modulepreload" href="js/postcard.js">
+<link rel="modulepreload" href="js/bestiary.js">
+<link rel="modulepreload" href="js/trials.js">
+<link rel="modulepreload" href="js/text.js">
+<link rel="modulepreload" href="js/seas.js">
+<link rel="modulepreload" href="js/save.js">
+<link rel="modulepreload" href="js/cloud.js">
+<link rel="modulepreload" href="js/transfer.js">
+<link rel="modulepreload" href="js/strolls.js">
+<link rel="modulepreload" href="js/ravalement.js">
+<link rel="modulepreload" href="js/atelier.js">
+<link rel="modulepreload" href="js/boite.js">
+<link rel="modulepreload" href="js/radio.js">
+<link rel="modulepreload" href="js/outlook.js">
+<link rel="modulepreload" href="js/credits.js">
+<link rel="modulepreload" href="js/globe.js">
+<link rel="modulepreload" href="js/snaps.js">
+<link rel="modulepreload" href="js/seekplay.js">
+<link rel="modulepreload" href="js/frayplay.js">
+<link rel="modulepreload" href="js/folkplay.js">
+<link rel="modulepreload" href="js/ground.js">
+<link rel="modulepreload" href="js/parcel.js">
+<link rel="modulepreload" href="js/stargazer.js">
+<link rel="modulepreload" href="js/awake.js">
+<link rel="modulepreload" href="js/rivals.js">
+<link rel="modulepreload" href="js/relayplay.js">
+<link rel="modulepreload" href="js/ghost.js">
+<link rel="modulepreload" href="js/gazette.js">
+<link rel="modulepreload" href="js/press.js">
+<link rel="modulepreload" href="js/film.js">
+<link rel="modulepreload" href="js/feats.js">
+<link rel="modulepreload" href="js/keepers.js">
+<link rel="modulepreload" href="js/arts.js">
+<link rel="modulepreload" href="js/artui.js">
+<link rel="modulepreload" href="js/portraits.js">
+<link rel="modulepreload" href="js/letters.js">
+<link rel="modulepreload" href="js/village.js">
+<link rel="modulepreload" href="js/feasts.js">
+<link rel="modulepreload" href="js/paint.js">
+<link rel="modulepreload" href="js/almanac.js">
+<link rel="modulepreload" href="js/today.js">
+<link rel="modulepreload" href="js/contents.js">
+<link rel="modulepreload" href="js/quality.js">
+<link rel="modulepreload" href="js/haptics.js">
+<link rel="modulepreload" href="js/gamepad.js">
+<link rel="modulepreload" href="js/captions.js">
+<link rel="modulepreload" href="js/offline.js">
+<link rel="modulepreload" href="js/rng.js">
+<link rel="modulepreload" href="js/monsters.js">
+<link rel="modulepreload" href="js/bosses.js">
+<link rel="modulepreload" href="js/lamparo.js">
+<link rel="modulepreload" href="js/foghorn.js">
+<link rel="modulepreload" href="js/vivier.js">
+<link rel="modulepreload" href="js/tides.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="js/dunes.js">
+<link rel="modulepreload" href="js/mirror.js">
+<link rel="modulepreload" href="js/gears.js">
+<link rel="modulepreload" href="js/errands.js">
+<link rel="modulepreload" href="js/turns.js">
+<link rel="modulepreload" href="js/wonders.js">
+<link rel="modulepreload" href="js/space.js">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="modulepreload" href="js/shaders.js">
+<link rel="modulepreload" href="js/models.js">
+<link rel="modulepreload" href="js/beasts.js">
+<link rel="modulepreload" href="js/drowned.js">
+<link rel="modulepreload" href="js/heights.js">
+<link rel="modulepreload" href="js/aloft.js">
+<link rel="modulepreload" href="js/desert.js">
+<link rel="modulepreload" href="js/crystal.js">
+<link rel="modulepreload" href="js/field.js">
+<link rel="modulepreload" href="js/sandview.js">
+<link rel="modulepreload" href="js/gearview.js">
+<link rel="modulepreload" href="js/clockwork.js">
+<link rel="modulepreload" href="js/glassview.js">
+<link rel="modulepreload" href="js/creatures.js">
+<link rel="modulepreload" href="js/sleepers.js">
+<link rel="modulepreload" href="js/windlines.js">
+<link rel="modulepreload" href="js/breeze.js">
+<link rel="modulepreload" href="js/fx.js">
+<link rel="modulepreload" href="js/looks.js">
+<link rel="modulepreload" href="js/galas.js">
+<link rel="modulepreload" href="js/oddities.js">
+<link rel="modulepreload" href="js/ghostview.js">
+<link rel="modulepreload" href="js/helmview.js">
+<link rel="modulepreload" href="js/safariview.js">
+<link rel="modulepreload" href="js/rideview.js">
+<link rel="modulepreload" href="js/artview.js">
+<link rel="modulepreload" href="js/noel.js">
+<link rel="modulepreload" href="js/outlookview.js">
+<link rel="modulepreload" href="js/festive.js">
+<link rel="modulepreload" href="js/moon.js">
+<link rel="modulepreload" href="js/nacelle.js">
+<link rel="modulepreload" href="js/skymarks.js">
+<link rel="modulepreload" href="js/globeview.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/voices.js">
+<link rel="modulepreload" href="js/facade.js">
+<link rel="modulepreload" href="js/nudges.js">
+<link rel="modulepreload" href="js/tourui.js">
+<link rel="modulepreload" href="js/worldmap.js">
+<link rel="modulepreload" href="js/veilleeui.js">
+<link rel="modulepreload" href="js/helmui.js">
+<link rel="modulepreload" href="js/haului.js">
+<link rel="modulepreload" href="js/rideui.js">
+<link rel="modulepreload" href="js/fogui.js">
+<link rel="modulepreload" href="js/starui.js">
+<link rel="modulepreload" href="js/safariui.js">
+<link rel="modulepreload" href="js/seekui.js">
+<link rel="modulepreload" href="js/frayui.js">
+<link rel="modulepreload" href="js/folkui.js">
+<link rel="modulepreload" href="js/todayui.js">
+<link rel="modulepreload" href="js/contentsui.js">
+<link rel="modulepreload" href="js/relayui.js">
+<link rel="modulepreload" href="js/lamparoui.js">
+<link rel="modulepreload" href="js/almanacui.js">
+<link rel="modulepreload" href="js/greetings.js">
+<link rel="modulepreload" href="js/bits.js">
+<link rel="modulepreload" href="js/cabinet.js">
+<link rel="modulepreload" href="js/orchestra.js">
+<link rel="modulepreload" href="js/carolaudio.js">
+<link rel="modulepreload" href="js/themes.js">
+<link rel="modulepreload" href="js/helmaudio.js">
+<link rel="modulepreload" href="js/fogaudio.js">
+<link rel="modulepreload" href="js/lamparoaudio.js">
+<link rel="modulepreload" href="js/globesound.js">
+<link rel="modulepreload" href="js/safariaudio.js">
+<link rel="modulepreload" href="js/seekaudio.js">
+<link rel="modulepreload" href="js/frayaudio.js">
+<link rel="modulepreload" href="js/relayaudio.js">
+<link rel="modulepreload" href="js/natives.js">
+<link rel="modulepreload" href="js/oddkit.js">
+<link rel="modulepreload" href="js/pastimes.js">
+<link rel="modulepreload" href="js/channel.js">
+<link rel="modulepreload" href="js/passages.js">
+<link rel="modulepreload" href="js/haul.js">
+<link rel="modulepreload" href="js/dayroute.js">
+<link rel="modulepreload" href="js/sleighride.js">
+<link rel="modulepreload" href="js/encounters.js">
+<link rel="modulepreload" href="js/lap.js">
+<link rel="modulepreload" href="js/fishbook.js">
+<link rel="modulepreload" href="js/fishart.js">
+<link rel="modulepreload" href="js/seachart.js">
+<link rel="modulepreload" href="js/plans.js">
+<link rel="modulepreload" href="js/airs.js">
+<link rel="modulepreload" href="js/relay.js">
+<link rel="modulepreload" href="js/merge.js">
+<link rel="modulepreload" href="js/cardplay.js">
+<link rel="modulepreload" href="js/planchart.js">
+<link rel="modulepreload" href="js/reader.js">
+<link rel="modulepreload" href="js/discs.js">
+<link rel="modulepreload" href="js/bedside.js">
+<link rel="modulepreload" href="js/daylight.js">
+<link rel="modulepreload" href="js/shots.js">
+<link rel="modulepreload" href="js/vigil.js">
+<link rel="modulepreload" href="js/safari.js">
+<link rel="modulepreload" href="js/album.js">
+<link rel="modulepreload" href="js/ashore.js">
+<link rel="modulepreload" href="js/seek.js">
+<link rel="modulepreload" href="js/seekview.js">
+<link rel="modulepreload" href="js/legs.js">
+<link rel="modulepreload" href="js/fray.js">
+<link rel="modulepreload" href="js/frayview.js">
+<link rel="modulepreload" href="js/folk.js">
+<link rel="modulepreload" href="js/lost.js">
+<link rel="modulepreload" href="js/trinkets.js">
+<link rel="modulepreload" href="js/snowplay.js">
+<link rel="modulepreload" href="js/snowman.js">
+<link rel="modulepreload" href="js/carolplay.js">
+<link rel="modulepreload" href="js/group.js">
+<link rel="modulepreload" href="js/asterism.js">
+<link rel="modulepreload" href="js/starview.js">
+<link rel="modulepreload" href="js/staraudio.js">
+<link rel="modulepreload" href="js/relaygames.js">
+<link rel="modulepreload" href="js/relayposter.js">
+<link rel="modulepreload" href="js/scoop.js">
+<link rel="modulepreload" href="js/gazetteview.js">
+<link rel="modulepreload" href="js/oasis.js">
+<link rel="modulepreload" href="js/pavilions.js">
+<link rel="modulepreload" href="js/toys.js">
+<link rel="modulepreload" href="js/seasons.js">
+<link rel="modulepreload" href="js/ball.js">
+<link rel="modulepreload" href="js/carousel.js">
+<link rel="modulepreload" href="js/nativeview.js">
+<link rel="modulepreload" href="js/veilleeview.js">
+<link rel="modulepreload" href="js/lamparoview.js">
+<link rel="modulepreload" href="js/fogview.js">
+<link rel="modulepreload" href="js/errandview.js">
+<link rel="modulepreload" href="js/drifters.js">
+<link rel="modulepreload" href="js/pastimeview.js">
+<link rel="modulepreload" href="js/rigging.js">
+<link rel="modulepreload" href="js/encounterview.js">
+<link rel="modulepreload" href="js/decor.js">
+<link rel="modulepreload" href="js/flakes.js">
+<link rel="modulepreload" href="js/vignettes.js">
+<link rel="modulepreload" href="js/atlas.js">
+<link rel="modulepreload" href="js/almanacart.js">
+<link rel="modulepreload" href="js/foot.js">
+<link rel="modulepreload" href="js/carol.js">
+<link rel="modulepreload" href="js/prints.js">
+<link rel="modulepreload" href="js/feasttalk.js">
+<link rel="modulepreload" href="js/snowmanview.js">
+<link rel="modulepreload" href="js/figures.js">
+<link rel="modulepreload" href="js/crowd.js">
+<link rel="modulepreload" href="js/fishmodels.js">
+<!-- /modules -->
+</head>
+<body>
+<canvas id="mer" aria-label="La mer vue du phare"></canvas>
+<div id="reperes" aria-hidden="true"></div>
+
+<header id="hud" hidden>
+  <div id="lanternes" role="img" aria-label="Lanternes"></div>
+  <div id="nuit"><b id="nuit-nom"></b><span id="nuit-reste"></span><i id="jauge" hidden><b></b></i></div>
+  <div id="score"><b id="score-val">0</b><span id="serie"></span></div>
+  <button id="btn-pause" type="button" aria-label="Pause"></button>
+</header>
+<div id="boss" hidden><span id="boss-nom"></span><i><b></b></i></div>
+<button id="btn-eclat" type="button" hidden aria-label="Éclat : tout éclairer un instant"></button>
+<p id="voeu" hidden></p>
+<div id="barre" aria-hidden="true"></div>
+<div id="places" aria-hidden="true"><b>la lumière</b><b>la barre</b></div>
+<div id="legendes" aria-hidden="true"></div>
+<p id="conseil" role="status" aria-live="polite"></p>
+<div id="annonce" aria-hidden="true"></div>
+
+<main id="ecran" class="allumage vu">
+  <svg viewBox="0 0 160 120" width="160" height="120" aria-hidden="true">
+    <g class="feux"><path d="M80 34L6 14v40z"/><path d="M80 34l74-20v40z"/></g>
+    <path fill="#fff3d9" d="M70 46h20l7 64H63z"/><path fill="#d6433a" d="M68.200 62h23.600l1.700 16h-27zM64.700 94h30.600l1.700 16H63z"/>
+    <path fill="#ffd58a" d="M71 26h18v16H71z"/><path fill="#2f7f86" d="M67 42h26v5H67zM69 26l11-12 11 12z"/>
+  </svg>
+  <p>On allume la lampe</p>
+  <i id="mesure" aria-hidden="true"><b></b></i>
+  <p id="panne" hidden>Le jeu ne s’est pas chargé jusqu’au bout. <a href="">Réessayer</a></p>
+</main>
+<script>
+// La jauge avance avec les fichiers qui arrivent.
+{
+  const bar = document.querySelector('#mesure b');
+  const all = document.querySelectorAll('link[rel="modulepreload"]').length;
+  let here = 0;
+  new PerformanceObserver((list, watch) => {
+    here += list.getEntries().filter((e) => /\.js/.test(e.name)).length;
+    bar.style.transform = `translateX(${Math.min(0, (here / all) * 100 - 100)}%)`;
+    if (here >= all) watch.disconnect();
+  }).observe({ type: 'resource', buffered: true });
+}
+</script>
+<link rel="stylesheet" href="css/style.css">
+<svg width="0" height="0" aria-hidden="true"><filter id="teinte" color-interpolation-filters="sRGB"><feColorMatrix id="teinture"/></filter></svg>
+
+<noscript><p class="panne">Le Phare a besoin de JavaScript pour s'allumer.</p></noscript>
+<script type="module" src="js/main.js" onerror="document.getElementById('panne').hidden = false"></script>
+</body>
+</html>
