@@ -2,7 +2,7 @@
 // une pièce prêtée pour la journée, et ce qui complique tout. La conduite est dans helm.js, les écrans dans helmui.js.
 import { makeRng, mixSeed } from './rng.js';
 import { SEA_IDS } from './seas.js';
-import { PARTS, kitOf, legOf } from './haul.js';
+import { kitOf, legOf, partsFor } from './haul.js';
 import { meetsOn } from './encounters.js';
 
 const LEG = 4; // ce que la mer sème en route : comme à la cinquième étape d'un voyage
@@ -38,7 +38,7 @@ export function routeOf(day) {
   const rand = makeRng(mixSeed(k, 9));
   const sea = seaOf(k);
   const snag = rand.pick(SNAGS.filter((s) => s.not !== sea));
-  const part = rand.pick(PARTS.filter((p) => !['clous', snag.against].includes(p.id)));
+  const part = rand.pick(partsFor(false).filter((p) => !['clous', snag.against].includes(p.id)));
   return { day, sea, seed: rand.int(1, 1e9), snag: snag.id, parts: [part.id] };
 }
 // Aussi longue qu'une traversée, avec autant de bouées.

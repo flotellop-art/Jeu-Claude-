@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Night } from '../js/sim.js';
 import { CALLS, CROSSINGS, CROSSING_IDS, LONG, WIDE } from '../js/helm.js';
-import { HULL, PARTS, ROUND, canMend, equip, hullOf, kitOf, legOf, logHaul, moor, partOf, readHaul, setOff, tally } from '../js/haul.js';
+import { HULL, PAIR_HULL, PARTS, ROUND, canMend, equip, hullOf, kitOf, legOf, logHaul, moor, partOf, partsFor, readHaul, setOff, tally } from '../js/haul.js';
 import { along, channel } from '../js/channel.js';
 import { SCENES } from '../js/passages.js';
 import { makeHelm } from '../js/crossing.js';
@@ -15,13 +15,13 @@ import { complete } from '../js/save.js';
 import { merge } from '../js/merge.js';
 import { dist } from '../js/space.js';
 import { modsFrom } from '../js/upgrades.js';
-import { makeHelmBot } from '../tools/bot.mjs';
+import { makeHelmBot, makePairBot } from '../tools/bot.mjs';
 
 const DT = 1 / 60;
 const STILL = { x: 0, y: 0, held: true, flash: false };
 function leg(haul) {
   const { sea } = haul;
-  return new Night({ seed: 7, night: 7, sea, mods: { ...modsFrom([], KEEPERS.rosalie), flashMax: CALLS }, lives: haul.hull, flash: CALLS, tale: 'barre', helm: { sea, haul }, maxLives: HULL, bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 } });
+  return new Night({ seed: 7, night: 7, sea, mods: { ...modsFrom([], KEEPERS.rosalie), flashMax: CALLS }, lives: haul.hull, flash: CALLS, tale: 'barre', helm: { sea, haul, pair: haul.pair }, maxLives: HULL, bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 } });
 }
 const start = (parts = [], more = {}) => leg({ ...setOff(['cap'], 5), parts, duck: parts.includes('canard'), ...more });
 function hold(n, time, input = STILL) {
@@ -134,7 +134,7 @@ test('au port : trois pièces au choix, une seule chose à faire', () => {
     assert.ok(equip(haul, haul.offer[0] ?? 'rien'));
     if (haul.hull < hullOf(haul)) haul.hull = hullOf(haul);
   }
-  assert.equal(haul.parts.length, PARTS.reduce((n, p) => n + (p.most ?? 1), 0));
+  assert.equal(haul.parts.length, partsFor(false).reduce((n, p) => n + (p.most ?? 1), 0));
   assert.equal(hullOf(haul), HULL + 2);
 });
 
@@ -292,4 +292,60 @@ test('les écrans du voyage se dessinent dans tous les cas', () => {
   }
   ui.haulEnd({ haul, record: false, best: { best: 30, lit: 200 }, near: 120, feats: [] });
   assert.ok(/Fin du voyage/.test(html) && /30 ports/.test(html) && !/undefined|NaN/.test(html));
+});
+
+test('à quatre mains : quatre crans de coque, et des pièces pour la lumière', () => {
+  const duo = (parts = []) => leg({ ...setOff(['cap'], 5, true), parts });
+  assert.deepEqual([setOff(['cap'], 5, true).hull, hullOf({ ...setOff(['cap'], 5, true), parts: ['coque'] }), duo().lives], [PAIR_HULL, PAIR_HULL + 1, PAIR_HULL]);
+  // À chacun ses pièces : celles de la corne ne servent à rien quand quelqu'un tient la lumière.
+  const [one, two] = [false, true].map((pair) => partsFor(pair).map((p) => p.id));
+  assert.deepEqual([one.length, two.length], [13, 14]);
+  assert.ok(!two.includes('corne') && two.includes('eclat') && !one.includes('eclat') && two.includes('canard'));
+  const seen = new Set();
+  const haul = setOff(SEA_IDS, 4, true);
+  for (let i = 0; i < 20; i++) {
+    moor(haul, home, SEA_IDS);
+    haul.offer.forEach((id) => seen.add(id));
+    equip(haul, haul.offer[0] ?? 'rien');
+  }
+  assert.deepEqual([...seen].sort(), [...two].sort());
+  // La loupe élargit la lumière, la mèche brûle plus fort, l'ampoule donne un éclat, le phosphore garde les rochers.
+  const still = { x: 0, y: 0, held: false, flash: false, mate: { x: 0, y: 0, held: false, flash: false } };
+  const wide = (n) => (hold(n, 1.5, still), n.beam.R);
+  assert.ok(wide(duo(['loupe'])) > wide(duo()) * 1.3);
+  assert.equal(duo(['meche']).burn, duo().burn * 2);
+  assert.equal(duo(['eclat']).flash, CALLS + 1);
+  const glow = (n) => {
+    const r = n.reefs.filter((o) => dist(o, n.helm.ship) > 60 && o.y > n.helm.ship.y - 85)[0];
+    r.seen = 1;
+    hold(n, 2, still);
+    return r.seen;
+  };
+  assert.ok(glow(duo(['phosphore'])) > glow(duo()) + 0.1);
+});
+
+test('à quatre mains, deux bons équipiers vont loin, et leur voyage a son propre livre', () => {
+  const haul = setOff(['cap', 'glace', 'ys'], 21, true);
+  while (haul.leg < 3) {
+    const n = leg(haul);
+    const bot = makePairBot({ sight: 26, lag: 0.2, seed: 3 + haul.leg });
+    while (!n.over && n.time < 160) n.step(DT, bot(n));
+    assert.equal(n.over, 'aube', `étape ${haul.leg + 1}`);
+    moor(haul, n, ['cap', 'glace', 'ys']);
+    equip(haul, haul.offer[0]);
+  }
+  const data = complete(JSON.parse(JSON.stringify({ settings: { mains: 'quatre' }, tandem: { best: 3, lit: 20, run: haul } })));
+  assert.deepEqual([data.tandem.run, data.haul.run], [haul, null]);
+  assert.deepEqual(merge(data, complete({ tandem: { best: 5, lit: 31, run: null } }), complete({})).tandem.best, 5);
+  // Le bouton, le port et la fin suivent le livre du moment.
+  const shown = [];
+  const app = { saved: () => data, save: () => {}, world: {}, news: [], rivals: { clear: () => {}, forget: () => {} }, close: () => {}, open: (more) => shown.push(more.maxLives), ui: { haulPort: (o) => shown.push(o.haul.pair), haulEnd: (o) => shown.push(o.best), screen: { querySelector: () => null } } };
+  const { actions, finish } = makeHelm(app);
+  actions['long-cours']('suite');
+  assert.deepEqual([shown[0], app.run.helm.pair, app.run.helm.haul], [hullOf(haul), true, data.tandem.run]);
+  finish({ over: 'naufrage', lives: 0, time: 50, helm: { ...home.helm, all: 10, path: { length: 480 }, s: 200 } });
+  assert.deepEqual([shown[1], data.tandem.run], [data.tandem, null]);
+  data.settings.mains = 'deux';
+  actions['long-cours']();
+  assert.deepEqual([data.haul.run.pair, data.haul.run.hull, data.tandem.run], [false, HULL, null]);
 });

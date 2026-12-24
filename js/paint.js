@@ -14,7 +14,7 @@ const COUNTS = {
   merveilles: (d) => Object.keys(d.wonders).length,
   traversées: (d) => wakes(d).filter(Boolean).length,
   sillages: (d) => wakes(d).reduce((n, stars) => n + stars, 0),
-  ports: (d) => d.haul.best,
+  ports: (d) => Math.max(d.haul.best, d.tandem.best),
   jours: (d) => d.route.days,
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   maîtres: (d) => TALE_SEAS.filter((id) => d.seas[id].won > 0).length,

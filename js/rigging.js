@@ -92,6 +92,28 @@ const RIGS = {
       b.box(x, 0.94 - k * 0.42, s * (w + 0.1), 0.12, 0.12, 0.06, '#33454d');
     }
   },
+  // À quatre mains : de quoi mieux tenir la lumière.
+  eclat(b) {
+    b.box(0.6, 3.8, 0, 0.7, 0.24, 0.7, '#33454d');
+    b.lathe(0.6, 0, [{ y: 4.0, r: 0.2, color: '#c98a2c' }, { y: 4.25, r: 0.24, color: '#c98a2c' }, { y: 4.6, r: 0.5, color: '#fff3c4', glow: 0.85 }, { y: 5.0, r: 0.52, color: '#fff3c4', glow: 0.85 }, { y: 5.35, r: 0.2, color: '#fff3c4', glow: 0.85 }], 9);
+  },
+  loupe(b) {
+    b.place([2.3, 0, -1.15], Math.PI / 2, () => {
+      b.pole(0, 1.6, 0, 0.9, 0.1, '#8a5a34');
+      hoop(b, 0, 3.2, 0, 0.78, 0.22, '#e0a33a');
+      b.box(0, 2.68, 0, 1.04, 1.04, 0.06, '#c4ecf2', { glow: 0.35 });
+    });
+  },
+  meche(b) {
+    b.lathe(-1.95, 1.3, [{ y: 1.4, r: 0.22, color: '#33454d' }, { y: 1.75, r: 0.52, color: '#4a5c64' }, { y: 1.78, r: 0.4, color: '#ff7a3c' }], 8);
+    b.box(-1.95, 1.75, 1.3, 0.5, 0.85, 0.5, '#ff9a3c', { glow: 1, top: 0.1 });
+    b.box(-1.8, 1.75, 1.45, 0.26, 0.55, 0.26, '#ffe08a', { glow: 1, top: 0.1 });
+  },
+  phosphore(b) {
+    b.lathe(-2.1, -1.3, [{ y: 1.4, r: 0.38, color: '#c9d6da' }, { y: 1.95, r: 0.42, color: '#c9d6da' }], 9);
+    b.box(-2.1, 1.9, -1.3, 0.56, 0.12, 0.56, '#8dffb0', { glow: 1 });
+    for (const s of [-1, 1]) for (let x = -4.1; x < 2.2; x += 1.25) b.box(x, 1.3, s * (x < 0 ? 1.8 + (0.94 * (x / 9.6 + 0.5)) : 2.27 - Math.max(0, x - 0.6) * 0.18), 0.5, 0.16, 0.08, '#8dffb0', { glow: 0.9 });
+  },
 };
 
 export function rig(b, parts) {

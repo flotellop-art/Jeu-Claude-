@@ -67,8 +67,10 @@ export function merge(mine, theirs, base) {
   // Les rennes ramenés, d'un côté ou de l'autre.
   out.noel = structuredClone(a.noel);
   logRide(out.noel, { ...b.noel, team: Object.keys(b.noel.herd) });
-  out.haul = { best: a.haul.best, lit: a.haul.lit, run: pickRun((d) => d.haul.run) };
-  logHaul(out.haul, { leg: b.haul.best, lit: b.haul.lit });
+  for (const k of ['haul', 'tandem']) {
+    out[k] = { best: a[k].best, lit: a[k].lit, run: pickRun((d) => d[k].run) };
+    logHaul(out[k], { leg: b[k].best, lit: b[k].lit });
+  }
 
   // Le défi du jour : le même jour, le meilleur score ; le lendemain, la série continue.
   const [old, day] = a.daily.day > b.daily.day ? [b.daily, a.daily] : [a.daily, b.daily];

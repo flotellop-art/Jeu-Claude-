@@ -35,10 +35,10 @@ export const HELM_SCREENS = {
   },
 
   // `season` : c'est Noël, et un traîneau attend.
-  crossings({ helm, pair, seas, haul, route, noel, settings }, touch, day, season) {
+  crossings({ helm, pair, seas, haul, tandem, route, noel, settings }, touch, day, season) {
     const both = settings.mains === 'quatre';
     const book = both ? pair : helm;
-    const how = touch ? 'La barre se tient en bas de l’écran, ou à gauche s’il est couché. La lumière va où l’autre pose le doigt.' : 'La barre se tient aux flèches du clavier, la lumière à la souris. Avec une manette : un manche pour chacun.';
+    const how = touch ? 'L’un tient la barre, en bas de l’écran, ou à gauche s’il est couché. L’autre pose le doigt là où la lumière doit aller.' : 'L’un tient la barre, aux flèches du clavier. L’autre tient la lumière, à la souris. Avec une manette, chacun son manche.';
     const card = (id) => {
       const { name } = CROSSINGS[id];
       if (!isOpen(id, seas)) return `<li class="ferme"><b>${name}</b><small>S’ouvre avec ${SEAS[id].to ?? SEAS[id].name}</small></li>`;
@@ -47,10 +47,10 @@ export const HELM_SCREENS = {
     };
     const seasBoard = `<ul class="epreuves airs">${CROSSING_IDS.map(card).join('')}</ul>`;
     // La toute première fois, le chenal du Cap passe avant le reste.
-    const more = both ? '' : `<div class="cote">${season || noel.stars ? this.rideCard(noel) : ''}${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}</div>`;
-    this.show('panneau', `<section class="carte"><header><h2>À la barre</h2><p>${both ? `L’un tient la barre, l’autre tient la lumière, sur le même écran. ${how}` : 'La Bernique rentre au port, de nuit, au ras de l’eau. Suis la lumière, et rallume les bouées en passant tout près.'} ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></header>
+    const more = both ? this.haulCard(tandem, starsOfHelm(pair) > 0, true) : `<div class="cote">${season || noel.stars ? this.rideCard(noel) : ''}${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}</div>`;
+    this.show('panneau', `<section class="carte"><header><h2>À la barre</h2><p>${both ? how : 'La Bernique rentre au port, de nuit, au ras de l’eau. Suis la lumière, et rallume les bouées en passant tout près.'} ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></header>
       ${chips('mains', Object.entries(HANDS), both ? 'quatre' : 'deux')}
-      ${starsOfHelm(helm) ? more + seasBoard : seasBoard + more}
+      ${starsOfHelm(book) ? more + seasBoard : seasBoard + more}
       <div class="pile bas"><button class="gros" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
   },
 

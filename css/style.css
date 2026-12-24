@@ -770,6 +770,12 @@ button.veillee > :last-child { width: 20px; height: 20px; transform: scaleX(-1);
   .chiffres b { font-size: 24px; }
   .choix button { padding: 10px 12px 12px; gap: 3px; }
   .choix svg { width: 38px; height: 38px; }
+  .carte:has(.coque) { gap: 7px; }
+  .carte:has(.coque) h2 { font-size: 27px; }
+  .carte:has(.coque) header p { margin-top: 2px; font-size: 16px; line-height: 1.25; }
+  .carte:has(.coque) .choix svg { width: 30px; height: 30px; }
+  .carte:has(.coque) .choix button { font-size: 15px; line-height: 1.25; }
+  .coque svg { width: 22px; height: 22px; }
   #annonce, #annonce:has(.dangers) { padding: 44px 24px 0; }
   #annonce h2, #annonce.grande h2 { font-size: 38px; }
   #annonce p { margin-top: 6px; font-size: 18px; }

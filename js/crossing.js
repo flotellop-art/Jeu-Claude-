@@ -21,7 +21,7 @@ const SAID = {
   sapin: 'Un sapin !', recif: 'Récif !', toit: 'Un toit !', pic: 'Un pic !', iceberg: 'Iceberg !', pignon: 'Un pignon !', lave: 'Touché par la lave', etoile: 'Touché par une étoile', tourbillon: 'Recraché', sables: 'Enlisé', fente: 'Une fêlure !', geant: 'Dans la coque !',
 };
 // Les rencontres du large : ce qu'elles rapportent, et le conseil de la première fois.
-const GIFTS = { coque: 'coque réparée !', corne: 'un coup de corne !', elan: 'en avant toute !' };
+const GIFTS = { coque: 'coque réparée !', corne: 'un coup de corne !', eclat: 'un éclat de plus !', elan: 'en avant toute !' };
 const MEET = {
   geant: (sea) => `${linerOf(sea).name} coupe la route ! Passe derrière lui, là où ${linerOf(sea).gold}.`,
   fusee: () => 'Une fusée rouge : quelqu’un appelle à l’aide. Passe tout près du radeau pour le prendre à bord.',
@@ -42,7 +42,7 @@ export function makeHelm(app) {
 
   // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains. `ride` : en traîneau.
   function cast(sea, story, { haul, route, ride, pair = false } = {}) {
-    const hull = ride ? RIDE_HULL : pair ? PAIR_HULL : haul ? hullOf(haul) : HULL;
+    const hull = ride ? RIDE_HULL : haul ? hullOf(haul) : pair ? PAIR_HULL : HULL;
     app.run = { tale: 'barre', helm: { sea, haul, route, pair, ...(ride && { ride }) }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
     app.world.rig = (haul ?? route)?.parts ?? [];
     app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: hull }, { ...story, helm: true, pair });
@@ -54,14 +54,16 @@ export function makeHelm(app) {
 
   // --- Au long cours ------------------------------------------------------------------
 
+  // Deux livres de bord : les voyages en solitaire, et ceux à quatre mains.
+  const logbook = (pair = app.saved().settings.mains === 'quatre') => app.saved()[pair ? 'tandem' : 'haul'];
   function sail(haul) {
     app.rivals.clear();
     app.save();
     const { name, words } = CROSSINGS[haul.sea];
-    cast(haul.sea, { name: `Étape ${haul.leg + 1}`, text: `<em>${name}.</em> ${words}` }, { haul });
+    cast(haul.sea, { name: `Étape ${haul.leg + 1}`, text: `<em>${name}.</em> ${words}` }, { haul, pair: haul.pair });
   }
   function moored(night, haul) {
-    const { haul: book } = app.saved();
+    const book = logbook(haul.pair);
     const { sea } = haul;
     const { lit, hits, all, path, s, guest } = night.helm;
     const home = night.over === 'aube';
@@ -207,7 +209,7 @@ export function makeHelm(app) {
       } else if (e.type === 'repeche' || e.type === 'rattrape' || (e.type === 'merci' && e.gift)) {
         const p = at(8);
         ui.float({ repeche: 'Repêché', rattrape: 'Pincé', merci: 'Merci' }[e.type], p.x, p.y);
-        ui.hint(`${{ repeche: 'Il s’installe à l’arrière et sort ses outils', rattrape: 'Il lâche un ballot sur ton pont', merci: 'La baleine chante pour toi' }[e.type]} : ${GIFTS[e.gift]}`, 3600);
+        ui.hint(`${{ repeche: 'Il s’installe à l’arrière et sort ses outils', rattrape: 'Il lâche un ballot sur ton pont', merci: 'La baleine chante pour toi' }[e.type]} : ${GIFTS[e.gift === 'corne' && night.helm.pair ? 'eclat' : e.gift]}`, 3600);
       } else if (e.type === 'tantpis') ui.hint('« Pas grave ! Je prendrai le suivant. »', 3000);
       else if (e.type === 'echappe') ui.hint('Le contrebandier a filé entre deux rochers.', 2800);
       else if (e.type === 'rafale') ui.hint(`Rafale ! Elle pousse vers la ${e.a ? 'gauche' : 'droite'}.`, 2600);
@@ -264,23 +266,23 @@ export function makeHelm(app) {
       },
       // `suite` : le voyage gardé, sinon un nouveau.
       'long-cours': (which) => {
-        const { haul } = app.saved();
-        if (which !== 'suite' || !haul.run) {
+        const book = logbook();
+        if (which !== 'suite' || !book.run) {
           // Un voyage attend : on ne le jette pas d'un doigt qui glisse.
-          const b = haul.run && app.ui.screen.querySelector('[data-do="long-cours"]:not([data-arg])');
+          const b = book.run && app.ui.screen.querySelector('[data-do="long-cours"]:not([data-arg])');
           if (b && !b.dataset.sure) {
             b.dataset.sure = 1;
             b.textContent = 'Abandonner ce voyage ?';
             return;
           }
-          haul.run = setOff(open(), Math.floor(Math.random() * 2 ** 32));
-          return sail(haul.run);
+          book.run = setOff(open(), Math.floor(Math.random() * 2 ** 32), book === app.saved().tandem);
+          return sail(book.run);
         }
-        if (haul.run.offer) app.ui.haulPort({ haul: haul.run, feats: [] });
-        else sail(haul.run);
+        if (book.run.offer) app.ui.haulPort({ haul: book.run, feats: [] });
+        else sail(book.run);
       },
       monter: (id) => {
-        const { run } = app.saved().haul;
+        const { run } = logbook();
         if (run && equip(run, id)) sail(run);
       },
     },

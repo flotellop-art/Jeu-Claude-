@@ -446,7 +446,10 @@ test('l’écran des traversées montre le carnet de chacun : seul, ou à quatre
   show({ pair: { cap: it }, settings: { mains: 'quatre' } });
   assert.match(html, /L’un tient la barre/);
   assert.match(html, /11 bouées, 1:14/);
-  assert.doesNotMatch(html, /long-cours/);
+  assert.match(html, /et chacun son poste/, 'le long cours se fait aussi à deux');
+  assert.doesNotMatch(html, /traversee-jour/);
+  show({ settings: { mains: 'quatre' } });
+  assert.match(html, /Rentrez une fois au port/);
   show({ pair: { cap: it } });
   assert.doesNotMatch(html, /11 bouées/);
   assert.match(html, /data-do="mains" data-arg="quatre"/);

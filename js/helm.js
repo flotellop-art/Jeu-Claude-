@@ -8,14 +8,13 @@ import { SEAS, SEA_IDS } from './seas.js';
 import { BUOYS, START, WIDE, along, channel, layBuoys, progress } from './channel.js';
 import { PASSAGES, SCENES, stepFoe } from './passages.js';
 import { placeTwins } from './mirror.js';
-import { HULL, kitOf, legOf } from './haul.js';
+import { HULL, PAIR_HULL, kitOf, legOf } from './haul.js';
 import { kitFor, layRoute } from './dayroute.js';
 import { RIDE, SLEIGH, rideKit } from './sleighride.js';
 import { hullsOf, layEncounters, stepEncounters } from './encounters.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
-export { HULL } from './haul.js';
-export const PAIR_HULL = 4; // à quatre mains, un choc de plus
+export { HULL, PAIR_HULL } from './haul.js';
 export const CALLS = 2; // coups de corne
 const QUAY = { x: 0, y: 14.5 };
 const DARK = 7.4; // vitesse dans le noir, puis dans la lumière
@@ -80,6 +79,7 @@ export const HELM = {
     n.maxLives = (n.helm.pair ? PAIR_HULL : HULL) + kit.hull;
     n.lives = haul?.hull ?? n.maxLives;
     n.flash = n.mods.flashMax = CALLS + kit.calls;
+    n.burn = n.mods.burn * kit.heat;
     aimLamp(n, n.helm.light.x, n.helm.light.y);
     n.tale = { act: 'mer' };
   },
@@ -208,7 +208,7 @@ function lead(n, dt, mate) {
     light.x += ((goal.x - light.x) / d) * step;
     light.y += ((goal.y - light.y) / d) * step;
   }
-  aimLamp(n, light.x, light.y, 1.4, dt);
+  aimLamp(n, light.x, light.y, 1.4 * n.helm.kit.wide, dt);
 }
 function aimLamp(n, x, y, wide = 1.4, dt = 1) {
   const b = n.beam;
@@ -223,7 +223,7 @@ function remember(n, dt) {
   for (const r of n.reefs) {
     if (Math.abs(r.y - ship.y) > 90) continue;
     if (n.inLight(r, r.r * 1.6)) r.seen = 1;
-    else r.seen = Math.max(0.6 * clamp(1.6 - (dist(r, ship) - r.r) / (16 * kit.glow), 0, 1), r.seen - 0.13 * dt);
+    else r.seen = Math.max(0.6 * clamp(1.6 - (dist(r, ship) - r.r) / (16 * kit.glow), 0, 1), r.seen - (0.13 / kit.keep) * dt);
   }
 }
 

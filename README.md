@@ -92,7 +92,7 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 
 ![À la barre : le chenal du Cap, la route des vents, et les deux chenaux de la Mer miroir](docs/barre.jpg)
 
-« Au long cours » enchaîne ces traversées sans fin, avec la même coque. Chaque étape a son propre tracé, un peu plus serré et un peu plus rapide que la précédente. À chaque port, on fait une seule chose : réparer un cran, ou monter une pièce parmi trois. Il y en a treize, du grand safran au canard de bain, et chacune se voit sur le bateau. Les bouées donnent des clous, douze clous réparent la coque. Un voyage se garde d'un soir à l'autre, et neuf ports font le tour du monde.
+« Au long cours » enchaîne ces traversées sans fin, avec la même coque. Chaque étape a son propre tracé, un peu plus serré et un peu plus rapide que la précédente. À chaque port, on fait une seule chose : réparer un cran, ou monter une pièce parmi trois. Il y en a treize, du grand safran au canard de bain, et chacune se voit sur le bateau. Les bouées donnent des clous, douze clous réparent la coque. Un voyage se garde d'un soir à l'autre, et neuf ports font le tour du monde. Il se fait aussi à quatre mains, avec quatre pièces de plus pour celui qui tient la lumière : une loupe, une mèche, une ampoule et du phosphore.
 
 ![Au long cours : la Bernique avec toutes ses pièces, et une escale](docs/long-cours.jpg)
 
