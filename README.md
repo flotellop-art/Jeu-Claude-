@@ -297,6 +297,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/discs.js`, `js/radio.js`, `js/bedside.js`, `js/reader.js` : « Radio-Port », les disques, l'écoute, la veilleuse, et le lecteur qu'elle partage avec la boîte à musique.
 - `js/credits.js` : « Le générique », ce qui défile et comment les mots s'allument.
 - `js/daylight.js`, `js/shots.js`, `js/outlook.js`, `js/outlookview.js` : « La fenêtre », la place du soleil et de la lune, les prises de vue et leur enchaînement, l'écran, et le traîneau du 24.
+- `js/vigil.js` : les minuits du 25 décembre et du 1er janvier, le compte à rebours et les fusées, à « La fenêtre » comme à pied.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
