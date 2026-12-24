@@ -152,9 +152,11 @@ La veille de Noël, un paquet attend au pied du sapin. On peut le secouer et dev
 
 Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant. Sans un geste pendant douze secondes, les boutons s'effacent et la caméra se promène toute seule. « Veilleuse » éteint tout au bout d'un quart d'heure, d'une demi-heure ou d'une heure : la musique et la lumière baissent, l'écran devient noir et le téléphone peut dormir aussi.
 
-« La fenêtre », dans le carnet, laisse l'île allumée sur une tablette ou une télé. Il y fait l'heure qu'il est : la nuit, le petit jour, le plein jour, avec le soleil et la lune à leur vraie place dans le ciel. La caméra enchaîne des prises de vue lentes, de la galerie au ras des vagues, et change de mer de temps en temps. L'horloge est en bas, la cloche du port sonne les heures de la journée, et les boutons s'effacent quand on n'y touche pas. Le 24 décembre au soir, un traîneau passe devant la lune.
+« La fenêtre », dans le carnet, laisse l'île allumée sur une tablette ou une télé. Il y fait l'heure qu'il est : la nuit, le petit jour, le plein jour, avec le soleil et la lune à leur vraie place dans le ciel. La caméra enchaîne des prises de vue lentes, de la galerie au ras des vagues, et change de mer de temps en temps. L'horloge est en bas, la cloche du port sonne les heures de la journée, et les boutons s'effacent quand on n'y touche pas. Le 24 décembre au soir, un traîneau passe devant la lune. Ce soir-là et le 31, la dernière minute se compte, puis les cloches sonnent et des fusées montent derrière l'île pendant quatre minutes : dorées pour Noël, de toutes les couleurs pour l'an neuf.
 
 ![La fenêtre : le soir du 24 décembre, un coucher de soleil sur Ys, un matin de juillet, un après-midi dans la Mer de sable](docs/fenetre.jpg)
+
+![La fenêtre, à minuit passé de quelques secondes : l'an neuf au Cap, Noël à la Banquise](docs/minuit.jpg)
 
 « Le sommaire », au bas de l'accueil, tient tout le jeu sur une page, rangé par envie : vite fait, au calme, corsé, à plusieurs, à regarder. Il montre ce qu'on n'a jamais essayé, dit ce qui ouvre le reste, et choisit pour les indécis.
 

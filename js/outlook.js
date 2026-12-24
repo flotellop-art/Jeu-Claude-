@@ -4,9 +4,11 @@ import { SEAS, SEA_IDS, isOpen } from './seas.js';
 import { lightAt, momentOf, moonAt, sunAt, towards } from './daylight.js';
 import { Stroll, isSleighNight, traffic } from './shots.js';
 import { litOf, moonName, phaseAt } from './moon.js';
+import { firework } from './galas.js';
 import { onlyWakes } from './bedside.js';
 import { save, saved } from './save.js';
 
+const GOLDS = [[1, 0.8, 0.35], [1, 0.95, 0.85], [1, 0.45, 0.32]];
 const ALONE = 7; // secondes sans un geste avant que les boutons s'effacent
 const HIGHEST = 32; // la lune ne monte pas plus haut dans l'image, pour rester près de la tour
 
@@ -35,6 +37,16 @@ export function skyAt(date, choice = 'ici') {
   return { ...light, sun: high, moon: towards({ ...moon, height: up > 0 ? HIGHEST * (1 - Math.exp(-up / HIGHEST)) : up }), name: names.join(', ') };
 }
 export const clockOf = (d) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+// Les deux minuits où l'on veille. La dernière minute se compte, et l'on fête la suite.
+const VIGILS = { '11-25': { id: 'noel', word: () => 'Joyeux Noël !' }, '0-1': { id: 'an', word: (d) => `Bonne année ${d.getFullYear()} !` } };
+const PARTY = 4; // minutes de feu d'artifice
+export function vigilAt(date) {
+  const tomorrow = new Date(date.getTime() + 60_000);
+  const v = VIGILS[`${tomorrow.getMonth()}-${tomorrow.getDate()}`];
+  if (!v) return null;
+  if (date.getDate() !== tomorrow.getDate()) return { id: v.id, left: 60 - date.getSeconds(), word: '' };
+  return !date.getHours() && date.getMinutes() < PARTY ? { id: v.id, left: 0, word: v.word(date) } : null;
+}
 const dayOf = (d) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
 
 export function makeOutlook(app) {
@@ -57,7 +69,7 @@ export function makeOutlook(app) {
     // On arrive tout de suite à la bonne heure, sans voir le jour se lever d'un coup.
     [world.dawn, world.noon] = [world.dawnGoal, world.daylight.noon];
     world.hangMoon(1, 1);
-    on = { alone: 0, away: false, tick: 0, hour: date.getHours(), air: '', side: false };
+    on = { alone: 0, away: false, tick: 0, rocket: 0, hour: date.getHours(), air: '', side: false };
     on.stroll = new Stroll(world, { seed: date.getTime() % 1e6, eve: isSleighNight(date), next: nextSea });
     app.canvas.style.transition = 'none';
     listen();
@@ -112,8 +124,9 @@ export function makeOutlook(app) {
     classList.toggle('a-droite', on.side);
   }
   function tell(date) {
-    app.ui.set('guet-heure', clockOf(date));
-    app.ui.set('guet-jour', dayOf(date));
+    const { left, word } = vigilAt(date) ?? {};
+    app.ui.set('guet-heure', left && left <= 10 ? String(left) : clockOf(date));
+    app.ui.set('guet-jour', word || dayOf(date));
     app.ui.set('guet-ici', `${app.world.daylight.name} · ${SEAS[app.world.seaId].name}`);
   }
   // Une heure sonne à la cloche du port, sauf pendant qu'on dort. À minuit, le 25 décembre et le 1er janvier, elle carillonne.
@@ -121,9 +134,24 @@ export function makeOutlook(app) {
     const hour = date.getHours();
     if (hour === on.hour) return;
     on.hour = hour;
-    if (!hour && /^(11-25|0-1)$/.test(`${date.getMonth()}-${date.getDate()}`)) app.sound.event({ type: 'carillon' });
-    else if (hour > 7 && hour < 23) app.sound.event({ type: 'cloche', id: hour });
+    const vigil = vigilAt(date);
+    if (vigil) {
+      app.sound.event({ type: 'carillon' });
+      if (vigil.id === 'an') app.sound.event({ type: 'an' });
+    } else if (hour > 7 && hour < 23) app.sound.event({ type: 'cloche', id: hour });
     on.stroll.eve = isSleighNight(date);
+  }
+
+  // Au douzième coup, des fusées derrière l'île : à pleines brassées pour l'an neuf, une à une et dorées pour Noël.
+  function party(dt, { id, left }) {
+    on.stroll.vigil = true;
+    on.stroll.ask('veille');
+    if (left || (on.rocket -= dt) > 0) return;
+    on.rocket = id === 'an' ? 0.15 + Math.random() * 0.7 : 1.1 + Math.random() * 1.8;
+    const { x, z } = app.world.camera.position;
+    const a = Math.atan2(-z, -x) + (Math.random() - 0.5) * 2.2;
+    const far = 10 + Math.random() * 45;
+    firework(app.world, id === 'an' ? undefined : GOLDS[Math.floor(Math.random() * GOLDS.length)], [Math.cos(a) * far, 30 + Math.random() * 26, Math.sin(a) * far], id === 'an' ? 1.6 + Math.random() : 1.8);
   }
 
   function stir() {
@@ -178,9 +206,12 @@ export function makeOutlook(app) {
       }
       if (fade < 0.1) wear(); // l'horloge change de côté dans le noir
       tune();
-      if ((on.tick -= dt) > 0) return;
-      on.tick = 1;
       const date = app.now();
+      const vigil = vigilAt(date);
+      if (vigil) party(dt, vigil);
+      else on.stroll.vigil = false;
+      if ((on.tick -= dt) > 0) return;
+      on.tick = vigil ? 0.2 : 1;
       look(date);
       tell(date);
       strike(date);

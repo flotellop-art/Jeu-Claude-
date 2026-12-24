@@ -99,6 +99,11 @@ export const SHOTS = {
     return { ...cam, yaw: full.yaw + 0.55 * wrap(cam.yaw - full.yaw), pitch: full.pitch - 0.05 };
   } },
   // Comme un goéland.
+  // De plus loin que les navires, l'île en bas et tout le ciel au-dessus : les deux minuits où l'on veille.
+  veille: { secs: 300, when: (c) => c.vigil, cam(u, k, c) {
+    const a = k[0] * TAU + mix(-0.12, 0.12, u);
+    return aim(ring(a, 150, 6), [0, 0, 26], 25);
+  } },
   oiseau: { secs: 24, cam(u, k) {
     const a = k[0] * TAU + (k[1] < 0.5 ? 1 : -1) * 0.7 * u;
     return aim(ring(a, mix(46, 58, u), mix(64, 40, ease(u))), [0, 3, 3], 40);
@@ -146,7 +151,7 @@ export function clear(id, k, c) {
 // Le déroulement. `world` prête sa lampe, sa lune et son heure ; `next` donne la mer suivante, ou rien pour rester.
 export class Stroll {
   constructor(world, { seed = 1, next = () => null, eve = false, stay = STAY } = {}) {
-    Object.assign(this, { world, next, eve, stay, rand: makeRng(seed), bag: [], count: 0, fade: 0, t: 0, id: '', mark: null });
+    Object.assign(this, { world, next, eve, stay, vigil: false, rand: makeRng(seed), bag: [], count: 0, fade: 0, t: 0, id: '', mark: null });
     this.take('large');
     // Ce que le ciel a de rare ce soir passe en premier.
     this.wish = ['traineau', 'soleil', 'lune'].find((id) => this.fits(id)) ?? null;
@@ -156,7 +161,7 @@ export class Stroll {
     const { x, y, z } = world.moonDisc;
     const far = Math.hypot(x, y, z);
     const sun = world.daylight?.sun;
-    return { lamp: world.lampHeight, moon: [x / far, z / far, y / far], sun: sun && [sun[0], sun[2], sun[1]], time: world.time, sea: world.seaId, room: Math.max(0.35, Math.min(1, world.w / world.h / 1.4)), dawn: world.dawnGoal, eve: this.eve, mark: this.mark };
+    return { lamp: world.lampHeight, moon: [x / far, z / far, y / far], sun: sun && [sun[0], sun[2], sun[1]], time: world.time, sea: world.seaId, room: Math.max(0.35, Math.min(1, world.w / world.h / 1.4)), dawn: world.dawnGoal, eve: this.eve, vigil: this.vigil, mark: this.mark };
   }
   // Quelqu'un qu'on voie bien depuis la mer, et de quel côté se mettre. Rien quand il n'y a personne dehors.
   spot() {
@@ -201,6 +206,12 @@ export class Stroll {
     return null;
   }
   // La prise en cours s'éteint tout de suite ; `voyage` pour changer aussi de mer.
+  // On veut cette prise-là, dès que l'image s'est éteinte.
+  ask(id) {
+    if (this.id === id) return;
+    this.wish = id;
+    this.hurry();
+  }
   hurry(voyage = false) {
     this.end = Math.min(this.end, this.t + FADE * Math.min(1, this.fade));
     this.voyage ||= voyage;
