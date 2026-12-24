@@ -67,7 +67,7 @@ import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
 import { isEve } from './noel.js';
 import { decorFor, feastOn } from './feasts.js';
-import { freshPaints, swatch } from './paint.js';
+import { paintNews } from './paint.js';
 import { current, freshPages } from './almanac.js';
 import { closeDay } from './today.js';
 import { contentsFor } from './contents.js';
@@ -903,7 +903,7 @@ function meetKeepers() {
 function findPaints() {
   for (const p of freshPages(saved(), today())) newFeats.push({ page: p.id, name: p.name, icon: 'almanach' });
   if (closeDay(saved(), today())) newFeats.push({ full: true, name: 'Quatre sur quatre', icon: 'almanach' });
-  for (const p of freshPaints(saved())) newFeats.push({ paint: p.id, name: p.name, svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>` });
+  newFeats.push(...paintNews(saved()));
 }
 
 // Les seconds pouvoirs des gardiens.
@@ -1429,7 +1429,7 @@ const actions = {
   // Ce qui s'est fait sans finir une partie, un air composé ou une tour repeinte, compte à l'ouverture.
   almanach: (id) => {
     const fresh = freshPages(saved(), today()).map((p) => p.id);
-    for (const p of freshPaints(saved())) ui.toast({ svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>`, name: p.name, label: 'Teinte à essayer' });
+    for (const p of paintNews(saved())) ui.toast(p);
     save();
     if (!id) leaf = ui.screen.classList.contains('titre') ? 'titre' : 'carnet';
     ui.almanac(saved(), id ?? fresh[0] ?? current(saved()).id, fresh, leaf);

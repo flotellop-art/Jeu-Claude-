@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COATS, LIGHTS, coatOf, earned, freshPaints, lampOf, lightNow, progress, swatch } from '../js/paint.js';
+import { COATS, LIGHTS, coatOf, earned, freshPaints, lampOf, lightNow, paintNews, progress, swatch } from '../js/paint.js';
 import { CROSSING_IDS, TOP_WAKES } from '../js/helm.js';
 import { FEATS } from '../js/feats.js';
 import { WONDERS } from '../js/upgrades.js';
@@ -86,4 +86,15 @@ test('chaque robe habille la tour de chaque mer', () => {
 test('chaque mer a sa carte postale', async () => {
   const { HELLO } = await import('../js/greetings.js');
   assert.deepEqual(Object.keys(HELLO).sort(), [...SEA_IDS].sort());
+});
+
+test('beaucoup de teintes d’un coup s’annoncent en une ligne', () => {
+  const few = paintNews(complete({ feats: { port: 1, canot: 1, parfaite: 1 } }));
+  assert.deepEqual(few.map((p) => [p.name, p.label]), [['Blanc d’écume', 'Teinte à essayer'], ['Clair de lune', 'Teinte à essayer']]);
+  const data = complete({});
+  for (const p of ALL) if (typeof p.need === 'string') data.feats[p.need] = 1;
+  const lot = paintNews(data);
+  assert.equal(lot.length, 1);
+  assert.match(lot[0].name, /^\d+ teintes$/);
+  assert.deepEqual(paintNews(data), []);
 });

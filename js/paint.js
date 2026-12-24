@@ -126,6 +126,14 @@ export function freshPaints(data) {
   return list;
 }
 
+// Les mêmes, prêtes à s'afficher. Une partie reprise d'ailleurs en gagne vingt d'un coup : elles tiennent alors en une ligne.
+export function paintNews(data) {
+  const list = freshPaints(data);
+  const dot = (p) => `<i class="teinte" style="--teinte: ${swatch(p)}"></i>`;
+  if (list.length > 4) return [{ paint: 'plusieurs', name: `${list.length} teintes`, svg: dot(list[0]), label: 'À essayer sur l’île' }];
+  return list.map((p) => ({ paint: p.id, name: p.name, svg: dot(p), label: 'Teinte à essayer' }));
+}
+
 // La couleur de la lumière à cet instant, écrite dans `out`.
 export function lightNow(light, t, out = []) {
   if (!light.tour) return Object.assign(out, light.color);

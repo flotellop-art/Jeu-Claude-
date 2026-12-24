@@ -357,7 +357,10 @@ export class World {
     falling.uAspect.value = this.w / this.h;
     // Elle tient au sol pendant la bataille, et au Cap à Noël. Elle a fondu quand une nuit commence, ou quand on repeint la tour.
     const white = this.snowing || (this.noel && this.seaId === 'cap' && !night && !this.cradle) ? 1 : 0;
-    shared.uWhite.value = clamp01(shared.uWhite.value + (white ? 0.45 : -0.7) * dt);
+    // En arrivant sur une autre mer, on la trouve déjà blanche.
+    const there = this.whiteAt === this.seaId;
+    this.whiteAt = this.seaId;
+    shared.uWhite.value = there ? clamp01(shared.uWhite.value + (white ? 0.45 : -0.7) * dt) : white;
     this.rain.visible = Math.max(falling.uRain.value, falling.uSnow.value, falling.uAsh.value) > 0.02;
     // Par ciel dégagé, la lune trace une route sur l'eau, ailleurs chaque nuit.
     const road = this.seaU.uRoad.value;

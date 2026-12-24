@@ -6,7 +6,7 @@ import { Crowd, Walkers } from './seekview.js';
 import { Legs } from './legs.js';
 import { VILLAGE, viewOf } from './village.js';
 import { wrap } from './space.js';
-import { freshPaints, swatch } from './paint.js';
+import { paintNews } from './paint.js';
 import { PER_ISLE } from './lost.js';
 import { Treasure } from './trinkets.js';
 import { save, saved } from './save.js';
@@ -144,7 +144,7 @@ export function makeFolk(app) {
       ui.errandDone(e.done, PER_ISLE);
       walkers.hop(e.errand.id);
       app.sound.event({ type: 'bien-rendu' }, null);
-      for (const p of freshPaints(saved())) ui.toast({ svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>`, name: p.name, label: 'Teinte à essayer' });
+      for (const p of paintNews(saved())) ui.toast(p);
     }
   }
 

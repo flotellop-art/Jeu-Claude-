@@ -567,7 +567,7 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? 'Teinte à essayer' : f.page ? 'Page finie' : f.full ? 'Journée pleine' : 'Exploit');
+    const kind = (f) => (f.keeper ? 'Nouveau gardien' : f.art ? 'Second pouvoir' : f.paint ? f.label : f.page ? 'Page finie' : f.full ? 'Journée pleine' : 'Exploit');
     return `<div class="possede gagnes">${list.map((f) => `<span>${f.svg ?? ICONS[f.icon]}<em>${kind(f)}<b>${f.name}</b></em></span>`).join('')}</div>`;
   }
 
