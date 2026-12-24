@@ -10,6 +10,7 @@ import { FLEET } from '../js/fleet.js';
 import { complete } from '../js/save.js';
 import { merge } from '../js/merge.js';
 import { makeRng } from '../js/rng.js';
+import { MEETS, shotKey } from '../js/safari.js';
 import { Night, boundsFor } from '../js/sim.js';
 import { modsFrom } from '../js/upgrades.js';
 
@@ -110,4 +111,26 @@ test('le code à copier laisse les journaux derrière lui', () => {
   assert.equal(out.seas.cap.run.news, undefined);
   assert.equal(out.seas.cap.run.night, 3);
   assert.deepEqual(complete(out).press, []);
+});
+
+test('une photo livrée a son édition spéciale, quel que soit le sujet', () => {
+  const titles = new Set();
+  for (const [sea, list] of Object.entries(MEETS)) {
+    for (const { id } of list) {
+      for (const keeper of Object.keys(KEEPERS)) {
+        const issue = readIssue({ kind: 'une', shot: shotKey(sea, id), sea, keeper, won: true, at: 1, day: '2026-12-24', no: 3, night: 2, saved: 12, score: 31, seed: titles.size * 7 + keeper.length });
+        assert.deepEqual(readIssue(JSON.parse(JSON.stringify(issue))), issue);
+        const page = edition(issue);
+        for (const w of words(page)) {
+          assert.ok(typeof w === 'string' && w.length > 0, id);
+          assert.doesNotMatch(w, /undefined|NaN|\bnull\b|['"]/, `${id} : ${w}`);
+        }
+        assert.ok(page.title.length <= 44 && page.lead.length <= 330, `${id} : ${page.lead.length} signes`);
+        assert.equal(new Set(page.columns.map(([head]) => head)).size, 3);
+        titles.add(page.title);
+      }
+    }
+  }
+  assert.equal(titles.size, new Set(Object.values(MEETS).flat().map((m) => m.id)).size, 'un titre par sujet');
+  assert.equal(readIssue({ kind: 'une', shot: 'cap-licorne', sea: 'cap', keeper: 'nour', day: '2026-12-24' }), null);
 });

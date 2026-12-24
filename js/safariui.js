@@ -25,8 +25,8 @@ export const SAFARI_SCREENS = {
   // L'entrée, parmi les épreuves.
   safariCard: (album) => door('chasse', ICONS.appareil, 'La chasse aux images', 'Au petit matin, un tour en mer, l’appareil photo à la main.', starsOf(starsInAlbum(album), TOP_SHOTS)),
 
-  // `order` : la commande du jour, `done` si elle est livrée.
-  photoAlbum({ album, seas }, { order, done }) {
+  // `order` : la commande du jour, `done` si elle est livrée. `front` : le rang de son édition spéciale au kiosque, ou -1.
+  photoAlbum({ album, seas }, { order, done, front }) {
     const tile = (sea, id) => {
       const name = nameOf(id);
       if (!taken(album, sea, id)) return `<li class="absente"><span>${ICONS.appareil}</span><b>${name}</b></li>`;
@@ -39,9 +39,9 @@ export const SAFARI_SCREENS = {
       return `<section id="photos-${sea}"><h3>${SEAS[sea].name}</h3>${open ? `<ul class="tirages">${MEETS[sea].map(({ id }) => tile(sea, id)).join('')}</ul><button class="gros" data-do="chasse-partir" data-arg="${sea}">Embarquer</button>` : '<p class="ferme">On y embarque quand la mer s’ouvre.</p>'}</section>`;
     };
     const n = shotsInAlbum(album);
-    const wish = done ? `${nameOf(order.id)} : trois étoiles, livrées ce matin. La prochaine demain.` : `${nameOf(order.id)}, ${SEAS[order.sea].name}. Trois étoiles, sinon la une sera encore une recette.`;
+    const wish = done ? `${nameOf(order.id)} : trois étoiles, livrées ce matin. ${front < 0 ? 'La prochaine demain.' : 'La voici à la une.'}` : `${nameOf(order.id)}, ${SEAS[order.sea].name}. Trois étoiles, sinon la une sera encore une recette.`;
     this.show('panneau', `<section class="carte"><header><h2>La chasse aux images</h2><p>Le jour se lève et la Bernique fait le tour de l’île. Six rendez-vous par mer, ${FILM} vues par pellicule. ${n ? `${plural(n, 'photo', 'photos')} sur ${SHOTS}, ${plural(starsInAlbum(album), 'étoile', 'étoiles')}.` : 'L’album est vide.'}</p></header>
-      <button class="veillee" data-do="chasse-partir" data-arg="${order.sea}">${ICONS.gazette}<span><b>La commande du jour</b>${wish}${album.une.n ? `<em>${plural(album.une.n, 'photo à la une', 'photos à la une')}</em>` : ''}</span>${chevronSvg}</button>
+      <button class="veillee" ${done && front >= 0 ? `data-do="gazette" data-arg="${front}"` : `data-do="chasse-partir" data-arg="${order.sea}"`}>${ICONS.gazette}<span><b>La commande du jour</b>${wish}${album.une.n ? `<em>${plural(album.une.n, 'photo à la une', 'photos à la une')}</em>` : ''}</span>${chevronSvg}</button>
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`photos-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}
       <div class="pile bas"><button class="gros" data-do="epreuves" data-retour>Retour aux épreuves</button></div></section>`);
@@ -112,10 +112,10 @@ export const SAFARI_SCREENS = {
       if (!shot) return `<li class="absente"><span>${ICONS.appareil}</span><b>${nameOf(id)}</b><small>Manqué</small></li>`;
       return `<li><button data-do="chasse-voir" data-arg="${shotKey(sea, id)}"><span data-tirage="${id}">${shot.tower ? `<u>${lampSvg}</u>` : ''}${news[id] ? `<em>${news[id] === 'neuve' ? 'Nouvelle' : 'Meilleure'}</em>` : ''}</span><b>${nameOf(id)}</b>${stars(shot.stars)}<small>${shot.words}</small></button></li>`;
     };
-    this.show('panneau jour', `<section class="carte"><header><h2>La planche-contact</h2><p>${plural(total, 'étoile', 'étoiles')} sur ${order.length * 3}. ${VERDICTS.find(([n]) => total >= n)[1]}</p>${front ? `<p><b>La commande du jour est livrée : ${lower(nameOf(front))} fera la une demain.</b></p>` : ''}</header>
+    this.show('panneau jour', `<section class="carte"><header><h2>La planche-contact</h2><p>${plural(total, 'étoile', 'étoiles')} sur ${order.length * 3}. ${VERDICTS.find(([n]) => total >= n)[1]}</p>${front ? `<p><b>La commande du jour est livrée : ${lower(nameOf(front))}, à la une !</b></p>` : ''}</header>
       <ul class="tirages">${order.map(tile).join('')}</ul>
       ${this.feats(feats)}
-      <div class="pile"><button class="gros" data-do="chasse-partir" data-arg="${sea}">Repartir en mer</button><button class="fin" data-do="chasse" data-retour>L’album</button></div></section>`);
+      <div class="pile">${front ? '<button class="gros" data-do="gazette" data-arg="0">Voir la une</button>' : ''}<button class="${front ? 'fin' : 'gros'}" data-do="chasse-partir" data-arg="${sea}">Repartir en mer</button><button class="fin" data-do="chasse" data-retour>L’album</button></div></section>`);
     for (const [id, { image }] of best) this.screen.querySelector(`[data-tirage="${id}"]`)?.prepend(image);
   },
 };

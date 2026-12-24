@@ -87,13 +87,15 @@ export function makeSafari(app) {
     on.over = true;
     app.ui.hint('');
     const shots = [...best.values()];
-    const news = paste(saved().album, sea, shots, (shot) => {
+    const small = (shot) => {
       const c = document.createElement('canvas');
       c.width = c.height = PRINT;
       c.getContext('2d').drawImage(shot.image, 0, 0, PRINT, PRINT);
       return c.toDataURL('image/jpeg', 0.8);
-    });
+    };
+    const news = paste(saved().album, sea, shots, small);
     const front = deliver(saved().album, app.today(), order(), sea, shots) && order().id;
+    if (front) app.special(shotKey(sea, front), small(best.get(front)));
     save();
     const feats = app.news;
     feats.length = 0;
@@ -117,7 +119,8 @@ export function makeSafari(app) {
   Object.assign(actions, {
     chasse: () => {
       leave();
-      app.ui.photoAlbum(saved(), { order: order(), done: delivered(saved().album, app.today()) });
+      const today = app.today();
+      app.ui.photoAlbum(saved(), { order: order(), done: delivered(saved().album, today), front: saved().press.findIndex((it) => it.shot && it.day === today) });
     },
     'chasse-partir': (sea) => {
       const { world, ui } = app;

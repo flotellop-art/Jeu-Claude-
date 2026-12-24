@@ -849,7 +849,7 @@ export class UI {
     this.keeps(d.querySelector('.gros'), keep);
   }
   newsstand(list) {
-    this.show('panneau', `<section class="carte etroite"><header><h2>La Gazette du port</h2><p>Une édition après chaque partie. Le kiosque garde les douze dernières.</p></header>
+    this.show('panneau', `<section class="carte etroite"><header><h2>La Gazette du port</h2><p>Une édition après chaque partie, et une spéciale quand ta photo fait la une. Le kiosque garde les douze dernières.</p></header>
       <div class="plis">${list.map(({ i, no, title, place, day }) => `<button data-do="gazette" data-arg="${i}">${ICONS.gazette}<span>${title}<small>Nº ${no}, ${day}. ${place}</small></span></button>`).join('')}</div>
       <div class="pile bas"><button class="gros" data-do="carnet" data-retour>Retour</button></div></section>`);
   }

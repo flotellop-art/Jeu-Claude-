@@ -59,7 +59,8 @@ function fill(c, text, room, tall, sizes, gap) {
 }
 
 // La photo en trame, comme dans un vrai journal : des points d'encre, plus gros là où il fait sombre.
-function halftone(photo) {
+// `crisp` : un sujet à faire ressortir de la mer. Le bleu compte moins, et chaque point se compare à ses voisins.
+function halftone(photo, crisp) {
   const [w, h] = [photo.width, photo.height];
   const step = 4;
   const [cols, rows] = [Math.ceil(w / step) + 1, Math.ceil(h / step) + 1];
@@ -68,8 +69,20 @@ function halftone(photo) {
   const s = small.getContext('2d', { willReadFrequently: true });
   s.imageSmoothingQuality = 'high';
   s.drawImage(photo, 0, 0, cols, rows);
-  const { data } = s.getImageData(0, 0, cols, rows);
-  const light = Array.from({ length: cols * rows }, (_, i) => data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11);
+  const grays = (red, green, blue) => {
+    const { data } = s.getImageData(0, 0, cols, rows);
+    return Array.from({ length: cols * rows }, (_, i) => data[i * 4] * red + data[i * 4 + 1] * green + data[i * 4 + 2] * blue);
+  };
+  const tones = crisp ? [0.55, 0.45, 0] : [0.3, 0.59, 0.11];
+  let light = grays(...tones);
+  if (crisp) {
+    const blur = document.createElement('canvas');
+    blur.width = blur.height = 9;
+    blur.getContext('2d').drawImage(small, 0, 0, 9, 9);
+    s.drawImage(blur, 0, 0, cols, rows);
+    const around = grays(...tones);
+    light = light.map((v, i) => v + (v - around[i]) * 0.9 - around[i] * 0.35);
+  }
   // La nuit est sombre : on étale les gris, sinon tout serait noir.
   const order = light.slice().sort((a, b) => a - b);
   const [low, high] = [order[Math.floor(order.length * 0.03)], order[Math.floor(order.length * 0.985)]];
@@ -82,7 +95,7 @@ function halftone(photo) {
   c.beginPath();
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      const v = Math.max(0, Math.min(1, (light[y * cols + x] - low) / (high - low || 1))) ** 0.62;
+      const v = Math.max(0, Math.min(1, (light[y * cols + x] - low) / (high - low || 1))) ** (crisp ? 0.46 : 0.62);
       const r = step * 0.74 * Math.sqrt(1 - v * 0.96);
       const [px, py] = [x * step + (y % 2 ? step / 2 : 0), y * step];
       c.moveTo(px + r, py);
@@ -120,8 +133,8 @@ function paper(c, w, h, seed) {
   c.fillRect(0, 0, w, h);
 }
 
-// `photo` : un canvas aux dimensions de PLATE.
-export async function printGazette(issue, photo) {
+// `photo` : un canvas aux dimensions de PLATE. `caption` : ce qu'on écrit dessous, si ce n'est pas la légende de l'édition.
+export async function printGazette(issue, photo, caption = '') {
   await Promise.all([document.fonts?.load(`60px ${TITLE}`), document.fonts?.load(`30px ${TEXT}`), document.fonts?.load(`600 30px ${TEXT}`)]);
   const page = edition(issue);
   const { w, h, edge } = PAGE;
@@ -153,7 +166,7 @@ export async function printGazette(issue, photo) {
   // La une
   c.textAlign = 'center';
   const head = fit(c, page.title, wide, 2, [96, 88, 80, 72, 66, 60], TITLE);
-  let y = write(c, head.lines, w / 2, 232 + head.size * 1.12, head.size * 1.05) - head.size * 1.05;
+  let y = write(c, even(c, page.title, wide), w / 2, 232 + head.size * 1.12, head.size * 1.05) - head.size * 1.05;
   c.fillStyle = FADED;
   face(c, 33, TEXT, 'italic');
   y = write(c, even(c, page.deck, wide - 60), w / 2, y + 60, 42) - 42;
@@ -162,14 +175,14 @@ export async function printGazette(issue, photo) {
   // La photo à gauche, le grand article à droite
   y += 34;
   const [pw, ph] = PLATE;
-  c.drawImage(halftone(photo), edge, y, pw, ph);
+  c.drawImage(halftone(photo, !!issue.shot), edge, y, pw, ph);
   c.lineWidth = 2;
   c.strokeStyle = INK;
   c.strokeRect(edge, y, pw, ph);
   c.textAlign = 'left';
   c.fillStyle = FADED;
   face(c, 23, TEXT, 'italic');
-  const under = write(c, wrap(c, page.caption, pw), edge, y + ph + 30, 28);
+  const under = write(c, wrap(c, caption || page.caption, pw), edge, y + ph + 30, 28);
   c.fillStyle = INK;
   const lx = edge + pw + 30;
   const table = 196;

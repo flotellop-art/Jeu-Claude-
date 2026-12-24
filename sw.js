@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-b0c309521a60';
+const CACHE = 'le-phare-e7a2a7eaa167';
 const FILES = [
   './',
   'index.html',
@@ -167,6 +167,7 @@ const FILES = [
   'js/sandview.js',
   'js/save.js',
   'js/scene.js',
+  'js/scoop.js',
   'js/seachart.js',
   'js/seas.js',
   'js/seasons.js',

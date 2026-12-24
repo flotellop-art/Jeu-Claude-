@@ -160,9 +160,11 @@ Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf 
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
-Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions.
+Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions. Livrer la commande du jour de « La chasse aux images » en sort une spéciale : la photo du joueur fait la une, avec un titre pour chacun des cinquante-trois sujets.
 
 ![La Gazette du port : trois éditions, deux victoires et une défaite](docs/gazette.jpg)
+
+![Trois éditions spéciales : une méduse, un dauphin et un dirigeable à la une](docs/une.jpg)
 
 Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, bêtes, maîtres et objets du jeu, qui s'y rangent à mesure qu'on les croise. Chacun se regarde de près sur sa mer, la nuit, à l'aube ou en plein jour, et prend la pose : on tourne autour au doigt, on pince pour s'approcher.
 
@@ -263,7 +265,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
 - `js/visitors.js`, `js/errands.js`, `js/errandview.js` : les visiteurs de l'aube, leurs marchés, et ce qu'ils déposent dans la nuit suivante.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
-- `js/gazette.js`, `js/gazetteview.js`, `js/press.js` : « La Gazette du port », ce qu'elle raconte, son impression, et le kiosque.
+- `js/gazette.js`, `js/scoop.js`, `js/gazetteview.js`, `js/press.js` : « La Gazette du port », ce qu'elle raconte, l'édition spéciale d'une photo, son impression, et le kiosque.
 - `js/feasts.js`, `js/decor.js`, `js/festive.js` : le calendrier des fêtes, leurs décors et leur mise en scène.
 - `js/facade.js`, `js/ravalement.js`, `js/nacelle.js` : peindre la tour soi-même, les règles et les pochoirs, le chantier et ses écrans, le peintre dans sa nacelle.
 - `js/paint.js`, `js/postcard.js`, `js/greetings.js` : robes du phare, couleurs de sa lumière, carte postale et ce qu'on y écrit.

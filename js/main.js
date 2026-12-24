@@ -1033,6 +1033,7 @@ const globe = makeGlobe({
 const safari = makeSafari({
   canvas,
   today,
+  special: (...shot) => press.special(...shot),
   get mode() { return mode; },
   set mode(m) { mode = m; },
   get touch() { return pointer.touch; },

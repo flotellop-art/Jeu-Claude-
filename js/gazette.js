@@ -7,6 +7,7 @@ import { VISITORS } from './visitors.js';
 import { SHIPS } from './nights.js';
 import { fmt, minutes, plural } from './text.js';
 import { makeRng, mixSeed } from './rng.js';
+import { isShot, scoop } from './scoop.js';
 
 export const ISSUES_MOST = 12;
 const NIGHTS_KEPT = 14; // les veilles sans fin ne gardent que leurs dernières nuits
@@ -23,6 +24,7 @@ export function newsOf(night, ships, nameOf, visitor = '', oddity = '') {
   };
 }
 // `kind` : '' pour une partie, 'tour' pour la Tournée (`night` compte alors les phares rallumés), 'rush' pour la Grande Veille (les maîtres renvoyés).
+// 'une' est l'édition spéciale d'une photo, `shot` : voir scoop.js.
 export const issueOf = (run, { won, at, day, no, kind = '', night = run.night, time = 0 }) => ({
   at, no, day, kind, night, time, sea: run.sea, keeper: run.keeper, won: !!won, score: run.score,
   saved: run.stats.saved, lost: run.stats.lost, kills: run.stats.kills, seed: run.seed, news: (run.news ?? []).slice(-NIGHTS_KEPT),
@@ -39,8 +41,10 @@ export function readIssue(raw) {
     x: (Array.isArray(n.x) ? n.x : []).filter(Array.isArray).slice(0, 2).map((p) => [word(p[0]), word(p[1])]).filter(([name]) => name),
     b: Array.isArray(n.b) && word(n.b[0]) ? [word(n.b[0]), word(n.b[1])] : null, v: own(VISITORS, n.v) ? n.v : '', o: own(ODDITIES, n.o) ? n.o : '',
   }));
+  const shot = raw.kind === 'une' && isShot(raw.shot) ? raw.shot : '';
+  if (raw.kind === 'une' && !shot) return null;
   return {
-    at: count(raw.at, 1e15), no: count(raw.no), day: raw.day, kind: own(TRIPS, raw.kind) ? raw.kind : '', night: count(raw.night, 9999), time: count(raw.time, 1e5), sea: raw.sea, keeper: raw.keeper, won: !!raw.won, score: count(raw.score, 1e9),
+    at: count(raw.at, 1e15), no: count(raw.no), day: raw.day, kind: shot ? 'une' : own(TRIPS, raw.kind) ? raw.kind : '', shot, night: count(raw.night, 9999), time: count(raw.time, 1e5), sea: raw.sea, keeper: raw.keeper, won: !!raw.won, score: count(raw.score, 1e9),
     saved: count(raw.saved), lost: count(raw.lost), kills: count(raw.kills), seed: count(raw.seed, 2 ** 32), news,
   };
 }
@@ -232,6 +236,12 @@ const fill = (s, name) => s.replaceAll('{n}', name);
 export function edition(issue) {
   const { sea, keeper, won, night, saved, lost, kills, news, seed } = issue;
   const rand = makeRng(mixSeed(seed, night * 31 + saved));
+  const rest = () => ({ ads: rand.shuffle(ADS.slice()).slice(0, 2), sky: rand.pick(SKIES), stars: rand.shuffle(STARS.slice()).slice(0, 2) });
+  if (issue.shot) {
+    const page = scoop(issue, rand);
+    page.columns.push(rand.pick(FILLER));
+    return { ...page, price: rand.pick(PRICES), ...rest() };
+  }
   const { name: here, victory } = SEAS[sea];
   const clean = won && !lost;
   const trip = own(TRIPS, issue.kind);
@@ -277,7 +287,6 @@ export function edition(issue) {
   return {
     title, deck, lead, columns,
     figures: trip ? trip.figures(issue) : [['Rentrés', fmt(saved)], ['Naufrages', fmt(lost)], ['Monstres chassés', fmt(kills)], ['Points', fmt(issue.score)]],
-    place: trip?.place ?? here, price: rand.pick(PRICES), caption: rand.pick(CAPTIONS[won ? 'won' : 'lost']),
-    ads: rand.shuffle(ADS.slice()).slice(0, 2), sky: rand.pick(SKIES), stars: rand.shuffle(STARS.slice()).slice(0, 2),
+    place: trip?.place ?? here, price: rand.pick(PRICES), caption: rand.pick(CAPTIONS[won ? 'won' : 'lost']), ...rest(),
   };
 }
