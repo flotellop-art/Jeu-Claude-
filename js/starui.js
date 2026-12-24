@@ -62,7 +62,7 @@ export const STAR_SCREENS = {
     };
     const part = (id) => `<section id="voute-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="astres">${skiesOf(id).map(tile).join('')}</ul>` : '<p class="ferme">Son ciel s’ouvre avec la mer.</p>'}</section>`;
     const n = traced(voute);
-    this.show('panneau', `<section class="carte"><header><h2>Nuit claire</h2><p>Pas un nuage, pas un navire. Trace chaque constellation d’un seul trait, sans repasser deux fois au même endroit. ${n} sur ${SKY_IDS.length}.</p></header>
+    this.show('panneau', `<section class="carte"><header><h2>Nuit claire</h2><p>Pas un nuage, pas un navire. Trace chaque constellation d’un seul trait, sans repasser deux fois au même endroit : elle restera au ciel de l’île. ${n} sur ${SKY_IDS.length}.</p></header>
       <section class="hasards"><h3>Un ciel au hasard</h3><p>Jamais deux fois le même${voute.hasard ? `. Tu en as tracé ${voute.hasard}` : ''}.</p>
         <div class="puces">${['Petit', 'Moyen', 'Grand'].map((name, i) => `<button data-do="ciel-hasard" data-arg="${i}">${name}</button>`).join('')}<button data-do="ciel-jour">Celui du jour${voute.jour === today ? ' ✓' : ''}</button></div></section>
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`voute-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
@@ -89,13 +89,14 @@ export const STAR_SCREENS = {
     if (p) p.textContent = steps ? `${steps} sur ${most}` : `${most} traits`;
   },
 
-  skyDone({ sky, kind, helped }, next, feats) {
+  // `first` : la toute première. On dit où la revoir.
+  skyDone({ sky, kind, helped }, next, feats, first) {
     const { screen } = this;
     screen.classList.add('finie');
     const text = sky.text ?? PRAISE[sky.seed % PRAISE.length];
     screen.querySelector('header').innerHTML = typo(`<h2>${sky.name}</h2><p>${text}</p>${this.feats(feats)}`);
     screen.querySelector('.manoeuvres').outerHTML = `<div class="pile suite">${next ? `<button class="gros" data-do="constellation" data-arg="${next}">La suivante</button>` : kind === 'jour' ? '' : `<button class="gros" data-do="ciel-hasard" data-arg="${sky.size}">Un autre ciel</button>`}<button class="${kind === 'jour' ? 'gros' : 'fin'}" data-do="voutes" data-retour>Toutes les constellations</button></div>`;
-    if (helped) return;
-    screen.querySelector('header').insertAdjacentHTML('beforeend', '<p class="seul">★ Sans indice</p>');
+    const note = first ? 'Elle restera au ciel, au-dessus de l’île.' : helped ? '' : '★ Sans indice';
+    if (note) screen.querySelector('header').insertAdjacentHTML('beforeend', `<p class="seul">${note}</p>`);
   },
 };

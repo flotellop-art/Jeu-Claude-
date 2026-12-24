@@ -40,6 +40,7 @@ import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
 import { Cradle } from './nacelle.js';
+import { SkyMarks } from './skymarks.js';
 
 const { shared, waveAt } = S;
 // L'anneau qui part du phare quand un pouvoir se déclenche.
@@ -157,6 +158,7 @@ export class World {
     this.glow = new Particles(this.scene, true);
     this.arts = newArts();
     this.helm = newHelm();
+    this.marks = new SkyMarks(this.scene);
     this.breeze = new Breeze();
     this.breeze.hang(this);
     this.bakeField([]);
@@ -341,6 +343,7 @@ export class World {
       this.moonlit = night;
       road.set(0, -(night.reefs[0]?.x ?? 14));
     }
+    this.marks.update(this.seaId, this.gazing || (this.view > 0.7 && !this.helm.chase) ? 0 : (1 - this.dawn) * (night && veiled ? 0.15 : night ? 0.6 : 1), dt);
     const aurora = this.skyMat.uniforms.uAurora;
     aurora.value += ((sky.aurora ?? (this.seaId === 'glace' && !night ? 1 : 0)) - aurora.value) * ease;
     // Les mouettes sortent avec le jour.

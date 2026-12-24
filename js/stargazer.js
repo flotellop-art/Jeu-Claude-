@@ -77,8 +77,10 @@ export function makeStargazer(app) {
     if (kind === 'carte') voute.faits[sky.id] = Math.max(voute.faits[sky.id] ?? 0, on.helped ? 1 : 2);
     else voute.hasard++;
     if (kind === 'jour') voute.jour = app.today();
-    const { hint } = app.ui;
-    hint.call(app.ui, '');
+    app.ui.hint('');
+    const { seen } = saved();
+    const first = kind === 'carte' && !seen.firmament;
+    if (first) seen.firmament = true;
     const news = app.news;
     news.length = 0;
     app.reward();
@@ -86,7 +88,7 @@ export function makeStargazer(app) {
     ring('ciel', sky.stars.map(([, y]) => y));
     app.feel('port');
     for (const s of sky.stars) on.sheet.burst(...on.sheet.spot(s), 5, 1.4);
-    app.ui.skyDone(on, next(), news);
+    app.ui.skyDone(on, next(), news, first);
     resize(true);
   }
   // La suivante : dans la même mer, puis dans la prochaine ; d'abord celles qui manquent.

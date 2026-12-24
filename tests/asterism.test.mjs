@@ -5,6 +5,7 @@ import { FIGURES } from '../js/figures.js';
 import { KINDS, SKY_IDS, Trace, aimed, away, chanceSky, luck, readSky, seaOfSky, skiesOf, skyOf, solve, traced } from '../js/asterism.js';
 import { complete } from '../js/save.js';
 import { merge } from '../js/merge.js';
+import { markShape, marksOf } from '../js/skymarks.js';
 
 const tiny = (more) => readSky({ id: 'x', name: 'x', text: 'x', at: 'a10,10 b90,10 c90,90 d10,90', lines: 'a-b-c-d-a', ...more });
 // Suit un chemin d'étoiles, et dit combien de traits ont pu se faire.
@@ -187,4 +188,19 @@ test('la sauvegarde garde le meilleur des deux appareils', () => {
   assert.deepEqual(out.voute, { faits: { ancre: 2, barque: 2 }, hasard: 5, jour: '2026-12-24' });
   assert.equal(traced(out.voute), 2);
   assert.equal(traced(complete({}).voute), 0);
+});
+
+test('celles qui sont tracées restent au ciel de leur mer', () => {
+  const faits = { barque: 2, crabe: 1, ancre: 1, phare: 0 };
+  assert.deepEqual(marksOf('cap', faits), ['ancre', 'barque']);
+  assert.deepEqual(marksOf('ys', faits), []);
+  for (const sea of SEA_IDS) {
+    const ids = skiesOf(sea);
+    const { position, uv, seed } = markShape(ids, sea);
+    const many = ids.reduce((sum, id) => sum + skyOf(id).lines.length + skyOf(id).stars.length, 0) * 6;
+    assert.deepEqual([position.length, uv.length, seed.length], [many * 3, many * 2, many]);
+    assert.ok(position.every(Number.isFinite));
+    assert.ok(position.every((v, i) => i % 3 !== 1 || v > 60), 'au-dessus de l’horizon');
+  }
+  assert.equal(markShape([]).seed.length, 0);
 });

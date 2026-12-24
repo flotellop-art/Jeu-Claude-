@@ -1982,6 +1982,7 @@ function start(carried) {
   load(carried?.save);
   try {
     world = new World(canvas);
+    world.marks.known = () => saved().voute.faits;
   } catch (err) {
     console.error(err);
     document.body.insertAdjacentHTML('beforeend', '<p class="panne">Le Phare a besoin de la 3D (WebGL 2). Active l’accélération graphique ou essaie un autre navigateur.</p>');
