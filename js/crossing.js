@@ -2,6 +2,9 @@
 // `app` est le jeu (main.js). Les règles sont dans helm.js, l'image dans helmview.js.
 import { BUOYS, CALLS, CROSSINGS, CROSSING_IDS, HULL, LONG, WIDE, helmStars, logHelm } from './helm.js';
 import { LAST_NIGHT, isOpen } from './seas.js';
+import { raceOf } from './ghost.js';
+import { named } from './rivals.js';
+import { seconds } from './text.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
 const ROCKS = { sable: 'Un rocher !', miroir: 'Un cristal !', meca: 'Un rouage !' };
@@ -20,10 +23,12 @@ export function makeHelm(app) {
 
   const crossing = {
     begin(sea) {
-      if (!Object.hasOwn(CROSSINGS, sea) || !isOpen(sea, app.saved().seas)) return;
+      // Un défi peut venir d'une mer encore fermée : on le court, sans rien gagner d'autre.
+      if (!Object.hasOwn(CROSSINGS, sea) || !(isOpen(sea, app.saved().seas) || app.rivals.faces(`barre-${sea}`))) return;
       const { name, words } = CROSSINGS[sea];
       app.run = { tale: 'barre', helm: { sea }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: HULL, combo: 0, flash: CALLS, score: 0, owned: [] };
-      app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: HULL }, { name, text: words, helm: true });
+      const rival = app.rivals.begin(raceOf(`barre-${sea}`));
+      app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: HULL }, { name, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : words, helm: true });
       step = app.saved().seen.barre ? 0 : 1;
       hush = 0;
     },
@@ -89,18 +94,21 @@ export function makeHelm(app) {
       const data = app.saved();
       const stars = helmStars(night);
       const { lit, hits, clock } = night.helm;
-      const old = data.helm[sea];
-      const better = logHelm(data.helm, sea, { stars, lit, time: stars ? clock : 0 });
+      const old = data.helm[sea] && { ...data.helm[sea] };
+      const better = isOpen(sea, data.seas) && logHelm(data.helm, sea, { stars, lit, time: stars ? clock : 0 });
       if (stars) data.seen.barre = true;
+      const against = app.rivals.finish(night, { stars, calm: app.calm });
       const open = CROSSING_IDS.filter((id) => isOpen(id, data.seas));
       const next = open[(open.indexOf(sea) + 1) % open.length];
       app.close(stars > 0);
-      app.ui.helmEnd({ sea, stars, lit, hits, time: clock, old, better: better && !!old?.time, next: next === sea ? null : next, all: BUOYS, near: Math.max(0, night.helm.path.length - night.helm.s), feats: app.news });
+      if (against?.duel) return app.ui.duelEnd({ trial: raceOf(`barre-${sea}`), stars, feats: app.news, against });
+      app.ui.helmEnd({ sea, stars, lit, hits, time: clock, old, better: better && !!old?.time, next: next === sea ? null : next, all: BUOYS, near: Math.max(0, night.helm.path.length - night.helm.s), feats: app.news, send: stars > 0 && against?.send });
     },
 
     actions: {
       traversees: () => {
         if (app.mode !== 'titre') app.toTitle();
+        app.rivals.forget();
         app.ui.crossings(app.saved());
       },
       barrer: (sea) => crossing.begin(sea),

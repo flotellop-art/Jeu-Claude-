@@ -38,6 +38,7 @@ import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
 import { makeRivals } from './rivals.js';
+import { raceOf } from './ghost.js';
 import { ODDITIES, newsOf } from './gazette.js';
 import { light, makePress } from './press.js';
 import { makeFilm } from './film.js';
@@ -929,6 +930,8 @@ const boite = makeBoite({
 
 const crossing = makeHelm({
   saved, toTitle,
+  get rivals() { return rivals; },
+  get calm() { return unhurried(); },
   get mode() { return mode; },
   get world() { return world; },
   get ui() { return ui; },
@@ -973,7 +976,7 @@ const rivals = makeRivals({
   get world() { return world; },
   get ui() { return ui; },
   unlockFeat: (id) => unlockFeat(id),
-  play: (id) => actions.epreuve(id),
+  play: (id) => (raceOf(id).helm ? crossing.begin(raceOf(id).sea) : actions.epreuve(id)),
   rest: () => toTitle(),
 });
 
@@ -1773,7 +1776,7 @@ export function advance(dt) {
         input.flash = input.mate.flash = false;
       }
     }
-    if (run.trial) rivals.follow(night);
+    if (run.trial || run.helm) rivals.follow(night);
     const events = night.takeEvents();
     log.step(night, dt, events);
     reel.note(events);

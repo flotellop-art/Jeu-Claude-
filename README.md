@@ -86,7 +86,7 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 
 ![La photo de famille](docs/famille.jpg)
 
-« À la barre » retourne le jeu : on est sur le bateau, et c'est le phare qui ouvre la route. La Bernique rentre au port de nuit, au ras de l'eau, par un chenal à elle dans chacune des neuf mers. On suit la lumière, on rallume les quatorze bouées en les frôlant, et chacune joue la note suivante de l'air de cette mer. Quand le phare part chasser une bête, on reste dans le noir, et un coup de corne le rappelle. Trois bouées de suite amènent de la compagnie : dauphins, bélugas, oies, fennecs ou patineurs nagent vers la suivante. Chaque mer a son piège : icebergs, bombes, tourbillons, lampe éteinte, vent de travers, sables mouvants, deux chenaux jumeaux dont l'un se fend, pignons qui tournent.
+« À la barre » retourne le jeu : on est sur le bateau, et c'est le phare qui ouvre la route. La Bernique rentre au port de nuit, au ras de l'eau, par un chenal à elle dans chacune des neuf mers. On suit la lumière, on rallume les quatorze bouées en les frôlant, et chacune joue la note suivante de l'air de cette mer. Quand le phare part chasser une bête, on reste dans le noir, et un coup de corne le rappelle. Trois bouées de suite amènent de la compagnie : dauphins, bélugas, oies, fennecs ou patineurs nagent vers la suivante. Chaque mer a son piège : icebergs, bombes, tourbillons, lampe éteinte, vent de travers, sables mouvants, deux chenaux jumeaux dont l'un se fend, pignons qui tournent. À la traversée suivante, une Bernique pâle repasse là où l'on est passé, et « Défis entre amis » l'envoie comme les autres fantômes.
 
 ![À la barre : le chenal du Cap, la route des vents, et les deux chenaux de la Mer miroir](docs/barre.jpg)
 
@@ -164,7 +164,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/arts.js`, `js/artview.js`, `js/artui.js` : les seconds pouvoirs des gardiens, leur image, et comment on les choisit.
 - `js/winds.js` : les vents contraires.
 - `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
-- `js/ghost.js`, `js/ghostview.js`, `js/rivals.js` : les fantômes des épreuves, leur image, et les défis envoyés à d'autres.
+- `js/ghost.js`, `js/ghostview.js`, `js/rivals.js` : les fantômes des épreuves et des traversées, leur image, et les défis envoyés à d'autres.
 - `js/rush.js` : la Grande Veille.
 - `js/tour.js`, `js/meetings.js`, `js/atlas.js`, `js/tourui.js` : la Tournée, ses règles, sa carte marine et ses écrans.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.

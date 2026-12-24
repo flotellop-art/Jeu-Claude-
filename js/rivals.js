@@ -1,7 +1,7 @@
 // Les défis : courir contre sa meilleure lumière ou contre celle d'un ami, reçue dans un message.
 // `app` est le jeu (main.js). Les fantômes restent sur l'appareil, à part de la partie : ils sont lourds, et on peut s'en passer.
-import { NAME_LONG, Trace, cleanWho, duelWon, gapAt, lightAt, readGhost, scoreOf, wire } from './ghost.js';
-import { TRIALS, trialOf } from './trials.js';
+import { NAME_LONG, PASSES, Trace, Wake, cleanWho, duelWon, gapAt, lightAt, raceIn, raceOf, readGhost, scoreOf, shipAt, wire } from './ghost.js';
+import { TRIALS } from './trials.js';
 import { SEAS } from './seas.js';
 import { ICONS, chevronSvg } from './icons.js';
 import { chips, stars } from './bits.js';
@@ -16,7 +16,7 @@ export const MOST = 12; // défis gardés
 const LIGHTS = ['Pas une lanterne', 'Une lanterne', 'Deux lanternes', 'Trois lanternes'];
 export const named = (who) => who || 'Quelqu’un';
 // « 43,0 s », ou « Deux lanternes, 61,2 s ».
-export const markOf = ({ id, value, stars: n }) => (trialOf(id).by === 'temps' ? seconds(value) : `${LIGHTS[n]}, ${seconds(value)}`);
+export const markOf = ({ id, value, stars: n }) => (raceOf(id).by === 'temps' ? seconds(value) : `${LIGHTS[n]}, ${seconds(value)}`);
 
 // Ce que l'appareil a gardé ; tout ce qui est abîmé disparaît.
 export function readBook(raw) {
@@ -46,8 +46,12 @@ export function gapWords(gap) {
 }
 const same = (a, b) => a.id === b.id && a.path === b.path && a.value === b.value;
 
-// Le chemin de la lumière, en petit.
+// Le chemin de la lumière, en petit ; celui du bateau, couché, du large jusqu'au port.
 export function sketch(ghost, tint = '#ffb39c') {
+  if (raceOf(ghost.id)?.helm) {
+    const pts = Array.from({ length: ghost.path.length / 4 }, (_, k) => shipAt(ghost, k / 4)).filter(Boolean);
+    return `<svg class="trace" viewBox="-20 -165 660 330" aria-hidden="true"><path d="M${pts.map((p) => `${(620 - p.y).toFixed(0)} ${(p.x * 4).toFixed(0)}`).join('L')}" fill="none" stroke="${tint}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="604" r="34" fill="#f2dfb0"/><circle cx="604" r="13" fill="#d2543c"/></svg>`;
+  }
   const [w, h] = ghost.at;
   const lines = [];
   let line = null;
@@ -88,7 +92,7 @@ export function makeRivals(app) {
 
   function begin(trial) {
     if (against?.id !== trial.id) against = null;
-    race = trial.drawn ? null : { trace: new Trace(), ghost: against ?? (book.show ? book.own[trial.id] : null) ?? null, rival: against, told: false, fell: 0 };
+    race = trial.drawn ? null : { trace: trial.helm ? new Wake() : new Trace(), ghost: against ?? (book.show ? book.own[trial.id] : null) ?? null, rival: against, told: false, fell: 0 };
     return against;
   }
   // Une fois par image, après les règles.
@@ -97,16 +101,17 @@ export function makeRivals(app) {
     const { ghost, trace, rival } = race;
     const past = trace.step(night);
     if (!ghost) return;
-    const at = night.over ? null : lightAt(ghost, night.time, night.hw, night.hh);
-    app.world.phantom = at && { ...at, rival: !!rival };
-    if (at?.held && !race.told) {
+    const { helm } = night;
+    const at = night.over ? null : helm ? shipAt(ghost, night.time) : lightAt(ghost, night.time, night.hw, night.hh);
+    app.world[helm ? 'follower' : 'phantom'] = at && { ...at, rival: !!rival };
+    if ((at?.held || (at && helm)) && !race.told) {
       race.told = true;
       const p = app.world.project(at.x, at.y, 0);
       app.ui.float(rival ? named(rival.who) : 'Ton fantôme', p.x, p.y + 30, 'nom');
     }
     if (night.over) return;
     // Au temps, l'écart à chaque pas ; aux lanternes, celles que l'autre perd.
-    if (night.trial.by === 'temps') {
+    if (raceIn(night).by === 'temps') {
       const [step, time] = past.at(-1) ?? [];
       const gap = step ? gapAt(ghost, step, time) : null;
       if (gap !== null) app.ui.split(...gapWords(gap));
@@ -119,13 +124,13 @@ export function makeRivals(app) {
   function finish(night, { stars: n, calm }) {
     if (!race) return null;
     const { ghost, rival, trace } = race;
-    const { id } = night.trial;
+    const { id, by } = raceIn(night);
     const value = scoreOf(night);
     clear();
     const mine = { id, stars: n, value };
     const before = book.own[id];
     if (n && (!before || duelWon(before, mine) > 0)) book.own[id] = trace.close(night, { stars: n, calm });
-    if (ghost && !rival && night.trial.by === 'temps' && duelWon(ghost, mine) > 0) app.unlockFeat('ombre');
+    if (ghost && !rival && by === 'temps' && duelWon(ghost, mine) > 0) app.unlockFeat('ombre');
     last = null;
     if (rival) {
       const won = duelWon(rival, mine);
@@ -139,7 +144,7 @@ export function makeRivals(app) {
   }
   function clear() {
     race = null;
-    app.world.phantom = null;
+    app.world.phantom = app.world.follower = null;
   }
 
   // --- La liste ---------------------------------------------------------------------------
@@ -152,14 +157,14 @@ export function makeRivals(app) {
   function show() {
     found = null;
     const { rivals, own, show: seen } = book;
-    const mine = TRIALS.filter((t) => own[t.id]);
-    app.ui.show('panneau', `<section class="carte etroite defis"><header><h2>Défis entre amis</h2><p>Envoie ton fantôme dans un message : ta lumière, telle qu’elle a couru. L’autre joue la même épreuve contre elle, et te renvoie la sienne.</p></header>
+    const mine = [...TRIALS, ...PASSES].filter((t) => own[t.id]);
+    app.ui.show('panneau', `<section class="carte etroite defis"><header><h2>Défis entre amis</h2><p>Envoie ton fantôme dans un message : ta lumière, ou ton bateau, tels qu’ils ont couru. L’autre joue la même épreuve contre eux, et te renvoie les siens.</p></header>
       <label class="colis" for="colis">Un nouveau défi<textarea id="colis" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Colle ici le message en entier"></textarea></label>
       <p id="colis-dit" role="status"></p>
-      ${rivals.length ? `<h3>Défis reçus</h3><ul class="duels">${rivals.map((r, i) => `<li>${sketch(r)}<div><b>${named(r.who)}</b><span>${trialOf(r.id).name}, ${SEAS[trialOf(r.id).sea].name}</span><span>${markOf(r)}${r.calm ? ', en mer tranquille' : ''}</span><i class="${r.mine ? (duelWon(r, r.mine) > 0 ? 'gagne' : '') : 'neuf'}">${result(r)}</i></div>
+      ${rivals.length ? `<h3>Défis reçus</h3><ul class="duels">${rivals.map((r, i) => `<li>${sketch(r)}<div><b>${named(r.who)}</b><span>${raceOf(r.id).name}, ${SEAS[raceOf(r.id).sea].name}</span><span>${markOf(r)}${r.calm ? ', en mer tranquille' : ''}</span><i class="${r.mine ? (duelWon(r, r.mine) > 0 ? 'gagne' : '') : 'neuf'}">${result(r)}</i></div>
         <button class="gros" data-do="defi-relever" data-arg="${i}">${r.mine ? 'Rejouer' : 'Relever'}</button><button class="fin" data-do="defi-jeter" data-arg="${i}">Jeter</button></li>`).join('')}</ul>` : ''}
       <h3>Envoyer un fantôme</h3>
-      ${mine.length ? `<ul class="epreuves">${mine.map((t) => `<li><button data-do="defi-envoyer" data-arg="${t.id}"><b>${t.name}</b><small>${markOf(own[t.id])}</small>${stars(own[t.id].stars)}</button></li>`).join('')}</ul>` : '<header><p>Réussis une épreuve : ton fantôme apparaîtra ici, prêt à partir.</p></header>'}
+      ${mine.length ? `<ul class="epreuves">${mine.map((t) => `<li><button data-do="defi-envoyer" data-arg="${t.id}"><b>${t.name}</b><small>${markOf(own[t.id])}</small>${stars(own[t.id].stars)}</button></li>`).join('')}</ul>` : '<header><p>Réussis une épreuve ou une traversée : ton fantôme apparaîtra ici, prêt à partir.</p></header>'}
       <h3>Courir contre soi-même</h3>${chips('defi-ombre', [['oui', 'Voir mon fantôme'], ['non', 'Le cacher']], seen ? 'oui' : 'non')}
       <div class="pile bas"><button class="gros" data-do="epreuves" data-retour>Toutes les épreuves</button></div></section>`);
     $('#colis').addEventListener('input', read);
@@ -171,7 +176,7 @@ export function makeRivals(app) {
     if (!line || $('#colis').value !== text) return;
     found = ghost && { ...ghost, mine: null };
     line.innerHTML = !text.trim() ? '' : typo(found
-      ? `<b>${named(found.who)}</b> te défie. ${trialOf(found.id).name}, ${SEAS[trialOf(found.id).sea].name} : ${markOf(found).toLowerCase()}.<button class="gros" data-do="defi-lire">Relever le défi</button>`
+      ? `<b>${named(found.who)}</b> te défie. ${raceOf(found.id).name}, ${SEAS[raceOf(found.id).sea].name} : ${markOf(found).toLowerCase()}.<button class="gros" data-do="defi-lire">Relever le défi</button>`
       : /(PHARE|MER|AIR)1/.test(text) ? 'Ce code n’est pas celui d’un défi : c’est une partie, une mer ou un air.' : 'Ce code n’est pas complet. Copie le message du premier au dernier signe.');
     if (found) line.scrollIntoView({ block: 'nearest' });
   }
@@ -185,10 +190,10 @@ export function makeRivals(app) {
   // Une feuille par-dessus l'écran : on signe, on copie, et l'on revient où l'on était.
   function send(id) {
     const ghost = book.own[id];
-    const trial = trialOf(id);
+    const trial = raceOf(id);
     if (!ghost) return;
     const back = last?.rival.id === id ? last : null;
-    const d = app.ui.sheet(`<h3>${back ? 'Renvoyer le défi' : 'Lancer un défi'}</h3>${sketch(ghost, '#a8463a')}<p>${trial.name} : ${markOf(ghost).toLowerCase()}. Ta lumière part dans un message, et l’autre court contre elle.</p>
+    const d = app.ui.sheet(`<h3>${back ? 'Renvoyer le défi' : 'Lancer un défi'}</h3>${sketch(ghost, '#a8463a')}<p>${trial.name} : ${markOf(ghost).toLowerCase()}. ${trial.helm ? 'Ton bateau part dans un message, et l’autre court contre lui.' : 'Ta lumière part dans un message, et l’autre court contre elle.'}</p>
       <label class="nom" for="defi-nom">Signé (facultatif)<input id="defi-nom" type="text" maxlength="${NAME_LONG}" autocomplete="off" spellcheck="false" enterkeyhint="done"></label><button class="gros">Copier le défi</button>`);
     d.classList.add('a-copier', 'cartel');
     const field = d.querySelector('input');
@@ -251,6 +256,7 @@ export function makeRivals(app) {
   return {
     actions, begin, follow, finish, clear,
     forget: () => (against = null),
+    faces: (id) => against?.id === id,
     get waiting() { return book.rivals.filter((r) => !r.mine).length; },
     get racing() { return !!race; },
   };
@@ -260,8 +266,8 @@ export function makeRivals(app) {
 export async function letter(ghost, back = null) {
   const code = await pack(wire(ghost), HEAD);
   const mark = markOf(ghost).toLowerCase();
-  const open = back ? (back.won > 0 ? `J’ai battu ton fantôme dans Le Phare : ${trialOf(ghost.id).name}, ${mark}. À toi !` : `Je te renvoie ton défi dans Le Phare : ${trialOf(ghost.id).name}, ${mark}.`)
-    : `Je te défie dans Le Phare : ${trialOf(ghost.id).name}, ${mark}.`;
+  const open = back ? (back.won > 0 ? `J’ai battu ton fantôme dans Le Phare : ${raceOf(ghost.id).name}, ${mark}. À toi !` : `Je te renvoie ton défi dans Le Phare : ${raceOf(ghost.id).name}, ${mark}.`)
+    : `Je te défie dans Le Phare : ${raceOf(ghost.id).name}, ${mark}.`;
   return typo(`${open} Dans le jeu, ouvre Épreuves, puis Défis entre amis, et colle ce message.\n${code}`).replace(/\u2060/g, '');
 }
 
@@ -276,16 +282,17 @@ export const RIVAL_SCREENS = {
   duelEnd({ trial, stars: n, late, feats, against: { duel: { rival, won }, value, send } }) {
     const timed = trial.by === 'temps';
     const side = (name, mark, count, best) => `<div class="${best ? 'mieux' : ''}"><span>${name}</span><b>${mark ? seconds(mark) : '—'}</b>${timed ? '' : `<span>${count ? plural(count, 'lanterne', 'lanternes') : 'dans le noir'}</span>`}</div>`;
-    const word = !n ? (late ? 'Le jour s’est levé avant toi.' : 'Ta dernière lanterne s’est éteinte.') : won > 0 ? 'Renvoie-lui ton fantôme, pour voir.' : won < 0 ? 'Sa lumière était là avant la tienne.' : 'Au dixième près, la même course.';
+    const again = `data-do="${trial.helm ? 'barrer' : 'epreuve'}" data-arg="${trial.helm ? trial.sea : trial.id}"`;
+    const word = trial.helm ? (!n ? 'La Bernique a bu la tasse avant le port.' : won > 0 ? 'Renvoie-lui ton fantôme, pour voir.' : won < 0 ? 'Son sillage passait devant le tien.' : 'Au dixième près, étrave contre étrave.') : !n ? (late ? 'Le jour s’est levé avant toi.' : 'Ta dernière lanterne s’est éteinte.') : won > 0 ? 'Renvoie-lui ton fantôme, pour voir.' : won < 0 ? 'Sa lumière était là avant la tienne.' : 'Au dixième près, la même course.';
     this.show(won > 0 ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve">
       <header><h2>${won > 0 ? 'Défi gagné' : won < 0 ? 'Défi perdu' : 'Égalité'}</h2><p>${trial.name}</p></header>
       <div class="face">${side('Toi', n && value, n, won > 0)}${side(named(rival.who), rival.value, rival.stars, won < 0)}</div>
       <header><p>${word}</p></header>
       ${this.feats(feats)}
       <div class="pile">
-        ${won > 0 && send ? `<button class="gros" data-do="defi-envoyer" data-arg="${trial.id}">Renvoyer le défi</button><button class="fin" data-do="epreuve" data-arg="${trial.id}">Rejouer</button>`
-    : `<button class="gros" data-do="epreuve" data-arg="${trial.id}">Prendre ma revanche</button>${n && send ? `<button class="fin" data-do="defi-envoyer" data-arg="${trial.id}">Renvoyer mon fantôme</button>` : ''}`}
-        <button class="fin" data-do="carte-nuit">Revoir la nuit</button>
+        ${won > 0 && send ? `<button class="gros" data-do="defi-envoyer" data-arg="${trial.id}">Renvoyer le défi</button><button class="fin" ${again}>Rejouer</button>`
+    : `<button class="gros" ${again}>Prendre ma revanche</button>${n && send ? `<button class="fin" data-do="defi-envoyer" data-arg="${trial.id}">Renvoyer mon fantôme</button>` : ''}`}
+        ${trial.helm ? '' : '<button class="fin" data-do="carte-nuit">Revoir la nuit</button>'}
         <button class="fin" data-do="defis">Tous les défis</button>
       </div></section>`);
   },

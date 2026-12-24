@@ -94,10 +94,12 @@ function buoyModel(lit) {
   return b.build();
 }
 
-export const newHelm = () => ({ buoys: new Map(), chase: null, sea: null });
+export const newHelm = () => ({ buoys: new Map(), chase: null, sea: null, echo: null });
 export function clearHelm(w) {
   for (const o of w.helm.buoys.values()) w.drop(o);
   w.helm.buoys.clear();
+  if (w.helm.echo) w.drop(w.helm.echo);
+  w.helm.echo = null;
   if (!w.helm.chase) return;
   w.helm.chase = null;
   w.sea.geometry = w.wideSea;
@@ -164,8 +166,38 @@ export function drawHelm(w, night, dt) {
   const off = Math.hypot(L.x - ship.x, L.z - ship.y);
   w.glow.put(L.x, L.y, L.z, 10 + off * 0.055, CREAM, 0.9);
   w.glow.put(L.x, L.y, L.z, 26 + off * 0.16, WARM, 0.32);
+  drawEcho(w, ship, dt);
   if (helm.light.mode === 'corne') w.addSeaGlow(night.beam.x, night.beam.y, night.beam.R * 1.7, 0.35, GOLD);
   chase(w, night, dt);
+}
+
+// Le bateau d'une traversée d'avant, ou celui d'un ami : une Bernique pâle, qui s'efface quand on la rejoint.
+const MINE = [0.55, 0.75, 1];
+const THEIRS = [1, 0.42, 0.32];
+function drawEcho(w, ship, dt) {
+  const at = w.follower;
+  let o = w.helm.echo;
+  if (!at && !o) return;
+  if (!o) {
+    o = w.helm.echo = { mesh: new Mesh(berniqueOf(w), w.objMat({ opacity: 0.4, base: 1.7 })), a: 0, h: at.h, tint: MINE, x: at.x, y: at.y };
+    w.scene.add(o.mesh);
+  }
+  if (at) {
+    o.tint = at.rival ? THEIRS : MINE;
+    o.h += wrap(at.h - o.h) * Math.min(1, dt * 4);
+    [o.x, o.y] = [at.x, at.y];
+  }
+  const gap = Math.hypot(o.x - ship.x, o.y - ship.y);
+  const want = at && gap < FAR ? clamp((gap - 3) / 9, 0.12, 1) : 0;
+  o.a += (want - o.a) * Math.min(1, dt * 4);
+  o.mesh.visible = o.a > 0.02;
+  if (!o.mesh.visible) return;
+  const y = waveAt(o.x, o.y, w.time) + (w.cloud.value ? 1.5 : 0);
+  o.mesh.position.set(o.x, y, o.y);
+  o.mesh.rotation.set(0, -o.h, Math.sin(w.time * 1.7) * 0.04);
+  o.mesh.material.uniforms.uOpacity.value = 0.42 * o.a;
+  w.glow.put(o.x + Math.cos(o.h) * 2.3, y + 6.4, o.y + Math.sin(o.h) * 2.3, 6 + gap * 0.03, o.tint, 0.85 * o.a);
+  w.addSeaGlow(o.x, o.y, 9, 0.5 * o.a, o.tint);
 }
 
 // La caméra : derrière et un peu au-dessus, elle tourne moins vite que le bateau.

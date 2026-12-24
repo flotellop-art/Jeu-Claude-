@@ -14,6 +14,10 @@ import { complete } from '../js/save.js';
 import { merge } from '../js/merge.js';
 import { dist } from '../js/space.js';
 import { modsFrom } from '../js/upgrades.js';
+import { PASSES, WAKE_RATE, Wake, duelWon, gapAt, raceOf, readGhost, shipAt, wire } from '../js/ghost.js';
+import { HEAD, letter, markOf, readBook, sketch } from '../js/rivals.js';
+import { unpack } from '../js/transfer.js';
+import { trialOf } from '../js/trials.js';
 import { makeHelmBot } from '../tools/bot.mjs';
 
 const DT = 1 / 60;
@@ -258,14 +262,22 @@ test('la barre suit le doigt, la souris, les flèches et l’inclinaison', () =>
 
 test('une traversée fermée ne s’ouvre pas, une clé inconnue non plus', () => {
   const opened = [];
-  const app = { saved: () => complete({}), open: (more, story) => opened.push(story.name) };
+  let facing = null;
+  const rivals = { begin: () => facing, faces: (id) => id === facing?.id };
+  const app = { rivals, saved: () => complete({}), open: (more, story) => opened.push(`${story.name}. ${story.text}`) };
   const { begin, actions } = makeHelm(app);
   begin('meca');
   begin('constructor');
   assert.deepEqual(opened, []);
   actions.barrer('cap');
-  assert.deepEqual(opened, [CROSSINGS.cap.name]);
+  assert.deepEqual(opened, [`${CROSSINGS.cap.name}. ${CROSSINGS.cap.words}`]);
   assert.deepEqual(app.run.helm, { sea: 'cap' });
+  // Un défi reçu ouvre sa mer, et elle seule.
+  facing = { id: 'barre-meca', who: 'Jo', value: 71.3 };
+  begin('meca');
+  begin('sable');
+  assert.equal(opened.length, 2);
+  assert.match(opened[1], /Contre Jo, à quai en 71,3/);
 });
 
 test('l’écran des traversées : étoiles, temps, et ce qui reste fermé', () => {
@@ -276,4 +288,61 @@ test('l’écran des traversées : étoiles, temps, et ce qui reste fermé', () 
   assert.match(html, /2 étoiles sur 27/);
   assert.match(html, /S’ouvre avec/);
   assert.equal(html.match(/data-do="barrer"/g).length, FIRST_SEAS.length);
+});
+
+// Une traversée relevée ; `seen` garde la vraie place du bateau à chaque pas.
+function trace(sea, seed) {
+  const n = sail(sea);
+  const bot = makeHelmBot({ sight: 40, seed });
+  const wake = new Wake();
+  const [seen, steps] = [[], []];
+  wake.step(n);
+  while (!n.over && n.time < 200) {
+    n.step(DT, bot(n));
+    n.takeEvents();
+    steps.push(...wake.step(n));
+    seen.push({ t: n.time, x: n.helm.ship.x, y: n.helm.ship.y });
+  }
+  return { n, seen, steps, ghost: wake.close(n, { stars: Math.max(1, helmStars(n)) }) };
+}
+
+test('le fantôme d’une traversée repasse dans le sillage, bouée après bouée', () => {
+  for (const [sea, seed] of [['cap', 1], ['ciel', 2], ['miroir', 3]]) {
+    const { n, seen, steps, ghost } = trace(sea, seed);
+    assert.equal(ghost.id, `barre-${sea}`);
+    let far = 0;
+    for (const s of seen) {
+      const at = shipAt(ghost, s.t);
+      if (at) far = Math.max(far, Math.hypot(at.x - s.x, at.y - s.y));
+      else assert.ok(n.helm.act === 'coule' || n.time - s.t < 2 / WAKE_RATE, `${sea} : le fantôme s’arrête trop tôt`);
+    }
+    assert.ok(far < 2.5, `${sea} : ${far.toFixed(2)} m d’écart`);
+    assert.equal(shipAt(ghost, n.time + 1), null);
+    if (n.over === 'aube') {
+      assert.equal(ghost.steps.length, BUOYS, `${sea} : chaque bouée a son heure`);
+      assert.ok(Math.abs(ghost.value - n.helm.clock) < 0.06);
+    }
+    assert.deepEqual(steps.map(([k]) => k), ghost.steps.map((_, i) => i + 1));
+    assert.ok(ghost.steps.every((t, i) => !i || t >= ghost.steps[i - 1]));
+    assert.ok(Math.abs(gapAt(ghost, 1, steps[0][1])) < 0.06);
+  }
+});
+
+test('une traversée voyage dans un message, comme une épreuve', async () => {
+  assert.equal(PASSES.length, CROSSING_IDS.length);
+  for (const p of PASSES) {
+    assert.equal(trialOf(p.id), undefined, `${p.id} : une épreuve porte déjà ce nom`);
+    assert.equal(raceOf(p.id), p);
+  }
+  assert.equal(raceOf('barre-constructor'), undefined);
+  const { ghost } = trace('cap', 1);
+  const text = await letter({ ...ghost, who: 'Jo' });
+  assert.ok(text.includes(CROSSINGS.cap.name) && text.length < 3000, `${text.length} signes`);
+  const back = readGhost(await unpack(text, HEAD));
+  assert.deepEqual(back, { ...ghost, who: 'Jo', stars: ghost.stars });
+  assert.equal(readGhost({ ...wire(ghost), path: ghost.path.slice(0, -2) }), null, 'un relevé coupé en deux');
+  assert.equal(readBook({ own: { 'barre-cap': ghost } }).own['barre-cap'].path, ghost.path);
+  assert.match(sketch(ghost), /^<svg.*<path d="M/);
+  assert.match(markOf(ghost), / s$|:/);
+  assert.equal(duelWon(ghost, { stars: 1, value: ghost.value - 1 }), 1, 'au port le premier, quelles que soient les étoiles');
 });

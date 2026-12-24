@@ -52,12 +52,12 @@ export const HELM_SCREENS = {
     return this.wheel;
   },
 
-  helmEnd({ sea, stars: n, lit, hits, time, old, better, next, all, near, feats }) {
+  helmEnd({ sea, stars: n, lit, hits, time, old, better, next, all, near, feats, send }) {
     const best = old?.time ? (better ? ` C’est ton record, ${minutes(old.time)} jusque-là.` : ` Ton record : ${minutes(old.time)}.`) : '';
     const goal = !n || n === 3 ? '' : n === 1 ? ` Deux étoiles avec ${ENOUGH} bouées.` : ` Trois étoiles avec ${NEARLY} bouées et un seul choc au plus.`;
     const again = `data-do="barrer" data-arg="${sea}">${n ? 'Refaire cette traversée' : 'Repartir du large'}`;
     const on = n && next ? `data-do="barrer" data-arg="${next}">Suivante : ${CROSSINGS[next].name}` : '';
-    const buttons = [...(n > 1 ? [on, again] : [again, on]), 'data-do="traversees">Toutes les traversées'].filter(Boolean);
+    const buttons = [...(n > 1 ? [on, again] : [again, on]), send && `data-do="defi-envoyer" data-arg="barre-${sea}">Défier quelqu’un`, 'data-do="traversees">Toutes les traversées'].filter(Boolean);
     this.show(n ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve">
       <header><h2>${n ? CROSSINGS[sea].name : 'Échouée'}</h2></header>
       <div class="gagnees n${n}">${stars(n)}</div>
