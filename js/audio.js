@@ -202,7 +202,9 @@ export class Sound {
     const k = this.ducked ? 0.35 : 1;
     this.effects.gain.setTargetAtTime(s.son ? 0.9 : 0, t, 0.08);
     this.air.gain.setTargetAtTime(s.son ? 0.5 * k : 0, t, 0.15);
-    this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * (this.guests ? 0.12 : 1) : 0, t, 0.15);
+    // Chaque mer ramenée à la même force. Sur un disque, le combat d'un maître ne couvre pas le reste.
+    const even = (this.sceneName === 'chant' ? 1 : THEMES[this.sea]?.level ?? 1) * (this.sky.disc && this.sceneName === 'boss' ? 0.75 : 1);
+    this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * even * (this.guests ? 0.12 : 1) : 0, t, 0.15);
   }
   duck(on) {
     this.ducked = on;
@@ -214,6 +216,31 @@ export class Sound {
     this.plug = on && this.ctx ? this.ctx.createMediaStreamDestination() : null;
     this.plug && this.limit.connect(this.plug);
     return this.plug?.stream ?? null;
+  }
+  // Lève l'aiguille : ce qui était déjà parti vers les haut-parleurs s'éteint, la suite repart d'une entrée neuve.
+  lift() {
+    if (!this.ctx) return;
+    const old = this.music;
+    old.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    setTimeout(() => old.disconnect(), 600);
+    this.music = this.ctx.createGain();
+    this.music.gain.value = 0;
+    for (const to of [this.master, this.musicWet, this.ear]) to && this.music.connect(to);
+    this.levels(this.settings);
+  }
+  // La force de la musique à cet instant, de 0 à 1.
+  loud() {
+    if (!this.ctx) return 0;
+    if (!this.ear) {
+      this.ear = this.ctx.createAnalyser();
+      this.ear.fftSize = 512;
+      this.wave = new Uint8Array(this.ear.fftSize);
+      this.music.connect(this.ear);
+    }
+    this.ear.getByteTimeDomainData(this.wave);
+    let top = 0;
+    for (const v of this.wave) top = Math.max(top, Math.abs(v - 128));
+    return Math.min(1, top / 40);
   }
   hidden(on) {
     if (!this.ctx) return;
@@ -488,7 +515,7 @@ export class Sound {
     const chord = song.chords[k][1].map(up);
     const low = up(song.chords[k][0]);
     // La mélodie entre par phrases de huit mesures.
-    if (k % 8 === 0) this.sing = Math.random() < s.tune && !(s.soft && i < 8);
+    if (k % 8 === 0) this.sing = this.sky.disc || (Math.random() < s.tune && !(s.soft && i < 8));
     const tune = this.sing ? song.tune[k].map(([b, d, m]) => [t + b * beat, d * beat, up(m)]) : [];
     this[`play_${this.sea}`](t, beat, i, low, chord, tune, s);
     if (this.sky.gala) this[`gala_${this.sky.gala}`](t, beat, i, chord, song);

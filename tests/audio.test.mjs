@@ -30,6 +30,7 @@ function studio() {
   ctx.createOscillator = () => source({ frequency: param(), detune: param(), setPeriodicWave() {} });
   ctx.createPeriodicWave = () => ({});
   ctx.createStereoPanner = () => node({ pan: param() });
+  ctx.createAnalyser = () => node({ getByteTimeDomainData: (list) => list.fill(148) });
   return ctx;
 }
 const source = readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
@@ -127,4 +128,23 @@ test('l’air de la Mer miroir se lit dans les deux sens', () => {
   assert.deepEqual(backwards(tune, beats), tune);
   assert.deepEqual(chords.toReversed(), chords);
   for (const bar of tune) assert.equal(bar.reduce((sum, [, long]) => sum + long, 0), beats);
+});
+
+test('lever l’aiguille fait taire ce qui jouait, et la suite repart d’une entrée neuve', () => {
+  const sound = new Sound(studio());
+  const [old, wired] = [sound.music, []];
+  let off = false;
+  const { disconnect } = old;
+  old.disconnect = () => (off = true, disconnect());
+  assert.equal(sound.loud(), 0.5);
+  const make = sound.ctx.createGain;
+  sound.ctx.createGain = () => Object.assign(make(), { connect: (to) => wired.push(to) });
+  sound.lift();
+  assert.notEqual(sound.music, old);
+  assert.deepEqual(wired, [sound.master, sound.musicWet, sound.ear]);
+  sound.ctx.createGain = make;
+  sound.scene('titre', 'cap', { disc: true });
+  sound.update(0.1, null, {});
+  assert.equal(sound.sing, true, 'sur un disque, la mélodie est toujours là');
+  return new Promise((done) => setTimeout(done, 650)).then(() => assert.ok(off));
 });

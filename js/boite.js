@@ -7,8 +7,9 @@ import {
   bareAir, barsOf, blankAir, cleanTitle, countOf, drawAir, lackIn, perBar, put, readAir, reshape, rowAt, songFrom, wordOf,
 } from './airs.js';
 import { unroll } from './songs.js';
-import { BARS_AHEAD, RAINBOW, tintOf } from './veillee.js';
+import { RAINBOW, tintOf } from './veillee.js';
 import { chips, stars, undoSvg } from './bits.js';
+import { Reader } from './reader.js';
 import { copy } from './share.js';
 import { pack, unpack } from './transfer.js';
 import { save, saved } from './save.js';
@@ -26,7 +27,7 @@ export function makeBoite(app) {
   let air = null; // l'air ouvert
   let place = ''; // fiche, grille, reglages, coller
   let board = null; // la grille : { from, seen, past, stroke, at }
-  let play = null; // l'écoute : { song, score, t, bar, note }
+  let play = null; // l'écoute, un `Reader`
   let found = null; // l'air lu dans un code
 
   const own = () => saved().airs.includes(air);
@@ -55,11 +56,7 @@ export function makeBoite(app) {
   // --- L'écoute ---------------------------------------------------------------------
 
   function tuneIn(t = 0) {
-    const it = songFrom(air);
-    const score = unroll(it);
-    // Ce qui est déjà parti vers les haut-parleurs ne se rejoue pas.
-    const gone = (list) => (t > 0 ? list.filter((o) => o.t < t + BARS_AHEAD).length : 0);
-    play = { song: it, score, t, bar: gone(score.bars), note: gone(score.notes) };
+    play = new Reader(songFrom(air), t);
   }
   function listen() {
     if (play) return hush();
@@ -83,16 +80,8 @@ export function makeBoite(app) {
   function step(dt) {
     if (!play) return;
     if (app.mode !== 'atelier') return void (play = null);
-    play.t += dt;
-    const { score: { notes, bars, length }, t } = play;
-    while (bars[play.bar] && t >= bars[play.bar].t - BARS_AHEAD) {
-      app.sound.event({ type: 'mesure', x: 0, song: play.song, i: play.bar, wait: Math.max(0, bars[play.bar].t - t) });
-      play.bar++;
-    }
-    while (notes[play.note] && t >= notes[play.note].t - BARS_AHEAD) {
-      const { t: at, d, m } = notes[play.note++];
-      app.sound.event({ type: 'chante', x: 0, song: play.song, how: 'juste', notes: [{ at: Math.max(0, at - t), d, m }] });
-    }
+    play.step(dt, app.sound);
+    const { t, score: { length } } = play;
     if (t > length + 0.6) return hush();
     if (place !== 'grille') return;
     const now = t < 0 || t >= length ? -1 : Math.floor((t * SPEEDS[air.pace][1] * 2) / 60 + 1e-6) % air.steps.length;

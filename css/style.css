@@ -207,6 +207,24 @@ body:has(#annonce.vu .dangers) :is(#voeu, #btn-eclat) { opacity: 0; }
 .hote > * { display: block; }
 .hote > [hidden] { display: none; }
 .hote .fin { width: 100%; }
+/* Radio-Port */
+.mers.platine { grid-template-columns: 92px 1fr; gap: 4px 12px; padding: 12px; text-align: left; }
+.platine b { white-space: normal; }
+.platine p { min-height: 2.6em; padding: 0 2px; text-align: center; }
+.galette { position: relative; display: block; width: 92px; aspect-ratio: 1; }
+.galette svg { display: block; width: 100%; height: 100%; }
+.mers .galette i { position: absolute; inset: 5px; display: block; margin: 0; animation: disque 1.8s linear infinite; }
+.galette i svg + svg { position: absolute; inset: 31%; width: 38%; height: 38%; }
+.galette .tour { position: absolute; inset: 0; rotate: -90deg; }
+.tour circle { fill: none; stroke: var(--lampe); stroke-width: 3.5; stroke-dasharray: calc(var(--fait, 0) * 1px) 100px; transition: stroke-dasharray .3s linear; }
+.arrete .galette i { animation-play-state: paused; }
+@keyframes disque { to { transform: rotate(1turn); } }
+.touches { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 14px; }
+.touches .jouer { width: 60px; height: 60px; padding: 14px; background: var(--lampe); color: #0c2a36; }
+.touches .apres svg { transform: scaleX(-1); }
+.platine .puces { grid-column: 1 / -1; flex-wrap: nowrap; gap: 4px; }
+.platine .puces button { padding-inline: clamp(9px, 3vw, 16px); white-space: nowrap; }
+.disques [aria-current] { outline: 3px solid var(--lampe); outline-offset: -3px; }
 /* L'atelier du peintre */
 .mers.atelier { grid-template-columns: 1fr; }
 .teintes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; gap: 2px; padding: 0 4px 6px; }
@@ -702,6 +720,11 @@ button.veillee > :last-child { width: 20px; height: 20px; transform: scaleX(-1);
   #ecran.ile { justify-items: start; }
   #ecran.ile nav { width: 300px; }
   .ile .deux .fin { padding: 8px; font-size: 17px; }
+  #ecran.ile nav:has(.platine) { width: 340px; }
+  .mers.platine { grid-template-columns: 68px 1fr; gap: 4px 10px; padding: 10px; }
+  .platine .galette { width: 68px; }
+  .platine b { font-size: 20px; }
+  .touches .jouer { width: 50px; height: 50px; padding: 11px; }
   .ile .fin svg { width: 24px; height: 24px; }
   .titre .deux { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
   .mers b { font-size: clamp(15px, 2.75vw, 21px); }

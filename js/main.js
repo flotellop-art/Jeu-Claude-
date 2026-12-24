@@ -37,6 +37,7 @@ import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
+import { makeRadio } from './radio.js';
 import { makeRivals } from './rivals.js';
 import { raceOf } from './ghost.js';
 import { ODDITIES, newsOf } from './gazette.js';
@@ -928,6 +929,16 @@ const boite = makeBoite({
   songs: () => actions.veillee(),
 });
 
+const radio = makeRadio({
+  canvas,
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  leave: () => actions.carnet(),
+});
+
 const crossing = makeHelm({
   saved, save, toTitle,
   get rivals() { return rivals; },
@@ -1002,6 +1013,7 @@ const actions = {
   ...strolls.actions,
   ...atelier.actions,
   ...boite.actions,
+  ...radio.actions,
   ...rivals.actions,
   ...arts.actions,
   ...press.actions,
@@ -1243,7 +1255,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (strolls.back()) return;
+  else if (strolls.back() || radio.back()) return;
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1797,6 +1809,7 @@ export function advance(dt) {
   strolls.step(dt);
   film.step(dt);
   boite.step(dt);
+  radio.step(dt);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? night, dt);
@@ -1861,7 +1874,7 @@ function start(carried) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
     if (document.hidden) film.hide();
-    sound.hidden(document.hidden);
+    sound.hidden(document.hidden || radio.still);
     cloud.touch(0); // on part, ou l'on revient d'un autre appareil
     stale = true;
   });

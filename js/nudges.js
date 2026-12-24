@@ -11,6 +11,7 @@ export const NUDGES = [
   { id: 'veillee', name: 'jouer un air avec la lumière', do: 'veillee', when: (d) => none(d.songs) },
   { id: 'barre', name: 'prendre la barre d’un bateau', do: 'traversees', when: (d) => none(d.helm) },
   { id: 'voyage', name: 'partir au long cours', do: 'traversees', when: (d) => !none(d.helm) && !d.haul.best && !d.haul.run },
+  { id: 'radio', name: 'écouter Radio-Port', do: 'radio', when: (d) => !d.seen.radio && d.totals.runs > 3 },
   { id: 'peindre', name: 'repeindre le phare, sur l’île', do: 'ile', when: (d) => d.paint.coat === 'mer' && d.paint.light === 'creme' && Object.keys(d.paint.known).length > 0 },
   { id: 'defi', name: 'le défi du jour', do: 'defi', when: (d) => !d.daily.best },
   { id: 'atelier', name: 'dessiner ta propre mer', do: 'atelier', when: (d) => !d.plans.length },

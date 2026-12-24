@@ -72,6 +72,8 @@ export class World {
     this.quality = Math.min(2, globalThis.devicePixelRatio || 1);
     this.insets = { top: 60, bottom: 20 };
     this.view = 0; // 0 : écran titre, 1 : jeu
+    this.pulse = 0; // la lampe suit la musique, quand on écoute la radio
+    this.pulse = 0; // de 0 à 1 : la lampe suit la musique de Radio-Port
     this.rig = []; // les pièces montées sur la Bernique : voir rigging.js
     this.follower = null; // et où passait le bateau, dans une traversée : voir helmview.js
     this.phantom = null; // où passe le fantôme d'une épreuve : voir ghostview.js
@@ -1768,7 +1770,8 @@ export class World {
     const lampOn = (1 - this.dawn) * (1 - out) * (this.blackout > 0 ? (Math.sin(t * 40) > 0.4 ? 0.5 : 0.05) : 1);
     // À deux, le premier gardien garde une lumière dorée, face à la bleue.
     const [r, g, b] = night?.beams[1] ? GOLD_BEAM : lightNow(this.light, t, this.lamp);
-    shared.uBeamCol.value.setRGB(r, g, b);
+    const lift = 1 + this.pulse * 0.7;
+    shared.uBeamCol.value.setRGB(r * lift, g * lift, b * lift);
     if (night) {
       const b = night.beam;
       shared.uSpot.value.set(b.x, b.y, b.R, lampOn * (b.held ? 1 : 0.72));

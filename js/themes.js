@@ -1,5 +1,5 @@
 // La musique des neuf mers. Accords : [basse, notes]. Mélodie, une ligne par mesure : [temps, durée, note].
-// `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
+// `level` : ce qui ramène une mer à la même force que les autres. `bright` : les notes haussées d'un demi-ton pour jouer le même air en majeur, à l'aube.
 const minor = (list) => (m) => m + (list.includes(m % 12) ? 1 : 0);
 
 const Dm = [38, [57, 62, 65]];
@@ -32,7 +32,7 @@ const B7 = [35, [57, 63, 66]];
 
 // La Banquise : du verre et du froid, lent, en mi mineur.
 const glace = {
-  beats: 4, bright: minor([7, 0, 2]),
+  level: 1.2, beats: 4, bright: minor([7, 0, 2]),
   bpm: { titre: 78, nuit: 68, boss: 132, aube: 82, gagne: 92, perdu: 54 },
   chords: [Em, CM, G, D, Em, CM, Am, B7, CM, D, G, Em, Am, CM, B7, Em],
   boss: [Em, Em, CM, CM, Am, Am, B7, B7],
@@ -50,7 +50,7 @@ const FM = [41, [57, 60, 65]];
 
 // L'Archipel de feu : marimba, tambours et basse de habanera, en la mineur.
 const feu = {
-  beats: 4, bright: minor([0, 5, 7]),
+  level: 1.15, beats: 4, bright: minor([0, 5, 7]),
   bpm: { titre: 106, nuit: 94, boss: 144, aube: 102, gagne: 116, perdu: 62 },
   chords: [Am, Am, Dm4, E7, Am, FM, E7, E7, Dm4, Am, E7, Am, FM, Dm4, E7, Am],
   boss: [Am, Am, FM, FM, Dm4, Dm4, E7, E7],
@@ -113,7 +113,7 @@ const ys = {
 
 // La Bernique : une gigue de marin en sol, à la Tournée. Six croches par mesure.
 const route = {
-  beats: 6, bright: (m) => m,
+  level: 1.25, beats: 6, bright: (m) => m,
   bpm: { nuit: 212 },
   chords: [G, G, CM, D, G, Em, Am, D, CM, G, Am, D, CM, D, G, G],
   tune: [
@@ -184,7 +184,7 @@ const there = [
 export const backwards = (tune, beats) => tune.map((bar) => bar.map(([at, long, note]) => [beats - at - long, long, note]).reverse()).reverse();
 const path = [Bm, G, Em, Fs7, Bm, D, Em, Fs7];
 const miroir = {
-  beats: 3, bright: minor([2, 7, 9]),
+  level: 1.2, beats: 3, bright: minor([2, 7, 9]),
   bpm: { titre: 88, nuit: 78, boss: 168, aube: 92, gagne: 104, perdu: 58 },
   chords: [...path, ...path.toReversed()],
   boss: [Bm, Bm, G, G, Em, Em, Fs7, Fs7],
@@ -198,7 +198,7 @@ const G7 = [43, [55, 59, 65]];
 
 // La Mer mécanique : une ritournelle d'automate, en do mineur, réglée comme une horloge.
 const meca = {
-  beats: 4, bright: minor([3, 8, 10]),
+  level: 1.45, beats: 4, bright: minor([3, 8, 10]),
   bpm: { titre: 116, nuit: 96, boss: 148, aube: 112, gagne: 124, perdu: 60 },
   chords: [Cm, Ab, Fm, G7, Cm, Eb, Fm, G7, Ab, Bb7, Eb, Cm, Fm, Ab, G7, Cm],
   boss: [Cm, Cm, Ab, Ab, Fm, Fm, G7, G7],

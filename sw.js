@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-02aecd4028a5';
+const CACHE = 'le-phare-d2ff79597a95';
 const FILES = [
   './',
   'index.html',
@@ -36,6 +36,7 @@ const FILES = [
   'js/crystal.js',
   'js/decor.js',
   'js/desert.js',
+  'js/discs.js',
   'js/drifters.js',
   'js/drowned.js',
   'js/dunes.js',
@@ -102,6 +103,8 @@ const FILES = [
   'js/postcard.js',
   'js/press.js',
   'js/quality.js',
+  'js/radio.js',
+  'js/reader.js',
   'js/reel.js',
   'js/rigging.js',
   'js/rivals.js',

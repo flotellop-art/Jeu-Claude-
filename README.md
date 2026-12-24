@@ -102,6 +102,8 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 
 ![La boîte à musique : la grille, l'air joué en mer, et sa fiche](docs/boite.jpg)
 
+Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant.
+
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
 
 Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions.
@@ -178,6 +180,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
+- `js/discs.js`, `js/radio.js`, `js/reader.js` : « Radio-Port », les disques, l'écoute, et le lecteur qu'elle partage avec la boîte à musique.
 - `js/wishes.js` : les vœux du port.
 - `js/fleet.js` : les noms des navires et le registre du port.
 - `js/share.js` : le score à partager et les jours d'affilée du défi.
