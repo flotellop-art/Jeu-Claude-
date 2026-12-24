@@ -150,7 +150,7 @@ export class Folk extends Foot {
   constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null, cat = false }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
-    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set() });
+    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set(), snowman: false, admired: new Set(), carol: null });
     const away = (k, p) => Math.hypot(ground.spot(k).x - p.x, ground.spot(k).z - p.z);
     this.reach = places.map((p) => Math.max(NEAR, this.floor.reduce((d, k) => Math.min(d, away(k, p)), Infinity) + 0.6));
     this.near = places.map((p, i) => this.floor.filter((k) => away(k, p) < this.reach[i]));
@@ -220,6 +220,8 @@ export class Folk extends Foot {
   // Ce qu'il dit en nous voyant : merci, ce qu'il cherche, ou la suite de ses histoires.
   line(o) {
     const { errand } = this;
+    const call = this.carol?.call(o); // on l'invite à chanter (carol.js)
+    if (call) return call;
     if (errand?.id === o.id && (errand.held || !errand.asked)) {
       if (!errand.held) {
         errand.asked = true;
@@ -247,7 +249,7 @@ export class Folk extends Foot {
     o.quiet = Math.max(0, o.quiet - dt);
     o.left -= dt;
     const far = hero ? Math.hypot(hero.x - o.x, hero.z - o.z) : Infinity;
-    if (o.state !== 'suit' && far < 1.6 && !o.quiet) {
+    if (o.state !== 'suit' && !o.stays && far < 1.6 && !o.quiet) {
       Object.assign(o, { state: 'suit', left: 16, think: 0 });
       this.events.push({ type: 'miaou', x: o.x, z: o.z });
     }
@@ -261,7 +263,7 @@ export class Folk extends Foot {
     }
     if (o.state === 'va') {
       if (!this.tread(o, CAT, dt)) return;
-      Object.assign(o, { state: 'assis', v: 0, left: this.rand.range(4, 14), way: this.outward(o) });
+      Object.assign(o, { state: 'assis', v: 0, left: o.stays ? Infinity : this.rand.range(4, 14), way: o.stays?.way ?? this.outward(o) });
     }
     o.v = 0;
     if (o.way !== undefined) o.h += wrap(o.way - o.h) * Math.min(1, dt * 3);
@@ -279,6 +281,7 @@ export class Folk extends Foot {
   live(o, dt) {
     this.settle(o, dt);
     o.quiet = Math.max(0, o.quiet - dt);
+    if (o.seat) return void this.carol.sing(o, dt);
     const { hero } = this;
     const far = hero ? Math.hypot(hero.x - o.x, hero.z - o.z) : Infinity;
     const face = (p, k) => (o.h += wrap(Math.atan2(p.z - o.z, p.x - o.x) - o.h) * Math.min(1, dt * k));
@@ -289,6 +292,7 @@ export class Folk extends Foot {
       this.talker = null;
       o.quiet = far < BYE ? 7 : 2.5;
       this.events.push({ type: 'tait', id: o.id });
+      this.carol?.join(o);
       return;
     }
     // Celui qui a perdu quelque chose n'attend pas pour le dire ; et si on le lui rapporte, il coupe la parole aux autres.

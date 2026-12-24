@@ -11,6 +11,12 @@ export function wishTime(day) {
   return m === 12 && d >= 20 ? y + 1 : m === 1 && d <= 6 ? y : 0;
 }
 
+// Tant que le sapin est là, si l'on n'a pas choisi un autre décor.
+function treeUp(d, day) {
+  const [, m, n] = day.split('-').map(Number);
+  return ((m === 12 && n >= 18) || (m === 1 && n <= 2)) && ['date', 'noel', 'nouvelan'].includes(d.paint.decor);
+}
+
 const none = (o) => !Object.keys(o).length;
 
 // `when(partie, jour)` : la chose est accessible, et neuve. L'action est celle d'un bouton du jeu.
@@ -27,7 +33,8 @@ export const NUDGES = [
   { id: 'cache', name: 'jouer à cache-cache sur l’île', do: 'cache', when: (d) => !d.seen.cache },
   { id: 'bataille', name: 'une bataille de neige sur l’île', do: 'bataille', when: (d) => !d.seen.bataille },
   { id: 'pied', name: 'te promener à pied sur l’île', do: 'promenade', when: (d) => !d.seen.pied },
-  { id: 'bonhomme', name: 'faire un bonhomme de neige', do: 'bonhomme', when: (d, day) => !!wishTime(day) && !d.seen.bonhomme },
+  { id: 'bonhomme', name: 'faire un bonhomme de neige', do: 'bonhomme', when: (d, day) => treeUp(d, day) && !d.seen.bonhomme },
+  { id: 'chorale', name: 'chanter au pied du sapin', do: 'chorale', when: (d, day) => treeUp(d, day) && !d.seen.chorale },
   { id: 'almanach', name: 'feuilleter l’almanach', do: 'almanach', when: (d) => none(d.almanach) },
   { id: 'jour', name: 'la traversée du jour', do: 'traversees', when: (d) => !none(d.helm) && !d.route.day && d.settings.mains !== 'quatre' },
   { id: 'quatre', name: 'à deux : la barre et la lumière', do: 'quatre-mains', when: (d) => !none(d.helm) && none(d.pair) },

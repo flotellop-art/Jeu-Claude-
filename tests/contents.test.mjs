@@ -47,5 +47,7 @@ test('chaque envie a au moins quatre réponses, et tout s’ouvre à la fin', ()
   assert.ok(contentsFor(complete({}), 'corse', about).every((c) => c.open));
   gates.open = false;
   const eve = contentsFor(winner(), 'tout', { ...about, day: '2026-12-24', noel: true }).map((c) => c.do);
+  const songs = (data) => contentsFor(data, 'tout', { ...about, day: '2026-12-24', noel: true }).find((c) => c.do === 'chorale');
+  assert.ok(songs(complete({})).fresh && !songs(complete({ seen: { chorale: true } })).fresh, 'les voix du sapin, neuves une fois');
   assert.ok(eve.includes('rennes') && eve.includes('voeux'));
 });

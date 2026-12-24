@@ -12,6 +12,7 @@ import { Treasure } from './trinkets.js';
 import { save, saved } from './save.js';
 import { makeSnow } from './snowplay.js';
 import { snowy } from './snowman.js';
+import { makeCarol } from './carolplay.js';
 
 const ALL = Object.keys(KEEPERS);
 const OUT = [...ALL, 'chat'];
@@ -21,6 +22,7 @@ export function makeFolk(app) {
   let on = null; // la promenade : { folk, walkers, legs, nap, card, lost, ting, thanked }
   const told = {}; // où chacun en est de ce qu'il raconte, d'une promenade à l'autre
   const snow = makeSnow(app); // le bonhomme de neige
+  const choir = makeCarol(app); // les voix du sapin
   let life = null; // ceux qu'on regarde de loin : { key, folk, crowd }
 
   function people(sea, more) {
@@ -49,7 +51,8 @@ export function makeFolk(app) {
     life.folk.step(dt);
   }
 
-  function start() {
+  // `sings` : c'est pour chanter au pied du sapin, de nuit.
+  function start({ sings = false } = {}) {
     if (app.mode === 'titre') app.visit();
     if (app.mode !== 'ile') return;
     const { world, ui } = app;
@@ -63,19 +66,22 @@ export function makeFolk(app) {
     app.mode = 'promenade';
     world.visit = null;
     world.visiting = 0;
-    if (!hour) world.hour = 2; // la nuit, on n'y voit pas grand-chose : on part de jour, quitte à changer ensuite
-    const folk = people(world.seaId, { you, ids: ALL.filter((id) => id !== you), done: saved().perdus[world.seaId] ?? 0 });
+    if (sings) world.hour = 0;
+    else if (!hour) world.hour = 2; // la nuit, on n'y voit pas grand-chose : on part de jour, quitte à changer ensuite
+    const folk = people(world.seaId, { you, ids: ALL.filter((id) => id !== you), done: sings ? null : saved().perdus[world.seaId] ?? 0 });
     for (const o of folk.hiders) o.said = told[o.id] ?? 0;
     const walkers = new Walkers(world, folk);
     on = { folk, walkers, nap: world.nap, card: false, lost: null, ting: 2, thanked: 0, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)) };
     world.nap = '';
-    snow.begin(folk);
+    if (!sings) snow.begin(folk);
     walkers.more = (dt) => {
       on.lost?.draw(dt);
       snow.draw(dt);
+      choir.draw(dt);
     };
     show();
     ui.hint(app.touch ? 'Pose le doigt et glisse pour marcher. Un second doigt tourne la tête.' : 'Les flèches pour marcher, ou la souris en glissant. Le bouton de droite tourne la tête.', 6500);
+    if (sings) choir.begin(folk, walkers);
   }
   function show() {
     app.ui.walk(app.world.seaId, on.folk, app.world.hour);
@@ -85,6 +91,7 @@ export function makeFolk(app) {
     on.lost?.world.drop({ mesh: on.lost.mesh });
     on.walkers.drop();
     snow.end();
+    choir.end();
     app.world.nap = on.nap;
     on = null;
     app.ui.hint('');
@@ -157,7 +164,8 @@ export function makeFolk(app) {
   }
 
   const actions = {
-    promenade: start,
+    promenade: () => start(),
+    chorale: () => app.world.noel && start({ sings: true }),
     // Là où il y a de la neige : ici, au Cap à Noël, ou à la Banquise.
     bonhomme: () => {
       const { world, sound } = app;
@@ -187,20 +195,20 @@ export function makeFolk(app) {
       clear();
     },
     get busy() { return !!on; },
-    get state() { return { on, life, snow: snow.work }; },
+    get state() { return { on, life, snow: snow.work, carol: choir.carol }; },
     step(dt) {
       snow.stand();
       if (!on || app.mode !== 'promenade') return pass(dt);
       const { folk, legs, walkers } = on;
-      folk.step(dt, legs.step(dt));
+      folk.step(dt, choir.lead(legs.step(dt)));
       folk.takeEvents().forEach(handle);
-      const made = snow.step(dt);
+      const made = snow.step(dt) ?? choir.step(dt);
       if (made) {
         on.card = true;
         folk.hush = NAMING;
         app.ui.hint('');
         app.ui.sight(made, -1);
-        walkers.admire(made.at);
+        if (made.at) walkers.admire(made.at);
         for (const o of folk.hiders) walkers.hop(o.id, 0.8);
       }
       trail(dt);

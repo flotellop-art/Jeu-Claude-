@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-ab1eb3128a77';
+const CACHE = 'le-phare-6ad4f9bf5a2b';
 const FILES = [
   './',
   'index.html',
@@ -35,6 +35,9 @@ const FILES = [
   'js/breeze.js',
   'js/cabinet.js',
   'js/captions.js',
+  'js/carol.js',
+  'js/carolaudio.js',
+  'js/carolplay.js',
   'js/carousel.js',
   'js/channel.js',
   'js/clockwork.js',

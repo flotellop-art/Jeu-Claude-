@@ -4,6 +4,7 @@ import { AdditiveBlending, Mesh } from '../vendor/three.min.js';
 import { Builder, TAU, shade } from './models.js';
 import { FUR, sittingCat } from './errandview.js';
 import { clamp, wrap } from './space.js';
+import { SWAY } from './carol.js';
 
 const SKIN = { rosalie: '#f6c9a4', anselme: '#eec09b', nour: '#a86c46', barnabe: '#e8a982', yse: '#f3d7c4', corbin: '#a9ffe6' };
 const BEHIND = 6; // `GreaterDepth` de Three.js, que notre version resserrée n'exporte pas : ne dessiner que ce qui est caché
@@ -181,7 +182,8 @@ export class Crowd {
       mesh.geometry = this.w.model(`a-pied-${id}`, () => walker(id));
     }
     mesh.scale.set(2 - crouch, crouch, 2 - crouch).multiplyScalar(o.size);
-    mesh.rotation.set(Math.sin(o.beat) * 0.13 * pace, -who.h, counting ? -0.16 : -0.1 * pace);
+    const sway = who.sings && pace < 0.05 ? Math.sin(t * SWAY + (who.id === 'corbin' ? 0.5 : 0)) * 0.1 : 0; // on se balance en chantant
+    mesh.rotation.set(Math.sin(o.beat) * 0.13 * pace + sway, -who.h, counting ? -0.16 : -0.1 * pace);
     shade.position.set(who.x, who.y + 0.035, who.z);
     shade.scale.setScalar((1 - joy * 0.5) * o.size);
   }
@@ -217,8 +219,8 @@ export class Walkers extends Crowd {
     this.follow(dt);
   }
   // Un moment pour regarder quelque chose de face, tant qu'on ne repart pas : { x, y, z, h }.
-  admire(it) {
-    this.admired = { ...it, t: 7 };
+  admire(it, secs = 7) {
+    this.admired = { ...it, t: secs, from: secs - 1.5 };
   }
   // Derrière nous, un peu au-dessus ; plus haut quand une maison est entre les deux.
   follow(dt) {
@@ -226,8 +228,8 @@ export class Walkers extends Crowd {
     const { hero, ground } = game;
     const ease = (k) => (dt ? 1 - Math.exp(-dt * k) : 1);
     const it = this.admired;
-    if (it && ((it.t -= dt) < 0 || cam.held || (it.t < 5.5 && hero.v > 1))) this.admired = null;
-    const gaze = this.admired && hero.v < 1 ? it : null;
+    if (it && ((it.t -= dt) < 0 || cam.held || (it.t < it.from && hero.v > 1 && !hero.led))) this.admired = null;
+    const gaze = this.admired && (hero.v < 1 || hero.led) ? it : null;
     for (const k of ['x', 'y', 'z']) cam[k] += (hero[k] + (gaze ? (gaze[k] - hero[k]) * 0.6 : 0) - cam[k]) * ease(gaze ? 2.4 : k === 'y' ? 5 : 11);
     if (gaze) cam.yaw = wrap(cam.yaw + wrap(gaze.h + Math.PI - cam.yaw) * ease(2.2));
     else if (game.over) cam.yaw = wrap(cam.yaw + dt * 0.55); // la partie finie, on fait le tour de la bande
@@ -237,7 +239,7 @@ export class Walkers extends Crowd {
       cam.yaw = wrap(cam.yaw + Math.sin(off) * dt * 1.5 * clamp(hero.v / 4, 0, 1));
     }
     const tall = w.h > w.w;
-    const far = game.wait > 0 ? 3.6 : BACK * (tall ? 1.12 : 1);
+    const far = game.wait > 0 ? 3.6 : (gaze?.back ?? BACK) * (tall ? 1.12 : 1);
     const eye = (pitch, back, yaw = cam.yaw) => ({ x: cam.x - Math.cos(yaw) * Math.cos(pitch) * back, z: cam.z - Math.sin(yaw) * Math.cos(pitch) * back, y: cam.y + 0.9 + Math.sin(pitch) * back });
     // Jusqu'où l'on peut reculer sans qu'un mur passe devant nous.
     const room = (pitch, yaw) => {

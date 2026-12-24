@@ -178,6 +178,10 @@ On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les g
 
 ![Un bonhomme de neige : la boule qui grossit, le ventre posé, et Ernestine devant le potager](docs/bonhomme.jpg)
 
+« Les voix du sapin » : tant que le sapin est dehors, du 18 décembre au 2 janvier, une boîte à musique y joue « Douce nuit », toute seule. On va chercher les cinq autres gardiens, dans la nuit, à leur lanterne. Chacun laisse là ce qu'il fait, prend sa place devant le sapin et ajoute sa partie : Rosalie l'air, Anselme la voix du milieu, Nour la guitare, Barnabé l'accordéon, Ysé la note d'en haut, Corbin les graves. Quand on les rejoint, le couplet reprend du début, à six. Le chat s'assoit devant et ne chante pas.
+
+![Les voix du sapin : au Cap, et dans la Mer de sable](docs/sapin.jpg)
+
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 
 Après chaque partie paraît « La Gazette du port » : la une, une photo de l'île ce matin-là, le compte des navires, et trois nouvelles tirées de ce qui s'est vraiment passé, dont une qui ne sert à rien. Un appui agrandit la page à l'endroit touché, et un bouton la garde en image. Le kiosque du carnet conserve les douze dernières éditions. Livrer la commande du jour de « La chasse aux images » en sort une spéciale : la photo du joueur fait la une, avec un titre pour chacun des cinquante-trois sujets.
@@ -270,6 +274,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.
 - `js/ground.js`, `js/foot.js`, `js/legs.js`, `js/seekview.js` : à pied sur l'île, le sol relevé sur les modèles, la marche et les chemins, le doigt et les touches, les petits gardiens et la caméra.
+- `js/carol.js`, `js/carolplay.js`, `js/carolaudio.js` : « Les voix du sapin », qui vient et où il se met, le déroulement, « Douce nuit » partie par partie.
 - `js/snowman.js`, `js/snowplay.js`, `js/snowmanview.js` : « Un bonhomme de neige », rouler et empiler, le déroulement, l'image.
 - `js/fray.js`, `js/frayplay.js`, `js/frayview.js`, `js/frayui.js`, `js/frayaudio.js` : « Bataille de neige », viser et esquiver, le déroulement, les boules, les écrans, les bruits. `js/ashore.js` : descendre à terre et en revenir.
 - `js/seek.js`, `js/seekplay.js`, `js/seekui.js`, `js/seekaudio.js` : « Cache-cache », les cachettes, le déroulement, les écrans, les bruits. `js/folk.js`, `js/folkplay.js`, `js/folkui.js` : la promenade, ce que font et disent les gardiens, son déroulement et son écran. `js/lost.js`, `js/trinkets.js` : les objets perdus, leurs mots et leur forme.

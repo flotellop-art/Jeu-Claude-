@@ -2,7 +2,7 @@
 // La marche est dans foot.js, l'image dans frayview.js, le déroulement dans frayplay.js.
 import { EYES, Foot } from './foot.js';
 import { HIDERS as CREW } from './seek.js';
-import { TAU, clamp, wrap } from './space.js';
+import { clamp, wrap } from './space.js';
 
 export const TIME = 60;
 export const GOALS = [8, 16, 26]; // points pour une, deux, trois étoiles

@@ -1,5 +1,6 @@
 // Sons et musique, entièrement synthétisés. Aucun fichier audio.
 import { playBow, playLantern, playMeasure } from './orchestra.js';
+import { playCarol } from './carolaudio.js';
 import { THEMES, SCENES } from './themes.js';
 import { HELM_SOUNDS, engine } from './helmaudio.js';
 import { FOG_SOUNDS, PITCH } from './fogaudio.js';
@@ -212,7 +213,7 @@ export class Sound {
     this.effects.gain.setTargetAtTime(s.son ? 0.9 * this.shy : 0, t, 0.08);
     this.air.gain.setTargetAtTime(s.son ? 0.5 * k * this.shy : 0, t, 0.15);
     // Chaque mer ramenée à la même force. Sur un disque, le combat d'un maître ne couvre pas le reste.
-    const even = (this.sceneName === 'chant' ? 1 : THEMES[this.sea]?.level ?? 1) * (this.sky.disc && this.sceneName === 'boss' ? 0.75 : 1);
+    const even = (['chant', 'chorale'].includes(this.sceneName) ? 1 : THEMES[this.sea]?.level ?? 1) * (this.sky.disc && this.sceneName === 'boss' ? 0.75 : 1);
     this.music.gain.setTargetAtTime(s.musique ? 0.5 * k * even * this.shy * (this.guests ? 0.12 : 1) : 0, t, 0.15);
   }
   duck(on) {
@@ -513,6 +514,7 @@ export class Sound {
 
   playBar(t) {
     if (this.sceneName === 'chant') return 1; // la Veillée a son orchestre
+    if (this.sceneName === 'chorale') return playCarol(this, t, this.bar++);
     if (this.sceneName === 'noir') return this.play_noir(t, this.bar++);
     const s = SCENES[this.sceneName] ?? SCENES.nuit;
     const song = THEMES[this.sea];

@@ -1,5 +1,5 @@
 // L'écran de l'almanach. Cette méthode est ajoutée à la classe UI (voir ui.js).
-import { ICONS, chevronSvg } from './icons.js';
+import { chevronSvg } from './icons.js';
 import { PAGES, have, isDone, readable, stamped } from './almanac.js';
 import { SEASONS, seasonOf } from './seasons.js';
 import { monthSvg } from './almanacart.js';
