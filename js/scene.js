@@ -1091,9 +1091,16 @@ export class World {
       o.mesh.updateMatrix();
       o.frost.position.set(0, 4.4, 0).applyMatrix4(o.mesh.matrix);
       o.frost.rotation.set(Math.sin(t * 7) * (0.06 + 0.85 * o.swing), 0, Math.sin(t * 1.3) * 0.05);
-      this.glow.put(e.x, y + 3.2, e.y, 4 + o.swing * 6 + Math.sin(t * 3 + e.id) * 0.3, ready ? GOLD : SKY, ready ? 0.7 : 0.18 + o.swing * 0.7);
-      if (ready) this.glow.put(e.x, 0.8, e.y, 3.6 + ((t * 0.5) % 1) * 3, GOLD, 0.55 * (1 - ((t * 0.5) % 1)), 2);
-      this.addSeaGlow(e.x, e.y, 11, (ready ? 0.5 : 0.16) + o.swing * 0.8, GOLD);
+      const gold = e.tint ? (o.tint ??= arr(e.tint)) : GOLD; // au carillon, chaque cloche a sa couleur
+      this.glow.put(e.x, y + 3.2, e.y, 4 + o.swing * 6 + Math.sin(t * 3 + e.id) * 0.3, ready || e.tint ? gold : SKY, ready ? 0.7 : 0.18 + o.swing * 0.7);
+      if (ready) this.glow.put(e.x, 0.8, e.y, 3.6 + ((t * 0.5) % 1) * 3, gold, 0.55 * (1 - ((t * 0.5) % 1)), 2);
+      this.addSeaGlow(e.x, e.y, 11, (ready ? 0.5 : 0.16) + o.swing * 0.8, gold);
+      if (e.tint) {
+        o.mesh.scale.setScalar(1.7);
+        o.frost.scale.setScalar(1.7);
+        this.glow.put(e.x, 0.8, e.y, 8.5, gold, 0.8, 2);
+        this.glow.put(e.x, 1, e.y, 9 + o.swing * 12, gold, 0.3 + o.swing * 0.7);
+      }
       if (e.held > 0) this.glow.put(e.x, 0.8, e.y, 5 * (1.3 - e.held * 2), CREAM, 0.9, 2);
       if (o.swing > 0.35 && Math.random() < dt * 20) this.spark(e.x, y + 3, e.y, GOLD);
     }
@@ -1815,9 +1822,10 @@ export class World {
       } else if (e.type === 'recif' || e.type === 'toit') {
         this.splash(e.x, e.y, e.type === 'toit' ? 18 : 24, 10);
       } else if (e.type === 'cloche') {
-        this.ring(e.x, e.y, GOLD, 3, e.reach * 1.1, 0.9);
-        this.ring(e.x, e.y, CREAM, 2, e.reach * 0.75, 1.2);
-        this.bells.get(e.id).swing = 1;
+        const bell = this.bells.get(e.id);
+        this.ring(e.x, e.y, bell?.tint ?? GOLD, 3, e.reach * 1.1, 0.9);
+        this.ring(e.x, e.y, bell?.tint ?? CREAM, 2, e.reach * 0.75, 1.2);
+        if (bell) bell.swing = 1;
       } else if (e.type === 'carillon') {
         for (const o of this.bells.values()) o.swing = 1;
         this.ring(0, 0, GOLD, 6, 70, 1.4);

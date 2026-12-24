@@ -112,6 +112,10 @@ Ces traversées se jouent aussi à deux, sur le même écran : « À quatre main
 
 ![À quatre mains : l'un barre sous le volcan, l'autre surveille la mer de nuages](docs/quatre-mains.jpg)
 
+« Chacun son quart » se joue de deux à six avec un seul téléphone, qu'on se passe. Dix-sept petits jeux de trente secondes : repêcher des étoiles, rejouer l'air des cloches, compter dans sa tête sans montre, tenir huit ballons en l'air, viser avec une lampe à l'envers, prendre la barre. Tout le monde a exactement la même mer. À chaque jeu, le phare de chacun pousse des étages gagnés, le dernier compte double, et chacun repart avec son prix. « Petit » donne aux plus jeunes une lumière plus large et une mer plus lente. Une soirée arrêtée en route se reprend le lendemain.
+
+![Chacun son quart : on passe le téléphone, le carillon, les pirates, la barre, et les phares à la fin](docs/chacun-son-quart.jpg)
+
 Du 18 décembre au 2 janvier, un monsieur en rouge cherche un cocher. Dans « Les six rennes », on tient les rênes de son traîneau au ras des sapins : un cadeau par cheminée, une note de « Vive le vent » à chaque chalet qui se rallume, et six rennes perdus que la lumière du phare part montrer à l'écart de la route. Chacun a son caractère, et l'attelage s'allonge à mesure qu'on les ramène. Les six, même en plusieurs fois, donnent au phare une houppelande.
 
 ![Les six rennes : le premier retrouvé, puis l'attelage presque au complet en vue du phare](docs/rennes.jpg)
@@ -237,6 +241,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
 - `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/lap.js` : le tour d'une mer dessinée. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
+- `js/relay.js`, `js/relaygames.js`, `js/relayplay.js`, `js/relayui.js`, `js/relayaudio.js` : « Chacun son quart », la soirée et ses classements, les petits jeux, leur déroulement, les écrans et les sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.

@@ -1,0 +1,220 @@
+// Jouer « Chacun son quart » : passer le téléphone, lancer chaque petit jeu, compter, et faire pousser les phares.
+// `app` est le jeu (main.js). La soirée et ses classements sont dans relay.js, les jeux dans relaygames.js, les écrans dans relayui.js.
+import { COATS, LENGTHS, MOST, cleanName, crewFrom, floors, mark, newParty, newcomer, nextRound, nickFor, playerNow, ranking, roundOf } from './relay.js';
+import { HOLDS, LIVES, Turn, gameOf, trialFor } from './relaygames.js';
+import { plural } from './text.js';
+
+const COUNT = 3; // secondes avant le départ
+
+export function makeRelay(app) {
+  let turn = null; // le tour en cours
+  let told = 0; // ce que le compte à rebours a déjà dit
+  const book = () => app.saved().relais;
+  const party = () => book().run;
+  const busy = () => app.mode === 'relais';
+
+  // Entre deux tours, la mer du jeu suivant attend derrière l'écran.
+  function call() {
+    const p = party();
+    if (!p) return relay.actions.relais();
+    app.mode = 'relais';
+    app.world.visit = null;
+    app.world.setSea(roundOf(p).sea);
+    app.sound.scene('titre', roundOf(p).sea);
+    app.save();
+    app.ui.relayCall(p, app.touch);
+  }
+
+  function play() {
+    const p = party();
+    if (!p || !busy()) return;
+    const { game, sea, seed } = roundOf(p);
+    const mate = p.crew[playerNow(p)];
+    const own = { barre: { tale: 'barre', helm: { sea } }, lamparo: { tale: 'lamparo', lamparo: { sea } } }[game.kind] ?? { trial: game.id, drawn: trialFor(game, seed) };
+    app.rivals.clear();
+    app.run = { relay: { who: mate.name, small: mate.small }, seed, sea, keeper: 'rosalie', night: 4, lives: LIVES, combo: 0, flash: 0, score: 0, owned: [], stats: { saved: 0, lost: 0, kills: 0 }, ...own };
+    told = COUNT + 1;
+    app.start({ maxLives: 0, ...(own.drawn && { trial: own.drawn }) }, COUNT);
+  }
+
+  // Le compte est noté : on le montre, puis on passe la main.
+  function finish(night) {
+    const p = party();
+    const who = playerNow(p);
+    const { score } = turn;
+    mark(p, score);
+    turn = null;
+    app.close();
+    app.mode = 'relais';
+    app.save();
+    app.ui.relayMark(p, who, score);
+  }
+
+  function next() {
+    const p = party();
+    if (!p || !busy()) return;
+    if (p.turn < p.crew.length) return call();
+    if (p.round < p.games.length - 1) {
+      app.ui.relayTowers(p);
+      return app.sound.event({ type: 'etages', count: Math.max(...floors(p, p.round + 1)) - Math.min(...floors(p, p.round)) });
+    }
+    // La soirée est finie : elle ne se reprend plus, mais la revanche garde l'équipage.
+    app.ui.relayEnd(p);
+    app.sound.event({ type: 'etages', count: 12 });
+    app.sound.event({ type: 'podium' });
+    Object.assign(book(), { run: null, last: p.games.map((g) => g.id) });
+    book().nights++;
+    app.reward();
+    app.save();
+  }
+
+  function begin() {
+    const { crew, count, last } = book();
+    crew.forEach((p, i) => (p.name = p.name.trim() || nickFor(crew.filter((_, k) => k !== i))));
+    book().run = newParty(crew, count, Math.floor(Math.random() * 2 ** 31), last);
+    call();
+  }
+
+  const show = () => app.ui.relayCrew({ ...book(), run: party() }, app.touch);
+  const float = (e, text, cls) => {
+    const p = app.world.project(e.x ?? 0, e.y ?? 0, 6);
+    app.ui.float(text, p.x, Math.max(p.y, app.world.insets.top + 60), cls);
+  };
+
+  const relay = {
+    again: () => {
+      app.mode = 'relais';
+      play();
+    },
+    // La nuit d'un gardien s'ouvre : son compte commence.
+    seat(night) {
+      turn = new Turn(gameOf(roundOf(party()).id), night);
+      turn.who = app.run.relay.who;
+      turn.note = '';
+      turn.beat = ranking(party(), party().round)[0]?.score ?? 0;
+      night.relay = turn;
+    },
+    // Aux plus jeunes, une lumière plus large et une mer plus lente.
+    mods(m) {
+      m.flashMax = 0;
+      if (app.run.relay.small) Object.assign(m, { spot: m.spot * 1.35, burn: m.burn * 1.4, pace: m.pace * 0.88, mend: m.mend * 1.3 });
+    },
+    // Avant le départ : trois, deux, un.
+    count(left) {
+      const n = Math.ceil(left);
+      if (n >= told) return;
+      told = n;
+      app.sound.event({ type: 'top', left: n });
+      app.ui.announce(n ? `<i class="decompte">${n}</i>` : 'Partez !', '', n ? 900 : 700, true);
+    },
+    // Après chaque pas de la nuit.
+    step(night, dt) {
+      const was = Math.ceil(turn.left);
+      const done = turn.step(night, dt);
+      const now = Math.ceil(turn.left);
+      if (now < was && now < 6 && now && !turn.game.hide) app.sound.event({ type: 'tic', left: now });
+      if (turn.game.hide) turn.note = turn.round < HOLDS.length ? `essai ${turn.round + 1} sur ${HOLDS.length}` : '';
+      if (!done) return;
+      night.over = 'aube';
+      night.emit('fin', { result: 'aube' });
+    },
+    teach() {
+      const { game, rest, round, on } = turn;
+      if (game.id !== 'compte') return;
+      const goal = HOLDS[round];
+      if (goal && rest <= 0 && !on && turn.asked !== round) {
+        turn.asked = round;
+        app.ui.hint(`${app.touch ? 'Garde le doigt posé' : 'Garde le bouton enfoncé'} ${goal} secondes, puis lâche.`, 0);
+      }
+    },
+    // Ce que le jeu dit à l'écran.
+    react(e, night) {
+      const points = turn.hear(e, night);
+      if (e.type === 'fin') {
+        app.sound.event({ type: 'gong' });
+        app.ui.announce('Terminé !', '', 1300, true);
+        app.ui.hint('');
+        return false;
+      }
+      if (e.type === 'compte-fin') {
+        float(e, `${e.held.toFixed(1).replace('.', ',')} s : ${plural(e.points, 'point', 'points')}`);
+        app.ui.hint('');
+      } else if (e.type === 'a-toi') app.ui.hint(e.size === 2 ? 'À toi ! Éclaire les cloches dans le même ordre.' : `À toi : ${e.size} notes.`, 1800);
+      else if (e.type === 'fausse') float(e, 'Fausse note', 'rouge');
+      else if (e.type === 'filet' && e.count) float(e, `+${e.count}`);
+      else if (points && turn.game.id !== 'carillon') float(e, points > 0 ? '+1' : '−1', points > 0 ? '' : 'rouge');
+      return true;
+    },
+    finish,
+    leave() {
+      turn = null;
+    },
+
+    actions: {
+      relais: () => {
+        const b = book();
+        b.crew = crewFrom(b.crew);
+        if (!LENGTHS.includes(b.count)) [, b.count] = LENGTHS;
+        if (app.mode !== 'titre') app.toTitle();
+        show();
+      },
+      'relais-nom': ({ i, text }) => {
+        const p = book().crew[i];
+        if (!p) return;
+        p.name = cleanName(text);
+        app.save();
+      },
+      'relais-robe': (i) => {
+        const { crew } = book();
+        const taken = (k) => crew.some((p) => p.coat === k);
+        for (let k = 1; k < COATS.length; k++) {
+          const coat = (crew[i].coat + k) % COATS.length;
+          if (taken(coat)) continue;
+          crew[i].coat = coat;
+          break;
+        }
+        app.save();
+        show();
+      },
+      'relais-petit': (i) => {
+        book().crew[i].small = !book().crew[i].small;
+        app.save();
+        show();
+      },
+      'relais-plus': () => {
+        const { crew } = book();
+        if (crew.length < MOST) crew.push(newcomer(crew));
+        app.save();
+        show();
+      },
+      'relais-moins': (i) => {
+        const { crew } = book();
+        if (crew.length > 2) crew.splice(Number(i), 1);
+        app.save();
+        show();
+      },
+      'relais-jeux': (n) => {
+        book().count = Number(n);
+        app.save();
+        show();
+      },
+      'relais-partir': begin,
+      'relais-revanche': begin,
+      'relais-reprendre': () => {
+        if (!party()) return;
+        // Tout le monde avait joué quand on s'est arrêté : on repart des phares.
+        if (party().turn >= party().crew.length) app.mode = 'relais', next();
+        else call();
+      },
+      'relais-a-moi': play,
+      'relais-suite': next,
+      'relais-jeu': () => {
+        if (!busy() || !party()) return;
+        nextRound(party());
+        call();
+      },
+      'relais-pause': () => app.toTitle(),
+    },
+  };
+  return relay;
+}

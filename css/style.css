@@ -1211,3 +1211,57 @@ section:has(> .tirages) > .gros { display: block; margin: 0 auto; }
 @keyframes pret { 50% { box-shadow: 0 0 0 9px #ffd58a33; } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .points { animation: monte 1.4s forwards !important; } .exploit { animation: exploit 3.6s both !important; } }
 .lettre .brut { margin-bottom: 18px; white-space: pre-line; user-select: text; -webkit-user-select: text; text-align: center; }
+
+/* Chacun son quart */
+.equipage { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.equipage li { display: grid; grid-template-columns: 52px 1fr auto 40px; gap: 8px; align-items: center; padding: 6px; border-radius: 32px; background: #0c2a36d9; box-shadow: inset 0 0 0 2px var(--robe); }
+.equipage button { min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; }
+.equipage .ecusson { width: 52px; height: 52px; }
+.equipage input { width: 100%; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 14px; background: #ffffff14; color: var(--creme); font: 400 20px/1.2 Limelight, serif; -webkit-user-select: text; user-select: text; }
+.equipage .petit { padding: 0 14px; font-size: 16px; background: #ffffff14; }
+.equipage .petit[aria-pressed="true"] { background: var(--lampe); color: var(--encre); font-weight: 600; }
+.equipage .ote { font-size: 26px; line-height: 1; opacity: .8; }
+.equipage .ote:disabled { opacity: .25; }
+.mention { font-size: 16px; line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 1px 8px #04141c; }
+.passage header .ecusson, .compte-de header .ecusson { width: 104px; height: 104px; margin: 0 auto 12px; border-radius: 50%; box-shadow: 0 0 0 4px var(--robe), 0 8px 30px #04141c80; }
+.passage header em { color: var(--lampe); font-style: normal; font-weight: 600; }
+.compte-de .grand { font-size: 84px; line-height: 1; font-family: Limelight, serif; font-weight: 400; animation: tombe .5s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.compte-de .chiffres span { font-size: 19px; }
+@keyframes tombe { from { opacity: 0; transform: scale(2.2); } }
+.rangs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rangs li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; min-height: 42px; padding: 4px 18px 4px 12px; border-radius: 21px; background: #0c2a36d9; border-left: 8px solid var(--robe); font-size: 18px; }
+.rangs i { font: 400 20px/1 Limelight, serif; text-align: center; opacity: .8; }
+.rangs b { font-weight: 500; }
+.rangs span { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rangs li.ici { background: #17495a; box-shadow: inset 0 0 0 2px var(--lampe); }
+.phares { width: 100%; height: auto; max-height: 46dvh; overflow: visible; }
+.phares text { font: 500 14px Jost, sans-serif; fill: var(--creme); text-anchor: middle; }
+.phares .etages { font: 400 21px Limelight, serif; fill: var(--lampe); animation: paraitre .5s 1.5s backwards; }
+.phares .pousse { animation: pousse 1.3s .35s cubic-bezier(.3, .7, .2, 1) backwards; }
+@keyframes pousse { from { transform: translateY(var(--creux)); } }
+@keyframes paraitre { from { opacity: 0; } }
+.phares .eventail { fill: url(#t-feu); animation: paraitre .8s 1.7s backwards; }
+.decompte { display: block; font: 400 clamp(120px, 34vmin, 220px)/1 Limelight, serif; animation: tombe .3s backwards; }
+.phares .flot { fill: none; stroke: #7fb9bf; stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.palmares p { margin: 0; }
+@media (max-width: 380px) {
+  .equipage input { padding: 4px 8px; font-size: 17px; }
+  .equipage .petit { padding: 0 10px; }
+}
+/* Téléphone couché : qui joue à gauche, le reste à droite, les boutons sur une ligne. */
+@media (max-height: 480px) and (min-width: 600px) {
+  .carte.quart { grid-template-columns: 2fr 3fr; gap: 8px 22px; align-items: center; width: min(720px, 100%); }
+  .quart > * { grid-column: 1; }
+  .quart > .equipage, .quart > .rangs, .quart > .phares { grid-area: 1 / 2 / span 4; }
+  .quart:has(.phares) > .rangs, .quart:has(.phares) > .palmares { grid-area: 2 / 1; }
+  .quart > .danger, .passage > .mention { grid-column: 2; }
+  .passage > header, .compte-de > header { grid-row: 1 / span 2; }
+  .quart > .bas { grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .quart h2 { font-size: 30px; }
+  .quart header p, .quart .mention { font-size: 15px; }
+  .quart .phares { align-self: start; max-height: calc(100dvh - 96px); }
+  .passage header .ecusson { width: 88px; height: 88px; margin-bottom: 6px; }
+  .compte-de header .ecusson { width: 64px; height: 64px; margin-bottom: 4px; }
+  .compte-de header { grid-row: 1; }
+  .compte-de .grand { font-size: 64px; }
+}

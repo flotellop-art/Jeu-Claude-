@@ -48,6 +48,7 @@ import { parcelOf } from './parcel.js';
 import { makeStargazer } from './stargazer.js';
 import { makeAwake } from './awake.js';
 import { makeRivals } from './rivals.js';
+import { makeRelay } from './relayplay.js';
 import { raceOf } from './ghost.js';
 import { ODDITIES, newsOf } from './gazette.js';
 import { light, makePress } from './press.js';
@@ -167,7 +168,8 @@ const unhurried = () => saved().settings.tranquille && !run.concert;
 function mods() {
   const m = modsFrom(run.owned, KEEPERS[run.keeper]);
   if (run.tour) tourMods(m, run);
-  if (run.helm) m.flashMax = CALLS;
+  if (run.relay) relay.mods(m);
+  else if (run.helm) m.flashMax = CALLS;
   else if (run.tale) m.flashMax = 0; // pas de pouvoir, la dernière nuit : seulement la lumière
   twistOf(run)?.mods?.(m);
   windMods(m, run.force ?? 0);
@@ -189,6 +191,7 @@ function openSea(more) {
   const options = { ...run, mods: mods(), bounds: boundsFor(world.playAspect()), ...more };
   reel = new Reel(options);
   night = new Night(options);
+  if (run.relay) relay.seat(night);
   world.beginNight(night);
   log = new NightLog(night);
   tracker = null;
@@ -1067,6 +1070,39 @@ const apart = {
 const crossing = makeHelm(apart);
 const fishing = makeLamparo(apart);
 const foggy = makeFogWatch(apart);
+const relay = makeRelay({
+  saved, save, toTitle,
+  get rivals() { return rivals; },
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get touch() { return pointer.touch; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  get run() { return run; },
+  set run(r) { run = r; },
+  reward: findPaints,
+  start(more, count) {
+    world.setSea(run.sea);
+    world.visit = null;
+    canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 500);
+    openSea(more);
+    ui.taleHud();
+    lesson = 0;
+    input.held = false;
+    pointer.from = pointer.x;
+    wait = count;
+    sound.scene('nuit', run.sea, night.plan.sky);
+  },
+  close() {
+    world.viewGoal = 0;
+    ui.quiet();
+    ui.hud(false);
+    sound.scene('titre', run.sea);
+    night = null;
+    world.clear();
+  },
+});
 const press = makePress({
   get mode() { return mode; },
   get world() { return world; },
@@ -1119,6 +1155,7 @@ const actions = {
   ...crossing.actions,
   ...fishing.actions,
   ...foggy.actions,
+  ...relay.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -1312,7 +1349,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.lamparo ? fishing.again(run.lamparo) : run.fog ? foggy.again(run.fog) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.relay ? relay.again() : run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.lamparo ? fishing.again(run.lamparo) : run.fog ? foggy.again(run.fog) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -1357,7 +1394,7 @@ const actions = {
 const openSettings = () => ui.settings(saved().settings, { install: canInstall(), carry: mode === 'titre' && canCarry() });
 
 function action(name, arg) {
-  if (!['choisir', 'repondre', 'coller', 'pose'].includes(name)) sound.play('clic');
+  if (!['choisir', 'repondre', 'coller', 'pose', 'relais-nom'].includes(name)) sound.play('clic');
   actions[name]?.(arg);
   guard();
 }
@@ -1366,7 +1403,7 @@ function showPause() {
   mode = 'pause';
   input.loose = !!input.push; // la corne se vide à la reprise
   sound.duck(true);
-  ui.pause({ tale: run.tale, song: run.concert, helm: run.helm, fish: run.lamparo, fog: run.fog, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
+  ui.pause({ relay: run.relay, tale: run.tale, song: run.concert, helm: run.helm, fish: run.lamparo, fog: run.fog, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -1512,7 +1549,7 @@ function takeSeat(e) {
 
 // Toucher la mer, ou la barre d'espace, passe l'annonce.
 function skipIntro() {
-  if (wait <= 0.3 || ui.introAge() < 0.9) return false;
+  if (run?.relay || wait <= 0.3 || ui.introAge() < 0.9) return false;
   wait = 0.3;
   ui.unannounce();
   ui.hint('');
@@ -1759,6 +1796,7 @@ function react(events) {
     grip.feel(e.type);
     if (tracker) for (const id of tracker.see(e)) unlockFeat(id);
     if (wish) followWish(e);
+    if (run.relay && relay.react(e, night)) continue;
     if (night.helm && crossing.react(e, night)) continue;
     if (night.lamparo && fishing.react(e, night)) continue;
     if (night.fog && foggy.react(e, night)) continue;
@@ -1851,7 +1889,7 @@ function react(events) {
       ui.float(`${e.lit} sur ${e.of}`, p.x, p.y);
     } else if (e.type === 'fin') {
       endWait = e.result === 'aube' ? 1.5 : 2.4;
-      if (e.result === 'aube') world.dawnGoal = 1;
+      if (e.result === 'aube' && !run.relay) world.dawnGoal = 1;
     }
   }
 }
@@ -1975,6 +2013,7 @@ export function advance(dt) {
     readInput(dt);
     if (wait > 0) {
       wait -= dt;
+      if (run.relay) relay.count(Math.max(0, wait));
       reel.shoot(dt, input, true);
       night.moveBeam(dt, input);
       input.flash = input.mate.flash = false;
@@ -1985,17 +2024,19 @@ export function advance(dt) {
       for (let i = 0; i < steps; i++) {
         reel.shoot(time / steps, input);
         night.step(time / steps, input);
+        if (run.relay && !night.over) relay.step(night, time / steps);
         input.flash = input.mate.flash = false;
       }
     }
     if (input.loose) input.push = input.loose = false;
-    if (run.trial || run.helm) rivals.follow(night);
+    if ((run.trial || run.helm) && !run.relay) rivals.follow(night);
     const events = night.takeEvents();
     log.step(night, dt, events);
     reel.note(events);
     react(events);
     readHulls();
-    if (night.helm) crossing.teach(night, pointer.touch);
+    if (run.relay) relay.teach();
+    else if (night.helm) crossing.teach(night, pointer.touch);
     else if (night.lamparo) fishing.teach(night);
     else if (night.fog) foggy.teach(night);
     else teach();
@@ -2005,7 +2046,7 @@ export function advance(dt) {
     ui.captions(captions, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) (run.trial ? finishTrial : run.concert ? finishSong : run.helm ? () => crossing.finish(night) : run.lamparo ? () => fishing.finish(night) : run.fog ? () => foggy.finish(night) : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
+      if (endWait <= 0) (run.relay ? () => relay.finish(night) : run.trial ? finishTrial : run.concert ? finishSong : run.helm ? () => crossing.finish(night) : run.lamparo ? () => fishing.finish(night) : run.fog ? () => foggy.finish(night) : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
     }
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) (run.tale === 'famille' ? showFamily : ui.taleEnd.bind(ui))({ data: saved(), feats: newFeats });

@@ -27,6 +27,7 @@ export const NUDGES = [
   { id: 'almanach', name: 'feuilleter l’almanach', do: 'almanach', when: (d) => none(d.almanach) },
   { id: 'jour', name: 'la traversée du jour', do: 'traversees', when: (d) => !none(d.helm) && !d.route.day && d.settings.mains !== 'quatre' },
   { id: 'quatre', name: 'à deux : la barre et la lumière', do: 'quatre-mains', when: (d) => !none(d.helm) && none(d.pair) },
+  { id: 'relais', name: 'trente secondes chacun, à plusieurs', do: 'relais', when: (d) => !d.relais.nights },
   { id: 'radio', name: 't’endormir avec Radio-Port', do: 'radio', when: (d) => !d.seen.radio && d.totals.runs > 3 },
   { id: 'fenetre', name: 'laisser l’île allumée, à l’heure qu’il est', do: 'fenetre', when: (d) => !d.seen.fenetre && d.totals.runs > 3 },
   { id: 'peindre', name: 'habiller le phare d’une robe gagnée', do: 'ile', when: (d) => d.paint.coat === 'mer' && d.paint.light === 'creme' && Object.keys(d.paint.known).length > 0 },

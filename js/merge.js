@@ -84,6 +84,7 @@ export function merge(mine, theirs, base) {
   out.sea = pick((d) => d.sea);
   out.keeper = pick((d) => d.keeper);
   out.arts = pick((d) => d.arts);
+  out.relais = { ...pick((d) => d.relais), nights: Math.max(a.relais.nights, b.relais.nights) };
   for (const k of ['coat', 'light', 'decor']) out.paint[k] = pick((d) => d.paint[k]);
   out.paint.known = best(a.paint.known, b.paint.known);
 

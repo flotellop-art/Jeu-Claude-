@@ -344,6 +344,7 @@ export function starsNow(n) {
 // Où en est l'épreuve : 'gagne', 'rate', ou null si elle continue.
 export function verdict(n) {
   const { trial } = n;
+  if (trial.free) return null; // un petit jeu de « Chacun son quart » a sa propre montre
   if (trial.limit && n.time > trial.limit) return 'rate';
   if (trial.duel) return n.boss?.state === 'dead' && n.boss.t <= 0 ? 'gagne' : null;
   if (trial.goal) return n.tally >= trial.goal.count ? 'gagne' : null;

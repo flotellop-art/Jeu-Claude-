@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-4fe396ececd6';
+const CACHE = 'le-phare-31dd55f0abb7';
 const FILES = [
   './',
   'index.html',
@@ -145,6 +145,11 @@ const FILES = [
   'js/ravalement.js',
   'js/reader.js',
   'js/reel.js',
+  'js/relay.js',
+  'js/relayaudio.js',
+  'js/relaygames.js',
+  'js/relayplay.js',
+  'js/relayui.js',
   'js/rideui.js',
   'js/rideview.js',
   'js/rigging.js',

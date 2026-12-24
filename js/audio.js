@@ -6,6 +6,7 @@ import { FOG_SOUNDS, PITCH } from './fogaudio.js';
 import { LAMPARO_SOUNDS } from './lamparoaudio.js';
 import { GLOBE_SOUNDS } from './globesound.js';
 import { SAFARI_SOUNDS } from './safariaudio.js';
+import { RELAY_SOUNDS } from './relayaudio.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const EARSHOT = 34; // au-delà, un son vient tout à fait du côté
@@ -1437,6 +1438,7 @@ export class Sound {
   ring(e, night) {
     const t = this.ctx.currentTime;
     if (this.oddEvent(e, t, night)) return;
+    if ((night ? night.relay : this.sceneName === 'titre') && RELAY_SOUNDS[e.type]) return RELAY_SOUNDS[e.type](this, t, e, night);
     if (night?.helm && HELM_SOUNDS[e.type]) return HELM_SOUNDS[e.type](this, t, e, night);
     if (night?.fog && FOG_SOUNDS[e.type]) return FOG_SOUNDS[e.type](this, t, e);
     if (!night && SAFARI_SOUNDS[e.type]) return SAFARI_SOUNDS[e.type](this, t, e);

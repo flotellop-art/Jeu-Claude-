@@ -37,13 +37,14 @@ import { FOG_SCREENS } from './fogui.js';
 import { STAR_SCREENS } from './starui.js';
 import { SAFARI_SCREENS } from './safariui.js';
 import { TODAY_SCREENS } from './todayui.js';
+import { RELAY_SCREENS } from './relayui.js';
 import { CHORES, doneToday } from './today.js';
 import { LAMPARO_SCREENS } from './lamparoui.js';
 import { ALMANAC_SCREENS } from './almanacui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { WORDS_LONG, cleanWords } from './greetings.js';
-import { stars } from './bits.js';
+import { stars, door } from './bits.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
 
@@ -151,7 +152,7 @@ export class UI {
   }
 
   // `rush` : la Grande Veille en cours, qui compte le temps et pas les points.
-  updateHud(n, score, rush) {
+  nightHud(n, score, rush) {
     this.set('nuit-nom', n.tale ? this.story.name : rush ? `Maître ${rush.stage + 1} sur ${RUSH.length}` : n.trial ? (n.trial.duel && !n.trial.drawn ? 'Duel' : n.trial.name) : n.place ?? (n.night <= 7 ? `Nuit ${n.night}` : `Veille ${n.night}`));
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
@@ -166,6 +167,12 @@ export class UI {
       this.set('score-val', fmt(score + n.score));
       this.set('serie', n.lamparo ? plural(n.count, 'poisson', 'poissons') : n.combo > 1 ? `série × ${n.combo}` : '');
     }
+  }
+
+  // L'en-tête, puis ce que toutes les nuits partagent : les lanternes et le bouton du pouvoir.
+  updateHud(n, score, rush) {
+    if (n.relay) this.relayHud(n);
+    else this.nightHud(n, score, rush);
     if (this.last.lives !== n.lives) {
       const kids = $('lanternes').children;
       for (let i = 0; i < kids.length; i++) {
@@ -464,11 +471,12 @@ export class UI {
           ${known ? '<button class="fin" data-do="aujourdhui">Aujourd’hui</button>' : ''}
           ${known ? '<button class="fin" data-do="traversees">À la barre</button><button class="fin" data-do="epreuves">Épreuves</button>' : ''}
           ${known ? '<button class="fin" data-do="atelier">Atelier des mers</button>' : ''}
-          ${known && !guards.length ? '<button class="fin" data-do="duo">À deux</button>' : ''}
+          ${known && !guards.length ? '<button class="fin" data-do="duo">À plusieurs</button>' : ''}
           ${won || gates.open ? '<button class="fin" data-do="veille">Veille sans fin</button>' : ''}
         </div>
         <footer>
           <button class="lien" data-do="guide">${known ? 'Aide' : 'Comment jouer'}</button>
+          ${known ? '' : '<button class="lien" data-do="duo">À plusieurs</button>'}
           ${known && !guards.length ? '<button class="lien" data-do="ile">L’île</button>' : ''}
           ${known ? '<button class="lien" data-do="mers">Carte</button><button class="lien" data-do="carnet">Carnet</button>' : ''}
           <button class="lien" data-do="reglages">Réglages</button>
@@ -627,7 +635,9 @@ export class UI {
     const how = touch
       ? ['Chacun pose un doigt sur la mer. Le doigt prend la lumière libre la plus proche.', 'Le pouvoir et les lanternes sont à vous deux : prévenez avant de vous en servir.']
       : ['L’un joue à la souris, l’autre avec les flèches du clavier ou une manette. Sur un écran tactile, chacun son doigt.', 'Le pouvoir et les lanternes sont à vous deux. Clic droit ou Espace pour le pouvoir.'];
-    this.show('panneau', `<section class="carte etroite"><header><h2>À deux</h2><p>Deux gardiens, deux lumières, un seul écran. La mer aussi se remplit.</p></header>
+    this.show('panneau', `<section class="carte etroite"><header><h2>À plusieurs</h2></header>
+      ${door('relais', ICONS.hourglass, 'Chacun son quart', touch ? 'De deux à six, un téléphone qu’on se passe et des jeux de trente secondes.' : 'De deux à six, chacun son tour, et des jeux de trente secondes.')}
+      <header><h3>À deux, en même temps</h3><p>Deux gardiens, deux lumières, un seul écran. La mer aussi se remplit.</p></header>
       <ul class="guide deuxiemes"><li><i class="lueur"></i><div><b>Lumière dorée, lumière bleue</b><p>${how[0]}</p></div></li>
       <li>${ICONS.lantern}<div><b>Même phare</b><p>${how[1]}</p></div></li></ul>
       <div class="pile">
@@ -1197,19 +1207,20 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned, trial, tale, song, helm, fish, fog, rush, tour }) {
-    const again = song ? 'cet air' : fish?.known ? 'la baignade' : fish ? 'la marée' : fog ? 'ce quart' : helm?.ride ? 'la tournée' : helm?.lap ? 'le tour' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+  pause({ settings, owned, sea, turned, trial, tale, song, helm, fish, fog, rush, tour, relay }) {
+    if (relay) [trial, helm, fish] = [];
+    const again = relay ? 'ce tour' : song ? 'cet air' : fish?.known ? 'la baignade' : fish ? 'la marée' : fog ? 'ce quart' : helm?.ride ? 'la tournée' : helm?.lap ? 'le tour' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
       <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
-      ${(trial || song || (fish && !fish.known) || fog || (helm && !helm.haul)) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
+      ${(relay || trial || song || (fish && !fish.known) || fog || (helm && !helm.haul)) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${helm?.haul || helm?.route ? this.haulParts(helm.haul ?? helm.route) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${fish?.known ? this.tankMoves(fish) : fish || fog ? `<button class="fin" data-do="${fog ? 'puree' : 'lamparo'}">Choisir une autre mer</button>` : ''}${helm?.lap ? '<button class="fin" data-do="plan-revoir">Revenir à la carte</button>' : helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${fish?.known ? this.tankMoves(fish) : fish || fog ? `<button class="fin" data-do="${fog ? 'puree' : 'lamparo'}">Choisir une autre mer</button>` : ''}${helm?.lap ? '<button class="fin" data-do="plan-revoir">Revenir à la carte</button>' : helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">${relay ? 'Arrêter là pour ce soir' : 'Quitter vers l’accueil'}</button></div></section>`);
     this.bindToggles();
   }
 
@@ -1304,4 +1315,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, SAFARI_SCREENS, ALMANAC_SCREENS, TODAY_SCREENS, RELAY_SCREENS);
