@@ -6,6 +6,8 @@ export const PITCH = {
   felouque: 247, char: 330, roulotte: 156, serail: 104, gondole: 277, aviron: 370, catamaran: 196, opera: 116, ferblanc: 466, grenouille: 311, tortillard: 415, boite: 147,
 };
 const pitch = (e) => PITCH[e.kind] ?? 160;
+// Les plus graves s'entendent aussi à l'octave, sinon un téléphone n'en dirait rien.
+const high = (f) => f * (f < 80 ? 8 : f < 180 ? 4 : 2);
 
 export const FOG_SOUNDS = {
   // Deux notes, la seconde plus bas : on la sent dans les vitres. Plus elle est gonflée, plus elle dure.
@@ -14,6 +16,7 @@ export const FOG_SOUNDS = {
     const v = 0.07 + power * 0.07;
     s.horn(98, t, d, v);
     s.horn(147, t, d, v * 0.55);
+    s.tone('triangle', 588, t, 0.04, 0.1 + power * 0.05, d, s.sfx, 0.98);
     if (power > 0.5) s.horn(73.4, t + d + 0.1, 0.5 + power * 0.4, v * 1.1);
     s.hiss(t, 0.05, 0.1 + power * 0.1, d, 'lowpass', 620, 0.6);
     if (!all) return;
@@ -22,14 +25,17 @@ export const FOG_SOUNDS = {
   },
   // « Entendu » : deux coups brefs, dans sa voix.
   repond(s, t, e) {
-    s.horn(pitch(e), t, 0.13, 0.05);
-    s.horn(pitch(e) * 1.26, t + 0.34, 0.26, 0.05);
+    const f = pitch(e);
+    for (const [k, at, d] of [[1, 0, 0.13], [1.26, 0.34, 0.26]]) {
+      s.horn(f * k, t + at, d, 0.07);
+      s.tone('triangle', high(f) * k, t + at, 0.02, 0.09, d, s.sfx);
+    }
   },
   // Perdu : une longue note qui tombe.
   egare(s, t, e) {
     const f = pitch(e);
-    s.tone('sawtooth', f, t, 0.14, 0.032, 1.05, s.sfx, 0.8);
-    s.tone('triangle', f * 2, t, 0.14, 0.05, 1.05, s.sfx, 0.8);
+    s.tone('sawtooth', f, t, 0.12, 0.08, 1.05, s.sfx, 0.8);
+    s.tone('triangle', high(f), t, 0.12, 0.17, 1.05, s.sfx, 0.8);
   },
   poumons(s, t) {
     s.hiss(t, 0.02, 0.3, 0.45, 'bandpass', 1400, 0.8, 0.35);
@@ -37,12 +43,13 @@ export const FOG_SOUNDS = {
   },
   // Il se pose, puis avale de l'air par gorgées, avant de chanter presque juste.
   butor(s, t) {
-    for (let i = 0; i < 5; i++) s.hiss(t + i * 0.12, 0.03, 0.2 - i * 0.02, 0.09, 'bandpass', 520, 1.2, 0.6);
-    for (let i = 0; i < 3; i++) s.tone('sine', 190 + i * 30, t + 0.75 + i * 0.16, 0.02, 0.1, 0.09, s.sfx, 1.4);
+    for (let i = 0; i < 5; i++) s.hiss(t + i * 0.12, 0.03, 0.4 - i * 0.04, 0.09, 'bandpass', 620, 1.2, 0.6);
+    for (let i = 0; i < 3; i++) s.tone('triangle', 380 + i * 60, t + 0.75 + i * 0.16, 0.02, 0.16, 0.09, s.sfx, 1.4);
   },
   'butor-chant'(s, t) {
-    for (let i = 0; i < 2; i++) s.tone('sine', 230 + i * 40, t + i * 0.13, 0.02, 0.1, 0.08, s.sfx, 1.4);
-    s.tone('sine', 104, t + 0.3, 0.09, 0.34, 0.75, s.sfx, 0.86);
+    for (let i = 0; i < 2; i++) s.tone('triangle', 460 + i * 80, t + i * 0.13, 0.02, 0.14, 0.08, s.sfx, 1.4);
+    s.tone('sine', 104, t + 0.3, 0.09, 0.26, 0.75, s.sfx, 0.86);
+    s.tone('triangle', 618, t + 0.3, 0.09, 0.2, 0.7, s.sfx, 0.86);
     s.horn(103, t + 0.3, 0.5, 0.05);
   },
   'butor-vole'(s, t) {
@@ -53,7 +60,7 @@ export const FOG_SOUNDS = {
     for (let i = 0; i < 6; i++) s.hiss(t + 0.3 + i * 0.13, 0.03, 0.17 - i * 0.02, 0.09, 'bandpass', 560, 1.2, 0.6);
     [74, 81].forEach((m, i) => s.bell(m, t + 0.15 + i * 0.09, 0.09));
   },
-  charme: (s, t) => [311, 330].forEach((f) => s.tone('triangle', f, t, 0.03, 0.04, 0.5, s.sfx, 0.94)),
+  charme: (s, t) => [311, 330].forEach((f) => s.tone('triangle', f * 2, t, 0.03, 0.11, 0.5, s.sfx, 0.94)),
   // Le soleil : tout le port ouvre ses volets.
   eclaircie(s, t) {
     [62, 66, 69, 74, 78, 81, 86].forEach((m, i) => s.bell(m, t + i * 0.13, 0.1));
