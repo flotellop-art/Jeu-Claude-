@@ -5,6 +5,8 @@ import { Builder, TAU, shade } from './models.js';
 import { FUR, sittingCat } from './errandview.js';
 import { clamp, wrap } from './space.js';
 import { SWAY } from './carol.js';
+import { Prints } from './prints.js';
+import { snowy } from './snowman.js';
 
 const SKIN = { rosalie: '#f6c9a4', anselme: '#eec09b', nour: '#a86c46', barnabe: '#e8a982', yse: '#f3d7c4', corbin: '#a9ffe6' };
 const BEHIND = 6; // `GreaterDepth` de Three.js, que notre version resserrée n'exporte pas : ne dessiner que ce qui est caché
@@ -204,10 +206,12 @@ export class Walkers extends Crowd {
     this.ghost.rotation.order = 'YXZ';
     this.cam = { yaw: game.hero.h, pitch: LOW, back: 3.4, x: game.hero.x, y: game.hero.y, z: game.hero.z };
     world.deck = { x: 0, y: 0, high: 6, yaw: 0, pitch: 0, roll: 0, fov: 50, walk: true };
+    if (world.snowing || snowy(world.seaId, world.noel)) this.prints = new Prints(world, this.list.map((o) => o.who), game.ground);
     this.draw(0);
   }
   drop() {
     super.drop();
+    this.prints?.drop();
     this.w.drop({ mesh: this.ghost });
     if (this.w.deck?.walk) this.w.deck = null;
   }
@@ -217,6 +221,7 @@ export class Walkers extends Crowd {
     if (!this.ghost) return;
     const { mesh } = this.list[0];
     for (const k of ['position', 'rotation', 'scale']) this.ghost[k].copy(mesh[k]);
+    this.prints?.step();
     this.follow(dt);
   }
   // Un moment pour regarder quelque chose de face, tant qu'on ne repart pas : { x, y, z, h }.
