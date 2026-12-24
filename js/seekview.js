@@ -137,9 +137,10 @@ export class Crowd {
     const o = this.list.find((q) => q.who.id === id);
     if (o) o.hop = k;
   }
-  // Appelée à chaque image par le monde (scene.js).
+  // Appelée à chaque image par le monde (scene.js). `more` : ce qu'on dessine avec eux.
   draw(dt) {
     for (const o of this.list) this.pose(o, dt);
+    this.more?.(dt);
   }
   pose(o, dt) {
     const { who, mesh, shade } = o;

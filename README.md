@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose trente-deux robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
+Sur l'île, l'atelier du peintre propose trente-trois robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
 
 ![Quatre cartes postales : Noël, le Nouvel an, la Saint-Valentin et les grandes vacances](docs/cartes.jpg)
 
@@ -164,7 +164,7 @@ Chaque jour, le « Défi du jour » choisit une des trois premières mers et un 
 
 ![Cache-cache : la chasse entre les maisons, un rire derrière le toit, et la bande au complet](docs/cache-cache.jpg)
 
-On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les gardiens vaquent à leurs affaires, se parlent, et racontent quelque chose quand on s'approche : ce qu'ils pensent de cette mer, de leur métier, et de Noël fin décembre. En passant devant une construction, on apprend ce que c'est. Les mêmes gens se voient de loin, tout petits, pendant la visite de l'île et à « La fenêtre », qui en suit parfois un dans ses courses. La nuit, tout le monde dort, sauf Corbin.
+On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les gardiens vaquent à leurs affaires, se parlent, et racontent quelque chose quand on s'approche : ce qu'ils pensent de cette mer, de leur métier, et de Noël fin décembre. En passant devant une construction, on apprend ce que c'est. Et chacun a égaré quelque chose, une botte, un harmonica, une étoile en papier : ça brille et ça tinte quelque part, il reste à trouver où, et à qui le rendre. Les mêmes gens se voient de loin, tout petits, pendant la visite de l'île et à « La fenêtre », qui en suit parfois un dans ses courses. La nuit, tout le monde dort, sauf Corbin.
 
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 
@@ -258,7 +258,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.
 - `js/ground.js`, `js/foot.js`, `js/legs.js`, `js/seekview.js` : à pied sur l'île, le sol relevé sur les modèles, la marche et les chemins, le doigt et les touches, les petits gardiens et la caméra.
-- `js/seek.js`, `js/seekplay.js`, `js/seekui.js`, `js/seekaudio.js` : « Cache-cache », les cachettes, le déroulement, les écrans, les bruits. `js/folk.js`, `js/folkplay.js`, `js/folkui.js` : la promenade, ce que font et disent les gardiens, son déroulement et son écran.
+- `js/seek.js`, `js/seekplay.js`, `js/seekui.js`, `js/seekaudio.js` : « Cache-cache », les cachettes, le déroulement, les écrans, les bruits. `js/folk.js`, `js/folkplay.js`, `js/folkui.js` : la promenade, ce que font et disent les gardiens, son déroulement et son écran. `js/lost.js`, `js/trinkets.js` : les objets perdus, leurs mots et leur forme.
 - `js/safari.js`, `js/album.js`, `js/snaps.js`, `js/safariview.js`, `js/safariui.js`, `js/safariaudio.js` : « La chasse aux images », la route, les rendez-vous et la note d'une photo, l'album et la commande du jour, le déroulement, la vue du bateau, les écrans et le bruit du déclencheur.
 - `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.

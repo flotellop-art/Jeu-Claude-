@@ -8,7 +8,7 @@ export const FOLK_SCREENS = {
   // `folk` : la promenade (folk.js), avec les endroits déjà vus.
   walk(sea, folk, hour) {
     this.show('cache-jeu balade', `<header>${folk.places.length ? `<p class="vus" role="img">${folk.places.map((_, i) => `<i class="${folk.known.has(i) ? 'vu' : ''}"></i>`).join('')}</p>` : ''}<button class="fin" data-do="promenade-heure">${LATER[hour]}</button><button class="fin" data-do="promenade-fin" data-retour>Rentrer</button></header>
-      <div class="lieu" aria-live="polite"></div><div class="parole" aria-live="polite" hidden></div><i class="manche" hidden><b></b></i>`);
+      <div class="lieu" aria-live="polite"></div><p class="course" role="status"></p><div class="parole" aria-live="polite" hidden></div><i class="manche" hidden><b></b></i>`);
     this.countSights();
   },
   walkHour(hour) {
@@ -27,6 +27,20 @@ export const FOLK_SCREENS = {
     box.innerHTML = typo(`<b>${place.name}</b><span>${place.text}${all ? ' <em>Tu as fait le tour de l’île.</em>' : ''}</span>`);
     this.screen.querySelectorAll('.vus i')[i]?.classList.add('vu');
     this.countSights();
+  },
+  // Ce qu'on cherche ou qu'on rapporte : { id, thing, asked, held }, ou rien.
+  errand(it) {
+    const box = this.screen.querySelector('.course');
+    if (!box) return;
+    box.classList.toggle('vu', !!it);
+    if (!it) return;
+    const { name } = KEEPERS[it.id];
+    box.innerHTML = typo(it.asked ? `${portrait(it.id)}<span>${it.held ? `À rendre à ${name}` : `${name} cherche`}<b>${it.thing.his}</b></span>` : `<span>À qui est-ce ?<b>${it.thing.name}</b></span>`);
+  },
+  errandDone(n, all) {
+    const box = this.screen.querySelector('.course');
+    box.classList.add('vu');
+    box.innerHTML = typo(`<span>${n < all ? `${n} sur ${all} ici` : 'Plus rien ne manque ici'}<b>Rendu !</b></span>`);
   },
   // Une bulle au-dessus de qui parle.
   speak(id, text) {

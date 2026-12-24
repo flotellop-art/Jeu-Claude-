@@ -6,13 +6,16 @@ import { Crowd, Walkers } from './seekview.js';
 import { Legs } from './legs.js';
 import { VILLAGE, viewOf } from './village.js';
 import { wrap } from './space.js';
-import { saved } from './save.js';
+import { freshPaints, swatch } from './paint.js';
+import { PER_ISLE } from './lost.js';
+import { Treasure } from './trinkets.js';
+import { save, saved } from './save.js';
 
 const ALL = Object.keys(KEEPERS);
 const AWAKE = ['corbin']; // la nuit, les autres dorment
 
 export function makeFolk(app) {
-  let on = null; // la promenade : { folk, walkers, legs, nap, card }
+  let on = null; // la promenade : { folk, walkers, legs, nap, card, lost, ting, thanked }
   const told = {}; // où chacun en est de ce qu'il raconte, d'une promenade à l'autre
   let life = null; // ceux qu'on regarde de loin : { key, folk, crowd }
 
@@ -49,15 +52,20 @@ export function makeFolk(app) {
     const { hour } = world;
     clear();
     const you = saved().keeper;
+    if (!saved().seen.pied) {
+      saved().seen.pied = true;
+      save();
+    }
     app.mode = 'promenade';
     world.visit = null;
     world.visiting = 0;
     if (!hour) world.hour = 2; // la nuit, on n'y voit pas grand-chose : on part de jour, quitte à changer ensuite
-    const folk = people(world.seaId, { you, ids: ALL.filter((id) => id !== you) });
+    const folk = people(world.seaId, { you, ids: ALL.filter((id) => id !== you), done: saved().perdus[world.seaId] ?? 0 });
     for (const o of folk.hiders) o.said = told[o.id] ?? 0;
     const walkers = new Walkers(world, folk);
-    on = { folk, walkers, nap: world.nap, card: false, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)) };
+    on = { folk, walkers, nap: world.nap, card: false, lost: null, ting: 2, thanked: 0, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)) };
     world.nap = '';
+    walkers.more = (dt) => on.lost?.draw(dt);
     show();
     ui.hint(app.touch ? 'Pose le doigt et glisse pour marcher. Un second doigt tourne la tête.' : 'Les flèches pour marcher, ou la souris en glissant. Le bouton de droite tourne la tête.', 6500);
   }
@@ -66,6 +74,7 @@ export function makeFolk(app) {
   }
   function leave() {
     if (!on) return;
+    on.lost?.world.drop({ mesh: on.lost.mesh });
     on.walkers.drop();
     app.world.nap = on.nap;
     on = null;
@@ -84,12 +93,29 @@ export function makeFolk(app) {
     cam.yaw = wrap(cam.yaw + (want - off) * Math.min(1, dt * 2.4));
   }
 
+  // L'objet perdu du moment : son image, et son tintement quand on en est loin.
+  function trail(dt) {
+    const { folk, walkers: { cam } } = on;
+    const { errand, hero } = folk;
+    if (on.lost?.errand !== errand && on.lost) {
+      on.lost.drop();
+      on.lost = null;
+    }
+    if (on.thanked && (on.thanked = Math.max(0, on.thanked - dt)) === 0) app.ui.errand(null);
+    if (!errand) return;
+    on.lost ??= new Treasure(app.world, errand, hero);
+    if (errand.held || folk.talker || (on.ting -= dt) > 0) return;
+    on.ting = 3.4;
+    const [dx, dz] = [errand.x - hero.x, errand.z - hero.z];
+    app.sound.event({ type: 'tintement', near: Math.max(0.15, 1 - Math.hypot(dx, dz) / 16), x: Math.sin(Math.atan2(dz, dx) - cam.yaw) * 40 }, null);
+  }
+
   function handle(e) {
     const { folk, walkers } = on;
     const { ui, world } = app;
     if (e.type === 'pas') app.sound.event({ type: 'petit-pas' }, null);
     else if (e.type === 'dit') {
-      told[e.id] = (told[e.id] ?? 0) + 1;
+      told[e.id] = folk.hiders.find((o) => o.id === e.id).said;
       ui.hint('');
       ui.speak(e.id, e.text);
       walkers.hop(e.id, 0.4);
@@ -99,6 +125,19 @@ export function makeFolk(app) {
       on.card = true;
       ui.sight(VILLAGE[world.seaId][e.i], e.i, folk.known.size === folk.places.length);
       app.sound.event({ type: 'compte-trois', n: 1 + (folk.known.size % 3) }, null);
+    } else if (e.type === 'cherche') ui.errand(e.errand);
+    else if (e.type === 'ramasse') {
+      ui.errand(e.errand);
+      app.sound.event({ type: 'trouvaille' }, null);
+      app.feel('trouve-la');
+    } else if (e.type === 'rendu') {
+      saved().perdus[world.seaId] = e.done;
+      save();
+      on.thanked = 6;
+      ui.errandDone(e.done, PER_ISLE);
+      walkers.hop(e.errand.id);
+      app.sound.event({ type: 'bien-rendu' }, null);
+      for (const p of freshPaints(saved())) ui.toast({ svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>`, name: p.name, label: 'Teinte à essayer' });
     }
   }
 
@@ -127,6 +166,7 @@ export function makeFolk(app) {
       const { folk, legs, walkers } = on;
       folk.step(dt, legs.step(dt));
       folk.takeEvents().forEach(handle);
+      trail(dt);
       if (on.card && !folk.hush) {
         on.card = false;
         app.ui.sight(null);

@@ -1088,6 +1088,7 @@ const folk = makeFolk({
   feast: () => decorFor(saved().paint.decor, new Date())?.id ?? '',
   visit: () => actions.ile(),
   back: () => strolls.again(),
+  feel: (name) => haptics.feel(name),
 });
 
 // Ce qu'une partie à part, sur l'eau ou au filet, voit du jeu.

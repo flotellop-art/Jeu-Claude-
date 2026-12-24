@@ -1,10 +1,13 @@
 // À pied sur l'île, sans rien à gagner : les gardiens s'y promènent, et ont toujours quelque chose à dire quand on s'approche.
 // La marche est dans foot.js, l'image dans seekview.js, le déroulement dans folkplay.js.
 import { EYES, Foot } from './foot.js';
+import { errandOf } from './lost.js';
 import { TAU, wrap } from './space.js';
 
 const STROLL = 1.25; // on n'est pas pressé
 export const NAMING = 5; // secondes pour lire ce qu'on découvre, avant qu'on nous parle
+const PICK = 0.8; // en marchant dessus, on ramasse
+const AGAIN = 9; // secondes avant que quelqu'un d'autre perde quelque chose
 const HELLO = 2; // à cette distance, on se parle
 const BYE = 4.6; // et là, on ne s'entend plus
 const NEAR = 2.8; // tout contre une construction, ou au plus près quand elle est grande
@@ -139,11 +142,12 @@ export const linesOf = (id, sea, feast = '') => [FEASTS[feast]?.[id], THERE[sea]
 export const readingTime = (text) => 1.8 + text.length * 0.058;
 
 export class Folk extends Foot {
+  // `done` : combien d'objets perdus on a déjà rendus ici (lost.js), ou rien pour n'en perdre aucun.
   // `ids` : qui se promène. `places` : où sont les constructions, { x, z }. `you` : le gardien qu'on mène, ou rien si l'on regarde de loin.
-  constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1 }) {
+  constructor({ sea, ground, ids, places = [], you = null, feast = '', seed = 1, done = null }) {
     super({ sea, ground, you, seed });
     if (!you) this.hero = null;
-    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, known: new Set() });
+    Object.assign(this, { places, feast, wait: 0, over: false, time: 0, talker: null, hush: 0, done, errand: null, rest: 0, known: new Set() });
     const away = (k, p) => Math.hypot(ground.spot(k).x - p.x, ground.spot(k).z - p.z);
     this.reach = places.map((p) => Math.max(NEAR, this.floor.reduce((d, k) => Math.min(d, away(k, p)), Infinity) + 0.6));
     this.near = places.map((p, i) => this.floor.filter((k) => away(k, p) < this.reach[i]));
@@ -152,6 +156,17 @@ export class Folk extends Foot {
       const { x, y, z } = this.somewhere();
       this.hiders.push({ id, x, y, z, h: this.rand.range(0, TAU), v: 0, state: 'reste', left: this.rand.range(0, 5), path: null, said: 0, quiet: 0, talk: 0 });
     }
+    if (you && done !== null) this.lose();
+  }
+  // Quelqu'un a perdu quelque chose, quelque part, loin de lui et de nous.
+  lose() {
+    const errand = errandOf(this.sea, this.hiders.map((o) => o.id), this.done);
+    this.errand = errand;
+    if (!errand) return;
+    const owner = this.hiders.find((o) => o.id === errand.id);
+    const gap = (p) => Math.min(Math.hypot(p.x - owner.x, p.z - owner.z), Math.hypot(p.x - this.hero.x, p.z - this.hero.z));
+    const spots = Array.from({ length: 8 }, () => this.at(this.rand.pick(this.floor))).sort((a, b) => gap(b) - gap(a));
+    Object.assign(errand, { ...spots[this.rand.int(0, 2)], asked: false, held: false });
   }
   // Près d'une construction le plus souvent, à l'écart des autres.
   somewhere() {
@@ -172,6 +187,7 @@ export class Folk extends Foot {
     if (this.hero) {
       this.stride(dt, input);
       this.look();
+      this.seek(dt);
     }
     for (const o of this.hiders) this.live(o, dt);
   }
@@ -184,6 +200,35 @@ export class Folk extends Foot {
       this.hush = NAMING;
       this.events.push({ type: 'lieu', i });
     });
+  }
+  seek(dt) {
+    const { errand, hero } = this;
+    if (this.done === null) return;
+    if (!errand) {
+      if (this.rest > 0 && (this.rest -= dt) <= 0) this.lose();
+      return;
+    }
+    if (errand.held || Math.hypot(errand.x - hero.x, errand.z - hero.z) > PICK) return;
+    errand.held = true;
+    this.events.push({ type: 'ramasse', errand });
+  }
+  // Ce qu'il dit en nous voyant : merci, ce qu'il cherche, ou la suite de ses histoires.
+  line(o) {
+    const { errand } = this;
+    if (errand?.id === o.id && (errand.held || !errand.asked)) {
+      if (!errand.held) {
+        errand.asked = true;
+        this.events.push({ type: 'cherche', errand });
+        return errand.thing.ask;
+      }
+      this.done++;
+      this.errand = null;
+      this.rest = AGAIN;
+      this.events.push({ type: 'rendu', errand, done: this.done });
+      return errand.thing.thanks;
+    }
+    const lines = linesOf(o.id, this.sea, this.feast);
+    return lines[o.said++ % lines.length];
   }
   live(o, dt) {
     this.settle(o, dt);
@@ -200,9 +245,11 @@ export class Folk extends Foot {
       this.events.push({ type: 'tait', id: o.id });
       return;
     }
-    if (far < HELLO && !o.quiet && !this.hush && !this.talker && this.ground.sees({ x: hero.x, z: hero.z, y: hero.y + EYES }, { x: o.x, z: o.z, y: o.y + EYES })) {
-      const lines = linesOf(o.id, this.sea, this.feast);
-      const text = lines[o.said++ % lines.length];
+    // Celui qui a perdu quelque chose n'attend pas pour le dire ; et si on le lui rapporte, il coupe la parole aux autres.
+    const mine = this.errand?.id === o.id && (this.errand.held || !this.errand.asked);
+    if (far < HELLO && (!o.quiet || mine) && !this.hush && (!this.talker || (mine && this.errand.held)) && this.ground.sees({ x: hero.x, z: hero.z, y: hero.y + EYES }, { x: o.x, z: o.z, y: o.y + EYES })) {
+      const text = this.line(o);
+      if (this.talker) this.talker.quiet = 7;
       o.talk = readingTime(text);
       this.talker = o;
       this.events.push({ type: 'dit', id: o.id, text });

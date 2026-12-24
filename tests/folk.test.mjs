@@ -6,6 +6,10 @@ import { VILLAGE, viewOf } from '../js/village.js';
 import { SEA_IDS } from '../js/seas.js';
 import { KEEPERS } from '../js/keepers.js';
 import { Stroll } from '../js/shots.js';
+import { PER_ISLE, THINGS, TOP_LOST, errandOf, returned } from '../js/lost.js';
+import { TRINKETS, trinket } from '../js/trinkets.js';
+import { complete } from '../js/save.js';
+import { merge } from '../js/merge.js';
 
 const IDS = Object.keys(KEEPERS);
 const grounds = new Map(SEA_IDS.map((sea) => [sea, new Ground(sea, 6)]));
@@ -149,4 +153,56 @@ test('de jour, « La fenêtre » suit quelqu’un sans le perdre derrière une m
     assert.ok(shots >= 4, `${sea} : ${shots}`);
     assert.ok(hidden / frames < 0.25, `${sea} : caché ${(100 * hidden / frames).toFixed(0)} %`);
   }
+});
+
+test('douze objets perdus, chacun avec son maître, ses mots et sa forme', () => {
+  const things = Object.values(THINGS).flat();
+  assert.deepEqual(Object.keys(THINGS).sort(), [...IDS].sort());
+  assert.deepEqual(things.map((t) => t.id).sort(), [...TRINKETS].sort());
+  for (const t of things) {
+    for (const text of [t.name, t.his, t.ask, t.thanks]) assert.doesNotMatch(text, /['"]|\.\.\./, text);
+    assert.ok(t.ask.length <= 100 && t.thanks.length <= 100, t.id);
+    const { array } = trinket(t.id).attributes.position;
+    const ys = array.filter((_, i) => i % 3 === 1);
+    assert.ok(Math.min(...ys) > -0.02 && Math.max(...ys) < 0.62 && array.every(Number.isFinite), t.id);
+  }
+  for (const sea of SEA_IDS) for (const you of IDS) {
+    const ids = IDS.filter((id) => id !== you);
+    const owners = Array.from({ length: PER_ISLE }, (_, n) => errandOf(sea, ids, n).id);
+    assert.deepEqual(owners.sort(), [...ids].sort(), 'chacun son tour');
+    assert.equal(errandOf(sea, ids, PER_ISLE), null);
+  }
+});
+
+test('on cherche, on ramasse, on rend, et quelqu’un d’autre perd autre chose', () => {
+  for (const sea of ['cap', 'ciel', 'glace']) {
+    const folk = walkOn(sea, { done: 0 });
+    const seen = [];
+    for (let n = 0; n < PER_ISLE; n++) {
+      while (!folk.errand) folk.step(1 / 30);
+      const { errand } = folk;
+      const owner = folk.hiders.find((o) => o.id === errand.id);
+      assert.ok(apart(errand, owner) > 2 && folk.far[folk.ground.cell(errand.x, errand.z)] >= 0, 'posé là où l’on va à pied');
+      // Une fois sur deux, on demande d'abord à qui l'a perdu.
+      if (n % 2) for (const late = folk.time + 120; folk.time < late && !errand.asked;) if (goTo(folk, { x: owner.x, z: owner.z }, 1.4, 0.5)) folk.step(1 / 30);
+      assert.equal(errand.asked, n % 2 === 1);
+      assert.ok(goTo(folk, errand, 0.6), sea);
+      folk.step(1 / 30);
+      assert.ok(errand.held);
+      for (const late = folk.time + 120; folk.time < late && folk.done === n;) if (goTo(folk, { x: owner.x, z: owner.z }, 1.4, 0.5)) folk.step(1 / 30);
+      assert.equal(folk.done, n + 1, `${sea} : ${errand.id} récupère ${errand.thing.his}`);
+      seen.push(...folk.takeEvents().filter((e) => ['ramasse', 'rendu'].includes(e.type)).map((e) => e.type));
+    }
+    assert.deepEqual(seen, Array.from({ length: PER_ISLE }, () => ['ramasse', 'rendu']).flat());
+    for (let t = 0; t < 20; t += 1 / 30) folk.step(1 / 30);
+    assert.equal(folk.errand, null, 'plus rien ne manque');
+  }
+  assert.equal(walkOn('cap').errand, null, 'de loin, personne ne perd rien');
+});
+
+test('les objets rendus se gardent, et suivent d’un appareil à l’autre', () => {
+  const [a, b] = [complete({ perdus: { cap: 2, feu: 5 } }), complete({ perdus: { cap: 4, ys: 1 } })];
+  assert.deepEqual(merge(a, b).perdus, { cap: 4, feu: 5, ys: 1 });
+  assert.equal(returned(a.perdus), 7);
+  assert.equal(TOP_LOST, 45);
 });

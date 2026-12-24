@@ -7,6 +7,7 @@ import { starsInFog } from './foghorn.js';
 import { traced } from './asterism.js';
 import { shotsInAlbum } from './album.js';
 import { starsInDrills } from './relay.js';
+import { returned } from './lost.js';
 import { starsInSeek } from './seek.js';
 import { SEASONS } from './seasons.js';
 import { coatFrom, robeSwatch } from './facade.js';
@@ -35,6 +36,7 @@ export const COUNTS = {
   journées: (d) => d.pleins.n,
   quarts: (d) => starsInDrills(d.relais.tops),
   cachettes: (d) => starsInSeek(d.cache),
+  trouvailles: (d) => returned(d.perdus),
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   hiver: (d) => leaves(d, 'hiver'),
   printemps: (d) => leaves(d, 'printemps'),
@@ -78,6 +80,7 @@ export const COATS = [
   { id: 'zellige', name: 'Zellige', text: 'Quatre mille carreaux posés un par un. À la fin, il en restait un dans la poche.', need: 'ver', how: 'Dans la Mer de sable, vaincs Mille-Anneaux.', draw: 'zellige', colors: ['#f6ead0', '#1f7f86', '#e0a33a', '#c8443a'], cap: ['#155a60', '#1f7f86', '#f2c14e'] },
   { id: 'kintsugi', name: 'Porcelaine', text: 'Cassée, puis recollée à l’or. Elle n’a jamais été aussi solide.', need: 'narcisse', how: 'Dans la Mer miroir, vaincs Narcisse.', draw: 'kintsugi', colors: ['#f3f1ee', '#e9b944', '#39406b'], cap: ['#2b3056', '#4a5487', '#e9b944'] },
   { id: 'lierre', name: 'Lierre', text: 'Personne ne se cache là-dedans. Personne, on te dit.', need: ['cachettes', 14], how: 'À cache-cache, gagne quatorze étoiles.', draw: 'lierre', colors: ['#d8cdb4', '#a89c84', '#3f7d4e', '#2f6644', '#5a9a58', '#17352b'], cap: ['#24523a', '#3f7d4e', '#5a9a58'] },
+  { id: 'patchwork', name: 'Patchwork', text: 'Un bout de tablier, une voile, trois vareuses et un rideau. Chacun reconnaît le sien.', need: ['trouvailles', 10], how: 'À pied sur l’île, rends dix objets perdus à leur propriétaire.', draw: 'patchwork', colors: ['#fff3d9', '#e8604c', '#3f8f8c', '#f2b544', '#7d6bb8', '#4f86c6', '#e58fa6', '#6da35c'], cap: ['#7a3557', '#e58fa6', '#f2b544'] },
   { id: 'rouages', name: 'Horlogerie', text: 'Trente pignons et pas une vis de trop. On le remonte le dimanche.', need: 'minuit', how: 'Dans la Mer mécanique, vaincs Minuit.', draw: 'rouages', colors: ['#24365c', '#e8b75a', '#c9674a'], cap: ['#7d531c', '#e8b75a', '#24365c'] },
 ];
 

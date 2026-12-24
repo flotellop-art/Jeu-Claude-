@@ -16,6 +16,10 @@ function giggle(s, t, { who, near }) {
 
 export const SEEK_SOUNDS = {
   pouffe: giggle,
+  // Un objet perdu, quelque part par là.
+  tintement: (s, t, { near }) => [88, 95].forEach((m, i) => s.bell(m, t + i * 0.11, 0.02 + 0.05 * near)),
+  trouvaille: (s, t) => [76, 81, 88].forEach((m, i) => s.wood(m, t + i * 0.07, 0.13, s.sfx)),
+  'bien-rendu': (s, t) => [72, 79, 76, 84].forEach((m, i) => s.wood(m, t + 0.1 + i * 0.09, 0.12, s.sfx)),
   // Quelqu'un parle : sa voix, sans les mots.
   parle: (s, t, { who, n = 5 }) => {
     for (let i = 0; i < n; i++) {

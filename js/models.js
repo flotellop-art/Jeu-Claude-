@@ -428,6 +428,16 @@ function tower(b, y0, h, R, bands, coat) {
       blade(s * 0.5, s * 0.05, n * 2.4, shade(colors[4], 0.8), -s * 0.75, 0.04);
     });
   }
+  // Des carrés d'étoffe cousus bord à bord, avec le fil qui se voit.
+  if (draw === 'patchwork') {
+    const WEAVES = [() => 1, (r, c) => ((r + c) % 2 ? 1.13 : 0.93), (r, c) => (c % 2 ? 1.16 : 0.94), (r, c) => (r === 2 && c === 2 ? 1.3 : 0.98), (r) => (r % 2 ? 1.12 : 0.92)];
+    return skin(40, 30, (k, i) => {
+      const [row, col, r, c] = [Math.floor(k / 5), Math.floor(i / 5), k % 5, i % 5];
+      if ((r === 0 && i % 2) || (c === 0 && k % 2)) return colors[0];
+      const n = (row * 3 + col * 5 + (row >> 1)) % 7;
+      return shade(colors[n + 1], WEAVES[(row * 2 + col * 3) % 5](r, c));
+    }, { stagger: 0 });
+  }
   // Du lierre serré, et quelqu'un derrière, de loin en loin.
   if (draw === 'lierre') {
     skin(16, 18, (k, i) => shade(mix(colors[1], colors[0], k / 15), 0.9 + ((k * 3 + i * 5) % 4) * 0.05));
