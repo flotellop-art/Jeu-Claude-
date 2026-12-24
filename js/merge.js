@@ -40,7 +40,8 @@ export function merge(mine, theirs, base) {
   };
 
   const out = complete(a);
-  for (const k of ['keepers', 'served', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'totals', 'models', 'tale', 'family', 'songs', 'peche', 'brume', 'almanach', 'at']) out[k] = best(a[k], b[k]);
+  for (const k of ['keepers', 'served', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'totals', 'models', 'tale', 'family', 'songs', 'peche', 'brume', 'voute', 'almanach', 'at']) out[k] = best(a[k], b[k]);
+  out.voute.jour = a.voute.jour > b.voute.jour ? a.voute.jour : b.voute.jour;
   for (const id of SEA_IDS) out.seas[id] = { ...best({ ...a.seas[id], run: null }, { ...b.seas[id], run: null }), run: pickRun((d) => d.seas[id].run) };
   for (const k of ['duo', 'tour']) out[k] = { ...best({ ...a[k], run: null }, { ...b[k], run: null }), run: pickRun((d) => d[k].run) };
 

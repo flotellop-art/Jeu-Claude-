@@ -12,6 +12,7 @@ export const NUDGES = [
   { id: 'veillee', name: 'jouer un air avec la lumière', do: 'veillee', when: (d) => none(d.songs) },
   { id: 'lamparo', name: 'pêcher à la lumière', do: 'lamparo', when: (d) => none(d.peche.book) },
   { id: 'puree', name: 'guider les navires au son', do: 'puree', when: (d) => none(d.brume) },
+  { id: 'claire', name: 'tracer les constellations', do: 'voutes', when: (d) => none(d.voute.faits) },
   { id: 'barre', name: 'prendre la barre d’un bateau', do: 'traversees', when: (d) => none(d.helm) && none(d.pair) },
   { id: 'voyage', name: 'partir au long cours', do: 'traversees', when: (d) => !none(d.helm) && !d.haul.best && !d.haul.run && d.settings.mains !== 'quatre' },
   { id: 'repeindre', name: 'repeindre la tour toi-même', do: 'repeindre', when: (d) => !d.robes.length },

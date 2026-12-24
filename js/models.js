@@ -2,7 +2,11 @@
 // Repère : x vers l'avant, y vers le haut, z vers la droite.
 import { BufferGeometry, BufferAttribute } from '../vendor/three.min.js';
 import { makeRng } from './rng.js';
+import { skyOf } from './asterism.js';
 import { COLS, POTS, ROWS, SHAFT, wash } from './facade.js';
+
+// Les constellations de la robe « Carte du ciel », de bas en haut.
+const POSTERS = ['barque', 'baleine', 'ancre', 'poisson', 'montgolfiere', 'crabe', 'phare', 'oie', 'couronne'];
 
 export const TAU = Math.PI * 2;
 const cache = new Map();
@@ -355,6 +359,32 @@ function tower(b, y0, h, R, bands, coat) {
       for (let j = 0; j < 5; j++) blade(s, s * 0.34, (j / 5) * TAU + n, j % 2 ? colors[2] : shade(colors[2], 1.08));
       for (let j = 0; j < 2; j++) blade(s * 0.4, s * 0.2, j * 1.57 + n, colors[3], -s * 0.2, 0.09);
     });
+  }
+  // Des constellations à l'encre, collées comme des affiches tout autour de la tour.
+  if (draw === 'atlas') {
+    skin(14, 16, (k) => mix(colors[1], colors[0], k / 13));
+    const on = (u, v, a0, out) => {
+      const r = R(Math.max(0, (v - y0 - 0.5) / (h - 0.5)));
+      return [Math.cos(a0 + u / r) * (r + out), v, Math.sin(a0 + u / r) * (r + out)];
+    };
+    POSTERS.forEach((id, n) => {
+      const { stars, lines } = skyOf(id);
+      const row = Math.floor(n / 3);
+      const [a0, v0] = [((n % 3) / 3 + row * 0.19) * TAU, y0 + 2.6 + row * ((h - 4.2) / 3)];
+      const size = 4.4 - row * 0.45;
+      const color = colors[n % 5 === 3 ? 3 : 2];
+      const at = stars.map(([x, y]) => [((50 - x) / 100) * size, v0 + ((50 - y) / 100) * size]);
+      for (const l of lines) {
+        const [[u0, w0], [u1, w1]] = [at[l.a], at[l.b]];
+        const long = Math.hypot(u1 - u0, w1 - w0);
+        const [nu, nv] = [(-(w1 - w0) / long) * 0.07, ((u1 - u0) / long) * 0.07];
+        const bits = Math.ceil(long / 0.7);
+        const spot = (k, s) => on(u0 + ((u1 - u0) * k) / bits + nu * s, w0 + ((w1 - w0) * k) / bits + nv * s, a0, 0.05);
+        for (let k = 0; k < bits; k++) b.quad(spot(k, -1), spot(k + 1, -1), spot(k + 1, 1), spot(k, 1), color, 0.1);
+      }
+      for (const [u, v] of at) b.quad(on(u - 0.2, v, a0, 0.07), on(u, v - 0.2, a0, 0.07), on(u + 0.2, v, a0, 0.07), on(u, v + 0.2, a0, 0.07), color, 0.2);
+    });
+    return undefined;
   }
   // Des rayures de toile, un volant en haut, la mer en bas.
   if (draw === 'parasol') return skin(16, 24, (k, i, up) => (k < 2 ? colors[3] : k > 13 || (k === 13 && (i + up) % 2) ? colors[2] : colors[Math.floor(i / 3) % 2]), { stagger: 0 });

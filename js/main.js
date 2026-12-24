@@ -41,6 +41,7 @@ import { makeFacade } from './ravalement.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
 import { makeRadio } from './radio.js';
+import { makeStargazer } from './stargazer.js';
 import { makeAwake } from './awake.js';
 import { makeRivals } from './rivals.js';
 import { raceOf } from './ghost.js';
@@ -802,6 +803,7 @@ function toTitle() {
   night = null;
   rivals.clear();
   facade.leave();
+  stargazer.leave();
   world.visit = null;
   world.clear();
   world.setPaint(saved().paint);
@@ -947,6 +949,20 @@ const boite = makeBoite({
   songs: () => actions.veillee(),
 });
 
+const stargazer = makeStargazer({
+  today,
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get touch() { return pointer.touch; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  get news() { return newFeats; },
+  reward: findPaints,
+  feel: (name) => haptics.feel(name),
+  rest: () => toTitle(),
+});
+
 const awake = makeAwake();
 const radio = makeRadio({
   canvas,
@@ -1039,6 +1055,7 @@ const actions = {
   ...atelier.actions,
   ...boite.actions,
   ...radio.actions,
+  ...stargazer.actions,
   ...rivals.actions,
   ...arts.actions,
   ...press.actions,
@@ -1297,7 +1314,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (strolls.back() || radio.back()) return;
+  else if (strolls.back() || radio.back() || stargazer.back()) return;
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1528,6 +1545,7 @@ addEventListener('keydown', (e) => {
     // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
     const target = mode === 'aube' || mode === 'visite' ? ui.card(Number(e.key) - 1) : null;
     if (facade.busy && facade.key(e)) return;
+    if (stargazer.busy && stargazer.key(e)) return;
     if (turning() && !facade.busy && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
     else if (way && !e.defaultPrevented && !e.target.matches('input:not([type="checkbox"])') && step(way)) e.preventDefault();
     if (target) target.click();
@@ -1624,6 +1642,7 @@ function readPads(dt) {
       if (p.pause) togglePause();
       return;
     }
+    if (stargazer.busy && stargazer.pad(p)) return;
     if (turning()) {
       world.turnVisit(-p.look[0] * 420 * dt, -p.look[1] * 300 * dt);
       if (p.zoom) world.zoomVisit(Math.exp(p.zoom * dt));
@@ -1922,7 +1941,8 @@ export function advance(dt) {
   film.step(dt);
   boite.step(dt);
   radio.step(dt);
-  awake(mode === 'nuit' || mode === 'film' || radio.playing);
+  stargazer.step(dt);
+  awake(mode === 'nuit' || mode === 'film' || radio.playing || stargazer.busy);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? night, dt);
@@ -1983,6 +2003,7 @@ function start(carried) {
     ui.measure();
     atelier.resize();
     boite.resize();
+    stargazer.resize();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
@@ -2010,7 +2031,7 @@ function start(carried) {
 }
 
 // Une nouvelle version de la page garde la partie en cours.
-globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats }; }, actions, film, stopped: false };
+globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats, sky: stargazer.state }; }, actions, film, stopped: false };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ save: saved() }));
 if (hot?.ready) hot.ready(start);

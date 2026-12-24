@@ -34,6 +34,7 @@ import { HELM_SCREENS } from './helmui.js';
 import { HAUL_SCREENS } from './haului.js';
 import { RIDE_SCREENS } from './rideui.js';
 import { FOG_SCREENS } from './fogui.js';
+import { STAR_SCREENS } from './starui.js';
 import { LAMPARO_SCREENS } from './lamparoui.js';
 import { ALMANAC_SCREENS } from './almanacui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
@@ -577,14 +578,14 @@ export class UI {
   }
 
   // `waiting` : les défis reçus, pas encore relevés.
-  trials({ trials, seas, rush, songs, peche, brume }, sea, waiting) {
+  trials({ trials, seas, rush, songs, peche, brume, voute }, sea, waiting) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
     };
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
-      <div class="cote">${canCarry() ? this.challengeCard(waiting) : ''}${this.songCard(songs)}${this.fishCard(peche)}${this.fogCard(brume)}</div>
+      <div class="cote">${canCarry() ? this.challengeCard(waiting) : ''}${this.songCard(songs)}${this.fishCard(peche)}${this.fogCard(brume)}${this.skyCard(voute)}</div>
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}
@@ -1268,4 +1269,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, ALMANAC_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS, FOG_SCREENS, STAR_SCREENS, ALMANAC_SCREENS);

@@ -107,6 +107,7 @@ export class World {
     this.foes = new Map();
     this.boss = null;
     this.friends = new Map(); // maîtres apprivoisés, dans la dernière nuit puis sur l'accueil
+    this.gazing = false; // la lampe regarde le ciel
     this.nap = ''; // qui dort près de l'île sur l'accueil : personne, le 'maître' de la mer, ou 'tous'
     this.kin = false; // les huit maîtres ont posé ensemble : les derniers venus dorment là aussi
     this.sleepers = { key: '', list: [] };
@@ -327,7 +328,7 @@ export class World {
     const falling = this.rain.material.uniforms;
     for (const [key, name] of [['uRain', 'rain'], ['uSnow', 'snow'], ['uAsh', 'ash']]) {
       // Sur l'accueil de la Banquise, il neige un peu. Au Cap aussi, à Noël.
-      const want = (sky[name] ?? (!night && name === 'snow' ? (this.seaId === 'glace' ? 0.55 : this.noel && this.seaId === 'cap' ? 0.4 : 0) : 0)) * (1 - this.dawn);
+      const want = (sky[name] ?? (!night && !this.gazing && name === 'snow' ? (this.seaId === 'glace' ? 0.55 : this.noel && this.seaId === 'cap' ? 0.4 : 0) : 0)) * (1 - this.dawn);
       falling[key].value += (want - falling[key].value) * ease;
     }
     falling.uAspect.value = this.w / this.h;
@@ -673,6 +674,7 @@ export class World {
     return { x: o.x + v.x * t, y: o.z + v.z * t };
   }
 
+  get lampHeight() { return shared.uLamp.value.y; }
   project(x, y, z = 0) {
     const v = new Vector3(x, z, y).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h };
@@ -1876,8 +1878,10 @@ export class World {
       this.syncBoss(night, dt);
     } else {
       const a = t * 0.42 + 1.2;
-      shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, lampOn);
-      shared.uSpot2.value.set(-Math.cos(a) * 62, -Math.sin(a) * 62, 12, lampOn);
+      // Par nuit claire, la lumière est levée vers les étoiles.
+      const low = this.gazing ? 0 : lampOn;
+      shared.uSpot.value.set(Math.cos(a) * 62, Math.sin(a) * 62, 12, low);
+      shared.uSpot2.value.set(-Math.cos(a) * 62, -Math.sin(a) * 62, 12, low);
       shared.uSpot3.value.w = shared.uSpot4.value.w = shared.uMate.value.w = 0;
       shared.uTwin.value = this.twins[0].value.w = this.twins[1].value.w = 0;
       shared.uFlare.value.w = 0;

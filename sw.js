@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-2870167c5315';
+const CACHE = 'le-phare-b79efe3af767';
 const FILES = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const FILES = [
   'js/arts.js',
   'js/artui.js',
   'js/artview.js',
+  'js/asterism.js',
   'js/atelier.js',
   'js/atlas.js',
   'js/audio.js',
@@ -58,6 +59,7 @@ const FILES = [
   'js/feats.js',
   'js/festive.js',
   'js/field.js',
+  'js/figures.js',
   'js/film.js',
   'js/fishart.js',
   'js/fishbook.js',
@@ -151,6 +153,10 @@ const FILES = [
   'js/songs.js',
   'js/space.js',
   'js/specials.js',
+  'js/staraudio.js',
+  'js/stargazer.js',
+  'js/starui.js',
+  'js/starview.js',
   'js/strolls.js',
   'js/surprises.js',
   'js/text.js',

@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt-sept robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose vingt-huit robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 On peut aussi peindre la tour soi-même, carreau par carreau : seize pots, un pinceau, un rouleau, un anneau, un seau et onze pochoirs, avec un peintre qui suit dans sa nacelle. Un geste peut se répéter tout autour. Jusqu'à douze robes se gardent, et chacune s'envoie dans un message, par un code.
 
@@ -129,6 +129,10 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 « La purée de pois » est une nuit de brume, dans chacune des neuf mers. La lampe n'y voit rien : il reste la corne, et l'oreille. On vise, on appuie pour la gonfler, on lâche. Un coup bref porte près et large, un coup long porte loin et étroit. Le navire qui l'entend répond dans sa voix, et tient sa route sept secondes ; ensuite il doute, dérive et appelle. Un butor se pose parfois sur un récif et chante presque pareil : les navires le croient, jusqu'à ce qu'un grand coup le vexe. La grande corne s'entend de tous les côtés à la fois, mais met du temps à revenir. Au bout de deux minutes trente, le soleil se lève et la brume s'en va. Tout ce qui s'entend se lit aussi à l'écran, avec les « Sons écrits » des réglages.
 
 ![La purée de pois : le son ouvre la brume, sur trois mers](docs/brume.jpg)
+
+« Nuit claire » se joue sans montre et sans points : la lumière du phare dessine des constellations dans le ciel. Il faut suivre tous les traits d'un seul geste, sans en reprendre un. Quarante-cinq figures, cinq par mer, et sept façons de compliquer le chemin : traits à passer deux fois, sens uniques, flèches qui se retournent à chaque pas, traits fermés qu'une étoile ouvre, étoiles jumelles d'où l'on saute de l'une à l'autre, étoiles à toucher à l'heure dite, et le reflet qui trace en face. Un trait repris à l'envers s'efface ; « Indice » allume l'étoile suivante, quitte à revenir où l'on s'est trompé. On peut aussi demander un ciel au hasard, de trois tailles, ou celui du jour, le même pour tout le monde : un chemin y existe toujours.
+
+![Nuit claire : quatre constellations, en route et finies](docs/nuit-claire.jpg)
 
 Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant.
 
@@ -211,6 +215,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
+- `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans et les sons.
 - `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
