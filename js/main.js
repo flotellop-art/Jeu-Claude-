@@ -41,6 +41,8 @@ import { light, makePress } from './press.js';
 import { makeFilm } from './film.js';
 import { FEATS, Tracker } from './feats.js';
 import { KEEPERS, KEEPER_IDS, hired, unlocked } from './keepers.js';
+import { artChosen, artOpen } from './arts.js';
+import { makeArts } from './artui.js';
 import { portrait } from './portraits.js';
 import { LETTERS } from './letters.js';
 import { builtFor, GOALS } from './village.js';
@@ -113,7 +115,7 @@ function newRun({ night = 1, day = '', duo: two = false, force = 0 } = {}) {
   if (day) saved().sea = daySea(day);
   saved().totals.runs += 1;
   const keeper = day ? dayKeeper(day) : saved().keeper;
-  run = { seed, sea: saved().sea, keeper, day, duo: two, force, night, lives: windLives(maxLives(keeper), force), combo: 0, flash: 1, score: 0, owned: [], tokens: 0, trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
+  run = { seed, sea: saved().sea, keeper, art: !day && artChosen(keeper, saved()), day, duo: two, force, night, lives: windLives(maxLives(keeper), force), combo: 0, flash: 1, score: 0, owned: [], tokens: 0, trail: [], stats: { saved: 0, lost: 0, kills: 0 }, won: false, dawn: null };
 }
 
 const maxLives = (keeper) => KEEPERS[keeper].lives ?? MAX_LIVES;
@@ -532,6 +534,7 @@ function startRush() {
   totals.runs += 1;
   newFeats = [];
   run = newRush((Math.random() * 2 ** 32) >>> 0, keeper, maxLives(keeper));
+  run.art = artChosen(keeper, saved());
   world.setSea(run.sea);
   world.dawnGoal = 1;
   showDawn();
@@ -545,6 +548,7 @@ function startTour() {
   newFeats = [];
   const force = tourWind();
   run = newTour((Math.random() * 2 ** 32) >>> 0, keeper, windLives(maxLives(keeper), force), tourSeas(seas), force);
+  run.art = artChosen(keeper, saved());
   follow();
 }
 
@@ -662,13 +666,13 @@ function showDawn() {
   if (run.visit) return showVisit();
   if (run.rush) {
     const picks = rushOffer(run, lanterns());
-    return ui.rushDawn({ ...run.dawn, run, picks, feats: newFeats });
+    return ui.rushDawn({ ...run.dawn, run, swap: arts.swap(run), picks, feats: newFeats });
   }
   const { rolls = 0, not = [] } = run.dawn;
   const picks = run.tour ? tourOffer(run, lanterns()) : offer(run.seed + (run.dawn.kit ?? 0) + (run.dawn.extra ? ((run.dawn.of ?? 2) - run.dawn.extra) * 77 : 0) + rolls * 1009, run.night, run.owned, run.lives, lanterns(), run.sea, run.duo, not);
   shown = picks.map((u) => u.id);
   ui.dawn({
-    ...run.dawn, chart: !!log?.beats, tour: !!run.tour, night: run.night, sea: run.sea, keeper: run.keeper,
+    ...run.dawn, chart: !!log?.beats, tour: !!run.tour, swap: arts.swap(run), night: run.night, sea: run.sea, keeper: run.keeper,
     picks, tokens: run.tokens ?? 0, feats: newFeats, owned: run.owned,
   });
 }
@@ -680,7 +684,9 @@ async function showChart() {
   if (!log?.beats) return;
   const past = log.close((id) => crews.get(id)?.name);
   const title = nightTitle();
+  const { page } = ui;
   const chart = await new NightChart(past, { title, ratio: Math.min(1, (Math.min(700, innerWidth) * Math.min(2, devicePixelRatio)) / 1400) }).ready();
+  if (ui.page !== page) return; // on est déjà reparti
   ui.nightChart(chart, showTime(past), async () => {
     const full = (await new NightChart(past, { title }).ready()).draw(1);
     const keep = await keeperOf(full, 'nuit-au-phare.jpg').catch(() => null);
@@ -842,7 +848,7 @@ function pick(kind) {
   if (kind === 'rush' ? !rushOpen(data.seas) : kind === 'tournee' ? !tourOpen(data.seas) : !isOpen(data.sea, data.seas)) return;
   picking = kind;
   if (!unlocked(data.keeper, data)) data.keeper = 'rosalie';
-  if (free().length < 2 && (kind === 'rush' || !openWind(windy()))) return actions.garder(data.keeper);
+  if (free().length < 2 && !artOpen(data.keeper, data) && (kind === 'rush' || !openWind(windy()))) return actions.garder(data.keeper);
   mode = 'titre';
   showKeepers();
 }
@@ -861,6 +867,19 @@ function meetKeepers() {
 function findPaints() {
   for (const p of freshPaints(saved())) newFeats.push({ paint: p.id, name: p.name, svg: `<i class="teinte" style="--teinte: ${swatch(p)}"></i>` });
 }
+
+// Les seconds pouvoirs des gardiens.
+const arts = makeArts({
+  saved, save,
+  get ui() { return ui; },
+  get run() { return run; },
+  get news() { return newFeats; },
+  unlockFeat: (id) => unlockFeat(id),
+  keepRun: () => {
+    record().run = structuredClone(run);
+    save();
+  },
+});
 
 // La promenade, le cabinet et le mode photo n'ont besoin que de cela.
 const strolls = makeStrolls({
@@ -945,6 +964,7 @@ const actions = {
   ...atelier.actions,
   ...boite.actions,
   ...rivals.actions,
+  ...arts.actions,
   ...press.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
@@ -1129,7 +1149,7 @@ const actions = {
   titre: () => toTitle(),
   guide: () => {
     back = mode;
-    ui.guide(pointer.touch, mode === 'titre' ? saved().sea : run.sea, mode === 'titre' ? saved().keeper : run.keeper);
+    ui.guide(pointer.touch, mode === 'titre' ? saved().sea : run.sea, mode === 'titre' ? saved().keeper : run.keeper, mode === 'titre' ? artChosen(saved().keeper, saved()) : run.art);
   },
   reglages: () => {
     back = mode;
@@ -1493,7 +1513,9 @@ function react(events) {
       if (run.tale) continue;
       if (!run.trial && !run.rush) ui.float(e.type === 'justesse' ? `De justesse ! +${e.points}` : `+${e.points}`, p.x, p.y);
       else if (e.type === 'justesse') ui.float('De justesse !', p.x, p.y);
-      if (e.type === 'port') logShip(e.id, true);
+      if (e.type !== 'port') continue;
+      logShip(e.id, true);
+      if (!run.trial) arts.serve(run);
     } else if (e.type === 'renvoi') {
       const p = world.project(e.x, e.y, 6);
       ui.float('Pas encore ton tour', p.x, p.y);
@@ -1505,6 +1527,13 @@ function react(events) {
       const p = world.project(e.x, e.y, 6);
       logShip(e.id, false);
       ui.float(`${CAUSES[e.cause] ?? 'Naufrage'}${night.trial?.by === 'temps' ? ` + ${PENALTY} s` : ''}`, p.x, p.y + 44, 'rouge'); // sous le repère du canot
+    } else if (e.type === 'repris') {
+      const p = world.project(e.x, e.y, 6);
+      unlogShip(e.id);
+      ui.float('Rien ne s’est passé', p.x, p.y + 44);
+    } else if (e.type === 'ceinture') {
+      const p = world.project(e.x, e.y, 6);
+      ui.float('La ceinture a tenu', p.x, p.y);
     } else if (e.type === 'canot' && !saved().seen.canot) {
       saved().seen.canot = true;
       ui.hint('Des naufragés ! Ramène leur canot au port avant qu’il coule : la lanterne se rallumera.', 6500);
@@ -1663,6 +1692,12 @@ function logShip(id, home) {
   if (Object.keys(saved().fleet).filter((name) => isRegular(saved().fleet, name)).length >= 10) unlockFeat('habitues');
 }
 
+// Ysé a remonté le temps : ce naufrage n'est plus au registre.
+function unlogShip(id) {
+  const page = saved().fleet[crews.get(id)?.name];
+  if (page?.lost) page.lost--;
+}
+
 const CAUSES = { etoile: 'Touché par une étoile', fantome: 'Le fantôme éteint une lanterne', gel: 'Pris par le gel', tourbillon: 'Avalé par le tourbillon', lave: 'Touché par la lave', pirate: 'Pillé par les pirates', toit: 'Éventré par un toit', ermite: 'Heurté par une maison', nuages: 'Perdu dans les nuages', pic: 'Heurté par un pic', foudre: 'Foudroyé', murene: 'Mordu par une murène', ermitage: 'Écrasé par l’Ermite', sables: 'Avalé par les sables', scorpion: 'Piqué par un scorpion', ver: 'Gobé par Mille-Anneaux', fente: 'Avalé par une fêlure', double: 'Brisé contre son double', gerris: 'Croqué par un gerris', narcisse: 'Renversé par Narcisse', pignon: 'Broyé par un pignon', souris: 'Rongé par une souris', aimant: 'Collé par un aimant', coucou: 'Assommé par un coucou', aiguille: 'Fauché par une aiguille', horloge: 'Brisé contre l’horloge' };
 function unlockFeat(id) {
   if (saved().feats[id]) return;
@@ -1672,6 +1707,7 @@ function unlockFeat(id) {
   newFeats.push(feat);
   if (night && !night.over) ui.toast(feat);
   sound.play('exploit');
+  if (FEATS.every((f) => f.id === 'cent' || saved().feats[f.id])) unlockFeat('cent');
 }
 
 // --- Boucle --------------------------------------------------------------------------

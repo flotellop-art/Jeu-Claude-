@@ -117,8 +117,10 @@ export function makeStrolls(app) {
     },
     photo: async () => {
       const sea = app.world.seaId;
+      const { page } = app.ui;
       const card = await drawCard(app.world.photo(...PHOTO), { sea, saved: saved().seas[sea].saved, keeper: saved().keeper, day: app.today() });
-      app.ui.postcard(card.toDataURL('image/jpeg', 0.92), await keeperOf(card).catch(() => null));
+      const keep = await keeperOf(card).catch(() => null);
+      if (app.ui.page === page) app.ui.postcard(card.toDataURL('image/jpeg', 0.92), keep);
     },
     'ile-retour': () => {
       const { from, dawn } = stroll;
@@ -182,8 +184,10 @@ export function makeStrolls(app) {
     declic: async () => {
       const [w, h] = sizeFor(app.world.w, app.world.h);
       const place = app.run.concert ? songOf(app.run.concert.song).name : app.run.tale ? (app.run.tale === 'famille' ? '31 décembre' : '24 décembre') : app.night.trial ? app.night.trial.name : `nuit ${app.night.night}`;
+      const { page } = app.ui;
       const shot = await print(app.world.photo(w, h), lens.tint, `${SEAS[app.run.sea].name}, ${place}`);
-      app.ui.postcard(shot.toDataURL('image/jpeg', 0.92), await keeperOf(shot).catch(() => null), { alt: 'Ta photo', w, h });
+      const keep = await keeperOf(shot).catch(() => null);
+      if (app.ui.page === page) app.ui.postcard(shot.toDataURL('image/jpeg', 0.92), keep, { alt: 'Ta photo', w, h });
       app.unlockFeat('photo');
     },
     'viseur-fin': () => {

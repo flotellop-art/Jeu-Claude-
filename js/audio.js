@@ -25,6 +25,53 @@ const TUBE = {
 };
 const LAMPS = [67, 72, 76, 79]; // la note de chaque réverbère, pour retenir l'ordre à l'oreille
 
+// Les seconds pouvoirs, l'un après l'autre. `s` est le son du jeu.
+const ART_SOUNDS = {
+  // La flamme monte dans la lampe, et l'accord s'élargit avec elle.
+  grandfeu(s, t) {
+    s.hiss(t, 0.35, 0.42, 1.6, 'bandpass', 260, 0.7, 4);
+    s.roar(t, 74, 1.1, 0.12);
+    [50, 57, 62, 66, 69, 74].forEach((m, i) => s.tone('triangle', hz(m), t + 0.1 + i * 0.07, 0.08, 0.09, 2.2));
+  },
+  // La chaîne file, maille après maille, puis l'ancre touche le fond.
+  ancre(s, t) {
+    for (let i = 0; i < 16; i++) {
+      const at = t + i * (0.05 - i * 0.0011);
+      s.hiss(at, 0.001, 0.32 - i * 0.012, 0.035, 'bandpass', 2300 + (i % 2) * 700, 7);
+      s.tone('square', 640 + (i % 3) * 90, at, 0.001, 0.02, 0.05);
+    }
+    s.hiss(t + 0.68, 0.01, 0.5, 0.7, 'lowpass', 900, 0.5, 0.3);
+    s.tone('sine', 78, t + 0.72, 0.004, 0.5, 0.7, s.sfx, 0.6);
+    s.bell(57, t + 0.8, 0.12);
+  },
+  ceinture(s, t) {
+    for (const at of [0, 0.2]) {
+      s.tone('sine', 520, t + at, 0.004, 0.14, 0.16, s.sfx, 0.5);
+      s.hiss(t + at + 0.08, 0.004, 0.34, 0.3, 'lowpass', 1500, 0.6, 0.4);
+    }
+    [69, 73, 76, 81].forEach((m, i) => s.tone('triangle', hz(m), t + 0.3 + i * 0.07, 0.01, 0.09, 0.9));
+  },
+  // Il tourne en l'air, puis claque sur l'eau.
+  filet(s, t) {
+    for (let i = 0; i < 4; i++) s.hiss(t + i * 0.12, 0.05, 0.22 + i * 0.04, 0.09, 'bandpass', 900 + i * 240, 1.6, 1.5);
+    s.hiss(t + 0.52, 0.003, 0.6, 0.5, 'highpass', 1200, 0.5, 0.5);
+    s.tone('sine', 130, t + 0.52, 0.004, 0.3, 0.3, s.sfx, 0.5);
+  },
+  // Des tic-tac de plus en plus serrés, et une gamme à l'envers.
+  rebours(s, t) {
+    for (let i = 0; i < 11; i++) s.hiss(t + 0.95 - 0.95 * (i / 10) ** 1.6, 0.001, 0.3, 0.03, 'bandpass', i % 2 ? 2100 : 2900, 9);
+    [69, 74, 77, 81, 86, 89, 93].forEach((m, i) => s.tone('sine', hz(m), t + i * 0.11, 0.09, 0.09, 0.14 + i * 0.05));
+    s.hiss(t, 0.9, 0.24, 0.1, 'bandpass', 420, 0.8, 6);
+  },
+  // La corne du vaisseau, le bois qui craque, la mer qui s'ouvre.
+  abordage(s, t) {
+    for (const f of [58, 87, 116]) s.horn(f, t, 1.0, 0.13);
+    [62, 65, 68].forEach((m, i) => s.tone('sine', hz(m), t + 0.2 + i * 0.09, 0.3, 0.06, 1.9, s.sfx, 1.03));
+    s.hiss(t + 0.15, 0.4, 0.42, 1.5, 'lowpass', 700, 0.5, 1.8);
+    for (const at of [0.35, 0.62, 0.8]) s.tone('sawtooth', 150, t + at, 0.02, 0.06, 0.16, s.sfx, 0.7);
+  },
+};
+
 export class Sound {
   constructor(ctx = null) {
     this.settings = { son: true, musique: true };
@@ -1402,6 +1449,22 @@ export class Sound {
         else if (e.kind === 'murene') this.hiss(t, 0.2, 0.28, 0.9, 'bandpass', 760, 2, 0.6);
         else if (e.kind === 'meduse') [84, 88].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.14, 0.05, 0.05, 0.7, this.sfx, 1.05));
         break;
+      case 'ceinture':
+        // Le liège éclate, puis la coque rebondit.
+        this.hiss(t, 0.001, 0.6, 0.09, 'bandpass', 900, 1.2, 0.5);
+        for (const [at, f] of [[0, 210], [0.13, 330], [0.24, 440]]) this.tone('sine', f, t + at, 0.004, 0.2 - at * 0.4, 0.22, this.sfx, 1.5);
+        this.hiss(t + 0.05, 0.02, 0.24, 0.7, 'lowpass', 1100, 0.5, 0.4);
+        break;
+      case 'dechire':
+        for (let i = 0; i < 9; i++) this.hiss(t + i * 0.045, 0.002, 0.34, 0.05, 'bandpass', 1500 + (i % 3) * 420, 3);
+        this.tone('sawtooth', 130, t, 0.01, 0.12, 0.6, this.sfx, 0.5);
+        break;
+      case 'repris':
+        // Le naufrage, à l'envers : l'eau se referme et la coque remonte.
+        this.hiss(t, 0.6, 0.34, 0.12, 'lowpass', 500, 0.6, 3);
+        this.tone('sine', 90, t, 0.4, 0.28, 0.5, this.sfx, 2.6);
+        [74, 81].forEach((m, i) => this.bell(m, t + 0.62 + i * 0.11, 0.11));
+        break;
       case 'harpon':
         this.hiss(t, 0.002, 0.6, 0.34, 'bandpass', 1800, 0.7, 0.4);
         this.tone('sawtooth', 700, t, 0.002, 0.2, 0.34, this.sfx, 0.2);
@@ -1968,6 +2031,10 @@ export class Sound {
           break;
         }
         if (e.icon === 'harpoon') break; // Le trait s'entend déjà.
+        if (ART_SOUNDS[e.icon]) {
+          ART_SOUNDS[e.icon](this, t);
+          break;
+        }
         if (e.icon === 'fantome') {
           this.whale(t, 0.12);
           [62, 65, 68, 71].forEach((m, i) => this.tone('sine', hz(m), t + i * 0.1, 0.3, 0.07, 2.2, this.sfx, 1.03));

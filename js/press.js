@@ -39,8 +39,10 @@ export function makePress(app) {
     gazette: async (i = 0) => {
       const issue = saved().press[Number(i)];
       if (!issue) return;
+      const from = app.ui.page;
       const { canvas, page } = await printGazette(issue, shoot(issue));
       const keep = await keeperOf(canvas, `la-gazette-du-port-${issue.no}.jpg`).catch(() => null);
+      if (app.ui.page !== from) return;
       app.sound.play('papier');
       app.ui.gazette(canvas, keep, typo([`La Gazette du port. ${page.title}.`, page.deck, page.lead, ...page.columns.map(([head, text]) => `${ended(head)} ${text}`)].join(' ')));
     },

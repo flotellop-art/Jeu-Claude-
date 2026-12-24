@@ -34,10 +34,13 @@ import { visible } from './specials.js';
 import { GALAS, PLANKTON } from './galas.js';
 import { ODD_FX, crateModel, drawOdd } from './oddities.js';
 import { drawGhost, newGhost } from './ghostview.js';
+import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
 
 const { shared, waveAt } = S;
+// L'anneau qui part du phare quand un pouvoir se déclenche.
+const POWER_TINTS = { fantome: GHOST, abordage: GHOST, hourglass: ICE, rebours: ICE, ancre: ICE, grandfeu: GOLD };
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -145,6 +148,7 @@ export class World {
     this.ribbons = new Ribbons(this.scene);
     this.soft = new Particles(this.scene, false);
     this.glow = new Particles(this.scene, true);
+    this.arts = newArts();
     this.breeze = new Breeze();
     this.breeze.hang(this);
     this.bakeField([]);
@@ -826,6 +830,7 @@ export class World {
     for (const mesh of this.gala.parts) this.drop({ mesh, own: mesh.own });
     this.gala.tex?.dispose();
     this.gala = { parts: [] };
+    clearArts(this);
     this.windLines.clear();
     this.gusts = 0;
     if (this.bottle) this.bottle.visible = false;
@@ -1524,6 +1529,7 @@ export class World {
       gala?.handle?.(this, this.gala, e, night);
       if (handleSky(this, e) || (this.sand.value && handleSand(this, e)) || (this.glass.value && handleGlass(this, e)) || (this.gears.value && handleGears(this, e, night))) continue;
       ODD_FX[e.type]?.(this, e);
+      ART_FX[e.type]?.(this, e);
       if (e.type === 'port') {
         this.ring(PORT.x, PORT.y, WARM);
         for (let i = 0; i < 16; i++) this.spark(PORT.x, 2, PORT.y, i % 2 ? WARM : CREAM);
@@ -1548,7 +1554,7 @@ export class World {
       } else if (e.type === 'eclat') {
         const soft = e.icon !== 'flash';
         this.flash = soft ? 0.35 : 1;
-        this.ring(0, 0, e.icon === 'fantome' ? GHOST : e.icon === 'hourglass' ? ICE : CREAM, 6, soft ? 60 : 95, 0.9);
+        this.ring(0, 0, POWER_TINTS[e.icon] ?? CREAM, 6, soft ? 60 : 95, 0.9);
         if (e.echo) this.ring(0, 0, GOLD, 4, 80, 1.3);
       } else if (e.type === 'embrase') {
         this.ring(e.x, e.y, LAVA, 3, 24, 0.55);
@@ -1789,6 +1795,7 @@ export class World {
       this.syncBottle(night, dt);
       this.syncSleigh(night, dt);
       drawOdd(this, night, dt);
+      drawArts(this, night, dt);
       this.gusts = Math.max(0, this.gusts - dt);
       const push = Math.hypot(night.current.x, night.current.y);
       this.windLines.draw(this.ribbons, night, night.over ? 0 : Math.max(this.gusts > 0 ? 3 : 0, push), night.drift, dt);

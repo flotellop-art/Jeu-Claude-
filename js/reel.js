@@ -18,6 +18,8 @@ const copy = (options) => Object.fromEntries(Object.entries(options).map(([k, v]
 const of = (name) => (name ? ` : ${name}` : '');
 const SCENES = {
   victoire: [10, () => 'Vaincu !'],
+  repris: [8, (name) => `Repris à la mer${of(name)}`],
+  ceinture: [6, (name) => `Sauvé par sa ceinture${of(name)}`],
   adopte: [8, () => 'Canard adopté'],
   perdu: [7, (name) => `Naufrage${of(name)}`],
   surface: [7, () => 'Trouvé !'],

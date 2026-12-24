@@ -656,7 +656,8 @@ const ver = {
   jostle(n, m) {
     if (m.under > 0.5) return;
     for (const s of n.ships) {
-      if (!n.prey(s) || s.tow || s.held) continue;
+      // Au large, il ne les emmène pas avec lui.
+      if (!n.prey(s) || s.tow || s.held || Math.abs(s.x) > n.hw + 3 || Math.abs(s.y) > n.hh + 3) continue;
       for (let i = 1; i <= m.hp; i++) {
         const p = ringAt(m, i);
         const d = dist(p, s);

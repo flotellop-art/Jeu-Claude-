@@ -5,6 +5,7 @@ import { Captions, captionOf, LINES_MOST, UNSAID } from '../js/captions.js';
 import { MONSTERS } from '../js/monsters.js';
 import { BOSSES } from '../js/bosses.js';
 import { KEEPERS } from '../js/keepers.js';
+import { ARTS } from '../js/arts.js';
 import { typo } from '../js/text.js';
 import { FLEET } from '../js/fleet.js';
 
@@ -31,7 +32,7 @@ test('chaque monstre, chaque maître et chaque coque a les siens', () => {
   for (const kind of Object.keys(MONSTERS)) assert.ok(captionOf({ type: 'monstre', kind }, night), kind);
   for (const kind of Object.keys(BOSSES)) for (const type of ['boss', 'rugit']) assert.ok(captionOf({ type, kind }, night), kind);
   for (const kind of new Set(FLEET.map((s) => s.type))) assert.notEqual(captionOf({ type: 'navire', kind }, night).text, 'Corne de navire', kind);
-  for (const k of Object.values(KEEPERS)) if (k.icon !== 'harpoon') assert.ok(captionOf({ type: 'eclat', icon: k.icon }, night), k.icon);
+  for (const k of [...Object.values(KEEPERS), ...Object.values(ARTS)]) if (k.icon !== 'harpoon') assert.ok(captionOf({ type: 'eclat', icon: k.icon }, night), k.icon);
 });
 
 test('au plus deux lignes, et une alerte ne cède qu’à une alerte', () => {

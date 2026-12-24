@@ -36,7 +36,7 @@ export function merge(mine, theirs, base) {
   };
 
   const out = complete(a);
-  for (const k of ['keepers', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'totals', 'models', 'tale', 'family', 'songs', 'at']) out[k] = best(a[k], b[k]);
+  for (const k of ['keepers', 'served', 'letters', 'seen', 'feats', 'wonders', 'nights', 'met', 'fleet', 'totals', 'models', 'tale', 'family', 'songs', 'at']) out[k] = best(a[k], b[k]);
   for (const id of SEA_IDS) out.seas[id] = { ...best({ ...a.seas[id], run: null }, { ...b.seas[id], run: null }), run: pickRun((d) => d.seas[id].run) };
   for (const k of ['duo', 'tour']) out[k] = { ...best({ ...a[k], run: null }, { ...b[k], run: null }), run: pickRun((d) => d[k].run) };
 
@@ -57,6 +57,7 @@ export function merge(mine, theirs, base) {
 
   out.sea = pick((d) => d.sea);
   out.keeper = pick((d) => d.keeper);
+  out.arts = pick((d) => d.arts);
   for (const k of ['coat', 'light', 'decor']) out.paint[k] = pick((d) => d.paint[k]);
   out.paint.known = best(a.paint.known, b.paint.known);
 

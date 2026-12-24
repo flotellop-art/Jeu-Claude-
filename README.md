@@ -38,6 +38,10 @@ La cinquième nuit de chaque partie sort de l'ordinaire. Le plancton garde la tr
 
 Six gardiens se débloquent en jouant. Chacun remplace l'éclat par son propre pouvoir : le rappel d'Anselme, la fusée de Nour, le harpon de Barnabé, la nuit suspendue d'Ysé, la traversée de Corbin.
 
+Après soixante navires ramenés avec lui, chaque gardien apprend un second pouvoir, à choisir avant de partir ou à l'aube : le grand feu de Rosalie double presque la largeur de la lumière, le mouillage d'Anselme arrête tous les navires, les ceintures de liège de Nour encaissent un choc, le filet de Barnabé retient les monstres, Ysé remonte le temps et efface les naufrages, et le vaisseau de Corbin brise tout sur son passage.
+
+![Les six seconds pouvoirs](docs/pouvoirs.jpg)
+
 Trente et une améliorations s'offrent à l'aube. Certaines vont par paires, et réunir les deux moitiés ouvre une merveille : un remorqueur qui sort du port, quatre faisceaux en croix, des bouées devenues petits phares… Il y en a quinze, et le carnet montre les paires.
 
 Une mer gagnée peut se rejouer par vent contraire : six forces, de la jolie brise à l'ouragan, qui s'ouvrent une à une et s'ajoutent.
@@ -153,6 +157,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/monsters.js`, `js/bosses.js` : comportement des monstres et des maîtres.
 - `js/wonders.js` : ce que font les merveilles pendant la nuit.
 - `js/keepers.js`, `js/voices.js`, `js/portraits.js` : les gardiens, leurs pouvoirs, leurs répliques, et tous les portraits.
+- `js/arts.js`, `js/artview.js`, `js/artui.js` : les seconds pouvoirs des gardiens, leur image, et comment on les choisit.
 - `js/winds.js` : les vents contraires.
 - `js/trials.js` : les épreuves, leurs règles et leurs étoiles.
 - `js/ghost.js`, `js/ghostview.js`, `js/rivals.js` : les fantômes des épreuves, leur image, et les défis envoyés à d'autres.

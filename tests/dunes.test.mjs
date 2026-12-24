@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Night, STEP, PORT, boundsFor, MAX_LIVES } from '../js/sim.js';
 import { MIRE_TIME, TRACK_LIFE, addMire, carve, follow, nearestPoint, wipe } from '../js/dunes.js';
-import { RING_GAP, ringAt, tailOf } from '../js/bosses.js';
+import { BOSSES, RING_GAP, ringAt, tailOf } from '../js/bosses.js';
 import { modsFrom, offer } from '../js/upgrades.js';
 import { nightPlan } from '../js/nights.js';
 import { SEAS, SEA_IDS, TALE_SEAS, hazards, isOpen } from '../js/seas.js';
@@ -210,6 +210,22 @@ test('Mille-Anneaux perd ses anneaux par la queue, et recule quand on l’éblou
   const back = run(n, 1, () => on(m));
   assert.equal(count(back, 'recule'), 1);
   assert.equal(count(back, 'gobe'), 0);
+});
+
+test('ses flancs écartent les navires, mais ne les emmènent pas au large', () => {
+  const n = quiet({ night: 7 });
+  n.spawnFoe('ver');
+  Object.assign(n.boss, { x: 30, y: 60, h: 0, under: 0, trail: Array.from({ length: 200 }, (_, i) => ({ x: 30 - i * 0.5, y: 60 })) });
+  const p = ringAt(n.boss, 1);
+  const s = roll(n, { x: p.x + 1, y: p.y + 1 });
+  BOSSES.ver.jostle(n, n.boss);
+  assert.ok(Math.hypot(s.x - p.x, s.y - p.y) > 2);
+  for (const o of n.boss.trail) o.x += n.hw + 60;
+  const far = ringAt(n.boss, 1);
+  Object.assign(s, { x: far.x + 1, y: far.y + 1 });
+  assert.ok(far.x > n.hw + 3);
+  BOSSES.ver.jostle(n, n.boss);
+  assert.deepEqual([s.x, s.y], [far.x + 1, far.y + 1]);
 });
 
 test('sans lumière dans les yeux, il gobe ce qu’il visait', () => {

@@ -330,6 +330,15 @@ button.gardien:hover { background: #fff; }
 .gardien p + p { font-size: 15px; opacity: .78; }
 .gardien p svg { display: inline-block; width: 18px; height: 18px; margin-right: 5px; vertical-align: -3px; }
 .gardien strong { font-weight: 600; }
+.poste { display: grid; grid-template-rows: 1fr auto; }
+.poste .gardien { position: relative; z-index: 1; height: 100%; }
+.pouvoirs, .metier { margin: -20px 0 0; padding: 28px 12px 8px; border-radius: 0 0 24px 24px; background: #0c2a36d9; }
+.pouvoirs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pouvoirs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 16px; background: none; color: var(--creme); font: inherit; font-size: 16px; line-height: 1.1; cursor: pointer; }
+.pouvoirs button:hover { background: #ffffff1a; }
+.pouvoirs button[aria-pressed=true] { background: var(--lampe); color: var(--encre); font-weight: 600; }
+.pouvoirs svg { flex: none; width: 20px; height: 20px; }
+.metier { color: var(--creme); font-size: 15px; text-align: center; background: linear-gradient(90deg, #2f7f86 var(--fait), #0c2a36d9 var(--fait)); }
 .visite { gap: 14px; }
 .visite header { display: grid; justify-items: center; }
 .visite header .portrait { width: 148px; height: 148px; margin-bottom: 8px; filter: drop-shadow(0 6px 18px #04141c80); }

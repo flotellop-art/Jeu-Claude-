@@ -68,9 +68,10 @@ function around(n, s, t) {
   return t;
 }
 
+const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // Le moment d'utiliser le pouvoir du gardien.
 function wantsPower(n) {
-  if (Math.max(n.flashTime, n.recall, n.slow, n.phase) > 0) return false;
+  if (n.busy) return false;
   const near = n.ships.filter((s) => n.prey(s) && s.danger < 1.4 && !s.lit).length;
   const foes = n.foes.filter((f) => f.type !== 'feu').length;
   switch (n.keeper.power) {
@@ -79,6 +80,12 @@ function wantsPower(n) {
     case 'Harpon': return n.foes.some((f) => !['phalene', 'feu'].includes(f.type)) || !!n.boss;
     case 'Traversée': return near >= 1 && n.ships.some((s) => n.prey(s) && s.danger < 0.7 && !s.lit);
     case 'Nuit suspendue': return foes + near >= 2;
+    case 'Grand feu': return n.beam.held && (near >= 1 || foes >= 2);
+    case 'Mouillage': return n.ships.some((s) => n.prey(s) && s.danger < 0.9 && !s.lit);
+    case 'Ceintures de liège': return n.ships.filter((s) => n.prey(s) && !s.belted).length >= 3 || (near >= 1 && !n.ships.some((s) => s.belted));
+    case 'Filet': return !n.net && n.beam.held && n.foes.some((f) => f.type !== 'phalene' && dist(f, n.beam) < 13);
+    case 'À rebours': return n.ships.some((s) => s.toll && s.state === 'sink');
+    case 'Abordage': return n.beam.held && [...n.foes, ...(n.boss && n.boss.state !== 'dead' ? [n.boss] : [])].some((f) => Math.abs(wrapPi(Math.atan2(f.y, f.x) - n.beam.a)) * Math.hypot(f.x, f.y) < 6);
     default: return foes + near >= 3 && !(n.boss && n.boss.state === 'charge');
   }
 }
@@ -304,10 +311,10 @@ export function trialNight(t, aspect = 0.5) {
   return new Night({ seed: t.seed, night: t.duel ? 7 : 4, sea: t.sea, keeper: t.keeper, trial: t, mods: modsFrom(t.owned, KEEPERS[t.keeper]), lives: t.lives, maxLives: t.lives, bounds: boundsFor(aspect) });
 }
 
-export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', aspect = 0.5, maxNight = 7, botSeed = seed, deals = null, duo = false, force = 0 }) {
+export function playRun({ seed, skill, sea = 'cap', keeper = 'rosalie', art = false, aspect = 0.5, maxNight = 7, botSeed = seed, deals = null, duo = false, force = 0 }) {
   const ctx = { maxLives: windLives(KEEPERS[keeper].lives ?? MAX_LIVES, force) };
   const rand = makeRng(seed ^ 77);
-  const run = { seed, sea, keeper, night: 1, lives: ctx.maxLives, combo: 0, flash: 1, score: 0, owned: [], pact: null, duo };
+  const run = { seed, sea, keeper, art, night: 1, lives: ctx.maxLives, combo: 0, flash: 1, score: 0, owned: [], pact: null, duo };
   const log = [];
   const visits = [];
   for (; run.night <= maxNight; run.night++) {

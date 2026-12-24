@@ -109,7 +109,7 @@ export function burst(n, f) {
 export function stepEcho(n, dt) {
   if (n.echo <= 0 || (n.echo -= dt) > 0) return;
   // Il attend la fin du premier pouvoir, puis une cible s'il en faut une.
-  if (n.busy || n.keeper.use(n) === false) n.echo = 0.2;
+  if (n.busy || (n.keeper.again ?? n.keeper.use)(n) === false) n.echo = 0.2;
   else n.emit('eclat', { icon: n.keeper.icon, echo: true });
 }
 

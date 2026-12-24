@@ -1,4 +1,6 @@
 // Le carnet de bord : exploits et totaux, gardés d'une partie à l'autre.
+import { dist } from './space.js';
+
 export const FEATS = [
   { id: 'port', icon: 'navire', name: 'Premier retour', text: 'Mène un navire au port.' },
   { id: 'canot', icon: 'ring', name: 'Tous à bord', text: 'Ramène des naufragés et rallume une lanterne.' },
@@ -56,6 +58,15 @@ export const FEATS = [
   { id: 'etoiles', icon: 'medaille', name: 'Premier de la classe', text: 'Gagne les 162 étoiles des épreuves.' },
   { id: 'ombre', icon: 'duel', name: 'Plus vite que son ombre', text: 'Dans une épreuve au temps, bats ton propre fantôme.' },
   { id: 'beaujoueur', icon: 'duel', name: 'Beau joueur', text: 'Gagne un défi reçu dans un message.' },
+  { id: 'deuxmains', icon: 'maison', name: 'Du métier', text: 'Apprends le second pouvoir d’un gardien, en ramenant soixante navires avec lui.' },
+  { id: 'metier', icon: 'maison', name: 'Toute la guilde', text: 'Apprends les six seconds pouvoirs.' },
+  { id: 'pleinfeu', icon: 'grandfeu', name: 'Pleins feux', text: 'Fais rentrer trois navires pendant un seul Grand feu de Rosalie.' },
+  { id: 'mouillage', icon: 'ancre', name: 'Embouteillage', text: 'Avec Anselme, fais jeter l’ancre à six navires à la fois.' },
+  { id: 'bretelles', icon: 'ceinture', name: 'Ceinture et bretelles', text: 'Avec Nour, mène au port un navire que sa ceinture de liège a sauvé.' },
+  { id: 'coupdefilet', icon: 'filet', name: 'Coup de filet', text: 'Avec Barnabé, brûle trois monstres dans le même filet.' },
+  { id: 'repris', icon: 'rebours', name: 'Rien ne s’est passé', text: 'Avec Ysé, remonte le temps pour effacer un naufrage.' },
+  { id: 'elan', icon: 'abordage', name: 'Tout droit', text: 'Avec Corbin, brise trois monstres ou récifs d’un seul abordage.' },
+  { id: 'cent', icon: 'coin', name: 'Cent pour cent', text: 'Réussis les quatre-vingt-dix-neuf autres exploits.' },
   { id: 'cartographe', icon: 'map', name: 'Cartographe', text: 'Dans l’atelier, traverse une mer que tu as dessinée.' },
   { id: 'lampions', icon: 'lampions', name: 'Feu d’artifice', text: 'La nuit des lampions, allume-les tous à la fois.' },
   { id: 'souveraine', icon: 'souveraine', name: 'Tapis rouge', text: 'Ramène la Souveraine au port.' },
@@ -112,6 +123,7 @@ export class Tracker {
     this.twins = 0;
     this.mended = 0;
     this.wound = 0;
+    this.arts = { home: 0, netted: 0, broken: 0, belts: new Set() }; // ce que fait un second pouvoir
   }
   see(e) {
     const n = this.night;
@@ -121,6 +133,8 @@ export class Tracker {
       if (e.kind === 'souveraine') won.push('souveraine');
       if (n.combo >= 15) won.push('serie15');
       if (n.combo >= 40) won.push('serie40');
+      if (n.blaze > 0 && ++this.arts.home >= 3) won.push('pleinfeu');
+      if (this.arts.belts.has(e.id)) won.push('bretelles');
     } else if (e.type === 'rescape') won.push('canot');
     else if (e.type === 'fonte') won.push('fonte');
     else if (e.type === 'degel' && ++this.thawed >= 3) won.push('degel');
@@ -150,10 +164,18 @@ export class Tracker {
     else if (e.type === 'jumeaux' && ++this.twins >= 3) won.push('jumeaux');
     else if (e.type === 'recolle' && ++this.mended >= 8) won.push('recolle');
     else if (e.type === 'vague' && e.pushed >= 4) won.push('vague');
-    else if (e.type === 'eclat') [this.flashes, this.moths] = [this.flashes + 1, 0];
+    else if (e.type === 'eclat') {
+      [this.flashes, this.moths] = [this.flashes + 1, 0];
+      Object.assign(this.arts, { home: 0, netted: 0, broken: 0 });
+      if (e.icon === 'ancre' && n.ships.filter((s) => s.state === 'sail' && !s.ghost).length >= 6) won.push('mouillage');
+    } else if (e.type === 'ceinture') this.arts.belts.add(e.id);
+    else if (e.type === 'repris') won.push('repris');
+    else if ((e.type === 'fracas' || e.type === 'glace') && n.hulk && ++this.arts.broken >= 3) won.push('elan');
     else if (e.type === 'brule') {
       if (['kraken', 'fantome', 'narval', 'pirate', 'sirene', 'tonnerre', 'mirage'].includes(e.kind)) won.push(e.kind);
       if (e.kind === 'pirate' && ++this.pirates >= 4) won.push('pirates');
+      if (n.net && dist(e, n.net) < n.net.R + 3 && ++this.arts.netted >= 3) won.push('coupdefilet');
+      if (n.hulk && ++this.arts.broken >= 3) won.push('elan');
       if (e.kind === 'pie' && e.loot && ++this.stolen >= 3) won.push('voleuse');
       if (e.kind === 'phalene' && n.flashTime > 2 && ++this.moths >= 3) won.push('phalenes');
     } else if (e.type === 'victoire') {

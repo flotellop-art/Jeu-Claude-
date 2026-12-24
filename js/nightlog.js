@@ -54,6 +54,10 @@ export class NightLog {
       if (e.type === 'port') t.pts.push([PORT.x, PORT.y - 2, 1]);
       t.end = e.type;
       t.cause = e.cause;
+    } else if (e.type === 'repris') {
+      // Le naufrage est effacé : le navire reprend sa route.
+      const t = this.ships.get(e.id);
+      if (t?.end === 'perdu') t.end = t.cause = undefined;
     } else if (e.type === 'brule') {
       const f = this.foes.get(e.id);
       if (f) f.burned = true;

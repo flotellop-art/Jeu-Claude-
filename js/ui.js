@@ -11,7 +11,9 @@ import { FAMILY, familyOpen } from './family.js';
 import { RUSH, RUSH_KIT, rushOpen } from './rush.js';
 import { TOP_WIND, WINDS, windName } from './winds.js';
 import { NATIVE, SPECIAL_IDS } from './specials.js';
-import { KEEPERS, KEEPER_IDS, unlocked } from './keepers.js';
+import { KEEPERS, KEEPER_IDS } from './keepers.js';
+import { armed } from './arts.js';
+import { ART_SCREENS } from './artui.js';
 import { portrait } from './portraits.js';
 import { VOICES, say } from './voices.js';
 import { LETTERS, letterCount } from './letters.js';
@@ -50,6 +52,7 @@ function foesOf(sea) {
 
 export class UI {
   constructor(on) {
+    this.page = 0; // change avec l'écran : une image prête trop tard ne s'affiche pas par-dessus le suivant
     this.lines = []; // phrases en attente
     this.telling = false;
     this.on = on;
@@ -165,7 +168,7 @@ export class UI {
     const ready = n.flash >= 1;
     if (this.last.sealed !== (n.mods.flashMax < 1)) $('btn-eclat').classList.toggle('scelle', (this.last.sealed = n.mods.flashMax < 1));
     const fill = ready ? 1 : Math.round((n.flash % 1) * 20) / 20;
-    const active = Math.max(n.flashTime, n.recall, n.slow, n.phase) > 0;
+    const active = n.busy;
     if (this.last.active !== active) $('btn-eclat').classList.toggle('actif', (this.last.active = active));
     if (this.last.flash !== n.flash) {
       this.last.flash = n.flash;
@@ -344,6 +347,7 @@ export class UI {
   show(cls, html) {
     // Le même écran, redessiné : qui tenait un bouton au clavier ou à la manette le retrouve.
     const { do: name, arg } = (this.screen.classList.contains(cls.split(' ')[0]) && document.activeElement?.dataset) || {};
+    this.page++;
     this.screen.className = `${cls} vu`;
     this.screen.innerHTML = typo(html);
     this.screen.scrollTop = 0;
@@ -389,6 +393,7 @@ export class UI {
     return this.screen.querySelector('[data-retour]');
   }
   hide() {
+    this.page++;
     this.screen.className = '';
     this.screen.innerHTML = '';
   }
@@ -520,11 +525,12 @@ export class UI {
 
   feats(list) {
     if (!list.length) return '';
-    const won = list.filter((f) => !f.keeper && !f.paint);
+    const won = list.filter((f) => !f.keeper && !f.paint && !f.art);
+    const arts = list.filter((f) => f.art);
     const paints = list.filter((f) => f.paint);
     const met = list.filter((f) => f.keeper);
     const row = (title, items) => (items.length ? `<div class="possede gagnes"><p>${title}</p>${items.map((f) => `<span>${f.svg ?? ICONS[f.icon]}${f.name}</span>`).join('')}</div>` : '');
-    return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met) + row(paints.length > 1 ? 'De nouvelles teintes, à essayer sur l’île' : 'Une nouvelle teinte, à essayer sur l’île', paints);
+    return row(won.length > 1 ? 'Exploits débloqués' : 'Exploit débloqué', won) + row(met.length > 1 ? 'De nouveaux gardiens t’attendent' : 'Un nouveau gardien t’attend', met) + row(arts.length > 1 ? 'De seconds pouvoirs, au choix chaque matin' : 'Un second pouvoir, au choix chaque matin', arts) + row(paints.length > 1 ? 'De nouvelles teintes, à essayer sur l’île' : 'Une nouvelle teinte, à essayer sur l’île', paints);
   }
 
   // `sort` : tous les exploits, ou seulement ceux qui restent à faire.
@@ -617,15 +623,9 @@ export class UI {
 
   // Qui garde le phare ?
   keepers(data, wind) {
-    const cards = KEEPER_IDS.map((id) => {
-      const k = KEEPERS[id];
-      if (!unlocked(id, data)) return `<div class="gardien verrou">${portrait(id, false)}<div><b>${k.name}</b><i>${k.role}</i><p>À débloquer : ${lower(k.need.text)}</p></div></div>`;
-      return `<button class="gardien${id === data.keeper ? ' choisi' : ''}" data-do="garder" data-arg="${id}">${portrait(id)}<div><b>${k.name}</b><i>${k.role}</i>
-        <p>${POWERS[k.icon]}<strong>${k.power}.</strong> ${k.text}</p><p>${k.trait}</p></div></button>`;
-    }).join('');
     this.show('panneau', `<section class="carte"><header><h2>Qui garde le phare ?</h2></header>
       ${wind ? this.winds(wind) : ''}
-      <div class="gardiens">${cards}</div>
+      <div class="gardiens">${KEEPER_IDS.map((id) => this.post(id, data)).join('')}</div>
       <div class="pile bas"><button class="fin" data-do="titre" data-retour>Retour à l’accueil</button></div></section>`);
     this.screen.querySelector('.choisi')?.focus({ preventScroll: true });
   }
@@ -901,7 +901,7 @@ export class UI {
   }
 
   // Entre deux maîtres : le temps passé, les lanternes qui restent, et une carte.
-  rushDawn({ run, kit, split, built, picks, feats }) {
+  rushDawn({ run, swap, kit, split, built, picks, feats }) {
     const { stage, time, lives, owned } = run;
     this.show('panneau jour', `<section class="carte">
       <header><h2>${kit ? 'La Grande Veille' : ['Et d’un !', 'Et de deux !', 'Et de trois !', 'Et de quatre !'][stage - 1]}</h2>${kit === RUSH_KIT ? '<p>Une nuit par an, les cinq maîtres se réveillent ensemble. Tu n’as qu’un jeu de lanternes.</p>' : ''}</header>
@@ -909,6 +909,7 @@ export class UI {
       ${this.feats(feats)}
       <header><p>${kit ? `Choisis trois améliorations avant de partir. ${RUSH_KIT + 1 - kit} sur ${RUSH_KIT}.` : `Prochain maître : ${lower(MASTERS[SEAS[RUSH[stage]].boss])}. Choisis une amélioration.`}</p></header>
       ${this.cards(picks, owned)}
+      ${this.swap(swap)}
       ${this.ownedList(owned)}
     </section>`);
   }
@@ -927,7 +928,7 @@ export class UI {
       <div class="pile"><button class="gros" data-do="rush">Recommencer la Veille</button><button class="fin" data-do="gazette" data-arg="0">Lire la Gazette du port</button><button class="fin" data-do="titre">Retour à l’accueil</button></div></section>`);
   }
 
-  dawn({ chart, tour, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
+  dawn({ chart, tour, swap, forge, mended, tokens, captain, prize, of = 2, night, sea, saved, total, points, perfect, kit, extra, visitor, keeper, letter, built, picks, owned, feats }) {
     this.show('panneau jour', `<section class="carte">
       ${forge ? `<header><h2>${forge === 'mer' ? 'À fond de cale' : 'L’atelier du port'}</h2></header>` : kit ? `<header><h2>Veille sans fin</h2></header>` : `<header><h2>${perfect ? 'Nuit parfaite' : 'L’aube se lève'}</h2></header>
       <div class="chiffres"><div><b>${saved}/${total}</b><span>navires sauvés</span></div><div><b>${fmt(points)}</b><span>${many(points, 'point gagné')}</span></div>${chart ? `<button data-do="carte-nuit"><b>${ICONS.map}</b><span>revoir la nuit</span></button>` : ''}</div>${visitor ? this.voice(visitor.who, visitor.text) : captain ? this.captain(captain) : this.voice(keeper, say(keeper, { perfect, saved, total }, night))}${mended ? '<header><p>Pas un naufrage : le pot de calfat a rallumé une lanterne.</p></header>' : ''}${this.raised(built)}${this.found(letter)}`}
@@ -935,6 +936,7 @@ export class UI {
       <header><p>${kit ? `Choisis trois améliorations avant de commencer. ${4 - kit} sur 3.` : extra ? `${prize ? 'La Souveraine est au port : choisis' : 'Choisis'} ${['deux', 'trois', 'quatre'][of - 2]} améliorations. ${of === extra ? 'La première' : extra > 1 ? 'La deuxième' : 'La dernière'}.` : tour ? 'Choisis une amélioration pour la suite.' : `Choisis une amélioration pour la nuit ${night + 1}.`}</p></header>
       ${this.cards(picks, owned)}
       ${tokens ? `<button class="fin pli relance" data-do="relancer">${ICONS.jeton}Changer les cartes, ${plural(tokens, 'jeton', 'jetons')}</button>` : ''}
+      ${this.swap(swap)}
       ${this.ownedList(owned, sea)}
     </section>`);
   }
@@ -1203,8 +1205,8 @@ export class UI {
     if (data) $('colis-dit').scrollIntoView({ block: 'end' });
   }
 
-  guide(touch, sea, keeper) {
-    const { icon, power, text } = KEEPERS[keeper];
+  guide(touch, sea, keeper, art) {
+    const { icon, power, text } = armed(keeper, art);
     const [hold, flash] = this.padded() ? ['Pousse le stick', 'Appuie sur A, ou sur la gâchette droite.']
       : touch ? ['Pose le doigt', 'Touche le bouton rond, ou pose un deuxième doigt.'] : ['Place la souris', 'Clique sur le bouton rond, ou appuie sur Espace.'];
     const list = (rows) => `<ul class="guide">${rows.map(([i, t, d]) => `<li>${ICONS[i]}<p><b>${t}.</b> ${d}</p></li>`).join('')}</ul>`;
@@ -1232,4 +1234,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS);

@@ -6,6 +6,7 @@ import { LAST_NIGHT } from './seas.js';
 import { MONSTERS } from './monsters.js';
 import { BOSSES, SWEPT, fireSpots, TOWER_Y } from './bosses.js';
 import { KEEPERS, SLOW } from './keepers.js';
+import { armed, artBusy, glare, netted, popBelt, setArts, stepArts } from './arts.js';
 import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { FAMILLE, familyPlan } from './family.js';
@@ -38,7 +39,7 @@ export const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE] };
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
     this.plan = tale ? STORIES[tale][0](concert) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.concert = concert; // l'air de la Veillée, et son allure
@@ -55,7 +56,7 @@ export class Night {
     this.hh = bounds.h / 2;
     this.time = 0;
     this.lives = lives;
-    this.keeper = KEEPERS[keeper];
+    this.keeper = armed(keeper, art);
     this.maxLives = maxLives;
     this.fury = !!twist?.fury; // le maître arrive déjà furieux
     this.homing = !!twist?.homing; // les capitaines connaissent l'adresse du port
@@ -67,6 +68,7 @@ export class Night {
     this.slow = 0;
     this.phase = 0;
     this.flare = null;
+    setArts(this, art);
     this.echo = 0; // secondes avant que le pouvoir se répète
     this.tug = mods.tug ? moored() : null;
     this.burn = mods.burn;
@@ -448,7 +450,7 @@ export class Night {
     const moths = this.foes.filter((f) => f.cling === b || f.cling?.of === b).length;
     const gloom = this.boss?.type === 'tour' && BOSSES.tour.shades(this.boss, b) ? 0.35 : 0;
     b.dim += (Math.min(0.55, moths * 0.1 + gloom) - b.dim) * Math.min(1, dt * 4);
-    b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim) * (0.42 + 0.58 * this.wick);
+    b.R = SPOT_R * this.mods.spot * this.spotMul * (1 - b.dim) * (0.42 + 0.58 * this.wick) * glare(this);
   }
 
   placeBeam() {
@@ -483,7 +485,7 @@ export class Night {
   }
 
   get busy() {
-    return Math.max(this.flashTime, this.recall, this.slow, this.phase) > 0;
+    return Math.max(this.flashTime, this.recall, this.slow, this.phase) > 0 || artBusy(this);
   }
 
   // Le pouvoir du gardien. Il ne coûte rien s'il n'a servi à rien.
@@ -504,6 +506,7 @@ export class Night {
     this.slow = Math.max(0, this.slow - dt);
     this.phase = Math.max(0, this.phase - dt);
     if (this.flare && (this.flare.t -= dt) <= 0) this.flare = null;
+    stepArts(this, dt);
     return dt * calm;
   }
 
@@ -886,6 +889,7 @@ export class Night {
     if (this.mires.length && s.entered && !s.raft && stepMire(this, s, dt)) return;
     if (s.spring !== null) stepSpring(this, s, dt);
     s.numb = Math.max(0, s.numb - dt);
+    if (s.safe > 0) s.safe -= dt;
     s.lost = Math.max(0, s.lost - dt);
     // La lumière rend sa lanterne à un navire volé.
     if (s.dark && s.lit && (s.dark -= dt * 1.8) <= 0) {
@@ -958,19 +962,20 @@ export class Night {
     if (s.raft && s.alert <= 0) v0 = 0.18;
     let v = v0 * s.speed * (s.lit ? this.mods.litSpeed : s.alert > 0 ? 1 : this.mods.darkSpeed);
     if (s.bite > 0) v *= 0.45;
-    if (s.held || s.frozen > 0) v = 0;
+    const moored = this.anchor > 0;
+    if (s.held || s.frozen > 0 || moored) v = 0;
     if (s.numb > 0) v *= 0.15;
     if (s.fog > 0) v *= 0.55;
     if (s.stuck) v *= s.lit ? 0.72 : 0.4;
     if (s.spring !== null && !s.lit && this.recall <= 0) v *= vigour(s);
     if (s.track) v = behind(this, s, v * (this.mods.silk ? 1.3 : 1));
     if (s.tow) v = Math.max(v, TOW_SPEED);
-    s.v += (v - s.v) * Math.min(1, dt * 3);
-    const drift = s.held ? 0 : 1;
+    s.v += (v - s.v) * Math.min(1, dt * (moored ? 9 : 3));
+    const drift = s.held || moored ? 0 : 1;
     s.x += (Math.cos(s.h) * s.v + this.current.x * drift) * dt;
     s.y += (Math.sin(s.h) * s.v + this.current.y * drift) * dt;
-    if (!s.held) this.swirl(s, dt, s.lit ? 0.5 : 1);
-    this.special?.shift?.(this, s, dt);
+    if (drift) this.swirl(s, dt, s.lit ? 0.5 : 1);
+    if (!moored) this.special?.shift?.(this, s, dt);
     s.bite = Math.max(0, s.bite - dt * 0.4);
     if (this.phase > 0) s.pass = true;
     if (!s.raft && !s.pass && !s.tow && !this.mods.cage && this.poolAt(s)) return this.sink(s, 'tourbillon');
@@ -982,7 +987,7 @@ export class Night {
       const low = this.clearance(s, s.h, 60, this.ahead.filter((o) => o.low), 0);
       if (low < free && low / Math.max(1, s.v) > above(this, s)) free = low;
     }
-    s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 ? 99 : free / Math.max(1, s.v);
+    s.danger = free >= 60 || s.held || s.frozen > 0 || this.phase > 0 || moored ? 99 : free / Math.max(1, s.v);
     if (s.air) s.danger = Math.min(s.danger, airLeft(this, s));
     if (s.stuck) s.danger = Math.min(s.danger, mireLeft(this, s));
     if (this.wheels.length && !s.held && this.phase <= 0) s.danger = Math.min(s.danger, gearLeft(this, s), s.swept > 0 ? SWEPT - s.swept : 99);
@@ -1131,8 +1136,9 @@ export class Night {
   }
 
   crash(s, o, d) {
-    if (s.hull > 0) {
-      s.hull--;
+    if (s.hull > 0 || s.belted || s.safe > 0) {
+      if (s.belted) popBelt(this, s);
+      else if (!(s.safe > 0)) s.hull--;
       s.h = wrap(this.shove(s, o, d, 0.6) + this.rand.range(-0.4, 0.4));
       s.v = 1;
       s.bump = 0.8;
@@ -1144,15 +1150,19 @@ export class Night {
   }
 
   sink(s, cause) {
-    if (s.state !== 'sail') return;
+    if (s.state !== 'sail' || s.safe > 0) return;
+    if (s.belted) return void popBelt(this, s);
     s.state = 'sink';
     s.dockT = 0;
     s.danger = 99;
+    // De quoi effacer ce naufrage : voir « À rebours ».
+    const { combo, lives, mercy } = this;
     this.lost++;
     this.causes[cause] = (this.causes[cause] ?? 0) + 1;
     this.combo = 0;
     if (s.order) this.callNext();
     this.loseLife(s, cause);
+    s.toll = { cause, combo, price: lives - this.lives, spared: mercy - this.mercy };
     if (!this.over && !this.trial) this.launchRaft(s);
   }
 
@@ -1163,7 +1173,7 @@ export class Night {
     const raft = this.spawnShip('canot');
     Object.assign(raft, {
       x: clamp(s.x + Math.cos(away) * 3.5, -this.hw + 3, this.hw - 3), y: clamp(s.y + Math.sin(away) * 3.5, -this.hh + 3, this.hh - 3),
-      h: away, raft: true, hull: 99, entered: true, speed: SHIPS.canot.speed * this.mods.raft, left: RAFT_TIME * (this.mods.raft > 1 ? 1.4 : 1), drift: true,
+      h: away, raft: true, of: s.id, hull: 99, entered: true, speed: SHIPS.canot.speed * this.mods.raft, left: RAFT_TIME * (this.mods.raft > 1 ? 1.4 : 1), drift: true,
     });
     raft.total = raft.left;
   }
@@ -1183,7 +1193,7 @@ export class Night {
 
   // Le vaisseau fantôme va seul vers le port : il faut le dissiper, pas le guider.
   stepGhost(s, dt) {
-    if (this.inLight(s, s.r)) s.hp -= dt * this.burn;
+    if (this.inLight(s, s.r)) s.hp -= dt * this.burn * (netted(this, s) ? 2 : 1);
     if (s.hp <= 0) {
       s.state = 'gone';
       this.kill(s, 'fantome', 200);
@@ -1197,7 +1207,7 @@ export class Night {
       if (Math.abs(s.x) < 20) want = Math.atan2(PORT.y + 4 - s.y, side * 22 - s.x);
     }
     s.h = wrap(s.h + clamp(wrap(want - s.h), -s.turn * dt, s.turn * dt));
-    s.v = s.speed * (lit || this.flashTime > 0 ? 0.35 : 1);
+    s.v = s.speed * (netted(this, s) ? 0 : lit || this.flashTime > 0 ? 0.35 : 1);
     s.x += Math.cos(s.h) * s.v * dt;
     s.y += Math.sin(s.h) * s.v * dt;
     if (dist(s, PORT) < 5) this.dock(s);
@@ -1247,7 +1257,9 @@ export class Night {
     f.age += dt;
     f.stun = Math.max(0, f.stun - dt);
     f.lit = !kind.hidden?.(f) && this.inLight(f, kind.reach ?? f.r);
-    if (f.lit && kind.burns !== false) f.hp -= dt * this.burn;
+    const caught = !kind.hidden?.(f) && netted(this, f);
+    if (caught) f.stun = Math.max(f.stun, 0.3);
+    if (f.lit && kind.burns !== false) f.hp -= dt * this.burn * (caught ? 2 : 1);
     if (f.hp <= 0) {
       kind.end?.(this, f);
       this.kill(f, f.type, kind.points);

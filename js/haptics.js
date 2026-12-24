@@ -5,7 +5,7 @@ const PULSES = {
   bercail: 14, troupeau: [12, 30, 12, 30, 12, 30, 40], fievre: [15, 25, 15, 25, 40], montre: 12, lampe: 18, fausse: [40, 40, 40], bonsoir: [15, 30, 15, 30, 15, 30, 50],
   livre: [15, 40, 15, 40, 30], corde: 14, coffre: [20, 40, 50], griffe: [10, 20, 10, 20, 10],
   port: 12, justesse: 20, cadeau: 14, lettre: 20, caisse: 20, rescape: [15, 60, 15],
-  brule: 24, eclat: 30, harpon: 34, decharge: 34, 'feu-artifice': [18, 40, 18, 40, 18],
+  brule: 24, eclat: 30, harpon: 34, ceinture: [30, 30, 14], dechire: 45, repris: [14, 40, 30], decharge: 34, 'feu-artifice': [18, 40, 18, 40, 18],
   foudre: 40, fracas: 70, impact: 45, abat: 45,
   perdu: [110, 45, 60], englouti: 60,
   boss: [50, 90, 50, 90, 140], rugit: 90, rage: 80,

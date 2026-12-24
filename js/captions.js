@@ -26,7 +26,7 @@ const COMERS = {
 const MASTERS = {
   leviathan: 'Le Léviathan rugit', baleine: 'La Baleine blanche chante', tortue: 'La Tortue-volcan gronde', ermitage: 'L’Ermite d’Ys gronde', tour: 'Un glas : le Phare noir', nuee: 'Barbe-d’Orage tonne', ver: 'Mille-Anneaux gronde sous le sable', narcisse: 'Un chant de cygne : Narcisse', minuit: 'Un tic-tac énorme : Minuit',
 };
-const POWERS = { horn: 'Grande corne de brume', flare: 'La fusée siffle', hourglass: 'Le temps ralentit', harpoon: null, fantome: 'Un chant très ancien' };
+const POWERS = { horn: 'Grande corne de brume', flare: 'La fusée siffle', hourglass: 'Le temps ralentit', harpoon: null, fantome: 'Un chant très ancien', grandfeu: 'La lampe rugit', ancre: 'Les chaînes filent, plouf', ceinture: 'Deux ceintures à la mer', filet: 'Le filet siffle et tombe', rebours: 'Une horloge à l’envers', abordage: 'Une corne d’outre-tombe' };
 
 // Pour chaque son : son importance (3 danger, 2 à savoir, 1 pour l'ambiance) et ses mots.
 const WORDS = {
@@ -98,6 +98,7 @@ const WORDS = {
   reverence: [2, 'Les navires applaudissent'],
   // Le pouvoir
   eclat: [1, (e) => (e.icon in POWERS ? POWERS[e.icon] : 'Le grand éclat')], harpon: [2, 'Le harpon part'], refus: [1, 'Pas encore prêt'],
+  ceinture: [2, 'Le liège craque, la coque tient'], dechire: [2, 'Le filet se déchire'], repris: [2, 'L’épave remonte'],
 };
 // Trop menus ou déjà écrits en grand à l'écran.
 export const UNSAID = ['plancton', 'eclot', 'toit', 'fin', 'compte', 'mesure', 'chante'];

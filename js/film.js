@@ -131,7 +131,7 @@ export function makeFilm(app) {
 
   function start(keep) {
     const { world, sound, ui, reel } = app;
-    if (!reel?.n) return;
+    if (!reel?.time) return;
     const restore = show?.restore ?? leaveFor();
     const shots = montage(reel, app.nameOf);
     show = { reel, night: reel.open(), restore, shots, long: lasts(shots) + DAWN, k: 0, i: 0, at: 0, t: 0, owe: 0, shotT: 0, endT: -1, rings: 0, keep: null };

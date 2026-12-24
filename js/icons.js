@@ -50,6 +50,13 @@ export const ICONS = {
   baleine: wrap(`${fill('M4 27C6 14 18 9 28 11c10 2 16 9 16 17-3 9-20 14-32 9-4-2-7-5-8-10z', '#eaf2f5')}${fill('M9 34c10 4 26 1 34-6-3 9-20 14-31 9z', '#a9bcc8')}${fill('M4 27L1 16l9 5z', '#b9c9d3')}<circle cx="34" cy="23" r="2.600" fill="${R}"/>${line('M27 9c0-4-4-5-6-4M27 9c0-4 4-5 6-4', '#8fd8f0', 2.800)}`),
   tortue: wrap(`${fill('M5 32c1-10 9-14 11-14l3-9h9l4 9c5 1 9 6 9 14z', '#4c6440')}${fill('M19 9h9l-1 4h-7z', R)}${line('M22 13l-3 12M27 13l4 12', '#ff7a2e', 2.600)}${fill('M39 27c4-2 8 1 7 5s-7 4-9 1z', '#86965a')}${fill('M10 32h7l-3 9H7zM29 32h7l3 9h-7z', '#6d7a4a')}<circle cx="42.500" cy="30" r="1.500" fill="${K}"/>`),
   leviathan: wrap(`${fill('M44 22c-6-14-24-18-34-8-8 9-5 24 7 28-4-8 0-12 6-12h15z', '#3c716a')}${fill('M23 30h17l-6 6H22z', '#b7c7a0')}<circle cx="30" cy="19" r="3.500" fill="#ffcf4a"/>${line('M18 11L10 3M24 9l-3-7', '#d9cfae', 3.4)}`),
+  // Les seconds pouvoirs des gardiens
+  grandfeu: wrap(`${fill('M24 40L1 15a33 33 0 0 1 46 0z', '#ffe3a6')}${fill('M24 40L10 9a34 34 0 0 1 28 0z', Y)}${fill('M24 40L19 7a34 34 0 0 1 10 0z', W)}${line('M1 15a33 33 0 0 1 46 0', K, 2.6)}<circle cx="24" cy="39" r="7" fill="${R}" stroke="${K}" stroke-width="2.600"/>`),
+  ancre: wrap(`<circle cx="24" cy="9" r="4.500" stroke="${Y}" stroke-width="4"/>${line('M24 14v28', T, 5)}${line('M15 20h18', '#a8672f', 5)}${line('M7 29c1 9 8 14 17 14s16-5 17-14', T, 5)}${fill('M2 31l5-9 7 7zM46 31l-5-9-7 7z', T)}`),
+  ceinture: wrap(`${fill('M23 9v19H12z', W)}${fill('M26 13v15h9z', '#ffe3a6')}${fill('M10 31h28l-5 7H15z', '#a8672f')}<circle cx="24" cy="24" r="19" stroke="${W}" stroke-width="7"/><path d="M37.400 10.600a19 19 0 0 1 0 26.800M10.600 37.400a19 19 0 0 1 0-26.800" stroke="${R}" stroke-width="7" stroke-linecap="butt"/><circle cx="24" cy="24" r="22.500" stroke="${K}" stroke-width="2"/><circle cx="24" cy="24" r="15.500" stroke="${K}" stroke-width="2"/>`),
+  filet: wrap(`${fill('M6 10h36c-1 20-9 32-18 34C15 42 7 30 6 10z', '#1d5a66')}${line('M13 10c3 12 10 22 19 27M23 10c2 9 7 17 14 21M33 10c1 5 3 9 7 12M35 10c-3 12-10 22-19 27M25 10c-2 9-7 17-14 21M15 10c-1 5-3 9-7 12', '#f0e4cb', 2)}${line('M6 10c1 20 9 32 18 34 9-2 17-14 18-34z', '#f0e4cb', 3)}<g fill="${R}" stroke="${K}" stroke-width="1.600"><circle cx="6" cy="9" r="4"/><circle cx="18" cy="9" r="4"/><circle cx="30" cy="9" r="4"/><circle cx="42" cy="9" r="4"/></g>`),
+  rebours: wrap(`<circle cx="25" cy="25" r="12" fill="#d6e6f7"/>${line('M25 18v7l-5 4', K, 3)}${line('M14 10a18.500 18.500 0 1 1-7 12', Y, 5)}${fill('M20 2L8 8l9 10z', Y)}`),
+  abordage: wrap(`${fill('M15 6v20H4zM17 4h12v22H17z', '#a9f0d6')}${fill('M2 29h28l11-7-7 20H9z', '#4f9c8c')}${line('M30 29l11-7', '#a9f0d6', 3)}${fill('M41 6l1.500 6 5-3-3 5 3 2-5 2-2 5-2-6-5 0 4-4-2-5 4 3z', Y)}${line('M3 46h8M17 46h14', '#7dffc8', 2.6)}`),
   flare: wrap(`${line('M24 44V26', '#a8672f', 5)}${fill('M24 4l4 9 10-1-7 8 6 9-10-2-3 7-3-7-10 2 6-9-7-8 10 1z', R)}${fill('M24 12l2 5 6 0-4 4 2 5-6-2-6 2 2-5-4-4 6 0z', Y)}${line('M8 6l3 3M40 6l-3 3M6 30l4-1M42 30l-4-1', Y, 3)}`),
   harpoon: wrap(`${line('M6 42L34 14', '#a8672f', 4.4)}${fill('M44 4L41 20 28 7z', '#dfe7ea')}${line('M44 4L41 20 28 7zM33 24l7 1M24 15l-1-7', K, 2.6)}${line('M10 38c6 4 2 8-4 6', Y, 2.6)}`),
   hourglass: wrap(`${fill('M13 7h22c0 9-7 12-9 17 2 5 9 8 9 17H13c0-9 7-12 9-17-2-5-9-8-9-17z', '#d6e6f7')}${fill('M17 12h14c-1 4-5 6-7 9-2-3-6-5-7-9zM14 41c1-7 6-8 10-12 4 4 9 5 10 12z', Y)}${line('M13 7h22c0 9-7 12-9 17 2 5 9 8 9 17H13c0-9 7-12 9-17-2-5-9-8-9-17zM9 6h30M9 42h30')}`),
@@ -195,6 +202,12 @@ export const POWERS = {
   harpoon: mono('M45 3L41 21 27 7z', thick('M5 43L33 15M32 25l7 2M23 16l-2-7', 4.4)),
   hourglass: mono('M12 5h24v5c0 7-6 9-8 14 2 5 8 7 8 14v5H12v-5c0-7 6-9 8-14-2-5-8-7-8-14z'),
   fantome: mono('M23 4v24H7zM27 11v17h13zM5 32h38l-6 10H12z'),
+  grandfeu: mono('M22 30L2 15a33 33 0 0 1 11-8zM22.500 29L16 6a34 34 0 0 1 16 0l-6.500 23zM26 30l9-23a33 33 0 0 1 11 8zM24 33a6 6 0 1 0 .01 0z'),
+  ancre: mono('M2 32l5-10 8 7zM46 32l-5-10-8 7z', thick('M24 14v28M15 20h18M7 29c1 9 8 14 17 14s16-5 17-14M28.500 9a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0', 4.4)),
+  ceinture: mono('M23 11v16H13zM26 15v12h8zM12 30h24l-4 6H16z', `<circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="5.500" stroke-dasharray="21.400 10"/>`),
+  filet: mono('M6 5a4 4 0 1 0 .01 0zM18 5a4 4 0 1 0 .01 0zM30 5a4 4 0 1 0 .01 0zM42 5a4 4 0 1 0 .01 0z', thick('M6 10c1 20 9 32 18 34 9-2 17-14 18-34M16 13c3 10 9 17 17 22M32 13c-3 10-9 17-17 22M27 13c2 6 6 10 11 13M21 13c-2 6-6 10-11 13', 3)),
+  rebours: mono('M20 1L7 8l10 11z', thick('M14 10a18.500 18.500 0 1 1-7 12M25 16v10l-7 5', 5)),
+  abordage: mono('M15 6v20H3zM18 4h12v22H18zM2 30h28l12-8-7 20H9z', thick('M41 4v6M47 13l-5 1M34 9l4 4', 3.6)),
 };
 // Ce qui arrive du large : un bateau, un ballon dans la Mer de nuages, un char dans la Mer de sable.
 const coming = (shape) => `<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="#ffd58a"/><path d="M29 17l-8-7v14z" fill="#ffd58a"/><path d="${shape}" fill="#0c2029"/></svg>`;
