@@ -11,6 +11,7 @@ import { logRoute, routeOf, snagOf } from './dayroute.js';
 import { copy, dayName, routeText } from './share.js';
 import { RIDE_HULL } from './sleighride.js';
 import { linerOf } from './encounters.js';
+import { FIELD } from './lap.js';
 import { makeRide } from './rideui.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
@@ -40,12 +41,12 @@ export function makeHelm(app) {
   let hush = 0;
   let last = null; // la traversée du jour qui vient de finir, prête à raconter
 
-  // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains. `ride` : en traîneau.
-  function cast(sea, story, { haul, route, ride, pair = false } = {}) {
+  // Part sur `sea`. `haul` : le voyage dont c'est une étape. `pair` : à quatre mains. `ride` : en traîneau. `lap` : le plan dont on fait le tour.
+  function cast(sea, story, { haul, route, ride, lap, pair = false } = {}) {
     const hull = ride ? RIDE_HULL : haul ? hullOf(haul) : pair ? PAIR_HULL : HULL;
-    app.run = { tale: 'barre', helm: { sea, haul, route, pair, ...(ride && { ride }) }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
+    app.run = { tale: 'barre', helm: { sea, haul, route, pair, ...(ride && { ride }), ...(lap && { lap }) }, seed: 7, sea, keeper: 'rosalie', night: LAST_NIGHT, lives: haul?.hull ?? hull, combo: 0, flash: CALLS, score: 0, owned: [] };
     app.world.rig = (haul ?? route)?.parts ?? [];
-    app.open({ bounds: { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: hull }, { ...story, helm: true, pair });
+    app.open({ bounds: lap ? { w: FIELD * 2, h: FIELD * 2 } : { w: WIDE * 2, h: LONG, y: LONG / 2 }, maxLives: hull }, { ...story, helm: true, pair });
     step = app.saved().seen[pair ? 'mains' : 'barre'] ? 0 : 1;
     hush = 0;
   }
@@ -123,7 +124,7 @@ export function makeHelm(app) {
   const crossing = {
     // Une course déjà connue : une traversée, ou celle d'un jour.
     race: ({ sea, day }) => (day ? daily(day) : crossing.begin(sea)),
-    again: ({ sea, route, ride }) => (ride ? sleigh.begin() : crossing.race({ sea, day: route?.day })),
+    again: ({ sea, route, ride, lap }) => (ride ? sleigh.begin() : lap ? crossing.round(lap) : crossing.race({ sea, day: route?.day })),
     begin(sea) {
       const pair = app.saved().settings.mains === 'quatre' && !app.rivals.faces(`barre-${sea}`);
       // Un défi peut venir d'une mer encore fermée : on le court, sans rien gagner d'autre.
@@ -132,6 +133,13 @@ export function makeHelm(app) {
       if (pair) app.rivals.clear();
       const rival = pair ? null : app.rivals.begin(raceOf(`barre-${sea}`));
       cast(sea, { name, text: rival ? `Contre ${named(rival.who)}, à quai en ${seconds(rival.value)}.` : words }, { pair });
+    },
+
+    // Le tour d'une mer dessinée. Rien ne s'y garde ici : l'atelier tient son propre livre.
+    round(lap) {
+      app.rivals.clear();
+      const pair = app.saved().settings.mains === 'quatre';
+      cast(lap.sea, { name: lap.name, text: pair ? 'Faites le tour de l’île entre les récifs, puis rentrez au port.' : 'Suis la lumière autour de l’île, puis rentre au port.' }, { lap, pair });
     },
 
     // La barre : le doigt glisse à partir d'où il s'est posé, la souris compte depuis le milieu de l'écran.
@@ -210,9 +218,13 @@ export function makeHelm(app) {
         const p = at(8);
         ui.float({ repeche: 'Repêché', rattrape: 'Pincé', merci: 'Merci' }[e.type], p.x, p.y);
         ui.hint(`${{ repeche: 'Il s’installe à l’arrière et sort ses outils', rattrape: 'Il lâche un ballot sur ton pont', merci: 'La baleine chante pour toi' }[e.type]} : ${GIFTS[e.gift === 'corne' && night.helm.pair ? 'eclat' : e.gift]}`, 3600);
+      } else if (e.type === 'porte') {
+        const p = at(8);
+        ui.float('Élan d’étoiles !', p.x, p.y, 'devant');
       } else if (e.type === 'tantpis') ui.hint('« Pas grave ! Je prendrai le suivant. »', 3000);
       else if (e.type === 'echappe') ui.hint('Le contrebandier a filé entre deux rochers.', 2800);
       else if (e.type === 'rafale') ui.hint(`Rafale ! Elle pousse vers la ${e.a ? 'gauche' : 'droite'}.`, 2600);
+      else if (e.type === 'fele' && night.helm.lap) ui.hint('Le verre se fend devant toi. Contourne la fêlure !', 3000);
       else if (e.type === 'fele' && Math.sign(e.x) === Math.sign(night.helm.ship.x)) ui.hint(`Le verre se fend devant toi. Passe à ${e.x > 0 ? 'gauche' : 'droite'} !`, 3000);
       else if (e.type === 'panne') ui.hint('La lampe s’éteint. Les étoiles tombées montrent la route.', 4200);
       else if (e.type === 'fin') return false;
@@ -220,8 +232,15 @@ export function makeHelm(app) {
     },
 
     finish(night) {
-      const { sea, haul, route, ride } = app.run.helm;
+      const { sea, haul, route, ride, lap } = app.run.helm;
       if (ride) return sleigh.finish(night);
+      if (lap) {
+        const stars = helmStars(night);
+        const { lit, all, hits, clock, path, s, trail, buoys } = night.helm;
+        if (stars) app.saved().seen.barre = true;
+        app.close(stars > 0);
+        return app.rounded({ stars, lit, all, hits, time: clock, near: Math.max(0, path.length - s), trail, buoys });
+      }
       if (haul) return moored(night, haul);
       if (route) return landed(night, route);
       const { pair } = app.run.helm;

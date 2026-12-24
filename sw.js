@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-452d616b18de';
+const CACHE = 'le-phare-4fe396ececd6';
 const FILES = [
   './',
   'index.html',
@@ -103,6 +103,7 @@ const FILES = [
   'js/lamparoaudio.js',
   'js/lamparoui.js',
   'js/lamparoview.js',
+  'js/lap.js',
   'js/letters.js',
   'js/looks.js',
   'js/main.js',

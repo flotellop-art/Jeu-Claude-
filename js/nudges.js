@@ -32,6 +32,7 @@ export const NUDGES = [
   { id: 'peindre', name: 'habiller le phare d’une robe gagnée', do: 'ile', when: (d) => d.paint.coat === 'mer' && d.paint.light === 'creme' && Object.keys(d.paint.known).length > 0 },
   { id: 'defi', name: 'le défi du jour', do: 'defi', when: (d) => !d.daily.best },
   { id: 'atelier', name: 'dessiner ta propre mer', do: 'atelier', when: (d) => !d.plans.length },
+  { id: 'ronde', name: 'naviguer dans une mer que tu as dessinée', do: 'atelier', when: (d) => d.plans.length > 0 && none(d.laps) },
   { id: 'boite', name: 'composer un air', do: 'boite-hasard', when: (d) => !d.airs.length && !none(d.songs) },
   { id: 'tournee', name: 'la Tournée des ports', do: 'tournee', when: (d) => tourOpen(d.seas) && !d.tour.best && !d.tour.run },
   { id: 'rush', name: 'les cinq maîtres d’affilée', do: 'epreuves', when: (d) => rushOpen(d.seas) && !d.rush.won && !d.rush.run && taleOpen(d.seas) },

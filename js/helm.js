@@ -12,6 +12,7 @@ import { HULL, PAIR_HULL, kitOf, legOf } from './haul.js';
 import { kitFor, layRoute } from './dayroute.js';
 import { RIDE, SLEIGH, rideKit } from './sleighride.js';
 import { hullsOf, layEncounters, stepEncounters } from './encounters.js';
+import { FIELD, LAP, lapOf, lapSky } from './lap.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
 export { HULL, PAIR_HULL } from './haul.js';
@@ -44,24 +45,27 @@ export const CROSSINGS = {
 export const CROSSING_IDS = SEA_IDS.filter((id) => CROSSINGS[id]);
 
 // Ce que la route sème, et ce qui la fait vivre.
-const groundOf = ({ ride, sea }) => (ride ? SLEIGH : PASSAGES[sea]);
+const groundOf = ({ ride, lap, sea }) => (ride ? SLEIGH : lap ? LAP : PASSAGES[sea]);
 
-export function helmPlan({ sea, ride }) {
+export function helmPlan({ sea, ride, lap }) {
   const { air, dry, glass, gears, stars } = SEAS[sea];
-  return { ...talePlan(), sea, special: 'barre', weather: 'veillee', sky: { swell: glass ? 0.12 : dry ? 0.4 : 0.95, spot: 1, clear: false }, salt: 0xba44, air, dry, glass, gears, stars, ...(ride && { firs: true, sky: { swell: 0.4, snow: 0.6, aurora: 1, spot: 1, clear: true } }) };
+  const swell = glass ? 0.12 : dry ? 0.4 : 0.95;
+  return { ...talePlan(), sea, special: 'barre', weather: 'veillee', sky: lap ? lapSky(lap, swell) : { swell, spot: 1, clear: false }, salt: 0xba44, air, dry, glass, gears, stars, ...(ride && { firs: true, sky: { swell: 0.4, snow: 0.6, aurora: 1, spot: 1, clear: true } }) };
 }
 
 export const HELM = {
   // `helm.pair` : à quatre mains, l'un tient la barre et l'autre la lumière (`input.mate`).
   // `helm.haul` : cette traversée est une étape d'un voyage au long cours, et la Bernique a ses pièces (voir haul.js).
   // `helm.route` : c'est la traversée du jour (voir dayroute.js). `helm.ride` : la nuit de Noël, en traîneau (voir sleighride.js).
+  // `helm.lap` : le tour d'une mer dessinée à l'atelier, ce plan-là (voir lap.js).
   setup(n) {
-    const { sea, haul, route, ride } = n.helm;
-    const spec = ride ? RIDE : haul ? legOf(CROSSINGS[sea], haul) : route ? layRoute(CROSSINGS[sea], route) : CROSSINGS[sea];
+    const { sea, haul, route, ride, lap } = n.helm;
+    const drawn = lap && lapOf(lap);
+    const spec = ride ? RIDE : lap ? drawn.spec : haul ? legOf(CROSSINGS[sea], haul) : route ? layRoute(CROSSINGS[sea], route) : CROSSINGS[sea];
     const kit = ride ? rideKit() : route ? kitFor(route) : kitOf(haul);
     const rand = makeRng(spec.seed * 977 + 5);
-    const path = channel(spec);
-    const buoys = layBuoys(path, rand, spec.marks);
+    const path = drawn?.path ?? channel(spec);
+    const buoys = drawn?.buoys ?? layBuoys(path, rand, spec.marks);
     n.queue = [];
     n.friends = [];
     n.reefs = [];
@@ -70,8 +74,8 @@ export const HELM = {
     const ship = n.spawnShip('barque', { x: from.x, y: from.y, h: from.h, quiet: true, with: { type: ride ? 'traineau' : 'bernique', r: 2, guide: 0, entered: true, v: 3 } });
     n.helm = {
       ...n.helm, spec, path, buoys, ship, rand, s: 0, off: 0, wheel: 0, spin: 0, vx: 0, vy: 0, safe: 0, gust: 0, act: 'mer', rest: 0, lit: 0, hits: 0, clock: 0, row: 0, pals: false,
-      kit, all: buoys.length, from: spec.from ?? START, nails: haul?.nails ?? 0, tyres: kit.tyres, duck: haul ? haul.duck : kit.duck,
-      light: { s: LEAD, mode: 'guide', t: 0, prey: null, x: from.x, y: from.y - 4 }, scenes: spec.scenes.map(([at, kind]) => ({ at, kind, done: false })),
+      kit, all: buoys.length, from: lap ? Infinity : spec.from ?? START, wide: lap ? FIELD : WIDE, things: drawn?.things, nails: haul?.nails ?? 0, tyres: kit.tyres, duck: haul ? haul.duck : kit.duck,
+      light: { s: LEAD, mode: 'guide', t: 0, prey: null, x: from.x, y: from.y - 4 }, scenes: spec.scenes.map((it) => (Array.isArray(it) ? { at: it[0], kind: it[1], done: false } : { ...it, done: false })),
       rain: 0, drop: 0, fall: [], dark: 0, wind: { side: 1, t: 0 },
     };
     groundOf(n.helm).lay(n, n.helm, rand);
@@ -100,7 +104,7 @@ export const HELM = {
       helm.off = now.off;
       for (const scene of helm.scenes) if (!scene.done && helm.s >= scene.at * helm.path.length) {
         scene.done = true;
-        SCENES[scene.kind](n);
+        SCENES[scene.kind](n, scene);
       }
     } else landing(n, dt);
     if (helm.pair) lead(n, dt, input.mate);
@@ -152,7 +156,10 @@ function steerShip(n, dt, input) {
   ship.h = wrap(ship.h + helm.spin * dt);
   // Au bord de la carte, la mer ramène vers le chenal.
   const edge = Math.abs(ship.x) - (WIDE - 6);
-  if (edge > 0) ship.h = steer(ship.h, ship.x > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, edge * 0.5 * dt);
+  if (helm.lap) {
+    const out = Math.max(Math.abs(ship.x), Math.abs(ship.y)) - (FIELD + 4);
+    if (out > 0) ship.h = steer(ship.h, Math.atan2(-ship.y, -ship.x), out * 0.4 * dt);
+  } else if (edge > 0) ship.h = steer(ship.h, ship.x > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, edge * 0.5 * dt);
   if (ship.y > helm.from + 12) ship.h = steer(ship.h, -Math.PI / 2, 2 * dt);
   const [gx, gy] = [Math.cos(ship.h) * ship.v, Math.sin(ship.h) * ship.v];
   const grip = Math.min(1, dt * 3.4);
@@ -219,11 +226,12 @@ function aimLamp(n, x, y, wide = 1.4, dt = 1) {
 
 // Un rocher éclairé reste en mémoire ; tout près, le fanal de la Bernique le montre un peu.
 function remember(n, dt) {
-  const { ship, kit } = n.helm;
+  const { ship, kit, lap } = n.helm;
   for (const r of n.reefs) {
     if (Math.abs(r.y - ship.y) > 90) continue;
+    const least = lap ? (n.plan.sky.clear ? 0.6 : r.buoy ? 0.45 : 0) : 0; // sous une lune claire, ou balisé, on le devine toujours
     if (n.inLight(r, r.r * 1.6)) r.seen = 1;
-    else r.seen = Math.max(0.6 * clamp(1.6 - (dist(r, ship) - r.r) / (16 * kit.glow), 0, 1), r.seen - (0.13 / kit.keep) * dt);
+    else r.seen = Math.max(least, 0.6 * clamp(1.6 - (dist(r, ship) - r.r) / (16 * kit.glow), 0, 1), r.seen - (0.13 / kit.keep) * dt);
   }
 }
 
@@ -291,7 +299,8 @@ const ISLE = { x: 0, y: 0, r: ISLAND_R + 0.6 };
 function touch(n, more) {
   const { helm } = n;
   const { ship } = helm;
-  if (ship.y < 29 && Math.abs(ship.x) < 11) return arrive(n); // le port ouvre grand les bras
+  // Le port ouvre grand les bras, sauf à qui n'a pas fini son tour.
+  if (ship.y < 29 && ship.y > 0 && Math.abs(ship.x) < 11 && (!helm.lap || helm.s > helm.path.length - 60)) return arrive(n);
   for (const o of [...n.reefs, ...more]) if (Math.abs(o.y - ship.y) < 12) knock(n, o, o.cause ?? (o.vx !== undefined ? 'iceberg' : o.wheel !== undefined ? 'pignon' : o.roof ? 'toit' : n.plan.firs ? 'sapin' : n.plan.air ? 'pic' : 'recif'));
   if (ship.y < 40) knock(n, ISLE, 'recif');
 }

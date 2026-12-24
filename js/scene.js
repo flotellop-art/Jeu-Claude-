@@ -1050,7 +1050,7 @@ export class World {
     }
     night.reefs.forEach((r, i) => {
       // Le long d'un chenal, les numéros servent plusieurs fois : seuls comptent ceux qu'on a devant soi.
-      if (night.helm ? r.y - night.helm.ship.y < 25 && r.y - night.helm.ship.y > -100 : i < S.MOST.reefs - 1) this.seaU.uSeen.value[i % (S.MOST.reefs - 1)] = r.seen;
+      if (night.helm?.lap ? Math.hypot(r.x - night.helm.ship.x, r.y - night.helm.ship.y) < 90 : night.helm ? r.y - night.helm.ship.y < 25 && r.y - night.helm.ship.y > -100 : i < S.MOST.reefs - 1) this.seaU.uSeen.value[i % (S.MOST.reefs - 1)] = r.seen;
       const u = this.reefs.get(r.id).mesh.material.uniforms;
       u.uSeen1.value = r.seen;
       u.uHide.value = r.buoy ? 0.3 : (r.roof || night.plan.firs ? 0.5 : night.plan.air ? 0.55 : night.plan.dry ? 0.62 : night.plan.glass ? 0.6 : night.plan.gears ? 0.62 : 0.74) * (1 - r.seen);

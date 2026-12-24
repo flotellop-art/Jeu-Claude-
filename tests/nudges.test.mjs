@@ -23,6 +23,7 @@ test('ce qui a été essayé n’est plus proposé', () => {
   data.voute.faits = { barque: 2 };
   data.album.vues = { 'cap-canard': 3 };
   data.plans = [{}];
+  data.laps = { x: { stars: 1, lit: 9, time: 70 } };
   data.robes = [{}];
   data.paint.coat = 'rouge';
   data.seen.radio = data.seen.boule = data.seen.fenetre = true;

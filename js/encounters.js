@@ -61,8 +61,11 @@ const LAY = {
     for (const side of [first, -first]) {
       const p = lane(helm, s, side * ASIDE, twin);
       const mid = lane(helm, s, side * ASIDE * 0.5, twin);
-      if (Math.abs(p.x) > WIDE - 5 || !clearOf(n, p, 5)) continue;
-      sweep(n, (r) => dist(r, p) > r.r + 8.5 && dist(r, mid) > r.r + 7);
+      if (Math.abs(p.x) > helm.wide - 5 || !clearOf(n, p, 5)) continue;
+      // Dans une mer dessinée, on n'ôte rien : il attend là où il y a de la place.
+      if (helm.lap) {
+        if (n.reefs.some((r) => dist(r, p) < r.r + 6 || dist(r, mid) < r.r + 4.5)) continue;
+      } else sweep(n, (r) => dist(r, p) > r.r + 8.5 && dist(r, mid) > r.r + 7);
       return { x: p.x, y: p.y, h: rand.range(0, 6), v: 0 };
     }
     return null;

@@ -92,6 +92,30 @@ export class PlanChart extends SeaChart {
     return this.canvas;
   }
 
+  // Le sillage d'un tour à la barre : un trait rouge sur la carte, et ses bouées. `k` : d'une grande mer à celle du plan.
+  wake(trail, buoys, k) {
+    const c = this.canvas.getContext('2d');
+    c.save();
+    c.lineJoin = c.lineCap = 'round';
+    for (const [w, color] of [[20, PAPER], [10, RED]]) {
+      c.strokeStyle = color;
+      c.lineWidth = w;
+      c.beginPath();
+      for (const p of trail) c.lineTo(...this.at(p.x / k, p.y / k));
+      c.stroke();
+    }
+    c.strokeStyle = INK;
+    c.lineWidth = 4.5;
+    for (const b of buoys) {
+      c.beginPath();
+      c.arc(...this.at(b.x / k, b.y / k), 15, 0, TAU);
+      c.fillStyle = b.lit ? '#ffce54' : PAPER;
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+  }
+
   // La place du Phare noir et de ses brasiers.
   keep(c, { x, y, r }) {
     c.save();

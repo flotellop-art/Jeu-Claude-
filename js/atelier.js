@@ -15,11 +15,19 @@ import { copy } from './share.js';
 import { chips, stars, undoSvg } from './bits.js';
 import { pack, unpack } from './transfer.js';
 import { save, saved } from './save.js';
-import { lower, plural, typo } from './text.js';
+import { lower, minutes, plural, typo } from './text.js';
+import { ENOUGH, NEARLY } from './helm.js';
+import { GROW, logLap, signOf } from './lap.js';
 
 export const HEAD = 'MER1';
 const SIZES = ['Petit', 'Moyen', 'Gros'];
 const PAST = 60; // gestes qu'on peut annuler
+const VERDICTS = [
+  'La Bernique a bu la tasse. Tes récifs sont solides, en tout cas.',
+  'Rentré au port. Celui qui a dessiné cette mer ne pensait pas à la peinture de la coque.',
+  'Beau tour. Quelques bouées dorment encore dans les coins.',
+  'Tout est rallumé, tout autour de l’île. La carte est juste : tu peux la signer.',
+];
 
 export function makeAtelier(app) {
   const $ = (q) => app.ui.screen.querySelector(q);
@@ -35,6 +43,7 @@ export function makeAtelier(app) {
     const { w, h } = boundsFor(aspect);
     return { hw: w / 2, hh: h / 2 };
   };
+  const lapOn = (p) => saved().laps[signOf(p)];
   const subtitle = (p) => `${SEAS[p.sea].name}, ${lower(WEATHER[p.sky].name)}`;
   // Ce qui attend dans une mer, en pastilles.
   const summary = (p) => `<div class="possede">${p.boss ? `<span>${ICONS[SEAS[p.sea].boss]}${MASTERS[SEAS[p.sea].boss]}</span>` : `<span>${ICONS.navire}${p.ships} navires</span>`}${Object.entries(p.foes).map(([id, n]) => `<span>${ICONS[id]}${FOES[id].name}${n > 1 ? ` × ${n}` : ''}</span>`).join('')}</div>`;
@@ -51,13 +60,14 @@ export function makeAtelier(app) {
   }
 
   // Les cartes attendent leurs lettres, puis se dessinent.
-  function hang(holder, p, aspect, wide) {
+  function hang(holder, p, aspect, wide, more) {
     if (!holder) return;
     const size = half(aspect);
     SeaChart.fonts().then(() => {
       if (!holder.isConnected) return;
       const chart = new PlanChart(p, size, (wide * Math.min(2, devicePixelRatio)) / chartSize(size).w);
       chart.draw();
+      more?.(chart);
       chart.canvas.setAttribute('role', 'img');
       chart.canvas.setAttribute('aria-label', `Carte : ${p.name}`);
       holder.replaceChildren(chart.canvas);
@@ -100,11 +110,38 @@ export function makeAtelier(app) {
       <header><h2>${plan.name}</h2><p>${subtitle(plan)}</p></header>
       ${model() >= 0 || own() ? `<div>${stars(starsOf(plan))}</div>` : ''}
       ${summary(plan)}
-      <div class="pile"><button class="gros" data-do="plan-jouer">Jouer</button>${buttons()}
+      ${lapNote()}
+      <div class="pile"><button class="gros" data-do="plan-jouer">Jouer</button><button class="fin" data-do="plan-tour">En faire le tour, à la barre</button>${buttons()}
         ${plan.lots ? '<button class="fin" data-do="plan-hasard">Une autre au hasard</button>' : ''}
         ${own() ? '<button class="fin" data-do="plan-jeter">Jeter cette mer</button>' : ''}
         <button class="fin" data-do="atelier" data-retour>Toutes les mers</button></div></div></section>`);
     hang($('.feuille'), plan, sheetFor(), 420);
+  }
+
+  // Le meilleur tour de cette mer, à la barre.
+  const lapNote = () => {
+    const it = lapOn(plan);
+    return it ? `<p class="possede"><span>${ICONS.compass}Le tour : ${plural(it.lit, 'bouée', 'bouées')} en ${minutes(it.time)}</span>${stars(it.stars)}</p>` : '';
+  };
+  // On rentre d'un tour : mêmes étoiles que pour une traversée.
+  function rounded({ stars: won, lit, all, hits, time, near, trail, buoys }) {
+    const was = lapOn(plan) && { ...lapOn(plan) };
+    const better = logLap(saved().laps, plan, { stars: won, lit, time });
+    save();
+    place = 'fin';
+    const goal = !won || won === 3 ? '' : won === 1 ? `Deux étoiles avec ${ENOUGH} bouées.` : `Trois étoiles avec ${NEARLY} bouées et un seul choc au plus.`;
+    const best = !was || !won ? '' : better ? `C’est ton record, ${minutes(was.time)} jusque-là.` : `Ton record : ${minutes(was.time)}.`;
+    const again = `<button class="${won > 1 ? 'fin' : 'gros'}" data-do="plan-tour">${won ? 'Refaire le tour' : 'Repartir du large'}</button>`;
+    const night = `<button class="${won > 1 ? 'gros' : 'fin'}" data-do="plan-jouer">Du haut du phare, maintenant</button>`;
+    app.ui.show(won ? 'panneau jour' : 'panneau', `<section class="carte etroite epreuve"><header><h2>${won ? plan.name : 'Échouée'}</h2><p>Le tour, à la barre</p></header>
+      <div class="gagnees n${won}">${stars(won)}</div>
+      <div class="chiffres"><div><b>${lit}</b><span>${lit > 1 ? 'bouées' : 'bouée'} sur ${all}</span></div>${won ? `<div><b>${minutes(time)}</b><span>${hits ? plural(hits, 'choc', 'chocs') : 'sans un choc'}</span></div>` : `<div><b>${Math.round(near)} m</b><span>avant le port</span></div>`}</div>
+      <i class="feuille petite"></i>
+      <header><p>${VERDICTS[won]}</p>${best || goal ? `<p>${`${best} ${goal}`.trim()}</p>` : ''}</header>
+      ${app.ui.feats(app.newFeats)}
+      <div class="pile">${won > 1 ? night + again : again + night}${buttons()}
+        <button class="fin" data-do="atelier">Toutes les mers</button></div></section>`);
+    hang($('.feuille'), plan, 1, 300, (chart) => chart.wake(trail, buoys, GROW));
   }
 
   // La nuit est finie : ses étoiles, puis de quoi recommencer, retoucher ou envoyer.
@@ -478,6 +515,7 @@ export function makeAtelier(app) {
       if (place !== 'planche') actions['plan-dessiner']();
       status(why);
     },
+    'plan-tour': () => app.sail(plan),
     // La planche
     'plan-fermer': () => {
       board = null;
@@ -562,6 +600,7 @@ export function makeAtelier(app) {
   return {
     actions,
     finish,
+    rounded,
     resize: () => place === 'planche' && app.mode === 'atelier' && fit(),
   };
 }

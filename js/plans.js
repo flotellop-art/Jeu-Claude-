@@ -253,7 +253,7 @@ export function drawLots(sea, size, rand = Math.random) {
 
 // --- Neuf mers toutes faites, une par mer, pour jouer sans dessiner ou pour partir de là ------------
 
-const SQUARE = { hw: 54.3, hh: 54.3 };
+export const SQUARE = { hw: 54.3, hh: 54.3 };
 const at = (kind, x, y, size = 0) => [kind, ...noteOf(kind, x, y, SQUARE, sizeOf([kind, 0, 0, size])), size];
 const turn = (count, put) => Array.from({ length: count }, (_, i) => put(i / count, i));
 

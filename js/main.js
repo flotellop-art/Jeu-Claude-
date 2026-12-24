@@ -944,6 +944,7 @@ const atelier = makeAtelier({
   get newFeats() { return newFeats; },
   unlockFeat: (id) => unlockFeat(id),
   play: beginTrial,
+  sail: (plan) => crossing.round(plan),
   rest: () => toTitle(),
 });
 
@@ -1037,6 +1038,7 @@ const apart = {
   get run() { return run; },
   set run(r) { run = r; },
   get news() { return newFeats; },
+  rounded: (r) => atelier.rounded(r), // le tour d'une mer dessinée se raconte à l'atelier
   open(more, story) {
     world.setSea(run.sea);
     world.visit = null;

@@ -1198,7 +1198,7 @@ export class UI {
   }
 
   pause({ settings, owned, sea, turned, trial, tale, song, helm, fish, fog, rush, tour }) {
-    const again = song ? 'cet air' : fish?.known ? 'la baignade' : fish ? 'la marée' : fog ? 'ce quart' : helm?.ride ? 'la tournée' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+    const again = song ? 'cet air' : fish?.known ? 'la baignade' : fish ? 'la marée' : fog ? 'ce quart' : helm?.ride ? 'la tournée' : helm?.lap ? 'le tour' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
@@ -1209,7 +1209,7 @@ export class UI {
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${helm?.haul || helm?.route ? this.haulParts(helm.haul ?? helm.route) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${fish?.known ? this.tankMoves(fish) : fish || fog ? `<button class="fin" data-do="${fog ? 'puree' : 'lamparo'}">Choisir une autre mer</button>` : ''}${helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${fish?.known ? this.tankMoves(fish) : fish || fog ? `<button class="fin" data-do="${fog ? 'puree' : 'lamparo'}">Choisir une autre mer</button>` : ''}${helm?.lap ? '<button class="fin" data-do="plan-revoir">Revenir à la carte</button>' : helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 

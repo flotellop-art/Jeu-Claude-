@@ -182,6 +182,10 @@ L'atelier des mers, sur l'accueil, donne le crayon au joueur. On pose récifs, i
 
 ![Une mer dessinée à l'atelier, puis jouée](docs/atelier.jpg)
 
+Une mer dessinée se navigue aussi. « En faire le tour, à la barre » la rouvre deux fois plus grande, vue du pont de la Bernique : on entre par l'arrivée du plan, la lumière trouve son chemin entre les récifs, tourne autour de l'île et rentre au port. Les monstres et le ciel choisis à l'atelier viennent en route, les portes d'étoiles lancent, les cloches chassent ce qui rôde. À la fin, le sillage est tracé en rouge sur la carte.
+
+![Le tour d'une mer dessinée : la carte, la rue des toits vue du pont, et le sillage tracé à l'arrivée](docs/tour-dessin.jpg)
+
 En pleine nuit, la pause ouvre un mode photo : la mer s'arrête, la caméra tourne autour du phare, d'un navire ou d'une bête, et le tirage se garde avec la teinte choisie.
 
 ![Une photo prise dans la Mer de nuages](docs/photo.jpg)
@@ -232,7 +236,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
-- `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
+- `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/lap.js` : le tour d'une mer dessinée. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.

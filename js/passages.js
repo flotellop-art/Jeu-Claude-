@@ -15,18 +15,25 @@ const shade = (n, type, x, y, more) => n.spawnFoe(type, { x, y, h: 0, hp: 1.1, r
 
 export const SCENES = {
   // Une bête rôde à l'écart : la lumière part la chasser, et l'on reste dans le noir.
-  chasse(n) {
+  chasse(n, { prey: type } = {}) {
     const { helm } = n;
     const p = along(helm.path, helm.s + 34);
     const side = p.x > 0 ? -1 : 1;
-    const prey = shade(n, helm.spec.prey ?? 'ombre', clamp(p.x + side * 34, -WIDE + 4, WIDE - 4), p.y + 8);
+    // Autour de l'île, elle vient toujours du large.
+    const spot = (k, down) => {
+      if (!helm.lap) return [clamp(p.x + k * side * 34, -WIDE + 4, WIDE - 4), p.y + down];
+      const out = Math.sign(p.x * -Math.sin(p.h) + p.y * Math.cos(p.h)) || 1;
+      const q = along(helm.path, helm.s + 34 - down, out * (k > 0 ? 34 : 24));
+      return [q.x, q.y];
+    };
+    const prey = shade(n, type ?? helm.spec.prey ?? 'ombre', ...spot(1, 8));
     if (!helm.pair) {
       Object.assign(helm.light, { mode: 'chasse', t: 6.5, prey });
       return void n.emit('sentinelle', { x: prey.x, y: prey.y });
     }
     // À quatre mains, la lumière ne part pas toute seule : la bête vient, et une autre avec elle.
     prey.hunts = true;
-    shade(n, prey.type, clamp(p.x - side * 34, -WIDE + 4, WIDE - 4), p.y - 6, { hunts: true });
+    shade(n, prey.type, ...spot(-1, -6), { hunts: true });
   },
   // Deux ombres remontent le sillage : la lumière est le seul abri.
   meute(n) {
@@ -51,8 +58,9 @@ export const SCENES = {
     const { helm } = n;
     const goal = along(helm.path, helm.s + 34);
     const side = goal.x > 0 ? -1 : 1;
-    const from = { x: clamp(goal.x + side * 52, -WIDE - 4, WIDE + 4), y: goal.y - 6 };
-    n.spawnFoe('narval', { ...from, h: toward(from, goal), hp: 1, state: 'mark', t: 2.7, hit: [] });
+    const out = Math.sign(goal.x * -Math.sin(goal.h) + goal.y * Math.cos(goal.h)) || 1;
+    const from = helm.lap ? along(helm.path, helm.s + 38, out * 52) : { x: clamp(goal.x + side * 52, -WIDE - 4, WIDE + 4), y: goal.y - 6 };
+    n.spawnFoe('narval', { x: from.x, y: from.y, h: toward(from, goal), hp: 1, state: 'mark', t: 2.7, hit: [] });
   },
   // Le volcan gronde : neuf secondes de bombes, là où l'on va passer.
   pluie: (n) => Object.assign(n.helm, { rain: 9, drop: 0 }),
@@ -78,10 +86,10 @@ export const SCENES = {
     n.spawnFoe('djinn', { x: p.x, y: p.y, h: 0, hp: 2, r: 2.6, turn: 1, home: { ...p }, swing: helm.rand.range(0, TAU), roams: true });
   },
   // Le verre se fend en travers du chenal où l'on est. L'autre chenal, le reflet, reste ouvert.
-  fente(n) {
+  fente(n, { where } = {}) {
     const { helm } = n;
-    const twin = helm.ship.x < 0;
-    const p = along(helm.path, helm.s + 42);
+    const twin = helm.twin && helm.ship.x < 0;
+    const p = { ...along(helm.path, helm.s + 42), ...where };
     const pts = [];
     for (let k = -5; k <= 5; k++) pts.push({ x: p.x - Math.sin(p.h) * k * 2.2 + helm.rand.range(-0.5, 0.5), y: p.y + Math.cos(p.h) * k * 2.2 + helm.rand.range(-0.8, 0.8) });
     const at = twin ? pts.map(flip) : pts;
@@ -127,7 +135,7 @@ function stepRush(n, f, dt) {
   }
   f.x += Math.cos(f.h) * 34 * dt;
   f.y += Math.sin(f.h) * 34 * dt;
-  if (Math.abs(f.x) > WIDE + 16) f.dead = true;
+  if (n.helm.lap ? f.t < -4 : Math.abs(f.x) > WIDE + 16) f.dead = true;
   return dist(f, ship) < 3.2 + ship.r * 0.6 ? 'narval' : null;
 }
 
@@ -142,7 +150,7 @@ function stepWhirl(n, f, dt) {
   f.h = Math.atan2(y - f.y, x - f.x);
   [f.x, f.y] = [x, y];
   f.lit = n.inLight(f, 1);
-  if (home.y > ship.y + 60) f.dead = true;
+  if (n.helm.lap ? f.age > 24 : home.y > ship.y + 60) f.dead = true;
   return dist(f, ship) < f.r + ship.r * 0.7 ? 'djinn' : null;
 }
 const FOE_STEPS = { narval: stepRush, djinn: (n, f, dt) => (f.roams ? stepWhirl : stepShade)(n, f, dt) };
@@ -184,7 +192,7 @@ export const PASSAGES = {
         o.y += o.vy * dt;
         for (const r of n.reefs) if (Math.abs(r.y - o.y) < 14) n.deflect(o, r, 0.4);
         if (o.r < 1.35) n.breakIce(o, 'fonte');
-        else if (Math.abs(o.x) > WIDE + 6 || o.y > ship.y + 50) o.gone = true;
+        else if (n.helm.lap ? Math.hypot(o.x, o.y) > n.helm.wide * 1.6 : Math.abs(o.x) > WIDE + 6 || o.y > ship.y + 50) o.gone = true;
       }
       n.ice = n.ice.filter((o) => !o.gone);
     },

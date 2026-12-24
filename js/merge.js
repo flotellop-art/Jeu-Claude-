@@ -10,6 +10,7 @@ import { logHelm } from './helm.js';
 import { logHaul } from './haul.js';
 import { logRoute } from './dayroute.js';
 import { logRide } from './sleighride.js';
+import { joinLaps } from './lap.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -63,6 +64,7 @@ export function merge(mine, theirs, base) {
     out[k] = structuredClone(a[k]);
     for (const [id, it] of Object.entries(b[k])) logHelm(out[k], id, it);
   }
+  out.laps = joinLaps(late ? a.laps : b.laps, late ? b.laps : a.laps);
   // La traversée du jour : la meilleure course du même jour, sinon la plus récente ; et tous les jours comptés.
   const [was, now] = a.route.day > b.route.day ? [b.route, a.route] : [a.route, b.route];
   out.route = { ...now, days: Math.max(was.days, now.days) };

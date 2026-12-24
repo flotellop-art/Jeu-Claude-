@@ -34,8 +34,11 @@ export const HELM_SCREENS = {
     return `<section class="veillee">${ICONS.compass}<div><h3>La traversée du jour</h3><p>${CROSSINGS[sea].name}${isOpen(sea, seas) ? '' : ', un avant-goût d’une mer encore fermée'}. À bord : ${lower(partOf[part].name)}. Souci : ${lower(snagOf[snag].name)}.${it ? ` Aujourd’hui : ${it.lit} bouées, ${minutes(it.time)}.` : ''}</p></div>${it ? stars(it.stars) : ''}<div class="deux"><button class="gros" data-do="traversee-jour">${it ? 'Faire mieux' : 'Prendre la route du jour'}</button></div></section>`;
   },
 
+  // Les mers de l'atelier se naviguent aussi.
+  ownCard: (plans) => `<section class="veillee">${ICONS.map}<div><h3>Dans ta propre mer</h3><p>${plans.length ? 'Ce que tu dessines à l’atelier se navigue aussi : la lumière trouve son chemin entre tes récifs.' : 'Dessine des récifs à l’atelier, puis va les frôler : la lumière trouvera son chemin.'}</p></div><div class="deux"><button class="gros" data-do="atelier">${plans.length ? 'Choisir une mer' : 'Aller à l’atelier'}</button></div></section>`,
+
   // `season` : c'est Noël, et un traîneau attend.
-  crossings({ helm, pair, seas, haul, tandem, route, noel, settings }, touch, day, season) {
+  crossings({ helm, pair, seas, haul, tandem, route, noel, plans, settings }, touch, day, season) {
     const both = settings.mains === 'quatre';
     const book = both ? pair : helm;
     const how = touch ? 'L’un tient la barre, en bas de l’écran, ou à gauche s’il est couché. L’autre pose le doigt là où la lumière doit aller.' : 'L’un tient la barre, aux flèches du clavier. L’autre tient la lumière, à la souris. Avec une manette, chacun son manche.';
@@ -47,7 +50,8 @@ export const HELM_SCREENS = {
     };
     const seasBoard = `<ul class="epreuves airs">${CROSSING_IDS.map(card).join('')}</ul>`;
     // La toute première fois, le chenal du Cap passe avant le reste.
-    const more = both ? this.haulCard(tandem, starsOfHelm(pair) > 0, true) : `<div class="cote">${season || noel.stars ? this.rideCard(noel) : ''}${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}</div>`;
+    const own = starsOfHelm(book) ? this.ownCard(plans) : '';
+    const more = both ? `<div class="cote">${this.haulCard(tandem, starsOfHelm(pair) > 0, true)}${own}</div>` : `<div class="cote">${season || noel.stars ? this.rideCard(noel) : ''}${this.routeCard({ route, seas }, day)}${this.haulCard(haul, starsOfHelm(helm) > 0)}${own}</div>`;
     this.show('panneau', `<section class="carte"><header><h2>À la barre</h2><p>${both ? how : 'La Bernique rentre au port, de nuit, au ras de l’eau. Suis la lumière, et rallume les bouées en passant tout près.'} ${plural(starsOfHelm(book), 'étoile', 'étoiles')} sur ${TOP_WAKES}.</p></header>
       ${chips('mains', Object.entries(HANDS), both ? 'quatre' : 'deux')}
       ${starsOfHelm(book) ? more + seasBoard : seasBoard + more}
