@@ -250,6 +250,8 @@ Le jeu tient dans des fichiers statiques : n'importe quel hébergement en HTTPS 
 
 `sw.js` garde le jeu entier sur l'appareil. Après un changement, `npm run offline` le réécrit, avec la liste des modules que `index.html` demande d'avance, et un test vérifie que les deux sont à jour. Pour l'essayer en local : http://localhost:8080/?hors-ligne.
 
+Le dossier se met en ligne tel quel. Pour un chargement plus court sur un réseau lent, `npm run pack` écrit dans `dist/` la même page en deux fichiers de code au lieu de cent soixante (il télécharge esbuild ; `sw.js` et l'installation sur l'écran d'accueil n'y sont pas).
+
 ## Vérifier
 
 ```

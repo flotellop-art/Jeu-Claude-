@@ -800,6 +800,7 @@ function toTitle() {
   mode = 'titre';
   night = null;
   rivals.clear();
+  facade.leave();
   world.visit = null;
   world.clear();
   world.setPaint(saved().paint);

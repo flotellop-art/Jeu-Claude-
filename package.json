@@ -8,6 +8,7 @@
     "start": "node tools/serve.mjs",
     "test": "node --test tests/*.test.mjs",
     "bots": "node tools/bots.mjs",
-    "offline": "node tools/offline.mjs"
+    "offline": "node tools/offline.mjs",
+    "pack": "node tools/pack.mjs"
   }
 }

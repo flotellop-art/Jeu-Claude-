@@ -50,7 +50,8 @@ export function makeFacade(app) {
     Object.assign(world.visit, { still: true, lift: 11.5, zoom: 1, whole: !app.touch });
     draw();
   }
-  function close() {
+  function leave() {
+    if (!work) return;
     const { robe, dawn } = work;
     app.world.dawnGoal = dawn;
     app.world.openYard(false);
@@ -62,6 +63,9 @@ export function makeFacade(app) {
       save();
     }
     app.world.setPaint(saved().paint);
+  }
+  function close() {
+    leave();
     app.isle();
   }
 
@@ -373,7 +377,7 @@ export function makeFacade(app) {
   };
 
   return {
-    actions, grab, drag, drop, key,
+    actions, grab, drag, drop, key, leave,
     get busy() { return !!work; },
     back() {
       if (work) close();
