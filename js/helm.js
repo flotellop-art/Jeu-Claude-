@@ -11,6 +11,7 @@ import { placeTwins } from './mirror.js';
 import { HULL, kitOf, legOf } from './haul.js';
 import { kitFor, layRoute } from './dayroute.js';
 import { RIDE, SLEIGH, rideKit } from './sleighride.js';
+import { hullsOf, layEncounters, stepEncounters } from './encounters.js';
 
 export { BUOYS, LONG, WIDE } from './channel.js';
 export { HULL } from './haul.js';
@@ -75,6 +76,7 @@ export const HELM = {
       rain: 0, drop: 0, fall: [], dark: 0, wind: { side: 1, t: 0 },
     };
     groundOf(n.helm).lay(n, n.helm, rand);
+    layEncounters(n);
     n.maxLives = (n.helm.pair ? PAIR_HULL : HULL) + kit.hull;
     n.lives = haul?.hull ?? n.maxLives;
     n.flash = n.mods.flashMax = CALLS + kit.calls;
@@ -107,9 +109,10 @@ export const HELM = {
     hurt(n, ground.step?.(n, dt));
     for (const f of n.foes) hurt(n, stepFoe(n, f, dt));
     n.foes = n.foes.filter((f) => !f.dead);
+    stepEncounters(n, dt);
     passBuoys(n, dt);
     swim(n, dt);
-    if (helm.act === 'mer') touch(n, ground.rocks?.(n));
+    if (helm.act === 'mer') touch(n, [...(ground.rocks?.(n) ?? []), ...hullsOf(helm)]);
   },
 };
 
@@ -283,13 +286,13 @@ function swim(n, dt) {
   if (!odd.list.length) n.odd = null;
 }
 
-// Tout ce qui cogne : les rochers, les glaces et l'île.
+// Tout ce qui cogne : les rochers, les glaces, un géant et l'île.
 const ISLE = { x: 0, y: 0, r: ISLAND_R + 0.6 };
-function touch(n, more = []) {
+function touch(n, more) {
   const { helm } = n;
   const { ship } = helm;
   if (ship.y < 29 && Math.abs(ship.x) < 11) return arrive(n); // le port ouvre grand les bras
-  for (const o of [...n.reefs, ...more]) if (Math.abs(o.y - ship.y) < 12) knock(n, o, o.vx !== undefined ? 'iceberg' : o.wheel !== undefined ? 'pignon' : o.roof ? 'toit' : n.plan.firs ? 'sapin' : n.plan.air ? 'pic' : 'recif');
+  for (const o of [...n.reefs, ...more]) if (Math.abs(o.y - ship.y) < 12) knock(n, o, o.cause ?? (o.vx !== undefined ? 'iceberg' : o.wheel !== undefined ? 'pignon' : o.roof ? 'toit' : n.plan.firs ? 'sapin' : n.plan.air ? 'pic' : 'recif'));
   if (ship.y < 40) knock(n, ISLE, 'recif');
 }
 function knock(n, o, cause) {
@@ -305,6 +308,7 @@ function knock(n, o, cause) {
   const side = Math.sign(wrap(ship.h - a)) || 1;
   ship.h = steer(ship.h, a + side * 1.25, 0.5);
   [helm.vx, helm.vy] = [Math.cos(a) * 3.2, Math.sin(a) * 3.2];
+  if (o.of) o.of.hit = true;
   hurt(n, cause);
 }
 function hurt(n, cause) {

@@ -3,6 +3,7 @@
 import { makeRng, mixSeed } from './rng.js';
 import { SEA_IDS } from './seas.js';
 import { PARTS, kitOf, legOf } from './haul.js';
+import { meetsOn } from './encounters.js';
 
 const LEG = 4; // ce que la mer sème en route : comme à la cinquième étape d'un voyage
 // `against` : la pièce qui annulerait ce souci n'est pas prêtée ce jour-là. `not` : la mer où ce serait trop.
@@ -41,7 +42,7 @@ export function routeOf(day) {
   return { day, sea, seed: rand.int(1, 1e9), snag: snag.id, parts: [part.id] };
 }
 // Aussi longue qu'une traversée, avec autant de bouées.
-export const layRoute = (base, { seed }) => ({ ...legOf(base, { seed, leg: LEG }), from: undefined, marks: undefined });
+export const layRoute = (base, { seed }) => ({ ...legOf(base, { seed, leg: LEG }), from: undefined, marks: undefined, meets: meetsOn(seed) });
 export function kitFor({ parts, snag }) {
   const kit = Object.assign(kitOf({ parts, leg: 0 }), { nails: 0 });
   snagOf[snag].fit(kit);

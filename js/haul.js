@@ -1,6 +1,7 @@
 // « Au long cours » : des traversées qui s'enchaînent d'une mer à l'autre, une seule coque pour toutes,
 // et à chaque port une pièce à monter sur la Bernique. La conduite est dans helm.js, les écrans dans haului.js.
 import { makeRng, mixSeed } from './rng.js';
+import { meetsOf } from './encounters.js';
 
 const FROM = 440; // une étape part de moins loin qu'une traversée
 const MARKS = 10; // bouées par étape
@@ -64,6 +65,7 @@ export function legOf(base, { seed, leg }) {
     ...base, seed: rand.int(1, 1e6), from: FROM, marks: MARKS,
     bends: [a * rand.range(0.84, 1.1), la * rand.range(0.94, 1.08), b * rand.range(0.85, 1.12), lb * rand.range(0.97, 1.1)],
     scenes: Array.from({ length: count }, (_, i) => [0.15 + (0.7 * (i + rand.range(0.35, 0.65))) / count, order[i % order.length]]),
+    meets: meetsOf({ seed, leg }),
   };
 }
 

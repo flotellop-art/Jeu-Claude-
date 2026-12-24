@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-8b44d75b9211';
+const CACHE = 'le-phare-528e9a41485e';
 const FILES = [
   './',
   'index.html',
@@ -41,6 +41,8 @@ const FILES = [
   'js/drifters.js',
   'js/drowned.js',
   'js/dunes.js',
+  'js/encounters.js',
+  'js/encounterview.js',
   'js/epilogue.js',
   'js/errands.js',
   'js/errandview.js',

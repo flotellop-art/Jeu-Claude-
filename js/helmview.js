@@ -4,7 +4,8 @@ import { Builder } from './models.js';
 import { bunches, join } from './heights.js';
 import { trailer } from './desert.js';
 import { rig } from './rigging.js';
-import { clearRide, drawRide } from './rideview.js';
+import { clearParts, drawRide } from './rideview.js';
+import { drawEncounters } from './encounterview.js';
 import { CREAM, FOAM, GOLD, WARM } from './fx.js';
 import { clamp, wrap } from './space.js';
 import { shared, waveAt } from './shaders.js';
@@ -102,7 +103,7 @@ export const newHelm = () => ({ buoys: new Map(), chase: null, sea: null, echo: 
 export function clearHelm(w) {
   for (const o of w.helm.buoys.values()) w.drop(o);
   w.helm.buoys.clear();
-  clearRide(w);
+  clearParts(w);
   if (w.helm.echo) w.drop(w.helm.echo);
   w.helm.echo = null;
   if (!w.helm.chase) return;
@@ -172,6 +173,7 @@ export function drawHelm(w, night, dt) {
   const off = Math.hypot(L.x - ship.x, L.z - ship.y);
   w.glow.put(L.x, L.y, L.z, 10 + off * 0.055, CREAM, 0.9);
   w.glow.put(L.x, L.y, L.z, 26 + off * 0.16, WARM, 0.32);
+  drawEncounters(w, night, dt);
   drawEcho(w, ship, dt);
   if (helm.light.mode === 'corne') w.addSeaGlow(night.beam.x, night.beam.y, night.beam.R * 1.7, 0.35, GOLD);
   chase(w, night, dt);

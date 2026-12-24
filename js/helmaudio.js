@@ -49,6 +49,53 @@ export const HELM_SOUNDS = {
     s.tone('triangle', 392, t, 0.05, 0.05, 0.5, s.sfx, 0.7);
     s.hiss(t, 0.1, 0.1, 0.7, 'bandpass', 700, 1.4, 0.5);
   },
+  // Un géant : trois cornes graves qui font trembler les vitres.
+  geant(s, t) {
+    for (const [d, long] of [[0, 1.3], [1.7, 1.9]]) for (const [f, v] of [[55, 0.09], [69.3, 0.06], [82.4, 0.05]]) s.horn(f, t + d, long, v);
+    s.hiss(t, 0.5, 0.12, 4, 'lowpass', 180, 0.8);
+  },
+  // Son sillage soulève la Bernique ; sur le pont, on agite des mouchoirs.
+  sillage(s, t, e) {
+    s.hiss(t, 0.12, 0.34, 1.3, 'bandpass', 640, 0.8, 1.8);
+    (e.bold ? [67, 72, 76, 79, 84] : [67, 72, 76]).forEach((m, i) => s.bell(m, t + 0.1 + i * 0.09, 0.09));
+    for (let i = 0; i < 9; i++) s.hiss(t + 0.25 + Math.random() * 0.8, 0.002, 0.05, 0.05, 'bandpass', 1500 + Math.random() * 900, 2);
+  },
+  // Une fusée : elle siffle en montant, puis s'ouvre.
+  fusee(s, t) {
+    s.tone('sine', 420, t, 0.05, 0.07, 1.05, s.sfx, 3.4);
+    s.hiss(t, 0.05, 0.16, 1, 'highpass', 2600, 0.7, 1.8);
+    s.hiss(t + 1.08, 0.004, 0.4, 0.5, 'lowpass', 900, 0.8);
+    s.tone('sine', 120, t + 1.08, 0.004, 0.22, 0.35, s.sfx, 0.5);
+  },
+  repeche(s, t) {
+    s.hiss(t, 0.01, 0.3, 0.4, 'bandpass', 900, 0.9, 0.6);
+    [67, 71, 74, 79].forEach((m, i) => s.bell(m, t + 0.15 + i * 0.1, 0.12));
+    for (const [i, f] of [1500, 1700, 2100].entries()) s.hiss(t + 0.7 + i * 0.15, 0.002, 0.24, 0.05, 'bandpass', f, 4);
+  },
+  tantpis(s, t) {
+    s.bell(67, t, 0.05);
+    s.bell(62, t + 0.22, 0.05);
+  },
+  // Elle surgit, souffle, et chante.
+  geyser(s, t) {
+    s.hiss(t, 0.03, 0.45, 1.1, 'lowpass', 700, 0.8);
+    s.hiss(t + 0.5, 0.08, 0.26, 0.9, 'highpass', 1800, 0.7, 0.6);
+    s.whale(t + 0.7, 0.13);
+  },
+  merci(s, t, e) {
+    s.whale(t, 0.14);
+    s.hiss(t + 1.55, 0.02, 0.5, 1.2, 'lowpass', 800, 0.8);
+    if (e.gift) [62, 69, 74, 78, 81].forEach((m, i) => s.bell(m, t + 0.2 + i * 0.13, 0.09));
+  },
+  // Des pas de loup, tout en bas de la contrebasse.
+  filou: (s, t) => [38, 41, 44, 43, 41, 38].forEach((m, i) => s.tone('triangle', hz(m), t + i * 0.19, 0.006, 0.2, 0.13, s.sfx)),
+  rattrape(s, t) {
+    s.tone('square', 2300, t, 0.01, 0.035, 0.28, s.sfx, 1.03);
+    s.tone('square', 2380, t + 0.03, 0.01, 0.03, 0.26, s.sfx, 0.98);
+    s.hiss(t + 0.85, 0.002, 0.4, 0.09, 'bandpass', 420, 2);
+    [74, 79, 83].forEach((m, i) => s.bell(m, t + 0.9 + i * 0.08, 0.11));
+  },
+  echappe: (s, t) => [44, 43, 41, 38].forEach((m, i) => s.tone('triangle', hz(m), t + i * 0.12, 0.006, 0.12 - i * 0.02, 0.12, s.sfx)),
   rafale: (s, t) => s.hiss(t, 0.7, 0.4, 3.6, 'bandpass', 520, 0.9, 1.5),
   // Trois coups de marteau, et la coque tient.
   radoub(s, t) {

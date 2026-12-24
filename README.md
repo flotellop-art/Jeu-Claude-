@@ -94,6 +94,10 @@ Quand les neuf mers sont sauvées, huit maîtres reviennent au Cap, un 31 décem
 
 ![Au long cours : la Bernique avec toutes ses pièces, et une escale](docs/long-cours.jpg)
 
+En chemin, on fait des rencontres, une par étape, puis deux après un tour du monde. Un géant illuminé coupe la route, et son sillage lance qui passe derrière sa poupe. Un naufragé tire une fusée rouge : pris à bord, il répare la coque. Une baleine blanche ouvre un sillage où l'on file même dans le noir. Un contrebandier se faufile devant l'étrave, et la lumière du phare le ralentit. La traversée du jour en a deux, les mêmes pour tout le monde.
+
+![Un paquebot coupe la route au Cap, et la baleine vole dans la Mer de nuages](docs/rencontres.jpg)
+
 « La traversée du jour » change chaque matin, et elle est la même pour tout le monde : une mer, un tracé neuf, une pièce prêtée et un souci (marée pressée, corne enrhumée, nuit d'encre). À l'arrivée, on copie son résultat, bouée par bouée, ou l'on envoie son fantôme à quelqu'un pour qu'il coure la même route.
 
 Ces traversées se jouent aussi à deux, sur le même écran : « À quatre mains ». L'un tient la barre, l'autre tient la lumière du phare. Elle ne part plus chasser toute seule : c'est au second joueur de montrer les rochers, de garder les bêtes dans le faisceau, et de lancer l'éclat. Au téléphone, un doigt en bas de l'écran (à gauche s'il est couché) prend la barre, un doigt au-dessus prend la lumière. Sur ordinateur, les flèches et la souris ; à la manette, un manche chacun.
@@ -186,7 +190,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/epilogue.js`, `js/sleepers.js` : la dernière nuit de l'histoire, ses règles puis son image.
 - `js/family.js`, `js/familyview.js` : la photo de famille, ses règles puis son image.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
-- `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
+- `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.

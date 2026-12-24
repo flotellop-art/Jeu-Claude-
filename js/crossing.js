@@ -10,6 +10,7 @@ import { equip, hullOf, logHaul, moor, setOff, tally } from './haul.js';
 import { logRoute, routeOf, snagOf } from './dayroute.js';
 import { copy, dayName, routeText } from './share.js';
 import { RIDE_HULL } from './sleighride.js';
+import { linerOf } from './encounters.js';
 import { makeRide } from './rideui.js';
 
 const SLIDE = 56; // pixels de doigt pour la barre à fond
@@ -17,7 +18,15 @@ const ROCKS = { sable: 'Un rocher !', miroir: 'Un cristal !', meca: 'Un rouage !
 const SAID = {
   ombre: 'Mordu par une ombre', givre: 'Mordu par un givre', meduse: 'Piqué par une méduse', sirene: 'Heurté par une sirène', feu: 'Brûlé par un feu follet', nimbe: 'Trempé par un nimbe',
   scorpion: 'Piqué par un scorpion', gerris: 'Croqué par un gerris', souris: 'Rongé par une souris', narval: 'Percé par un narval', djinn: 'Bousculé par une trombe',
-  sapin: 'Un sapin !', recif: 'Récif !', toit: 'Un toit !', pic: 'Un pic !', iceberg: 'Iceberg !', pignon: 'Un pignon !', lave: 'Touché par la lave', etoile: 'Touché par une étoile', tourbillon: 'Recraché', sables: 'Enlisé', fente: 'Une fêlure !',
+  sapin: 'Un sapin !', recif: 'Récif !', toit: 'Un toit !', pic: 'Un pic !', iceberg: 'Iceberg !', pignon: 'Un pignon !', lave: 'Touché par la lave', etoile: 'Touché par une étoile', tourbillon: 'Recraché', sables: 'Enlisé', fente: 'Une fêlure !', geant: 'Dans la coque !',
+};
+// Les rencontres du large : ce qu'elles rapportent, et le conseil de la première fois.
+const GIFTS = { coque: 'coque réparée !', corne: 'un coup de corne !', elan: 'en avant toute !' };
+const MEET = {
+  geant: (sea) => `${linerOf(sea).name} coupe la route ! Passe derrière lui, là où ${linerOf(sea).gold}.`,
+  fusee: () => 'Une fusée rouge : quelqu’un appelle à l’aide. Passe tout près du radeau pour le prendre à bord.',
+  geyser: () => 'Une baleine blanche ! Reste dans son sillage : il te porte, même dans le noir.',
+  filou: () => 'Un contrebandier file devant toi. Rattrape-le : la lumière l’éblouit et le ralentit.',
 };
 
 // Le bouton rond, sur la Bernique. À quatre mains, la lumière a déjà quelqu'un.
@@ -54,7 +63,7 @@ export function makeHelm(app) {
   function moored(night, haul) {
     const { haul: book } = app.saved();
     const { sea } = haul;
-    const { lit, hits, all, path, s } = night.helm;
+    const { lit, hits, all, path, s, guest } = night.helm;
     const home = night.over === 'aube';
     if (home) moor(haul, night, open());
     else tally(haul, night);
@@ -62,7 +71,7 @@ export function makeHelm(app) {
     if (logHaul(book, haul) && was && haul.leg > was) haul.far = true;
     book.run = home ? haul : null;
     app.close(home);
-    if (home) app.ui.haulPort({ haul, leg: { sea, lit, hits, all }, record: haul.far, feats: app.news });
+    if (home) app.ui.haulPort({ haul, leg: { sea, lit, hits, all }, record: haul.far, guest, feats: app.news });
     else app.ui.haulEnd({ haul, record: haul.far, best: book, near: Math.max(0, path.length - s), feats: app.news });
   }
 
@@ -188,7 +197,20 @@ export function makeHelm(app) {
       } else if (e.type === 'dauphins') {
         if (!app.saved().seen.escorte) ui.hint('Trois bouées de suite : de la compagnie ! Ils nagent vers la prochaine, et avec eux on file même dans le noir.', 5600);
         app.saved().seen.escorte = true;
-      } else if (e.type === 'rafale') ui.hint(`Rafale ! Elle pousse vers la ${e.a ? 'gauche' : 'droite'}.`, 2600);
+      } else if (e.type in MEET) {
+        const { seen } = app.saved();
+        ui.hint(MEET[e.type](app.run.sea), seen[`large-${e.type}`] ? 3200 : 5600);
+        seen[`large-${e.type}`] = true;
+      } else if (e.type === 'sillage') {
+        const p = at(8);
+        ui.float(e.bold ? 'Sous son nez !' : 'Dans son sillage !', p.x, p.y, 'devant');
+      } else if (e.type === 'repeche' || e.type === 'rattrape' || (e.type === 'merci' && e.gift)) {
+        const p = at(8);
+        ui.float({ repeche: 'Repêché', rattrape: 'Pincé', merci: 'Merci' }[e.type], p.x, p.y);
+        ui.hint(`${{ repeche: 'Il s’installe à l’arrière et sort ses outils', rattrape: 'Il lâche un ballot sur ton pont', merci: 'La baleine chante pour toi' }[e.type]} : ${GIFTS[e.gift]}`, 3600);
+      } else if (e.type === 'tantpis') ui.hint('« Pas grave ! Je prendrai le suivant. »', 3000);
+      else if (e.type === 'echappe') ui.hint('Le contrebandier a filé entre deux rochers.', 2800);
+      else if (e.type === 'rafale') ui.hint(`Rafale ! Elle pousse vers la ${e.a ? 'gauche' : 'droite'}.`, 2600);
       else if (e.type === 'fele' && Math.sign(e.x) === Math.sign(night.helm.ship.x)) ui.hint(`Le verre se fend devant toi. Passe à ${e.x > 0 ? 'gauche' : 'droite'} !`, 3000);
       else if (e.type === 'panne') ui.hint('La lampe s’éteint. Les étoiles tombées montrent la route.', 4200);
       else if (e.type === 'fin') return false;

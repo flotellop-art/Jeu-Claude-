@@ -90,20 +90,28 @@ export const sleighOf = (w) => w.model('traineau-seul', () => {
 
 // --- La nuit -----------------------------------------------------------------------------
 
-export function clearRide(w) {
-  for (const o of w.helm.ride?.values() ?? []) w.drop(o);
-  w.helm.ride = null;
+// Ce qu'une traversée pose en plus dans le décor : une pièce par nom, gardée jusqu'au port.
+export function clearParts(w) {
+  for (const o of w.helm.parts?.values() ?? []) w.drop(o);
+  w.helm.parts = null;
 }
-function part(w, key, model, opts) {
-  w.helm.ride ??= new Map();
-  let o = w.helm.ride.get(key);
+export function part(w, key, model, opts) {
+  w.helm.parts ??= new Map();
+  let o = w.helm.parts.get(key);
   if (!o) {
     o = { mesh: new Mesh(model, w.objMat({ base: 1.5, ...opts })) };
     o.mesh.rotation.order = 'YXZ';
     w.scene.add(o.mesh);
-    w.helm.ride.set(key, o);
+    w.helm.parts.set(key, o);
   }
   return o;
+}
+
+export function dropPart(w, key) {
+  const o = w.helm.parts?.get(key);
+  if (!o) return;
+  w.drop(o);
+  w.helm.parts.delete(key);
 }
 
 // Le traîneau : il se balance, se penche dans les virages, et se pose en douceur au port. Renvoie sa hauteur.
@@ -245,10 +253,7 @@ function drawChalets(w, helm, dt) {
       g.mesh.position.set(lerp(g.from.x, x, k), lerp(UP + 1.4, 5.2, k) + Math.sin(k * Math.PI) * 1.6, lerp(g.from.z, z, k));
       g.mesh.rotation.set(k * 5, k * 7, 0);
       g.mesh.scale.setScalar(0.62);
-    } else if (w.helm.ride.has(`cadeau-${b.id}`)) {
-      w.drop(w.helm.ride.get(`cadeau-${b.id}`));
-      w.helm.ride.delete(`cadeau-${b.id}`);
-    }
+    } else dropPart(w, `cadeau-${b.id}`);
     if (on) {
       w.glow.put(b.x, 2.2, b.y, 13, GOLD, 0.55);
       w.glow.put(x, 5.7, z, 3 + Math.sin(t * 7 + b.id) * 0.5, WARM, 0.9);

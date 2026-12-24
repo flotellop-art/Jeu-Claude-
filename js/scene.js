@@ -1211,6 +1211,17 @@ export class World {
     }
   }
 
+  // La coque d'un navire, telle qu'on la voit dans cette mer.
+  hullOf(s) {
+    if (s.type === 'bernique') return berniqueOf(this);
+    if (s.type === 'traineau') return sleighOf(this);
+    if (this.cloud.value) return airModel(this, s);
+    if (this.sand.value) return sandModel(this, s);
+    if (this.glass.value) return glassModel(this, s);
+    if (this.gears.value) return toyModel(this, s);
+    return this.festive.ship(s.type, M.shipModels[s.type]);
+  }
+
   syncShips(night, dt) {
     const live = new Set();
     const ink = night.plan?.special === 'encre'; // les fanaux sont éteints
@@ -1218,7 +1229,7 @@ export class World {
       live.add(s.id);
       let o = this.ships.get(s.id);
       if (!o) {
-        const mesh = new Mesh(s.type === 'bernique' ? berniqueOf(this) : s.type === 'traineau' ? sleighOf(this) : this.cloud.value ? airModel(this, s) : this.sand.value ? sandModel(this, s) : this.glass.value ? glassModel(this, s) : this.gears.value ? toyModel(this, s) : this.festive.ship(s.type, M.shipModels[s.type]), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
+        const mesh = new Mesh(this.hullOf(s), this.objMat((this.glass.value && glassMat(s)) || (s.ghost ? { opacity: 0.8, base: 1.6 } : { base: s.raft ? 1.7 : 1.25 })));
         this.scene.add(mesh);
         o = { mesh, wake: [], next: 0 };
         this.ships.set(s.id, o);
