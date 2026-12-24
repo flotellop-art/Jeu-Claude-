@@ -1529,6 +1529,8 @@ function goBack() {
   guarded = false;
   if (ui.paper()) ui.paper().close();
   else if (mode === 'nuit' || turning() || safari.busy || seek.busy || fray.busy || folk.busy || ui.backButton()) togglePause();
+  else return;
+  guard(); // il reste peut-être un écran à refermer dessous
 }
 
 function setting(key, on) {
