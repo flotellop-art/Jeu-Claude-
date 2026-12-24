@@ -1,8 +1,10 @@
 # Le Phare
 
-![Une nuit au Cap, l'Ermite d'Ys, la Tortue-volcan et l'atelier du peintre](docs/phare.jpg)
+![Quinze secondes de jeu : une nuit au Cap, l'Ermite d'Ys, la Bernique sous le volcan et les six rennes](docs/phare.webp)
 
 Un jeu d'adresse pour navigateur, sur ordinateur et sur téléphone. La nuit tombe : dirige le faisceau du phare pour guider les navires entre les récifs jusqu'au port, et repousse ce qui rôde dans le noir. À chaque aube, choisis une amélioration. La septième nuit, le maître des lieux arrive. Ensuite, la veille continue sans fin.
+
+![Une nuit au Cap, l'Ermite d'Ys, la Tortue-volcan et l'atelier du peintre](docs/phare.jpg)
 
 | Mer | Dangers | Maître |
 | --- | --- | --- |

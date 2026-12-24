@@ -805,7 +805,7 @@ export class UI {
   // La carte de la nuit se dessine sous les yeux, puis reste ; la toucher la redessine.
   // `chart` : voir `nightchart.js` ; `keep` donne le moyen de la garder ; `film` passe le film de la nuit.
   nightChart(chart, seconds, keep, film) {
-    const d = this.sheet('<button class="gros">Voir le film</button><button class="fin">Garder la carte</button>');
+    const d = this.sheet('<button class="gros">Voir le film</button><button class="fin">Enregistrer</button>');
     d.classList.add('carte-postale', 'carte-nuit');
     d.classList.toggle('couchee', chart.w > chart.h);
     d.setAttribute('aria-label', 'La carte de la nuit');
