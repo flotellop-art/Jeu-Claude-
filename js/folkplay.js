@@ -83,7 +83,7 @@ export function makeFolk(app) {
       choir.draw(dt);
     };
     show();
-    ui.hint(app.touch ? 'Pose le doigt et glisse pour marcher. Un second doigt tourne la tête.' : 'Les flèches pour marcher, ou la souris en glissant. Le bouton de droite tourne la tête.', 6500);
+    ui.hint(app.touch ? 'Pose le doigt et glisse pour marcher. Un second doigt tourne la tête.' : 'Les flèches pour marcher, ou la souris en glissant. Le bouton de droite tourne la tête. Espace prend une photo.', 7500);
     if (sings) choir.begin(folk, walkers);
   }
   function show() {
@@ -282,7 +282,14 @@ export function makeFolk(app) {
       on.legs.drop(e);
       return true;
     },
-    key: (e, down = true) => !!on && on.legs.key(e, down),
+    key(e, down = true) {
+      if (!on) return false;
+      if (e.code !== 'Space') return on.legs.key(e, down);
+      if (!down) return false;
+      e.preventDefault();
+      if (!e.repeat) actions.groupe();
+      return true;
+    },
     pad(p) {
       if (!on) return false;
       on.legs.pad(p);

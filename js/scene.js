@@ -506,7 +506,9 @@ export class World {
       target.z += Math.cos(this.time * 47) * s;
     }
     const v = this.followVisit(dt);
-    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = this.deck?.walk ? WALK[this.seaId] : 1 + LIFT[this.seaId] * (this.helm.chase || this.deck ? 1 : v);
+    const lift = lerp(LIFT[this.seaId], -0.1, shared.uWhite.value); // la neige est déjà bien assez claire
+    const light = this.deck?.walk ? WALK[this.seaId] : 1 + lift * (this.helm.chase || this.deck ? 1 : v);
+    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = light;
     if (v > 0) {
       const c = this.visitCam;
       this.seaU.uGlint.value = Math.max(1 - k, v);
