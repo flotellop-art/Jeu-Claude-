@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-efc52fd62993';
+const CACHE = 'le-phare-d08a04e8902c';
 const FILES = [
   './',
   'index.html',
@@ -19,6 +19,7 @@ const FILES = [
   'js/arts.js',
   'js/artui.js',
   'js/artview.js',
+  'js/ashore.js',
   'js/asterism.js',
   'js/atelier.js',
   'js/atlas.js',
@@ -82,6 +83,11 @@ const FILES = [
   'js/folkplay.js',
   'js/folkui.js',
   'js/foot.js',
+  'js/fray.js',
+  'js/frayaudio.js',
+  'js/frayplay.js',
+  'js/frayui.js',
+  'js/frayview.js',
   'js/fx.js',
   'js/galas.js',
   'js/gamepad.js',

@@ -438,6 +438,28 @@ function tower(b, y0, h, R, bands, coat) {
       return shade(colors[n + 1], WEAVES[(row * 2 + col * 3) % 5](r, c));
     }, { stagger: 0 });
   }
+  // Un bonhomme de neige : l'écharpe fait le tour, le visage et les boutons sont devant, et derrière aussi.
+  if (draw === 'bonhomme') {
+    skin(20, 20, (k, i) => (k === 11 || k === 12 ? colors[(i >> 1) % 2 ? 1 : 2] : shade(colors[0], 0.95 + ((k * 3 + i * 5) % 4) * 0.018)));
+    const disc = (r, color, up = 0, side = 0) => {
+      for (let j = 0; j < 8; j++) {
+        const [p, q] = [(j / 8) * TAU, ((j + 1) / 8) * TAU];
+        b.tri([0.09, up, side], [0.05, up + Math.sin(q) * r, side - Math.cos(q) * r], [0.05, up + Math.sin(p) * r, side - Math.cos(p) * r], color, 0.2);
+      }
+    };
+    const at = (t, a, art) => b.place([Math.cos(a) * R(t), y0 + 0.5 + (h - 0.5) * t, Math.sin(a) * R(t)], a, art);
+    for (const face of [TAU / 4, -TAU / 4]) {
+      for (const s of [-1, 1]) at(0.87, face + s * 0.3, () => disc(0.3, colors[3]));
+      for (const [s, up] of [[-2, 0.1], [-1, -0.06], [0, -0.12], [1, -0.06], [2, 0.1]]) at(0.7, face + s * 0.17, () => disc(0.13, colors[3], up * 1.6));
+      at(0.79, face, () => {
+        for (let j = 0; j < 6; j++) b.tri([1.15, -0.1, 0], [0, Math.sin(((j + 1) / 6) * TAU) * 0.24, -Math.cos(((j + 1) / 6) * TAU) * 0.24], [0, Math.sin((j / 6) * TAU) * 0.24, -Math.cos((j / 6) * TAU) * 0.24], colors[4], 0.3);
+      });
+      for (const t of [0.46, 0.33, 0.2]) at(t, face, () => disc(0.27, colors[3]));
+      // Le bout de l'écharpe, qui pend un peu de côté.
+      at(0.5, face + 0.42, () => b.quad([0.1, 0.9, -0.3], [0.1, 0.9, 0.3], [0.12, -0.9, 0.34], [0.12, -0.9, -0.26], colors[1], 0.1));
+    }
+    return undefined;
+  }
   // Du lierre serré, et quelqu'un derrière, de loin en loin.
   if (draw === 'lierre') {
     skin(16, 18, (k, i) => shade(mix(colors[1], colors[0], k / 15), 0.9 + ((k * 3 + i * 5) % 4) * 0.05));

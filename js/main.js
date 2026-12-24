@@ -46,6 +46,7 @@ import { makeCredits } from './credits.js';
 import { makeGlobe } from './globe.js';
 import { makeSafari } from './snaps.js';
 import { makeSeek } from './seekplay.js';
+import { makeFray } from './frayplay.js';
 import { makeFolk } from './folkplay.js';
 import { Ground } from './ground.js';
 import { parcelOf } from './parcel.js';
@@ -822,6 +823,7 @@ function toTitle() {
   globe.leave();
   safari.leave();
   seek.leave();
+  fray.leave();
   folk.leave();
   world.visit = null;
   world.clear();
@@ -1061,7 +1063,7 @@ function groundOf(sea) {
   return floor.ground;
 }
 
-const seek = makeSeek({
+const onFoot = {
   canvas,
   ground: groundOf,
   get mode() { return mode; },
@@ -1075,7 +1077,9 @@ const seek = makeSeek({
   reward: findPaints,
   home: toTitle,
   feel: (name) => haptics.feel(name),
-});
+};
+const seek = makeSeek(onFoot);
+const fray = makeFray(onFoot);
 
 const folk = makeFolk({
   ground: groundOf,
@@ -1216,6 +1220,7 @@ const actions = {
   ...globe.actions,
   ...safari.actions,
   ...seek.actions,
+  ...fray.actions,
   ...folk.actions,
   ...rivals.actions,
   ...arts.actions,
@@ -1499,7 +1504,7 @@ function misfit() {
 
 function togglePause() {
   if (ui.backButton()) ui.backButton().click();
-  else if (strolls.back() || radio.back() || outlook.back() || credits.back() || stargazer.back() || safari.back() || seek.back()) return;
+  else if (strolls.back() || radio.back() || outlook.back() || credits.back() || stargazer.back() || safari.back() || seek.back() || fray.back()) return;
   else if (mode === 'nuit') showPause();
   else if (mode === 'pause') actions['continuer-nuit']();
 }
@@ -1520,7 +1525,7 @@ function goBack() {
   if (!guarded) return;
   guarded = false;
   if (ui.paper()) ui.paper().close();
-  else if (mode === 'nuit' || turning() || safari.busy || seek.busy || folk.busy || ui.backButton()) togglePause();
+  else if (mode === 'nuit' || turning() || safari.busy || seek.busy || fray.busy || folk.busy || ui.backButton()) togglePause();
 }
 
 function setting(key, on) {
@@ -1655,7 +1660,7 @@ canvas.addEventListener('pointerdown', (e) => {
   pointer.touch = e.pointerType === 'touch';
   if (e.button === 2) input.flash = true;
   else if (night?.fog && e.isPrimary) blow(true);
-  if (facade.grab(e) || globe.grab(e) || safari.grab(e) || seek.grab(e) || folk.grab(e)) return;
+  if (facade.grab(e) || globe.grab(e) || safari.grab(e) || seek.grab(e) || fray.grab(e) || folk.grab(e)) return;
   if (outlook.busy) return outlook.tap();
   if (mode === 'nuit') skipIntro();
   if (tapping()) {
@@ -1679,7 +1684,7 @@ canvas.addEventListener('pointerdown', (e) => {
   aim(e);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (facade.drag(e) || globe.drag(e) || safari.drag(e) || seek.drag(e) || folk.drag(e)) return;
+  if (facade.drag(e) || globe.drag(e) || safari.drag(e) || seek.drag(e) || fray.drag(e) || folk.drag(e)) return;
   if (turning() && pinch(e)) return;
   const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : seats[paired() ? 1 : 0];
   if (!seat) return;
@@ -1694,7 +1699,7 @@ canvas.addEventListener('pointermove', (e) => {
   aim(e, seat);
 });
 const release = (e) => {
-  if (facade.drop(e) || globe.drop(e) || safari.drop(e) || seek.drop(e) || folk.drop(e)) return;
+  if (facade.drop(e) || globe.drop(e) || safari.drop(e) || seek.drop(e) || fray.drop(e) || folk.drop(e)) return;
   grips.delete(e.pointerId);
   const touch = e.pointerType === 'touch';
   const i = touch ? seats.findIndex((s) => s.id === e.pointerId) : 0;
@@ -1741,7 +1746,7 @@ addEventListener('keydown', (e) => {
     const target = mode === 'aube' || mode === 'visite' ? ui.card(Number(e.key) - 1) : null;
     if (facade.busy && facade.key(e)) return;
     if (stargazer.busy && stargazer.key(e)) return;
-    if (globe.key(e) || safari.key(e) || seek.key(e) || folk.key(e)) return;
+    if (globe.key(e) || safari.key(e) || seek.key(e) || fray.key(e) || folk.key(e)) return;
     if (turning() && !facade.busy && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
     else if (way && !e.defaultPrevented && !e.target.matches('input:not([type="checkbox"])') && step(way)) e.preventDefault();
     if (target) target.click();
@@ -1765,6 +1770,7 @@ addEventListener('keyup', (e) => {
   pointer.keys.delete(e.code);
   safari.key(e, false);
   seek.key(e, false);
+  fray.key(e, false);
   folk.key(e, false);
   if (e.code === 'Space') blow(false);
 });
@@ -1843,7 +1849,7 @@ function readPads(dt) {
       return;
     }
     if (stargazer.busy && stargazer.pad(p)) return;
-    if (safari.pad(p, dt) || seek.pad(p) || folk.pad(p)) return;
+    if (safari.pad(p, dt) || seek.pad(p) || fray.pad(p) || folk.pad(p)) return;
     globe.pad(p, dt);
     if (turning()) {
       world.turnVisit(-p.look[0] * 420 * dt, -p.look[1] * 300 * dt);
@@ -2153,8 +2159,9 @@ export function advance(dt) {
   globe.step(dt);
   safari.step(dt);
   seek.step(dt);
+  fray.step(dt);
   folk.step(dt);
-  awake(mode === 'nuit' || mode === 'film' || radio.playing || outlook.busy || credits.busy || stargazer.busy || globe.playing || safari.busy || seek.busy);
+  awake(mode === 'nuit' || mode === 'film' || radio.playing || outlook.busy || credits.busy || stargazer.busy || globe.playing || safari.busy || seek.busy || fray.busy);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? safari.night ?? night, dt);
@@ -2247,7 +2254,7 @@ function start(carried) {
 }
 
 // Une nouvelle version de la page garde la partie en cours.
-globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats, sky: stargazer.state, view: outlook.stroll, folk: folk.state }; }, actions, film, stopped: false };
+globalThis.phare = { advance, get state() { return { mode, night, run, world, ui, input, pointer, seats, sky: stargazer.state, view: outlook.stroll, folk: folk.state, fray: fray.state }; }, actions, film, stopped: false };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ save: saved() }));
 if (hot?.ready) hot.ready(start);

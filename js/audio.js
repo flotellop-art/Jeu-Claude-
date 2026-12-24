@@ -7,6 +7,7 @@ import { LAMPARO_SOUNDS } from './lamparoaudio.js';
 import { GLOBE_SOUNDS } from './globesound.js';
 import { SAFARI_SOUNDS } from './safariaudio.js';
 import { SEEK_SOUNDS } from './seekaudio.js';
+import { FRAY_SOUNDS } from './frayaudio.js';
 import { RELAY_SOUNDS } from './relayaudio.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -1443,7 +1444,8 @@ export class Sound {
     if (night?.helm && HELM_SOUNDS[e.type]) return HELM_SOUNDS[e.type](this, t, e, night);
     if (night?.fog && FOG_SOUNDS[e.type]) return FOG_SOUNDS[e.type](this, t, e);
     if (!night && SAFARI_SOUNDS[e.type]) return SAFARI_SOUNDS[e.type](this, t, e);
-    if (!night && SEEK_SOUNDS[e.type]) return SEEK_SOUNDS[e.type](this, t, e);
+    const afoot = !night && (SEEK_SOUNDS[e.type] ?? FRAY_SOUNDS[e.type]);
+    if (afoot) return afoot(this, t, e);
     if (!night && GLOBE_SOUNDS[e.type]) return GLOBE_SOUNDS[e.type](this, t, e);
     if (night?.lamparo && LAMPARO_SOUNDS[e.type]) return LAMPARO_SOUNDS[e.type](this, t, e);
     const scale = [74, 77, 79, 81, 84, 86, 89, 91];

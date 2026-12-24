@@ -9,6 +9,7 @@ import { shotsInAlbum } from './album.js';
 import { starsInDrills } from './relay.js';
 import { returned } from './lost.js';
 import { starsInSeek } from './seek.js';
+import { starsInFray } from './fray.js';
 import { SEASONS } from './seasons.js';
 import { coatFrom, robeSwatch } from './facade.js';
 import { saved } from './save.js';
@@ -36,6 +37,7 @@ export const COUNTS = {
   journées: (d) => d.pleins.n,
   quarts: (d) => starsInDrills(d.relais.tops),
   cachettes: (d) => starsInSeek(d.cache),
+  boules: (d) => starsInFray(d.batailles),
   trouvailles: (d) => returned(d.perdus),
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   hiver: (d) => leaves(d, 'hiver'),
@@ -80,6 +82,7 @@ export const COATS = [
   { id: 'zellige', name: 'Zellige', text: 'Quatre mille carreaux posés un par un. À la fin, il en restait un dans la poche.', need: 'ver', how: 'Dans la Mer de sable, vaincs Mille-Anneaux.', draw: 'zellige', colors: ['#f6ead0', '#1f7f86', '#e0a33a', '#c8443a'], cap: ['#155a60', '#1f7f86', '#f2c14e'] },
   { id: 'kintsugi', name: 'Porcelaine', text: 'Cassée, puis recollée à l’or. Elle n’a jamais été aussi solide.', need: 'narcisse', how: 'Dans la Mer miroir, vaincs Narcisse.', draw: 'kintsugi', colors: ['#f3f1ee', '#e9b944', '#39406b'], cap: ['#2b3056', '#4a5487', '#e9b944'] },
   { id: 'lierre', name: 'Lierre', text: 'Personne ne se cache là-dedans. Personne, on te dit.', need: ['cachettes', 14], how: 'À cache-cache, gagne quatorze étoiles.', draw: 'lierre', colors: ['#d8cdb4', '#a89c84', '#3f7d4e', '#2f6644', '#5a9a58', '#17352b'], cap: ['#24523a', '#3f7d4e', '#5a9a58'] },
+  { id: 'bonhomme', name: 'Bonhomme de neige', text: 'Trois boules, un chapeau, une carotte. Il surveille des deux côtés, on ne sait jamais.', need: ['boules', 9], how: 'À la bataille de neige, gagne neuf étoiles.', draw: 'bonhomme', colors: ['#f4f8fc', '#d6433a', '#a52a2c', '#26303a', '#f2852e'], cap: ['#161b22', '#2b333d', '#d6433a'] },
   { id: 'patchwork', name: 'Patchwork', text: 'Un bout de tablier, une voile, trois vareuses et un rideau. Chacun reconnaît le sien.', need: ['trouvailles', 10], how: 'À pied sur l’île, rends dix objets perdus à leur propriétaire.', draw: 'patchwork', colors: ['#fff3d9', '#e8604c', '#3f8f8c', '#f2b544', '#7d6bb8', '#4f86c6', '#e58fa6', '#6da35c'], cap: ['#7a3557', '#e58fa6', '#f2b544'] },
   { id: 'rouages', name: 'Horlogerie', text: 'Trente pignons et pas une vis de trop. On le remonte le dimanche.', need: 'minuit', how: 'Dans la Mer mécanique, vaincs Minuit.', draw: 'rouages', colors: ['#24365c', '#e8b75a', '#c9674a'], cap: ['#7d531c', '#e8b75a', '#24365c'] },
 ];
@@ -165,6 +168,7 @@ export function swatch(p, sea) {
     case 'rouages': return `radial-gradient(circle at 34% 36%, ${a} 0 2px, ${b} 3px 6px, ${a} 7px 8px, ${b} 9px 11px, #0000 12px), radial-gradient(circle at 74% 66%, ${a} 0 2px, ${p.colors[2]} 3px 7px, #0000 8px), radial-gradient(circle at 26% 84%, ${b} 0 5px, #0000 6px), ${a}`;
     case 'equipage': return `linear-gradient(${p.colors.slice(1).map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 0.6) * 100) / 6}%, ${a} ${((i + 0.6) * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
     case 'houppelande': return `linear-gradient(90deg, #0000 40%, ${b} 40% 60%, #0000 60%), linear-gradient(${a} 0 52%, ${p.colors[2]} 52% 68%, ${a} 68% 82%, ${b} 82%)`;
+    case 'bonhomme': return `radial-gradient(circle at 36% 26%, ${p.colors[3]} 0 2px, #0000 3px), radial-gradient(circle at 64% 26%, ${p.colors[3]} 0 2px, #0000 3px), radial-gradient(ellipse 5px 3px at 54% 36%, ${p.colors[4]} 0 90%, #0000), radial-gradient(circle at 50% 70%, ${p.colors[3]} 0 2px, #0000 3px), radial-gradient(circle at 50% 86%, ${p.colors[3]} 0 2px, #0000 3px), linear-gradient(#0000 46%, ${b} 46% 56%, #0000 56%), ${a}`;
     case 'braises': return `repeating-linear-gradient(${a} 0 9px, ${p.colors[2]} 9px 11px)`;
     case 'bandes': return `linear-gradient(${p.colors.map((c, i) => `${c} ${(i * 100) / 6}% ${((i + 1) * 100) / 6}%`).join(', ')})`;
     default: return `repeating-linear-gradient(${a} 0 7px, ${b} 7px 14px)`;

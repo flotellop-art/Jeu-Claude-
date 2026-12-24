@@ -1,4 +1,4 @@
-// Marcher sur une île : celui qu'on mène, et les chemins des autres. « Cache-cache » (seek.js) et la promenade (folk.js) en héritent.
+// Marcher sur une île : celui qu'on mène, et les chemins des autres. « Cache-cache » (seek.js), « Bataille de neige » (fray.js) et la promenade (folk.js) en héritent.
 import { makeRng } from './rng.js';
 import { TAU, wrap } from './space.js';
 
@@ -38,6 +38,16 @@ export class Foot {
   }
   takeEvents() {
     return this.events.splice(0);
+  }
+
+  // Avant de commencer, on compte jusqu'à trois (`wait`). Vrai tant qu'on compte.
+  count(dt) {
+    if (this.wait <= 0) return false;
+    const before = Math.ceil(this.wait);
+    this.wait -= dt;
+    if (this.wait <= 0) this.events.push({ type: 'pret' });
+    else if (Math.ceil(this.wait) < before) this.events.push({ type: 'compte', left: Math.ceil(this.wait) });
+    return true;
   }
 
   // Un pas dans cette direction : on glisse le long des murs.

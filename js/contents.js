@@ -35,6 +35,7 @@ export const CONTENTS = [
   { do: 'chasse', icon: 'appareil', name: 'La chasse aux images', text: 'Un tour en mer au petit matin, l’appareil photo à la main.', moods: 'calme', nudge: 'chasse' },
   { do: 'promenade', icon: 'bottes', name: 'À pied sur l’île', text: 'Les gardiens racontent, et perdent leurs affaires.', moods: 'voir calme', nudge: 'pied' },
   { do: 'cache', icon: 'cache', name: 'Cache-cache', text: 'À pied sur l’île, à chercher les gardiens entre les maisons.', moods: 'calme court', nudge: 'cache' },
+  { do: 'bataille', icon: 'moufle', name: 'Bataille de neige', text: 'Une minute, six gardiens, chacun pour soi.', moods: 'court', nudge: 'bataille' },
   { do: 'atelier', icon: 'courant', name: 'Atelier des mers', text: 'Dessine ta mer, défends-la, puis navigue dedans.', moods: 'calme', nudge: 'atelier' },
   { do: 'repeindre', icon: 'pinceau', name: 'Le ravalement', text: 'Une tour blanche, seize pots, et personne pour te dire non.', moods: 'calme', nudge: 'repeindre' },
   { do: 'tournee', icon: 'map', name: 'La Tournée', text: 'Rallume les phares de la côte, port après port.', moods: 'corse', nudge: 'tournee', open: (d) => tourOpen(d.seas), shut: 'S’ouvre au premier maître vaincu.' },

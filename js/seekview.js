@@ -132,7 +132,9 @@ export class Crowd {
     this.list = people.map((who, i) => {
       const mesh = world.add(new Mesh(world.model(`a-pied-${who.id}`, () => walker(who.id)), world.objMat({ base: 1.45 })));
       mesh.rotation.order = 'YXZ';
+      mesh.material.uniforms.uWhite = { value: 0 }; // eux se secouent
       const shade = world.add(new Mesh(world.model('ombre-ronde', disc), world.objMat({ base: 1, opacity: 0.4 })));
+      shade.material.uniforms.uWhite = mesh.material.uniforms.uWhite;
       return { who, mesh, shade, beat: i * 1.7, hop: 0, size: 1, here: true };
     });
     world.crowd = this;

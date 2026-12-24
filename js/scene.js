@@ -178,6 +178,7 @@ export class World {
     this.helm = newHelm();
     this.deck = null; // en balade : voir safariview.js
     this.crowd = null; // les gardiens, à pied sur l'île : voir seekview.js
+    this.snowing = 0; // il neige, même de jour, pour la bataille
     this.marks = new SkyMarks(this.scene);
     this.breeze = new Breeze();
     this.breeze.hang(this);
@@ -350,10 +351,13 @@ export class World {
     const falling = this.rain.material.uniforms;
     for (const [key, name] of [['uRain', 'rain'], ['uSnow', 'snow'], ['uAsh', 'ash']]) {
       // Sur l'accueil de la Banquise, il neige un peu. Au Cap aussi, à Noël.
-      const want = (sky[name] ?? (!night && !this.gazing && name === 'snow' ? (this.seaId === 'glace' ? 0.55 : this.noel && this.seaId === 'cap' ? 0.4 : 0) : 0)) * (1 - this.dawn);
+      const want = name === 'snow' && this.snowing ? this.snowing : (sky[name] ?? (!night && !this.gazing && name === 'snow' ? (this.seaId === 'glace' ? 0.55 : this.noel && this.seaId === 'cap' ? 0.4 : 0) : 0)) * (1 - this.dawn);
       falling[key].value += (want - falling[key].value) * ease;
     }
     falling.uAspect.value = this.w / this.h;
+    // Elle tient au sol pendant la bataille, et au Cap à Noël. Elle a fondu quand une nuit commence, ou quand on repeint la tour.
+    const white = this.snowing || (this.noel && this.seaId === 'cap' && !night && !this.cradle) ? 1 : 0;
+    shared.uWhite.value = clamp01(shared.uWhite.value + (white ? 0.45 : -0.7) * dt);
     this.rain.visible = Math.max(falling.uRain.value, falling.uSnow.value, falling.uAsh.value) > 0.02;
     // Par ciel dégagé, la lune trace une route sur l'eau, ailleurs chaque nuit.
     const road = this.seaU.uRoad.value;

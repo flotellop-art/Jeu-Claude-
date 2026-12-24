@@ -1229,6 +1229,37 @@ body:has(.cache-jeu) #conseil { bottom: calc(22px + var(--bas)); }
 .caches .portrait { flex: none; width: 52px; height: 52px; }
 .caches b { display: block; }
 
+/* Bataille de neige : les scores sous les visages, et la moufle sous le pouce droit. */
+.mitraille .equipe { gap: clamp(2px, 1vw, 8px); padding: 5px 7px 2px; border-radius: 22px; }
+.scores span { width: clamp(28px, 8.4vw, 42px); aspect-ratio: auto; border-radius: 0; text-align: center; }
+.scores .portrait { height: auto; aspect-ratio: 1; border-radius: 50%; filter: none; transition: box-shadow .3s; }
+.scores b { display: block; font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.scores .toi b { color: var(--lampe); }
+.scores .mene .portrait { box-shadow: 0 0 0 3px var(--lampe); }
+.mitraille #cache-temps { min-width: 2ch; text-align: center; }
+.lancer { position: absolute; right: calc(16px + var(--droite)); bottom: calc(22px + var(--bas)); display: grid; place-items: center; width: 88px; height: 88px; padding: 0 0 10px; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--lampe) 0 64%, #fff3d955 65% 70%, #0000 71%); touch-action: none; transition: scale .1s, opacity .2s; }
+.lancer:active { scale: .9; }
+.lancer.vide { opacity: .55; }
+.lancer svg { width: 42px; height: 42px; }
+.main-gauche .lancer { right: auto; left: calc(16px + var(--gauche)); }
+.poche { position: absolute; bottom: 14px; display: flex; gap: 4px; }
+.poche i { width: 9px; height: 9px; border: 1.5px solid #0c2a36; border-radius: 50%; }
+.poche .vu { background: #fff; }
+.mitraille .floc { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 31% 35%, #f7fbff 0 4vmin, #0000 6vmin), radial-gradient(circle at 15% 23%, #f7fbff 0 5vmin, #0000 8vmin), radial-gradient(circle at 62% 30%, #f7fbff 0 5vmin, #0000 8vmin), radial-gradient(circle at 84% 14%, #f7fbff 0 7vmin, #0000 10vmin), radial-gradient(circle at 77% 61%, #f7fbff 0 4vmin, #0000 6vmin), radial-gradient(circle at 23% 84%, #f7fbff 0 4vmin, #0000 6vmin), radial-gradient(circle at 22% 30%, #f7fbff 0 9vmin, #0000 13vmin), radial-gradient(circle at 74% 22%, #f7fbff 0 13vmin, #0000 18vmin), radial-gradient(circle at 86% 56%, #f7fbff 0 8vmin, #0000 12vmin), radial-gradient(circle at 14% 78%, #f7fbff 0 7vmin, #0000 11vmin), radial-gradient(circle at 90% 84%, #f7fbff 0 9vmin, #0000 13vmin); }
+.mitraille .floc.vu { animation: floc 1.1s ease-in; }
+/* Sur la neige, les petits mots passent en foncé. */
+body:has(.mitraille) :is(.points.rouge, .points.fidele) { color: #b3261e; text-shadow: 0 0 3px #fff8e8, 0 0 3px #fff8e8, 0 0 8px #fff8e8; }
+body:has(.mitraille) .points.fidele { color: #7a4a00; font-size: 25px; }
+@keyframes floc { 0%, 22% { opacity: .95; } 100% { opacity: 0; translate: 0 7vh; } }
+body:has(.mitraille) #conseil { bottom: auto; top: calc(80px + var(--haut)); }
+@media (orientation: landscape) { body:has(.mitraille) #conseil { top: auto; bottom: calc(16px + var(--bas)); } }
+.tableau { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; text-align: left; }
+.tableau li { display: grid; grid-template-columns: 22px 42px 1fr auto; align-items: center; gap: 12px; padding: 3px 16px 3px 12px; border-radius: 16px; background: #0c2a3680; }
+.tableau i { font-style: normal; text-align: center; color: var(--lampe); }
+.tableau .portrait { width: 38px; height: 38px; }
+.tableau .toi { background: var(--creme); color: var(--encre); }
+.tableau .toi i { color: inherit; }
+
 /* La promenade : les mêmes commandes, et de quoi lire. */
 .balade header { flex-wrap: wrap; justify-content: flex-end; }
 .balade header .fin { margin-left: 0; }

@@ -71,7 +71,7 @@ export function merge(mine, theirs, base) {
   if (was.day === now.day) logRoute(out.route, was.day, was);
   // Cache-cache : le temps le plus court.
   for (const [sea, t] of Object.entries(b.cache)) out.cache[sea] = Math.min(t, a.cache[sea] ?? Infinity);
-  for (const [sea, n] of Object.entries(b.perdus)) out.perdus[sea] = Math.max(n, a.perdus[sea] ?? 0);
+  for (const k of ['perdus', 'batailles']) for (const [sea, n] of Object.entries(b[k])) out[k][sea] = Math.max(n, a[k][sea] ?? 0);
   // Les rennes ramenés, d'un côté ou de l'autre.
   out.noel = structuredClone(a.noel);
   logRide(out.noel, { ...b.noel, team: Object.keys(b.noel.herd) });

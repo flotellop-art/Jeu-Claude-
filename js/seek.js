@@ -52,14 +52,7 @@ export class Seek extends Foot {
 
   // `input` : où l'on veut aller, en coordonnées de l'île, chaque valeur entre -1 et 1.
   step(dt, input = { x: 0, z: 0 }) {
-    if (this.over) return;
-    if (this.wait > 0) {
-      const before = Math.ceil(this.wait);
-      this.wait -= dt;
-      if (this.wait <= 0) this.events.push({ type: 'pret' });
-      else if (Math.ceil(this.wait) < before) this.events.push({ type: 'compte', left: Math.ceil(this.wait) });
-      return;
-    }
+    if (this.over || this.count(dt)) return;
     this.time += dt;
     this.stride(dt, input);
     this.hiders.forEach((o) => this.live(o, dt));

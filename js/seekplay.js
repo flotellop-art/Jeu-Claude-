@@ -1,6 +1,6 @@
 // « Cache-cache », côté main : marcher au doigt, au clavier ou à la manette, et suivre les rires.
 // Les règles sont dans seek.js, le sol dans ground.js, l'image dans seekview.js, les écrans dans seekui.js. `app` est le jeu (main.js).
-import { morning } from './daylight.js';
+import { goHome, land } from './ashore.js';
 import { HIDERS, Seek } from './seek.js';
 import { SEA_IDS, isOpen } from './seas.js';
 import { VILLAGE, viewOf } from './village.js';
@@ -28,14 +28,7 @@ export function makeSeek(app) {
     const again = !!on;
     if (on) on.walkers.drop();
     app.mode = 'cache';
-    world.clear();
-    world.setSea(sea, true);
-    world.visit = null;
-    world.visiting = world.view = world.viewGoal = 0;
-    world.nap = '';
-    world.dawnGoal = world.dawn = 1;
-    world.noon = 0;
-    world.daylight = morning(0.35);
+    land(app, sea);
     const game = new Seek({ sea, ground: app.ground(sea), you: saved().keeper, seed: 1 + Math.floor(Math.random() * 1e6) });
     const walkers = new Walkers(world, game);
     on = { sea, game, walkers, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)), laughs: [], end: 0, over: false, lesson: !Object.keys(saved().cache).length };
@@ -44,7 +37,6 @@ export function makeSeek(app) {
       save();
     }
     ui.seekHud(game.hiders.map((o) => o.id));
-    app.sound.scene('aube', sea);
     if (again) app.canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 500);
   }
 
@@ -81,13 +73,7 @@ export function makeSeek(app) {
     if (!on) return;
     on.walkers.drop();
     on = null;
-    app.ui.hint('');
-    const { world } = app;
-    world.clear();
-    world.setSea(saved().sea, true);
-    world.hour = 0;
-    app.mode = 'titre';
-    app.sound.scene('titre', saved().sea);
+    goHome(app);
   }
 
   function handle(e) {

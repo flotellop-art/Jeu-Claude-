@@ -27,7 +27,7 @@ test('ce qui a été essayé n’est plus proposé', () => {
   data.laps = { x: { stars: 1, lit: 9, time: 70 } };
   data.robes = [{}];
   data.paint.coat = 'rouge';
-  data.seen.radio = data.seen.boule = data.seen.fenetre = data.seen.cache = data.seen.pied = true;
+  data.seen.radio = data.seen.boule = data.seen.fenetre = data.seen.cache = data.seen.bataille = data.seen.pied = true;
   data.almanach = { janvier: '2026-12-24', fevrier: '2026-12-24' };
   for (const day of days) assert.deepEqual(nudgeFor(data, day), { id: 'page', name: 'la page de mars de l’almanach', do: 'almanach' });
   for (const { id } of PAGES) data.almanach[id] = '2026-12-24';
@@ -44,6 +44,6 @@ test('en hiver, une carte de vœux à envoyer, une fois', () => {
 });
 
 test('chaque proposition mène à un bouton qui existe', () => {
-  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe', 'snaps', 'seekplay', 'folkplay', 'outlook', 'relayplay'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe', 'snaps', 'seekplay', 'frayplay', 'folkplay', 'outlook', 'relayplay'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const n of [...NUDGES, { id: 'voeux', do: 'voeux' }, { id: 'boule', do: 'boule' }]) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
 });

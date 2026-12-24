@@ -23,6 +23,7 @@ export const shared = {
   uFlash: { value: 0 },
   uDawn: { value: 0 },
   uNoon: { value: 0 }, // du ciel orange (0) au plein jour (1)
+  uWhite: { value: 0 }, // la neige qui tient sur les toits, l'herbe et les ponts
   uSun: { value: new Vector4(0.503, 0.422, -0.754, 0) }, // d'où vient le jour, et si l'on voit le soleil
   uSunCol: { value: new Color('#ffb37a') },
   uFog: { value: new Color('#0a1c24') },
@@ -625,7 +626,7 @@ export const OBJ_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vCol;
 varying float vGlow;
-uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith, uFlip, uPlain;
+uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith, uFlip, uPlain, uWhite;
 uniform vec3 uTint, uVeil, uBowl;
 ${LIGHT}
 void main() {
@@ -639,6 +640,8 @@ void main() {
   float dl = 0.30 + 0.85 * max(dot(N, toLamp), 0.0);
   float top = 0.5 + 0.5 * N.y;
   vec3 base = vCol * uTint;
+  // La neige se pose sur ce qui est à peu près plat, un peu moins par endroits ; en haut de la tour, le vent en emporte un peu.
+  if (uWhite > 0.0) base = mix(base, mix(vec3(0.88, 0.93, 1.0), vec3(0.67, 0.72, 0.78), uNoon), uWhite * (1.0 - 0.3 * smoothstep(12.0, 15.0, vW.y)) * smoothstep(0.5, 0.72, N.y + 0.07 * sin(vW.x * 1.3 + vW.z * 0.7) * sin(vW.z * 1.7)));
   vec3 col = base * (uAmbient * (0.8 + 0.9 * top) + uMoonCol * max(dot(N, uMoonDir), 0.0) * 0.75) * uBase;
   // Un récif que personne n'a éclairé se confond presque avec l'eau.
   col = mix(col, uVeil * (0.72 + 0.5 * top), uHide);
