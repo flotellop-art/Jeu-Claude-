@@ -2,6 +2,7 @@
 import { playBow, playLantern, playMeasure } from './orchestra.js';
 import { THEMES, SCENES } from './themes.js';
 import { HELM_SOUNDS, engine } from './helmaudio.js';
+import { FOG_SOUNDS, PITCH } from './fogaudio.js';
 import { LAMPARO_SOUNDS } from './lamparoaudio.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -1429,6 +1430,7 @@ export class Sound {
     const t = this.ctx.currentTime;
     if (this.oddEvent(e, t, night)) return;
     if (night?.helm && HELM_SOUNDS[e.type]) return HELM_SOUNDS[e.type](this, t, e, night);
+    if (night?.fog && FOG_SOUNDS[e.type]) return FOG_SOUNDS[e.type](this, t, e);
     if (night?.lamparo && LAMPARO_SOUNDS[e.type]) return LAMPARO_SOUNDS[e.type](this, t, e);
     const scale = [74, 77, 79, 81, 84, 86, 89, 91];
     switch (e.type) {
@@ -1444,7 +1446,7 @@ export class Sound {
         this.bell(83, t + 0.16, 0.08);
         this.bell(90, t + 0.26, 0.07);
         break;
-      case 'navire': this.horn({ barque: 220, voilier: 262, cargo: 98, paquebot: 82, briseglace: 92, pirogue: 294, jonque: 123, thonier: 175, souveraine: 55, corbin: 131, ballon: 349, avion: 185, dirigeable: 110, palace: 87, felouque: 247, char: 330, roulotte: 156, serail: 104, gondole: 277, aviron: 370, catamaran: 196, opera: 116, ferblanc: 466, grenouille: 311, tortillard: 415, boite: 147 }[e.kind] ?? 160, t, 0.38, 0.045); break;
+      case 'navire': this.horn(PITCH[e.kind] ?? 160, t, 0.38, 0.045); break;
       case 'perdu':
         this.crash(t, 0.5);
         [62, 58, 53].forEach((m, i) => this.horn(hz(m - 12), t + 0.25 + i * 0.22, 0.16, 0.06));

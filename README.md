@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt-six robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose vingt-sept robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 On peut aussi peindre la tour soi-même, carreau par carreau : seize pots, un pinceau, un rouleau, un anneau, un seau et onze pochoirs, avec un peintre qui suit dans sa nacelle. Un geste peut se répéter tout autour. Jusqu'à douze robes se gardent, et chacune s'envoie dans un message, par un code.
 
@@ -125,6 +125,10 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 « Le lamparo » est une pêche à la lumière, de cent secondes, dans chacune des neuf mers. Un filet attend entre deux barques ; les bancs suivent le faisceau, le fuient, tournent autour ou avancent par bonds, chacun à sa façon. On les amène au-dessus du filet, sans gestes brusques, puis on hisse : plus il est plein, plus chaque poisson rapporte. Un phoque passe se servir, sauf si la lumière l'éblouit. L'album compte quarante-cinq poissons, de la sardine à la tanche des mille et une nuits, et neuf choses qui n'en sont pas. Le roi d'une mer ne vient que pour qui connaît tout son petit monde. Depuis l'album, « Le vivier » les fait tous revenir nager autour du phare : plus de montre ni de points, seulement leurs noms, et du pain à leur jeter.
 
 ![Le lamparo : le banc qui suit la lumière, deux coups de filet, une page de l'album](docs/lamparo.jpg)
+
+« La purée de pois » est une nuit de brume, dans chacune des neuf mers. La lampe n'y voit rien : il reste la corne, et l'oreille. On vise, on appuie pour la gonfler, on lâche. Un coup bref porte près et large, un coup long porte loin et étroit. Le navire qui l'entend répond dans sa voix, et tient sa route sept secondes ; ensuite il doute, dérive et appelle. Un butor se pose parfois sur un récif et chante presque pareil : les navires le croient, jusqu'à ce qu'un grand coup le vexe. La grande corne s'entend de tous les côtés à la fois, mais met du temps à revenir. Au bout de deux minutes trente, le soleil se lève et la brume s'en va. Tout ce qui s'entend se lit aussi à l'écran, avec les « Sons écrits » des réglages.
+
+![La purée de pois : le son ouvre la brume, sur trois mers](docs/brume.jpg)
 
 Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant.
 
@@ -207,6 +211,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
+- `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.

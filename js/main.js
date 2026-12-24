@@ -18,6 +18,7 @@ import { LEVELS, gradeOf, logSong, slide } from './veillee.js';
 import { CALLS } from './helm.js';
 import { BLAZE, HORN, atHelm, makeHelm } from './crossing.js';
 import { BREAD, WINCH, makeLamparo } from './fishing.js';
+import { GREAT_HORN, makeFogWatch } from './fogwatch.js';
 import { settleDown } from './familyview.js';
 import { mount } from './photo.js';
 import { RUSH_FAST, logRush, newRush, rushOffer, rushOpen, rushStage } from './rush.js';
@@ -193,11 +194,11 @@ function openSea(more) {
   world.viewGoal = 1;
   mode = 'nuit';
   endWait = 0;
-  input.flash = input.mate.flash = false;
+  input.flash = input.mate.flash = input.push = input.loose = false;
   ui.hide();
   ui.quiet();
   ui.last = {};
-  ui.power(night.helm?.pair ? BLAZE : night.helm ? HORN : night.lamparo ? (night.lamparo.known ? BREAD : WINCH) : night.keeper, night.maxLives);
+  ui.power(night.helm?.pair ? BLAZE : night.helm ? HORN : night.lamparo ? (night.lamparo.known ? BREAD : WINCH) : night.fog ? GREAT_HORN : night.keeper, night.maxLives);
   Object.assign(seats[1], { id: null, byKeys: false, x: world.w / 2, y: world.h * 0.42 });
   input.mate.held = paired() && !pointer.touch;
   ui.hud(true);
@@ -996,6 +997,7 @@ const apart = {
 };
 const crossing = makeHelm(apart);
 const fishing = makeLamparo(apart);
+const foggy = makeFogWatch(apart);
 const press = makePress({
   get mode() { return mode; },
   get world() { return world; },
@@ -1042,6 +1044,7 @@ const actions = {
   ...press.actions,
   ...crossing.actions,
   ...fishing.actions,
+  ...foggy.actions,
   nouvelle: () => pick('nouvelle'),
   garder: (id) => {
     saved().keeper = id;
@@ -1227,7 +1230,7 @@ const actions = {
   merveilles: () => ui.wonders(saved()),
   grandes: () => ui.greatNights(saved().nights),
   registre: () => ui.fleet(saved().fleet),
-  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.lamparo ? fishing.again(run.lamparo) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
+  'refaire-nuit': () => (run.trial ? beginTrial(run.drawn ?? run.trial) : run.concert ? beginSong(run.concert.song, run.concert.level) : run.helm ? crossing.again(run.helm) : run.lamparo ? fishing.again(run.lamparo) : run.fog ? foggy.again(run.fog) : run.tale ? beginTale(run.tale) : run.rush ? actions['reprendre-rush']() : run.tour ? actions['reprendre-tournee']() : actions.reprendre(run.duo)),
   continuer: () => showDawn(),
   choisir: (id) => choose(id),
   relancer: () => reroll(),
@@ -1279,8 +1282,9 @@ function action(name, arg) {
 
 function showPause() {
   mode = 'pause';
+  input.loose = !!input.push; // la corne se vide à la reprise
   sound.duck(true);
-  ui.pause({ tale: run.tale, song: run.concert, helm: run.helm, fish: run.lamparo, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
+  ui.pause({ tale: run.tale, song: run.concert, helm: run.helm, fish: run.lamparo, fog: run.fog, settings: saved().settings, owned: run.owned, sea: run.sea, turned: misfit(), trial: run.drawn ?? trialOf(run.trial), rush: run.rush, tour: run.tour });
 }
 
 // L'écran a tourné depuis le début de la nuit : la mer n'a plus le bon format.
@@ -1406,7 +1410,7 @@ function aim(e, seat = pointer) {
   seat.x = e.clientX - r.left;
   seat.y = e.clientY - r.top;
   // Au doigt, la lumière se place un peu au-dessus pour rester visible.
-  if (e.pointerType === 'touch') seat.y -= 58 * Math.min(1, Math.max(0, (r.height - seat.y) / 130));
+  if (e.pointerType === 'touch' && !night?.fog) seat.y -= 58 * Math.min(1, Math.max(0, (r.height - seat.y) / 130));
 }
 
 // À deux, un doigt prend la lumière libre la plus proche. Un troisième ne prend rien.
@@ -1445,6 +1449,7 @@ canvas.addEventListener('pointerdown', (e) => {
   sound?.unlock();
   pointer.touch = e.pointerType === 'touch';
   if (e.button === 2) input.flash = true;
+  else if (night?.fog && e.isPrimary) blow(true);
   if (facade.grab(e)) return;
   if (mode === 'nuit') skipIntro();
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
@@ -1472,6 +1477,7 @@ canvas.addEventListener('pointermove', (e) => {
     [pointer.lastX, pointer.lastY] = [e.clientX, e.clientY];
     return;
   }
+  if (night?.fog && !(e.buttons & 1)) blow(false);
   if (e.pointerType !== 'touch') lights[seats.indexOf(seat)].held = !night?.trial?.oil || !!(e.buttons & 1);
   seat.byKeys = false;
   aim(e, seat);
@@ -1483,6 +1489,7 @@ const release = (e) => {
   const i = touch ? seats.findIndex((s) => s.id === e.pointerId) : 0;
   if (i < 0) return;
   seats[i].id = null;
+  if (night?.fog && e.button !== 2) blow(false);
   if (touch || night?.trial?.oil) lights[i].held = false;
 };
 canvas.addEventListener('pointerup', (e) => {
@@ -1493,7 +1500,9 @@ canvas.addEventListener('pointerup', (e) => {
 });
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', (e) => {
-  if (e.pointerType !== 'touch' && !paired()) input.held = false;
+  if (e.pointerType === 'touch') return;
+  if (!paired()) input.held = false;
+  if (night?.fog) blow(false);
 });
 canvas.addEventListener('wheel', (e) => {
   if (!turning()) return;
@@ -1527,14 +1536,27 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') {
     e.preventDefault();
-    if (!e.repeat && !skipIntro()) lights[duo() ? 1 : 0].flash = true;
+    if (e.repeat || skipIntro()) return;
+    if (night.fog) blow(true);
+    else lights[duo() ? 1 : 0].flash = true;
+  } else if (e.code === 'Enter' && night.fog) {
+    if (!e.repeat) input.flash = true;
   } else if (ARROWS[e.code]) {
     e.preventDefault();
     takeOver(duo() ? 1 : 0);
     pointer.keys.add(e.code);
   }
 });
-addEventListener('keyup', (e) => pointer.keys.delete(e.code));
+addEventListener('keyup', (e) => {
+  pointer.keys.delete(e.code);
+  if (e.code === 'Space') blow(false);
+});
+
+// Dans la brume, on gonfle la corne en appuyant. Lâchée, elle sonne au pas suivant : un toc entre deux images compte aussi.
+function blow(on) {
+  if (on) Object.assign(input, { push: true, loose: false });
+  else if (input.push) input.loose = true;
+}
 
 // Les flèches ou la manette prennent une lumière là où elle est.
 function takeOver(i) {
@@ -1579,6 +1601,15 @@ function readPads(dt) {
       padPost(p, k, dt);
       return;
     }
+    if (mode === 'nuit' && night.fog) {
+      const [seat] = seats;
+      seat.way = p.aim;
+      if (p.aim[0] || p.aim[1]) takeOver(0);
+      if (p.push !== !!seat.pushed) blow((seat.pushed = p.push) && !skipIntro());
+      if (p.other) input.flash = true;
+      if (p.pause) togglePause();
+      return;
+    }
     if (mode === 'nuit') {
       // À deux, une seule manette tient la lumière bleue.
       const i = duo() && (pads.list.length === 1 || k > 0) ? 1 : 0;
@@ -1605,7 +1636,9 @@ function readPads(dt) {
 }
 
 function readInput(dt) {
-  if (night.helm) return crossing.steer({ pointer, seat: seats[0], mate: seats[1], input, width: world.w, ways: [...pointer.keys].reduce((n, k) => n + ARROWS[k][0], 0) });
+  const ways = (i) => [...pointer.keys].reduce((n, k) => n + ARROWS[k][i], 0);
+  if (night.helm) return crossing.steer({ pointer, seat: seats[0], mate: seats[1], input, width: world.w, ways: ways(0) });
+  if (night.fog) return foggy.steer(night, pointer, input, pointer.keys.size ? [ways(0), ways(1)] : pointer.way ?? [0, 0], dt);
   night.beams.forEach((_, i) => {
     const [seat, light] = [seats[i], lights[i]];
     if (!seat.byKeys) {
@@ -1613,7 +1646,7 @@ function readInput(dt) {
       Object.assign(light, { x: p.x, y: p.y, s: undefined });
       return;
     }
-    if (night.concert && !seat.tilted) return slide(night, light, Math.sign([...pointer.keys].reduce((n, k) => n + ARROWS[k][0], 0)), dt);
+    if (night.concert && !seat.tilted) return slide(night, light, Math.sign(ways(0)), dt);
     for (const k of pointer.keys) {
       light.x += ARROWS[k][0] * 58 * dt;
       light.y += ARROWS[k][1] * 58 * dt;
@@ -1637,6 +1670,7 @@ function react(events) {
     if (wish) followWish(e);
     if (night.helm && crossing.react(e, night)) continue;
     if (night.lamparo && fishing.react(e, night)) continue;
+    if (night.fog && foggy.react(e, night)) continue;
     if (e.type === 'port' || e.type === 'brule' || e.type === 'etoile' || e.type === 'cadeau' || e.type === 'ballot' || e.type === 'justesse' || e.type === 'feu-artifice' || (e.type === 'caisse' && e.points)) {
       const p = world.project(e.x, e.y, 6);
       // Une épreuve ne compte pas les points.
@@ -1863,6 +1897,7 @@ export function advance(dt) {
         input.flash = input.mate.flash = false;
       }
     }
+    if (input.loose) input.push = input.loose = false;
     if (run.trial || run.helm) rivals.follow(night);
     const events = night.takeEvents();
     log.step(night, dt, events);
@@ -1871,6 +1906,7 @@ export function advance(dt) {
     readHulls();
     if (night.helm) crossing.teach(night, pointer.touch);
     else if (night.lamparo) fishing.teach(night);
+    else if (night.fog) foggy.teach(night);
     else teach();
     ui.updateHud(night, run.score, run.rush && run);
     ui.updateMarks(night, world);
@@ -1878,7 +1914,7 @@ export function advance(dt) {
     ui.captions(captions, world);
     if (night.over) {
       endWait -= dt;
-      if (endWait <= 0) (run.trial ? finishTrial : run.concert ? finishSong : run.helm ? () => crossing.finish(night) : run.lamparo ? () => fishing.finish(night) : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
+      if (endWait <= 0) (run.trial ? finishTrial : run.concert ? finishSong : run.helm ? () => crossing.finish(night) : run.lamparo ? () => fishing.finish(night) : run.fog ? () => foggy.finish(night) : run.tale ? finishTale : run.rush ? finishStage : run.tour ? finishStop : finishNight)();
     }
   }
   if (morning > 0 && mode === 'fin' && (morning -= dt) <= 0) (run.tale === 'famille' ? showFamily : ui.taleEnd.bind(ui))({ data: saved(), feats: newFeats });

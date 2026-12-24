@@ -105,6 +105,10 @@ const WORDS = {
   // Le lamparo
   banc: [1, (e) => ({ roi: 'Un grondement royal', rare: 'Trois tintements : un rare' }[e.kind] ?? 'Des bulles')], hisse: [1, 'Le treuil grince'], filet: [2, (e) => (e.count > 9 ? 'Une cascade de notes' : e.count ? 'L’eau ruisselle, ça frétille' : 'Le filet remonte vide')], plouf: [1, 'Le filet retombe'],
   phoque: [3, 'Ork, ork ! Un phoque'], gloup: [2, 'Gloup'], ouste: [2, 'Le phoque proteste et s’en va'], maree: [2, 'La cloche du port'], miettes: [1, 'Des miettes tombent à l’eau'],
+  // La purée de pois
+  trompe: [1, (e) => (e.all ? 'La grande corne' : e.power > 0.5 ? 'Un long coup de corne' : 'Un coup de corne')], repond: [1, 'Deux coups brefs : entendu'], egare: [2, 'Une corne perdue'],
+  poumons: [1, 'Un souffle : plus d’air'], butor: [2, 'Un gros oiseau se pose'], 'butor-chant': [3, 'Une corne un peu fausse : butor'], 'butor-vole': [2, 'Le butor s’en va, vexé'],
+  charme: [3, 'Un navire suit le butor'], eclaircie: [2, 'Tout le port sonne : le soleil'],
   ceinture: [2, 'Le liège craque, la coque tient'], dechire: [2, 'Le filet se déchire'], repris: [2, 'L’épave remonte'],
 };
 // Trop menus ou déjà écrits en grand à l'écran.

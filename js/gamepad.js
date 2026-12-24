@@ -5,7 +5,8 @@ const DEAD = 0.18; // un stick au repos n'est jamais tout à fait au centre
 export const SPEED = 78; // unités de mer par seconde, stick à fond
 const FIRST = 0.38; // secondes avant qu'une direction tenue se répète, puis entre deux pas
 const NEXT = 0.13;
-const PRESS = { flash: [0, 2, 5, 7], ok: [0], back: [1], pause: [9, 8], left: [4], right: [5] };
+const HOLD = [0, 7]; // ce qui gonfle la corne, dans la brume
+const PRESS = { flash: [0, 2, 5, 7], ok: [0], back: [1], pause: [9, 8], left: [4], right: [5], other: [1, 2, 3, 5] };
 const CROSS = [[12, 0, -1], [13, 0, 1], [14, -1, 0], [15, 1, 0]];
 
 // Près du centre, on dose finement ; à fond, la lumière file.
@@ -47,7 +48,7 @@ export class Pads {
       if (step && way === old.way) t = NEXT;
       const look = tilt(p.axes[2] ?? 0, p.axes[3] ?? 0);
       this.was.set(p.index, { down, way, t });
-      const pad = { pad: p, aim: [x * SPEED, y * SPEED], look, zoom: (p.buttons[7]?.value ?? 0) - (p.buttons[6]?.value ?? 0), step, used: !!(x || y || look[0] || look[1] || down.size) };
+      const pad = { pad: p, aim: [x * SPEED, y * SPEED], look, zoom: (p.buttons[7]?.value ?? 0) - (p.buttons[6]?.value ?? 0), step, push: HOLD.some((i) => down.has(i)), used: !!(x || y || look[0] || look[1] || down.size) };
       for (const name in PRESS) pad[name] = fresh(name);
       return pad;
     });

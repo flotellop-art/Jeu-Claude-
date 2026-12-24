@@ -3,6 +3,7 @@
 import { TALE_SEAS } from './seas.js';
 import { HERD_IDS } from './sleighride.js';
 import { FISH } from './fishbook.js';
+import { starsInFog } from './foghorn.js';
 import { SEASONS } from './seasons.js';
 import { coatFrom, robeSwatch } from './facade.js';
 import { saved } from './save.js';
@@ -23,6 +24,7 @@ export const COUNTS = {
   jours: (d) => d.route.days,
   espèces: (d) => Object.keys(d.peche.book).length,
   rois: (d) => FISH.filter((f) => f.kind === 'roi' && d.peche.book[f.id]).length,
+  brumes: (d) => starsInFog(d.brume),
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   hiver: (d) => leaves(d, 'hiver'),
   printemps: (d) => leaves(d, 'printemps'),
@@ -51,6 +53,7 @@ export const COATS = [
   { id: 'bernique', name: 'La Bernique', text: 'Le vert de sa coque et le rouge de sa timonerie. Ursule a rendu le pinceau, presque propre.', need: ['traversées', 3], how: 'À la barre, rentre au port par trois chenaux différents.', draw: 'bandes', colors: ['#1f5a5e', '#f3ead6', '#1f5a5e', '#f3ead6', '#d6433a'], cap: ['#7c2520', '#d6433a', '#f3ead6'] },
   { id: 'longcours', name: 'Grand large', text: 'Une vague par port. Vues de près, elles sont peintes par quelqu’un qui avait le mal de mer.', need: ['ports', 5], how: 'Au long cours, atteins cinq ports avec la même coque.', draw: 'vagues', colors: ['#fdf6e4', '#1b3f6b', '#3fb0ae'], cap: ['#10263c', '#e0a33a', '#f6efdc'] },
   { id: 'ecailles', name: 'Écailles', text: 'Neuf cents, posées une par une. Par temps humide, elle sent encore un peu.', need: ['espèces', 20], how: 'Au lamparo, range vingt trouvailles dans l’album.', draw: 'ecailles', colors: ['#2c6f8c', '#dff0ee', '#f2b544'], cap: ['#173c50', '#f2b544', '#d9982f'] },
+  { id: 'pois', name: 'Petits pois', text: 'Quarante-sept petits pois, et une carotte. Personne ne l’a encore dénoncée.', need: ['brumes', 9], how: 'Dans « La purée de pois », gagne neuf étoiles.', draw: 'pois', colors: ['#fbf5e0', '#e6f2cf', '#86c94f', '#f59242'], cap: ['#3f6f35', '#8cc25c', '#f7f0d8'] },
   { id: 'flocon', name: 'Premier flocon', text: 'Il est tombé un mardi. On l’a gardé, et ses cousins aussi.', need: ['hiver', 3], how: 'Dans l’almanach, finis janvier, février et mars.', draw: 'flocons', colors: ['#d8e9f5', '#6fa3c9', '#ffffff'], cap: ['#3f739b', '#e4f0f8', '#c8493f'] },
   { id: 'cerisier', name: 'Cerisier', text: 'En fleur toute l’année. Les abeilles ont prévenu leurs cousines.', need: ['printemps', 3], how: 'Dans l’almanach, finis avril, mai et juin.', draw: 'petales', colors: ['#d9eedb', '#86bd98', '#f6a9c0', '#ffd45e'], cap: ['#94415c', '#f2a0b6', '#e07d9a'] },
   { id: 'parasol', name: 'Parasol', text: 'Dès midi, il se met à l’ombre de lui-même.', need: ['été', 3], how: 'Dans l’almanach, finis juillet, août et septembre.', draw: 'parasol', colors: ['#fff6de', '#ffc23e', '#ef6a4a', '#3fb3bd'], cap: ['#2a7f88', '#ef6a4a', '#ffc23e'] },
@@ -129,6 +132,7 @@ export function swatch(p, sea) {
     case 'guirlande': return `radial-gradient(circle at 30% 34%, #ffd45e 0 4px, #0000 5px), radial-gradient(circle at 68% 48%, #ff6a5a 0 4px, #0000 5px), radial-gradient(circle at 38% 72%, #8fe0ff 0 4px, #0000 5px), ${a}`;
     case 'ecailles': return `radial-gradient(circle at 50% 0, ${a} 0 5px, #ffffff66 6px, #0000 7px) 0 0 / 14px 9px, linear-gradient(${a}, ${b})`;
     case 'flocons': return `radial-gradient(circle at 34% 30%, #fff 0 3px, #0000 4px), radial-gradient(circle at 70% 44%, #fff 0 4px, #0000 5px), radial-gradient(circle at 42% 72%, #fff 0 3px, #0000 4px), radial-gradient(circle at 78% 78%, #fff 0 2px, #0000 3px), linear-gradient(${b}, ${a})`;
+    case 'pois': return `radial-gradient(circle at 30% 30%, ${p.colors[2]} 0 5px, #0000 6px), radial-gradient(circle at 70% 46%, ${p.colors[2]} 0 5px, #0000 6px), radial-gradient(circle at 36% 74%, ${p.colors[3]} 0 5px, #0000 6px), radial-gradient(circle at 78% 84%, ${p.colors[2]} 0 4px, #0000 5px), linear-gradient(${b}, ${a})`;
     case 'petales': return `radial-gradient(circle at 36% 36%, ${p.colors[3]} 0 2px, ${p.colors[2]} 3px 7px, #0000 8px), radial-gradient(circle at 72% 66%, ${p.colors[3]} 0 1px, ${p.colors[2]} 2px 5px, #0000 6px), linear-gradient(${a}, ${b})`;
     case 'parasol': return `linear-gradient(${p.colors[3]} 0 0) 0 100% / 100% 8px no-repeat, linear-gradient(${p.colors[2]} 0 0) 0 0 / 100% 8px no-repeat, repeating-linear-gradient(90deg, ${a} 0 6px, ${b} 6px 12px)`;
     case 'feuilles': return `radial-gradient(ellipse 5px 8px at 32% 34%, ${p.colors[2]} 0 90%, #0000), radial-gradient(ellipse 8px 5px at 70% 54%, ${p.colors[3]} 0 90%, #0000), radial-gradient(ellipse 5px 7px at 42% 80%, ${p.colors[4]} 0 90%, #0000), linear-gradient(${b}, ${a})`;

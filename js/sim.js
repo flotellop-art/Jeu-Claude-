@@ -12,6 +12,7 @@ import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { FAMILLE, familyPlan } from './family.js';
 import { VEILLEE, veilleePlan } from './veillee.js';
 import { LAMPARO, lamparoPlan } from './lamparo.js';
+import { PUREE, pureePlan } from './foghorn.js';
 import { VIVIER, vivierPlan } from './vivier.js';
 import { HELM, helmPlan } from './helm.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
@@ -39,14 +40,15 @@ const IDLE = { held: false };
 const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 // Les nuits où rien ne se perd : leur programme, puis leurs règles.
-const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM], lamparo: [lamparoPlan, LAMPARO], vivier: [vivierPlan, VIVIER] };
+const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM], lamparo: [lamparoPlan, LAMPARO], puree: [pureePlan, PUREE], vivier: [vivierPlan, VIVIER] };
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, helm = null, lamparo = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = tale ? STORIES[tale][0](concert ?? helm ?? lamparo) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, helm = null, lamparo = null, fog = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = tale ? STORIES[tale][0](concert ?? helm ?? lamparo ?? fog) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.concert = concert; // l'air de la Veillée, et son allure
     this.helm = helm; // la traversée, quand on est à la barre
+    this.fog = fog; // la nuit de brume : sa mer
     this.lamparo = lamparo; // la pêche à la lumière : sa mer, et qui peut venir
     this.tally = 0; // ce que l'épreuve demande de compter
     this.oil = trial?.oil ?? Infinity; // secondes de lumière
@@ -428,6 +430,7 @@ export class Night {
 
   moveBeam(dt, input) {
     if (this.helm) return; // le phare a son propre gardien
+    if (this.special?.aim) return this.special.aim(this, dt, input); // la corne de brume se vise autrement
     this.aimBeam(this.beam, dt, input);
     if (this.beams[1]) this.aimBeam(this.beams[1], dt, input.mate ?? IDLE);
     this.placeBeam();

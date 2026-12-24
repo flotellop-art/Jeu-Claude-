@@ -3,8 +3,8 @@
 import { NAME_LONG, PASSES, Trace, Wake, cleanWho, duelWon, gapAt, lightAt, raceIn, raceOf, readGhost, scoreOf, shipAt, wire } from './ghost.js';
 import { TRIALS } from './trials.js';
 import { SEAS } from './seas.js';
-import { ICONS, chevronSvg } from './icons.js';
-import { chips, stars } from './bits.js';
+import { ICONS } from './icons.js';
+import { chips, door, stars } from './bits.js';
 import { copy } from './share.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { plural, seconds, typo } from './text.js';
@@ -277,7 +277,7 @@ export async function letter(ghost, back = null) {
 export const RIVAL_SCREENS = {
   // L'entrée des défis, en tête des épreuves. `waiting` : ceux qu'on n'a pas encore relevés.
   challengeCard(waiting) {
-    return `<button class="veillee" data-do="defis">${ICONS.duel}<span><b>Défis entre amis</b>${waiting ? `<em>${plural(waiting, 'défi t’attend', 'défis t’attendent')}.</em>` : 'Envoie ton fantôme dans un message, et relève celui d’un autre.'}</span>${chevronSvg}</button>`;
+    return door('defis', ICONS.duel, 'Défis entre amis', waiting ? `<em>${plural(waiting, 'défi t’attend', 'défis t’attendent')}.</em>` : 'Envoie ton fantôme dans un message, et relève celui d’un autre.');
   },
 
   // La fin d'un défi : les deux résultats face à face.

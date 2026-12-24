@@ -949,7 +949,7 @@ export class World {
   syncReefs(night) {
     const ids = night.reefs.map((r) => r.id).join();
     if (ids !== this.reefKey) {
-      this.bakeField(night.plan.gears ? [] : night.reefs); // les pignons bougent : `drawGears` s'en charge
+      this.bakeField(night.plan.gears && !night.fog ? [] : night.reefs); // les pignons bougent : `drawGears` s'en charge
       this.reefKey = ids;
       const live = new Set(night.reefs.map((r) => r.id));
       for (const [id, o] of this.reefs) if (!live.has(id)) {
@@ -1828,7 +1828,7 @@ export class World {
     shared.uBeamCol.value.setRGB(r * lift, g * lift, b * lift);
     if (night) {
       const b = night.beam;
-      shared.uSpot.value.set(b.x, b.y, b.R, lampOn * (b.held ? 1 : 0.72));
+      shared.uSpot.value.set(b.x, b.y, b.R, night.fog ? 0 : lampOn * (b.held ? 1 : 0.72)); // la brume avale la lumière
       [shared.uSpot2, shared.uSpot3, shared.uSpot4].forEach(({ value }, i) => {
         const m = b.more[i];
         if (m) value.set(m.x, m.y, m.R, lampOn * 0.8);

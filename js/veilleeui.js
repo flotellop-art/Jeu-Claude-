@@ -7,7 +7,7 @@ import { GRADES, LEVELS, TOP_NOTES, shareNow, starsOfSongs } from './veillee.js'
 import { AIRS_MOST } from './airs.js';
 import { canCarry } from './transfer.js';
 import { many, plural } from './text.js';
-import { stars } from './bits.js';
+import { door, stars, starsOf } from './bits.js';
 
 const VERDICTS = [
   'L’air s’est perdu au large. Rien ne se perd, à la Veillée : il reviendra.',
@@ -24,9 +24,7 @@ function told({ juste, presque, count }) {
 
 export const VEILLEE_SCREENS = {
   // L'entrée du carnet, en tête des épreuves.
-  songCard(book) {
-    return `<section class="veillee">${ICONS.partition}<div><h3>La Veillée</h3><p>Douze airs à jouer avec ta lumière, une lanterne par note. ${plural(starsOfSongs(book), 'étoile', 'étoiles')} sur ${TOP_NOTES}.</p></div><div class="deux"><button class="gros" data-do="veillee">Choisir un air</button></div></section>`;
-  },
+  songCard: (book) => door('veillee', ICONS.partition, 'La Veillée', 'Douze airs à jouer avec ta lumière, une lanterne par note.', starsOf(starsOfSongs(book), TOP_NOTES)),
 
   songs({ songs, airs, seas, settings }) {
     const level = settings.allure;

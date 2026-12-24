@@ -339,6 +339,16 @@ function tower(b, y0, h, R, bands, coat) {
       for (let j = 0; j < 6; j++) blade(s, s * 0.13, (j / 6) * TAU + n, colors[2]);
     });
   }
+  // Des petits pois, et une carotte vue de dessus.
+  if (draw === 'pois') {
+    skin(14, 16, (k) => mix(colors[0], colors[1], k / 13));
+    return scatter(8, 6, 0.6, (n, s) => {
+      const color = n === 21 ? colors[3] : shade(colors[2], n % 3 ? 1 : 0.86);
+      const at = (r, a, out) => [out, Math.sin(a) * r, -Math.cos(a) * r];
+      for (let j = 0; j < 10; j++) b.tri([0.16, 0, 0], at(s, ((j + 1) / 10) * TAU, 0.04), at(s, (j / 10) * TAU, 0.04), color, 0.3);
+      blade(s * 0.42, s * 0.12, 2.2, mix(color, '#ffffff', 0.55), s * 0.24, 0.17);
+    });
+  }
   if (draw === 'petales') {
     skin(14, 16, (k) => mix(colors[0], colors[1], k / 13));
     return scatter(7, 5, 0.86, (n, s) => {

@@ -6,7 +6,7 @@ import { FISH, WAY_WORDS, fishOf, fishesOf, kingReady } from './fishbook.js';
 import { fishSvg } from './fishart.js';
 import { TOP_TIDES, gradesOf, starsOfFishing, starsOfTide } from './lamparo.js';
 import { fmt, many, minutes, plural } from './text.js';
-import { stars } from './bits.js';
+import { door, stars } from './bits.js';
 
 const VERDICTS = [
   'La mer garde ses poissons pour une autre nuit. Elle a l’habitude.',
@@ -33,7 +33,7 @@ export const LAMPARO_SCREENS = {
   // L'entrée de l'album, en tête des épreuves.
   fishCard({ book, best }) {
     const seen = caught(book, FISH);
-    return `<section class="veillee">${ICONS.poisson}<div><h3>Le lamparo</h3><p>${seen ? `La pêche à la lumière. ${plural(seen, 'trouvaille', 'trouvailles')} sur ${FISH.length} dans l’album, ${plural(starsOfFishing({ best }), 'étoile', 'étoiles')} sur ${TOP_TIDES}.` : 'La pêche à la lumière : les bancs suivent ta lampe jusqu’au filet, et tu hisses. Un album de cinquante-quatre pages attend.'}</p></div><div class="deux"><button class="gros" data-do="lamparo">Aller pêcher</button>${seen ? '<button class="fin" data-do="album">L’album</button>' : ''}</div></section>`;
+    return door('lamparo', ICONS.poisson, 'Le lamparo', 'La pêche à la lumière : les bancs suivent ta lampe jusqu’au filet, et tu hisses.', seen ? `${seen} sur ${FISH.length} dans l’album` : '');
   },
 
   tides({ peche: { book, best }, seas }) {

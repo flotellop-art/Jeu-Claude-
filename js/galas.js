@@ -12,6 +12,7 @@ import { famille } from './familyview.js';
 import { retour } from './sleepers.js';
 import { veillee } from './veilleeview.js';
 import { lamparo, vivier } from './lamparoview.js';
+import { puree } from './fogview.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const spread = (k) => (Math.random() - 0.5) * k;
@@ -232,4 +233,4 @@ const convoi = {
   },
 };
 
-export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, manege, retour, famille, veillee, lamparo, vivier };
+export const GALAS = { plancton, lampions, baleines, encre, convoi, floraison, cerfs, bal, manege, retour, famille, veillee, lamparo, vivier, puree };
