@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt et une robes pour la tour et neuf couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
+Sur l'île, l'atelier du peintre propose vingt-deux robes pour la tour et dix couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
 L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
 
@@ -118,6 +118,10 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 
 ![La boîte à musique : la grille, l'air joué en mer, et sa fiche](docs/boite.jpg)
 
+« Le lamparo » est une pêche à la lumière, de cent secondes, dans chacune des neuf mers. Un filet attend entre deux barques ; les bancs suivent le faisceau, le fuient, tournent autour ou avancent par bonds, chacun à sa façon. On les amène au-dessus du filet, sans gestes brusques, puis on hisse : plus il est plein, plus chaque poisson rapporte. Un phoque passe se servir, sauf si la lumière l'éblouit. L'album compte quarante-cinq poissons, de la sardine à la tanche des mille et une nuits, et neuf choses qui n'en sont pas. Le roi d'une mer ne vient que pour qui connaît tout son petit monde.
+
+![Le lamparo : le banc qui suit la lumière, deux coups de filet, une page de l'album](docs/lamparo.jpg)
+
 Dans le carnet, « Radio-Port » passe toute la musique du jeu : cinquante-neuf disques, quatre par mer, les grandes nuits, les airs de la Veillée, et ceux du joueur. Chaque disque tourne devant la mer dont il parle, la lampe suit la musique, et Octave a quelque chose à en dire. Les disques se gagnent en jouant.
 
 Chaque jour, le « Défi du jour » choisit une des trois premières mers et un gardien, et donne les mêmes nuits et les mêmes choix à chaque essai. En fin de partie, un bouton copie le score, prêt à coller dans un message. Le carnet de bord garde les exploits et les totaux.
@@ -149,6 +153,8 @@ En pleine nuit, la pause ouvre un mode photo : la mer s'arrête, la caméra tour
 ![Une photo prise dans la Mer de nuages](docs/photo.jpg)
 
 La partie reste dans le navigateur. Ouvert dans Claude, le jeu la fait suivre tout seul d'un appareil à l'autre : elle est rangée dans un document que seul le joueur peut lire. Partout ailleurs, pour la continuer sur un autre appareil, « Changer d'appareil », dans les réglages, la met dans un code à copier d'un côté et à coller de l'autre.
+
+L'écran du téléphone reste allumé pendant une nuit, même sans y toucher.
 
 Dans les réglages, « Mer tranquille » ralentit tout, et « Tout ouvrir » donne accès tout de suite aux mers, aux gardiens et aux modes. « Sons écrits » affiche ce qu'on entend en bas de l'écran, avec une flèche qui montre d'où ça vient : on peut jouer sans le son.
 
@@ -194,6 +200,8 @@ Ouvre ensuite http://localhost:8080.
 - `js/songs.js`, `js/veillee.js`, `js/orchestra.js`, `js/veilleeview.js`, `js/veilleeui.js` : « La Veillée », ses partitions, ses règles, son orchestre, son image et ses écrans. Tous les airs sont du domaine public.
 - `js/helm.js`, `js/channel.js`, `js/passages.js` : « À la barre », la conduite du bateau, le tracé du chenal, et ce que chaque mer sème dessus. `js/dayroute.js` : la traversée du jour. `js/encounters.js`, `js/encounterview.js` : les rencontres du large. `js/sleighride.js`, `js/rideview.js`, `js/rideui.js` : la nuit des six rennes. `js/crossing.js`, `js/helmview.js`, `js/helmui.js`, `js/helmaudio.js` : la partie, son image, ses écrans et ses sons.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
+- `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers.
+- `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.
 - `js/airs.js`, `js/boite.js` : « La boîte à musique », les règles d'un air composé (dont l'harmonie et le tirage au hasard), et ses écrans.
 - `js/discs.js`, `js/radio.js`, `js/reader.js` : « Radio-Port », les disques, l'écoute, et le lecteur qu'elle partage avec la boîte à musique.

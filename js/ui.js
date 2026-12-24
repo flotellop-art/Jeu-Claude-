@@ -32,6 +32,7 @@ import { VEILLEE_SCREENS } from './veilleeui.js';
 import { HELM_SCREENS } from './helmui.js';
 import { HAUL_SCREENS } from './haului.js';
 import { RIDE_SCREENS } from './rideui.js';
+import { LAMPARO_SCREENS } from './lamparoui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
 import { stars } from './bits.js';
@@ -146,14 +147,14 @@ export class UI {
     const left = n.remaining;
     if (n.trial) this.trialHud(n);
     if (n.helm) this.helmHud(n);
-    else if (!n.trial?.goal) this.set('nuit-reste', n.concert ? this.songTime(n) : n.tale ? this.taleTime(n.tale) : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
+    else if (!n.trial?.goal) this.set('nuit-reste', n.concert ? this.songTime(n) : n.lamparo ? this.tideTime(n.tale) : n.tale ? this.taleTime(n.tale) : n.plan.boss ? ({ tour: 'Abats la tour', ermitage: 'Vaincs l’Ermite', nuee: 'Fais-le pleuvoir', ver: 'Brûle ses anneaux', narcisse: 'Éclaire son reflet', minuit: 'Retiens ses aiguilles' }[n.plan.boss] ?? 'Vaincs la bête') : left > 1 ? `encore ${left} navires` : left ? 'dernier navire' : '');
     if (n.tide) this.tideHud(n.tide);
     if (rush) {
       this.set('score-val', minutes(rush.time + n.time));
       this.set('serie', '');
     } else if (!n.trial && !n.helm) {
       this.set('score-val', fmt(score + n.score));
-      this.set('serie', n.combo > 1 ? `série × ${n.combo}` : '');
+      this.set('serie', n.lamparo ? plural(n.count, 'poisson', 'poissons') : n.combo > 1 ? `série × ${n.combo}` : '');
     }
     if (this.last.lives !== n.lives) {
       const kids = $('lanternes').children;
@@ -179,9 +180,13 @@ export class UI {
       const b = $('btn-eclat');
       b.classList.toggle('pret', ready);
       b.style.setProperty('--plein', fill);
-      const em = b.querySelector('em');
-      em.hidden = n.flash < 2;
-      em.textContent = Math.floor(n.flash);
+    }
+    // La pastille : les coups qu'il reste, ou les poissons au-dessus du filet.
+    const pill = n.lamparo ? n.inside : n.flash < 2 ? 0 : Math.floor(n.flash);
+    if (this.last.pill !== pill) {
+      const em = $('btn-eclat').querySelector('em');
+      em.hidden = !pill;
+      em.textContent = this.last.pill = pill;
     }
     const boss = n.boss && n.boss.state !== 'dead';
     if ($('boss').hidden === !!boss) $('boss').hidden = !boss;
@@ -229,7 +234,8 @@ export class UI {
   // Cette nuit-là, ni lanternes, ni points, ni pouvoir. `story` : ses phrases, ou rien quand elle est finie.
   taleHud(story = null) {
     this.story = story;
-    document.body.classList.toggle('conte', !!story && !story.helm);
+    document.body.classList.toggle('conte', !!story && !story.helm && !story.fish);
+    document.body.classList.toggle('peche', !!story?.fish);
     document.body.classList.toggle('barre', !!story?.helm);
     document.body.classList.toggle('mains', !!story?.pair);
     clearTimeout(this.lineTimer);
@@ -545,7 +551,7 @@ export class UI {
       <div class="chiffres"><div><b>${fmt(t.runs)}</b><span>${many(t.runs, 'partie')}</span></div><div><b>${fmt(t.saved)}</b><span>${many(t.saved, 'navire sauvé')}</span></div><div><b>${fmt(t.kills)}</b><span>${many(t.kills, 'monstre chassé')}</span></div></div>
       <header><p>${got} ${many(got, 'exploit')} sur ${feats.length}</p></header>
       <div class="pile"><button class="fin" data-do="cabinet">${ICONS.eye}Cabinet de curiosités</button></div>
-      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}${papers ? `<button class="fin" data-do="kiosque">${ICONS.gazette}La Gazette</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button><button class="fin" data-do="radio">${ICONS.phono}Radio-Port</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}${familyOpen(data.seas) ? `<button class="fin" data-do="famille">${ICONS.famille}${FAMILY.name}</button>` : ''}</div>
+      <div class="pile rayons"><button class="fin" data-do="lettres">${ICONS.lettre}Lettres</button><button class="fin" data-do="merveilles">${ICONS.rose}Merveilles</button><button class="fin" data-do="grandes">${ICONS.plancton}Grandes nuits</button>${tourOpen(data.seas) ? `<button class="fin" data-do="trouvailles">${ICONS.sextant}Trouvailles</button>` : ''}${papers ? `<button class="fin" data-do="kiosque">${ICONS.gazette}La Gazette</button>` : ''}<button class="fin" data-do="registre">${ICONS.navire}Registre</button>${Object.keys(data.peche.book).length ? `<button class="fin" data-do="album" data-arg="carnet">${ICONS.poisson}Album de pêche</button>` : ''}<button class="fin" data-do="radio">${ICONS.phono}Radio-Port</button>${taleOpen(data.seas) ? `<button class="fin" data-do="conte">${ICONS.bougie}${TALE.name}</button>` : ''}${familyOpen(data.seas) ? `<button class="fin" data-do="famille">${ICONS.famille}${FAMILY.name}</button>` : ''}</div>
       ${got && got < feats.length ? `<nav class="sauts" aria-label="Exploits">${[['tous', 'Tous'], ['faits', `Réussis (${got})`], ['restants', `À faire (${feats.length - got})`]].map(([id, name]) => `<button data-do="exploits" data-arg="${id}" aria-pressed="${id === sort}">${name}</button>`).join('')}</nav>` : ''}
       <ul class="guide" id="exploits">${feats.filter((f) => sort === 'tous' || !!data.feats[f.id] === (sort === 'faits')).map((f) => `<li class="${data.feats[f.id] || sort === 'restants' ? '' : 'verrou'}">${ICONS[f.icon]}<p><b>${ended(f.name)}</b> ${f.text}</p></li>`).join('')}</ul>
       <div class="pile bas"><button class="gros" data-do="retour" data-retour>Retour</button></div></section>`);
@@ -560,7 +566,7 @@ export class UI {
   }
 
   // `waiting` : les défis reçus, pas encore relevés.
-  trials({ trials, seas, rush, songs }, sea, waiting) {
+  trials({ trials, seas, rush, songs, peche }, sea, waiting) {
     const card = (t) => {
       if (t.duel && !duelOpen(trials, seas, t.sea)) return `<li class="ferme"><b>${t.name}</b><small>${DUEL_STARS} étoiles ici, ou sept nuits tenues, pour le défier</small></li>`;
       return `<li><button data-do="epreuve" data-arg="${t.id}"><b>${t.name}</b>${stars(trials[t.id]?.stars ?? 0)}</button></li>`;
@@ -568,7 +574,7 @@ export class UI {
     const part = (id) => `<section id="mer-${id}"><h3>${SEAS[id].name}</h3>${isOpen(id, seas) ? `<ul class="epreuves">${trialsOf(id).map(card).join('')}</ul>` : '<p class="ferme">Ses épreuves s’ouvrent avec la mer.</p>'}</section>`;
     this.show('panneau', `<section class="carte"><header><h2>Épreuves</h2><p>Une minute, une règle. ${plural(starsIn(trials), 'étoile', 'étoiles')} sur ${TOP_STARS}.</p></header>
       ${canCarry() ? this.challengeCard(waiting) : ''}
-      ${this.songCard(songs)}
+      <div class="cote">${this.songCard(songs)}${this.fishCard(peche)}</div>
       ${this.rushCard(rush, rushOpen(seas))}
       ${this.jumps(SEA_IDS.filter((id) => isOpen(id, seas)).map((id) => [`mer-${id}`, SEAS[id].name, ICONS[SEAS[id].boss]]))}
       ${SEA_IDS.map(part).join('')}
@@ -1132,19 +1138,19 @@ export class UI {
     return !!$('ecran').querySelector('[data-do="continuer-nuit"]');
   }
 
-  pause({ settings, owned, sea, turned, trial, tale, song, helm, rush, tour }) {
-    const again = song ? 'cet air' : helm?.ride ? 'la tournée' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
+  pause({ settings, owned, sea, turned, trial, tale, song, helm, fish, rush, tour }) {
+    const again = song ? 'cet air' : fish ? 'la marée' : helm?.ride ? 'la tournée' : helm ? 'la traversée' : tale || trial?.drawn ? 'cette nuit' : trial ? 'l’épreuve' : rush ? 'ce duel' : 'la nuit';
     $('conseil').classList.remove('vu');
     this.show('panneau', `<section class="carte etroite"><header><h2>Pause</h2></header>
       ${turned ? `<header><p>L’écran a tourné. Recommence ${again} pour retrouver une mer à sa taille.</p></header>` : ''}
       <div class="pile">${turned ? `<button class="gros" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="${turned ? 'fin' : 'gros'}" data-do="continuer-nuit">Reprendre</button>
-      ${(trial || song || (helm && !helm.haul)) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
+      ${(trial || song || fish || (helm && !helm.haul)) && !turned ? `<button class="fin" data-do="refaire-nuit">Recommencer ${again}</button>` : ''}
       <button class="fin" data-do="viseur">Mode photo</button></div>
       ${this.toggles(settings)}
       ${tour ? this.findList({ tour }) : ''}${helm?.haul || helm?.route ? this.haulParts(helm.haul ?? helm.route) : ''}${this.ownedList(owned, sea)}
       <div class="pile"><button class="fin" data-do="guide">Comment jouer</button>
-      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
+      ${song?.own ? '<button class="fin" data-do="boite-revoir">Revenir à la boîte à musique</button>' : ''}${song ? '<button class="fin" data-do="veillee">Tous les airs</button>' : ''}${fish ? '<button class="fin" data-do="lamparo">Choisir une autre mer</button>' : ''}${helm && !helm.ride ? `<button class="fin" data-do="traversees">${helm.haul ? 'Garder le voyage pour plus tard' : 'Toutes les traversées'}</button>` : ''}${trial ? `<button class="fin" data-do="${trial.drawn ? 'plan-revoir' : 'epreuves'}">${trial.drawn ? 'Revenir à la carte' : 'Toutes les épreuves'}</button>` : ''}<button class="fin" data-do="titre">Quitter vers l’accueil</button></div></section>`);
     this.bindToggles();
   }
 
@@ -1239,4 +1245,4 @@ export class UI {
   }
 }
 
-Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS);
+Object.assign(UI.prototype, TOUR_SCREENS, WORLD_SCREENS, VEILLEE_SCREENS, RIVAL_SCREENS, ART_SCREENS, HELM_SCREENS, HAUL_SCREENS, RIDE_SCREENS, LAMPARO_SCREENS);

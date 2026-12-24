@@ -11,6 +11,7 @@ import { SPECIALS } from './specials.js';
 import { RETOUR, stepPost, talePlan } from './epilogue.js';
 import { FAMILLE, familyPlan } from './family.js';
 import { VEILLEE, veilleePlan } from './veillee.js';
+import { LAMPARO, lamparoPlan } from './lamparo.js';
 import { HELM, helmPlan } from './helm.js';
 import { edgeAt, trialPlan, verdict } from './trials.js';
 import { charm, looming, makeBells, makeRoofs, makeTide, stepBells, stepTide } from './tides.js';
@@ -37,14 +38,15 @@ const IDLE = { held: false };
 const FROST_TIME = 10; // secondes avant qu'un navire gelé coule
 
 // Les nuits où rien ne se perd : leur programme, puis leurs règles.
-const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM] };
+const STORIES = { retour: [talePlan, RETOUR], famille: [familyPlan, FAMILLE], chant: [veilleePlan, VEILLEE], barre: [helmPlan, HELM], lamparo: [lamparoPlan, LAMPARO] };
 
 export class Night {
-  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, helm = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
-    this.plan = tale ? STORIES[tale][0](concert ?? helm) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
+  constructor({ seed, night, sea = 'cap', keeper = 'rosalie', art = false, mods, lives, combo = 0, flash = 1, letter = false, noel = false, odd = null, twist = null, duo = false, trial = null, tale = '', concert = null, helm = null, lamparo = null, maxLives = KEEPERS[keeper].lives ?? MAX_LIVES, bounds }) {
+    this.plan = tale ? STORIES[tale][0](concert ?? helm ?? lamparo) : trial ? trialPlan(trial) : nightPlan(seed, night, sea, twist, duo);
     this.trial = trial; // l'épreuve en cours, avec sa règle à part
     this.concert = concert; // l'air de la Veillée, et son allure
     this.helm = helm; // la traversée, quand on est à la barre
+    this.lamparo = lamparo; // la pêche à la lumière : sa mer, et qui peut venir
     this.tally = 0; // ce que l'épreuve demande de compter
     this.oil = trial?.oil ?? Infinity; // secondes de lumière
     this.wick = 1; // flamme de la chandelle
@@ -445,6 +447,8 @@ export class Night {
       b.r += clamp((r - b.r) * Math.min(1, dt * 14), -150 * dt, 150 * dt);
     } else if (this.out > 0.5) {
       // Lampe éteinte : il ne reste que la main du gardien.
+    } else if (this.special?.steady) {
+      b.held = true; // à la pêche, la lampe reste où on l'a laissée
     } else {
       // Sans consigne, le phare balaie l'horizon.
       b.a = wrap(b.a + 0.55 * dt);
@@ -494,6 +498,7 @@ export class Night {
 
   // Le pouvoir du gardien. Il ne coûte rien s'il n'a servi à rien.
   usePower() {
+    if (this.special?.press) return this.special.press(this);
     if (this.flash < 1 || this.busy) return;
     if (this.keeper.use(this) === false) return this.emit('refus');
     this.flash -= 1;

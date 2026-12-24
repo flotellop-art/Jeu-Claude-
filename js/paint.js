@@ -2,6 +2,7 @@
 // Elles se gagnent en jouant et ne changent rien aux règles.
 import { TALE_SEAS } from './seas.js';
 import { HERD_IDS } from './sleighride.js';
+import { FISH } from './fishbook.js';
 
 const CREAM = '#f3ead6';
 const got = (data, id) => !!data.feats[id];
@@ -16,6 +17,8 @@ const COUNTS = {
   sillages: (d) => wakes(d).reduce((n, stars) => n + stars, 0),
   ports: (d) => Math.max(d.haul.best, d.tandem.best),
   jours: (d) => d.route.days,
+  espèces: (d) => Object.keys(d.peche.book).length,
+  rois: (d) => FISH.filter((f) => f.kind === 'roi' && d.peche.book[f.id]).length,
   rennes: (d) => HERD_IDS.filter((id) => d.noel.herd[id]).length,
   maîtres: (d) => TALE_SEAS.filter((id) => d.seas[id].won > 0).length,
 };
@@ -38,6 +41,7 @@ export const COATS = [
   { id: 'cardinale', name: 'Cardinale', text: 'Noir et jaune, comme les bouées d’Ursule. La brume le respecte.', need: 'tournee', how: 'Mène une Tournée jusqu’au bout.', draw: 'anneaux', rows: 5, colors: ['#ffc93c', '#262a33'], cap: ['#1b1f27', '#262a33', '#ffc93c'] },
   { id: 'bernique', name: 'La Bernique', text: 'Le vert de sa coque et le rouge de sa timonerie. Ursule a rendu le pinceau, presque propre.', need: ['traversées', 3], how: 'À la barre, rentre au port par trois chenaux différents.', draw: 'bandes', colors: ['#1f5a5e', '#f3ead6', '#1f5a5e', '#f3ead6', '#d6433a'], cap: ['#7c2520', '#d6433a', '#f3ead6'] },
   { id: 'longcours', name: 'Grand large', text: 'Une vague par port. Vues de près, elles sont peintes par quelqu’un qui avait le mal de mer.', need: ['ports', 5], how: 'Au long cours, atteins cinq ports avec la même coque.', draw: 'vagues', colors: ['#fdf6e4', '#1b3f6b', '#3fb0ae'], cap: ['#10263c', '#e0a33a', '#f6efdc'] },
+  { id: 'ecailles', name: 'Écailles', text: 'Neuf cents, posées une par une. Par temps humide, elle sent encore un peu.', need: ['espèces', 20], how: 'Au lamparo, range vingt trouvailles dans l’album.', draw: 'ecailles', colors: ['#2c6f8c', '#dff0ee', '#f2b544'], cap: ['#173c50', '#f2b544', '#d9982f'] },
   { id: 'encre', name: 'Encre et étoiles', text: 'La nuit du retour, peinte de mémoire.', need: 'retour', how: 'Vis la nuit du retour.', draw: 'etoiles', colors: ['#16264f', '#22407a'], cap: ['#101c3c', '#2c4f92', '#f2cd72'] },
   { id: 'canard', name: 'Canard de bain', text: 'Il flotte très bien. Personne n’a demandé pourquoi un phare devait flotter.', need: 'canard', how: 'Mène le canard géant jusqu’au port.', draw: 'uni', colors: ['#ffc62e', '#f2702c'], cap: ['#c24f18', '#f2702c', '#ffd95c'] },
   { id: 'beautemps', name: 'Beau temps', text: 'Un bout de ciel bleu qu’on garde pour les jours de brume.', need: 'nuee', how: 'Dans la Mer de nuages, fais pleuvoir Barbe-d’Orage.', draw: 'nuages', colors: ['#bfe3f2', '#4f9fd0', '#ffffff'], cap: ['#2f6fa0', '#fff6e2', '#f2b53c'] },
@@ -55,6 +59,7 @@ export const LIGHTS = [
   { id: 'lilas', name: 'Lilas', text: 'Personne n’a jamais vu un kraken résister au lilas. Personne n’a vérifié.', need: ['merveilles', 5], how: 'Découvre cinq merveilles.', color: [0.9, 0.76, 1.08] },
   { id: 'chenal', name: 'Feu de chenal', text: 'Verte d’un côté, rouge de l’autre. Au milieu, on passe.', need: ['sillages', 16], how: 'Gagne seize étoiles à la barre.', color: [0.72, 1.04, 0.78], tour: [[0.66, 1.06, 0.74], [1, 0.95, 0.8], [1.1, 0.7, 0.62], [1, 0.95, 0.8]] },
   { id: 'tropiques', name: 'Tropiques', text: 'Rapportée du bout du voyage, dans une bouteille. Elle sent un peu la mangue.', need: ['ports', 9], how: 'Au long cours, fais le tour du monde : neuf ports avec la même coque.', color: [0.7, 1.04, 1], tour: [[0.6, 1.04, 1.02], [1.06, 0.94, 0.62], [1.1, 0.72, 0.78], [0.86, 0.8, 1.08]] },
+  { id: 'acetylene', name: 'Lampe de barque', text: 'Jaune comme une lampe au bout d’une perche. Les sardines la trouvent irrésistible. Elles ne sont pas difficiles.', need: ['rois', 3], how: 'Au lamparo, prends trois rois.', color: [1.1, 0.9, 0.6] },
   { id: 'matin', name: 'Petit matin', text: 'Rose, puis or, puis blanche. Ensuite, on éteint et on va dormir.', need: ['jours', 5], how: 'Rentre au port par la traversée du jour, cinq jours différents.', color: [1.08, 0.86, 0.78], tour: [[1.1, 0.74, 0.76], [1.1, 0.9, 0.62], [1.02, 0.98, 0.9], [1.06, 0.84, 0.86]] },
   { id: 'aurore', name: 'Aurore', text: 'Elle change de couleur sans prévenir, comme les vraies.', need: ['étoiles', 60], how: 'Gagne soixante étoiles dans les épreuves.', color: [0.8, 1, 0.92], tour: [[0.68, 1.04, 0.86], [0.8, 0.86, 1.08], [0.98, 0.76, 1.02], [1.08, 0.8, 0.7], [1, 0.96, 0.72]] },
 ];
@@ -103,6 +108,7 @@ export function swatch(p, sea) {
     case 'rayures': return `repeating-linear-gradient(90deg, ${a} 0 6px, ${b} 6px 12px)`;
     case 'losanges': return `conic-gradient(from 45deg, ${p.colors[1]} 25%, ${p.colors[2]} 0 50%, ${p.colors[3]} 0 75%, ${p.colors[4]} 0)`;
     case 'guirlande': return `radial-gradient(circle at 30% 34%, #ffd45e 0 4px, #0000 5px), radial-gradient(circle at 68% 48%, #ff6a5a 0 4px, #0000 5px), radial-gradient(circle at 38% 72%, #8fe0ff 0 4px, #0000 5px), ${a}`;
+    case 'ecailles': return `radial-gradient(circle at 50% 0, ${a} 0 5px, #ffffff66 6px, #0000 7px) 0 0 / 14px 9px, linear-gradient(${a}, ${b})`;
     case 'etoiles': return `radial-gradient(circle at 30% 32%, #fff3c4 0 2px, #0000 3px), radial-gradient(circle at 66% 28%, #fff3c4 0 3px, #0000 4px), radial-gradient(circle at 52% 66%, #fff3c4 0 2px, #0000 3px), linear-gradient(${a}, ${b})`;
     case 'nuages': return `radial-gradient(ellipse at 36% 40%, #fff 0 20%, #0000 22%), radial-gradient(ellipse at 56% 44%, #fff 0 15%, #0000 17%), radial-gradient(ellipse at 70% 74%, #fff 0 13%, #0000 15%), linear-gradient(${b}, ${a})`;
     case 'zellige': return `conic-gradient(from 45deg at 50% 50%, ${b} 25%, ${p.colors[2]} 0 50%, ${b} 0 75%, ${p.colors[3]} 0) 0 0 / 16px 16px, ${a}`;

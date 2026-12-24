@@ -293,6 +293,8 @@ function tower(b, y0, h, R, bands, coat) {
   if (draw === 'houppelande') return skin(18, 20, (k, i) => (k < 2 || k > 15 ? colors[1] : k === 7 || k === 8 ? colors[i > 2 && i < 7 ? 3 : 2] : i === 4 || i === 5 ? colors[1] : colors[0]), { swell: 0.004 });
   // Chaque losange tient sur deux rangs, autour de l'arête du milieu.
   if (draw === 'losanges') return skin(12, 12, (k, i, up) => colors[(k + up) % 2 ? 0 : 1 + ((i + (k + up) / 2) % 4)], { stagger: 0.5 });
+  // Des écailles en quinconce : sombres sur le dos, claires sur le ventre, avec un reflet de loin en loin.
+  if (draw === 'ecailles') return skin(20, 18, (k, i, up) => ((k + up) * 5 + i * 7) % 23 === 0 ? colors[2] : shade(mix(colors[1], colors[0], Math.min(1, (k + up) / 13)), (k + up + i * 2) % 3 ? 1 : 0.84), { stagger: 0.5 });
   if (draw === 'nuages') {
     // Le bleu pâlit en descendant ; chaque nuage est fait de trois bosses posées sur une base plate.
     skin(14, 16, (k) => mix(colors[0], colors[1], k / 13));

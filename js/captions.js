@@ -102,10 +102,13 @@ const WORDS = {
   geant: [3, 'Trois cornes graves : un géant'], sillage: [2, 'L’eau gronde, des bravos'], fusee: [2, 'Une fusée de détresse siffle'], repeche: [2, 'Quelqu’un grimpe à bord'], tantpis: [1, 'Un radeau s’éloigne'],
   geyser: [2, 'Une baleine souffle et chante'], merci: [2, 'La baleine chante et plonge'], filou: [2, 'Des pas de loup'], rattrape: [2, 'Coup de sifflet : pincé !'], echappe: [1, 'Un moteur s’enfuit'],
   bouee: [1, (e, n) => (n?.helm?.ride ? 'Un paquet dans la cheminée' : 'La bouée sonne')], ratee: [1, 'Une cloche s’éloigne'], appel: [2, (e, n) => (n?.helm?.ride ? 'Coup de corne du traîneau' : 'Coup de corne de la Bernique')], quai: [2, (e, n) => (n?.helm?.ride ? 'Le traîneau se pose' : 'On accroche les amarres')], sabots: [2, 'Des grelots, par là'], attele: [2, 'Un renne s’ébroue'], sentinelle: [2, 'La lampe grince : elle s’en va'], rafale: [3, 'Une rafale de côté'], radoub: [2, 'Trois coups de marteau'], amorti: [2, 'Boing : ça n’a pas cogné'],
+  // Le lamparo
+  banc: [1, (e) => ({ roi: 'Un grondement royal', rare: 'Trois tintements : un rare' }[e.kind] ?? 'Des bulles')], hisse: [1, 'Le treuil grince'], filet: [2, (e) => (e.count > 9 ? 'Une cascade de notes' : e.count ? 'L’eau ruisselle, ça frétille' : 'Le filet remonte vide')], plouf: [1, 'Le filet retombe'],
+  phoque: [3, 'Ork, ork ! Un phoque'], gloup: [2, 'Gloup'], ouste: [2, 'Le phoque proteste et s’en va'], maree: [2, 'La cloche du port'],
   ceinture: [2, 'Le liège craque, la coque tient'], dechire: [2, 'Le filet se déchire'], repris: [2, 'L’épave remonte'],
 };
 // Trop menus ou déjà écrits en grand à l'écran.
-export const UNSAID = ['plancton', 'eclot', 'toit', 'fin', 'compte', 'mesure', 'chante'];
+export const UNSAID = ['plancton', 'eclot', 'toit', 'fin', 'compte', 'mesure', 'chante', 'croise', 'mord', 'cabriole'];
 
 export function captionOf(e, night) {
   const [rank, words] = WORDS[e.type] ?? [0, null];

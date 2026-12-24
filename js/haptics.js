@@ -4,6 +4,7 @@ const PULSES = {
   grogne: [20, 30, 20], reveil: [30, 30, 30, 30, 30, 30, 60], songe: [15, 60, 15], vu: 16, surface: [25, 40, 50], torpille: [12, 90, 60], ovation: [12, 25, 12, 25, 12, 25, 30],
   bercail: 14, troupeau: [12, 30, 12, 30, 12, 30, 40], fievre: [15, 25, 15, 25, 40], montre: 12, lampe: 18, fausse: [40, 40, 40], bonsoir: [15, 30, 15, 30, 15, 30, 50],
   livre: [15, 40, 15, 40, 30], corde: 14, coffre: [20, 40, 50], griffe: [10, 20, 10, 20, 10],
+  hisse: 14, filet: [18, 30, 24], phoque: [20, 50, 20], gloup: 30, ouste: [14, 30, 14, 30, 30], maree: [15, 90, 15],
   port: 12, justesse: 20, cadeau: 14, lettre: 20, caisse: 20, rescape: [15, 60, 15],
   brule: 24, eclat: 30, harpon: 34, ceinture: [30, 30, 14], dechire: 45, repris: [14, 40, 30], decharge: 34, 'feu-artifice': [18, 40, 18, 40, 18],
   foudre: 40, fracas: 70, impact: 45, abat: 45,

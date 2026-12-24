@@ -170,6 +170,7 @@ export function makeRadio(app) {
   return {
     actions,
     get still() { return Boolean(on?.still); },
+    get playing() { return Boolean(on && !on.still); },
     back() {
       if (app.mode !== 'radio') return false;
       if (view === 'mer') actions.disques();

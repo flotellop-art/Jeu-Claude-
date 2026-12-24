@@ -73,7 +73,6 @@ export class World {
     this.quality = Math.min(2, globalThis.devicePixelRatio || 1);
     this.insets = { top: 60, bottom: 20 };
     this.view = 0; // 0 : écran titre, 1 : jeu
-    this.pulse = 0; // la lampe suit la musique, quand on écoute la radio
     this.pulse = 0; // de 0 à 1 : la lampe suit la musique de Radio-Port
     this.rig = []; // les pièces montées sur la Bernique : voir rigging.js
     this.follower = null; // et où passait le bateau, dans une traversée : voir helmview.js

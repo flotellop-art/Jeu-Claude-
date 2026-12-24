@@ -546,8 +546,16 @@ uniform float uBend, uFlap, uFlip;
 uniform sampler2D uTrail;
 uniform vec2 uFieldSize;
 #endif
+#ifdef FISH
+attribute vec2 fish;           // x : où en est la nage, y : ce qu'il brille
+#endif
 void main() {
   vec3 p = position;
+  #ifdef FISH
+    // La tête suit sa route, la queue bat.
+    float free = smoothstep(0.7, -1.2, p.x);
+    p.z += sin(fish.x + p.x * 2.1) * 0.34 * free;
+  #endif
   #ifdef TENTACLE
     float t = bend.x;
     float a = bend.y;
@@ -583,10 +591,18 @@ void main() {
     p.y += sin(uTime * 4.0 - p.x * 0.9) * 0.35 * bend.x;
     p.z += sin(uTime * 5.0 - p.x * 1.1) * 0.45 * bend.x;
   #endif
-  vec4 w = modelMatrix * vec4(p, 1.0);
+  #ifdef USE_INSTANCING
+    vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
+  #else
+    vec4 w = modelMatrix * vec4(p, 1.0);
+  #endif
   vW = vec3(w.x, w.y * uFlip, w.z);
   vCol = color;
-  vGlow = glow;
+  #ifdef FISH
+    vGlow = max(glow, fish.y);
+  #else
+    vGlow = glow;
+  #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -614,6 +630,9 @@ void main() {
   col += base * beam * L * dl * 1.12;
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
   col += beam * rim * L * 0.22;
+#ifdef FISH
+  col = mix(col, vCol * (0.3 + 0.55 * top), 0.8 * clamp(L, 0.0, 1.0)); // dans le rond, un poisson garde ses couleurs au lieu de blanchir
+#endif
   vec3 sunDir = normalize(vec3(0.5, 0.45, -0.75));
   vec3 day = base * (vec3(0.55, 0.55, 0.62) + uSunCol * 0.75 * max(dot(N, sunDir), 0.0));
   col = mix(col, day, uDawn * 0.9);

@@ -17,7 +17,7 @@ test('rien au début, puis une proposition qui change selon les jours', () => {
 });
 
 test('ce qui a été essayé n’est plus proposé', () => {
-  const data = complete({ totals: { runs: 9 }, trials: { trois: { stars: 1 } }, songs: { clair: { doux: 1 } }, helm: { cap: { stars: 1 } }, pair: { cap: { stars: 1 } }, haul: { best: 1 }, route: { day: '2026-12-24' }, daily: { best: 10 }, airs: [drawAir(1)] });
+  const data = complete({ totals: { runs: 9 }, trials: { trois: { stars: 1 } }, songs: { clair: { doux: 1 } }, helm: { cap: { stars: 1 } }, pair: { cap: { stars: 1 } }, haul: { best: 1 }, route: { day: '2026-12-24' }, daily: { best: 10 }, airs: [drawAir(1)], peche: { book: { sardine: { n: 1, cm: 16 } } } });
   data.plans = [{}];
   data.paint.coat = 'rouge';
   data.seen.radio = true;
@@ -25,6 +25,6 @@ test('ce qui a été essayé n’est plus proposé', () => {
 });
 
 test('chaque proposition mène à un bouton qui existe', () => {
-  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'radio'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'radio'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const n of NUDGES) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
 });

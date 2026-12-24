@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-dd666ec62294';
+const CACHE = 'le-phare-346186c983f4';
 const FILES = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const FILES = [
   'js/atelier.js',
   'js/atlas.js',
   'js/audio.js',
+  'js/awake.js',
   'js/ball.js',
   'js/beasts.js',
   'js/bestiary.js',
@@ -33,6 +34,7 @@ const FILES = [
   'js/cloud.js',
   'js/creatures.js',
   'js/crossing.js',
+  'js/crowd.js',
   'js/crystal.js',
   'js/dayroute.js',
   'js/decor.js',
@@ -53,6 +55,10 @@ const FILES = [
   'js/festive.js',
   'js/field.js',
   'js/film.js',
+  'js/fishart.js',
+  'js/fishbook.js',
+  'js/fishing.js',
+  'js/fishmodels.js',
   'js/fleet.js',
   'js/fx.js',
   'js/galas.js',
@@ -74,6 +80,10 @@ const FILES = [
   'js/helmview.js',
   'js/icons.js',
   'js/keepers.js',
+  'js/lamparo.js',
+  'js/lamparoaudio.js',
+  'js/lamparoui.js',
+  'js/lamparoview.js',
   'js/letters.js',
   'js/looks.js',
   'js/main.js',

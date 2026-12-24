@@ -2,6 +2,7 @@
 import { playBow, playLantern, playMeasure } from './orchestra.js';
 import { THEMES, SCENES } from './themes.js';
 import { HELM_SOUNDS, engine } from './helmaudio.js';
+import { LAMPARO_SOUNDS } from './lamparoaudio.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const EARSHOT = 34; // au-delà, un son vient tout à fait du côté
@@ -1418,6 +1419,7 @@ export class Sound {
     const t = this.ctx.currentTime;
     if (this.oddEvent(e, t, night)) return;
     if (night?.helm && HELM_SOUNDS[e.type]) return HELM_SOUNDS[e.type](this, t, e, night);
+    if (night?.lamparo && LAMPARO_SOUNDS[e.type]) return LAMPARO_SOUNDS[e.type](this, t, e);
     const scale = [74, 77, 79, 81, 84, 86, 89, 91];
     switch (e.type) {
       case 'port': {
