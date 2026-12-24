@@ -216,7 +216,7 @@ const DRAW = {
         // Au galop : un petit bond à chaque foulée, et la poussière derrière.
         const stride = (t * 1.9 + d.id * 0.31) * Math.PI;
         const hop = Math.abs(Math.sin(stride));
-        m.position.set(d.x, waveAt(d.x, d.y, t) + 0.25 + hop * 1.1, d.y);
+        m.position.set(d.x, waveAt(d.x, d.y, t) + 0.25 + hop * (1.1 + 2.4 * (d.joy ?? 0)), d.y);
         m.rotation.set(0, -d.h, Math.cos(stride) * Math.sign(Math.sin(stride)) * 0.32);
         m.scale.setScalar(1.3);
         w.drawWake({ ...d, state: 'sail' }, k, dt);
@@ -292,8 +292,7 @@ const HIGH = new Proxy({ barque: 6.6, voilier: 10.6, cargo: 7.6, paquebot: 9, br
 
 export function drawOdd(w, night, dt) {
   for (const o of w.odd.values()) o.used = false;
-  const o = night.odd;
-  if (o) DRAW[o.type](w, night, o, dt);
+  for (const o of night.odds ?? (night.odd ? [night.odd] : [])) DRAW[o.type](w, night, o, dt); // en balade, il en passe plusieurs
   drawErrand(w, night, dt, part, HIGH);
   for (const [key, k] of w.odd) if (!k.used) {
     w.drop(k);

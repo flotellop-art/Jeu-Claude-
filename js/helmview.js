@@ -58,13 +58,15 @@ function berniqueModel(parts = []) {
   // La cheminée, qui fume
   b.box(-0.2, 3.8, 0.75, 0.55, 1.0, 0.55, '#33454d');
   b.box(-0.2, 4.45, 0.75, 0.6, 0.24, 0.6, '#d6433a');
-  // Le mât, la flèche de la grue et son crochet
-  b.pole(2.3, 1.4, 0, 4.6, 0.13, '#7a5a3c');
-  b.quad([2.3, 5.7, -0.09], [2.3, 5.7, 0.09], [4.7, 4.4, 0.09], [4.7, 4.4, -0.09], '#d9a24a');
-  b.quad([2.3, 5.7, 0.09], [2.3, 5.7, -0.09], [4.7, 4.4, -0.09], [4.7, 4.4, 0.09], '#d9a24a');
-  b.box(4.65, 3.6, 0, 0.05, 0.8, 0.05, '#33454d');
-  b.box(2.3, 6.0, 0, 0.55, 0.6, 0.55, '#ffe08a', { glow: 1 });
-  b.box(2.3, 6.6, 0, 0.7, 0.2, 0.7, '#33454d', { top: 0.3 });
+  // Le mât, la flèche de la grue et son crochet. En balade, on les laisse à quai : ils gâcheraient la vue.
+  if (!parts.includes('balade')) {
+    b.pole(2.3, 1.4, 0, 4.6, 0.13, '#7a5a3c');
+    b.quad([2.3, 5.7, -0.09], [2.3, 5.7, 0.09], [4.7, 4.4, 0.09], [4.7, 4.4, -0.09], '#d9a24a');
+    b.quad([2.3, 5.7, 0.09], [2.3, 5.7, -0.09], [4.7, 4.4, -0.09], [4.7, 4.4, 0.09], '#d9a24a');
+    b.box(4.65, 3.6, 0, 0.05, 0.8, 0.05, '#33454d');
+    b.box(2.3, 6.0, 0, 0.55, 0.6, 0.55, '#ffe08a', { glow: 1 });
+    b.box(2.3, 6.6, 0, 0.7, 0.2, 0.7, '#33454d', { top: 0.3 });
+  }
   // Le pont arrière : un rouleau de corde, une caisse, et trois bouées de rechange
   b.lathe(-3.3, 0.85, [{ y: 1.4, r: 0.62, color: '#d9b27a' }, { y: 1.75, r: 0.62, color: '#c39a6b' }, { y: 1.76, r: 0.3, color: '#8a6446' }], 9);
   b.box(-2.7, 1.4, -0.95, 1.0, 0.7, 0.9, '#a87842', { topColor: '#c79a62' });
@@ -84,6 +86,8 @@ const DRESSED = {
   ciel: (parts) => join(berniqueModel(parts), bunches([[-3.5, -3.3, 3.2, 1.9], [-3.3, 3.5, 3.9, 1.9], [2.3, -3.5, 4.3, 1.9], [2.6, 3.3, 3.5, 1.9]])),
   sable: (parts) => trailer(berniqueModel(parts), 2.9, 2.0, 1.0),
 };
+// Sans ses ballons ni ses roues, pour qui se tient dessus.
+export const berniqueBare = (w) => w.model('bernique-balade', () => berniqueModel(['balade']));
 export const berniqueOf = (w, parts = w.rig) => w.model(`bernique-${DRESSED[w.seaId] ? w.seaId : 'mer'}${parts.map((id) => `-${id}`).join('')}`, () => (DRESSED[w.seaId] ?? berniqueModel)(parts));
 
 // Une bouée du chenal : un flotteur rayé, une cage, une lampe.
@@ -99,6 +103,26 @@ function buoyModel(lit) {
   return b.build();
 }
 
+// La mer se resserre autour d'un bateau : les mailles fines le suivent, le ciel et la brume aussi.
+export function seaAround(w, x, y, reach) {
+  w.helm.sea ??= closeSea();
+  if (w.sea.geometry !== w.helm.sea) {
+    w.wideSea = w.sea.geometry;
+    w.sea.geometry = w.helm.sea;
+  }
+  // Elle avance de deux mailles à la fois : les facettes, elles, ne bougent pas.
+  const snap = (v) => Math.round(v / (CELL * 2)) * CELL * 2;
+  w.sea.position.set(snap(x), 0, snap(y));
+  w.sky.position.set(x, 0, y);
+  w.mist.position.set(x, 0, y);
+  w.seaU.uHere.value.set(x, y, reach);
+}
+export function seaBack(w) {
+  if (w.sea.geometry === w.helm.sea) w.sea.geometry = w.wideSea;
+  for (const m of [w.sea, w.sky, w.mist]) m.position.set(0, 0, 0);
+  w.seaU.uHere.value.set(0, 0, 176);
+}
+
 export const newHelm = () => ({ buoys: new Map(), chase: null, sea: null, echo: null });
 export function clearHelm(w) {
   for (const o of w.helm.buoys.values()) w.drop(o);
@@ -108,26 +132,14 @@ export function clearHelm(w) {
   w.helm.echo = null;
   if (!w.helm.chase) return;
   w.helm.chase = null;
-  w.sea.geometry = w.wideSea;
-  for (const m of [w.sea, w.sky, w.mist]) m.position.set(0, 0, 0);
-  w.seaU.uHere.value.set(0, 0, 176);
+  seaBack(w);
 }
 
 export function drawHelm(w, night, dt) {
   const { helm } = night;
   const { ship } = helm;
   const t = w.time;
-  w.helm.sea ??= closeSea();
-  if (w.sea.geometry !== w.helm.sea) {
-    w.wideSea = w.sea.geometry;
-    w.sea.geometry = w.helm.sea;
-  }
-  // La mer avance de deux mailles à la fois : les facettes, elles, ne bougent pas.
-  const snap = (v) => Math.round(v / (CELL * 2)) * CELL * 2;
-  w.sea.position.set(snap(ship.x), 0, snap(ship.y));
-  w.sky.position.set(ship.x, 0, ship.y);
-  w.mist.position.set(ship.x, 0, ship.y);
-  w.seaU.uHere.value.set(ship.x, ship.y, helm.path.length + 300);
+  seaAround(w, ship.x, ship.y, helm.path.length + 300);
   for (const r of night.reefs) w.reefs.get(r.id).mesh.visible = Math.abs(r.y - ship.y) < FAR;
 
   if (helm.ride) drawRide(w, night, dt);

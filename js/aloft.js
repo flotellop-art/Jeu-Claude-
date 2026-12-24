@@ -194,14 +194,14 @@ export const NUEE = {
     // Il regarde vers nous, et tourne un peu la tête vers ce qu'il vise.
     const at = b.state === 'charge' ? Math.atan2(b.aim.y - b.y, b.aim.x - b.x) : b.state === 'souffle' ? b.look : Math.PI / 2;
     const face = Math.PI / 2 + Math.max(-0.75, Math.min(0.75, Math.atan2(Math.sin(at - Math.PI / 2), Math.cos(at - Math.PI / 2)))) * 0.8;
-    o.face = (o.face ?? face) + (face - (o.face ?? face)) * Math.min(1, dt * 4);
+    o.face = b.toward ?? (o.face ?? face) + (face - (o.face ?? face)) * Math.min(1, dt * 4);
     const size = 0.92 * (1 - 0.95 * o.sink) * (1 + 0.05 * o.puffed + 0.015 * Math.sin(t * 2.1));
     const y = 4 + Math.sin(t * 0.9) * 0.5 - o.sink * 3 + (b.state === 'charge' ? Math.sin(t * 40) * 0.12 * o.charge : 0);
     const left = clamp01(b.hp / b.maxHp);
     for (const m of o.parts) {
       m.rotation.order = 'YXZ';
       m.position.set(b.x, y, b.y);
-      m.rotation.set(b.state === 'stun' ? Math.sin(t * 2.4) * 0.12 : 0, -o.face, 0.62);
+      m.rotation.set(b.state === 'stun' ? Math.sin(t * 2.4) * 0.12 : 0, -o.face, b.toward === undefined ? 0.62 : 0.06);
       m.scale.setScalar(size);
       m.visible = o.sink < 0.96;
       m.material.uniforms.uHurt.value = b.state === 'stun' ? 0.12 + (b.lit ? 0.35 + 0.2 * Math.sin(t * 30) : 0) : 0;

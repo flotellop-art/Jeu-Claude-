@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-32ac01c944ef';
+const CACHE = 'le-phare-d0f4bcdee4b2';
 const FILES = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FILES = [
   'icons/phare-192.png',
   'icons/phare-512.png',
   'js/airs.js',
+  'js/album.js',
   'js/almanac.js',
   'js/almanacart.js',
   'js/almanacui.js',
@@ -146,6 +147,10 @@ const FILES = [
   'js/rivals.js',
   'js/rng.js',
   'js/rush.js',
+  'js/safari.js',
+  'js/safariaudio.js',
+  'js/safariui.js',
+  'js/safariview.js',
   'js/sandview.js',
   'js/save.js',
   'js/scene.js',
@@ -159,6 +164,7 @@ const FILES = [
   'js/skymarks.js',
   'js/sleepers.js',
   'js/sleighride.js',
+  'js/snaps.js',
   'js/songs.js',
   'js/space.js',
   'js/specials.js',

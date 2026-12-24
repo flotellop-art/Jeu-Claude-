@@ -94,6 +94,8 @@ const WORDS = {
   // La photo de famille
   marque: [2, 'Une note de plus'], 'cran-minuit': [1, 'Tac : une minute de plus'], seconde: [1, 'Le retardateur cliquette'], gigote: [3, 'Quelqu’un gigote'], sage: [1, 'Il ne bouge plus'], plonge: [1, 'Plouf : il plonge'],
   bouge: [2, 'Raté : il a bougé'], declic: [3, 'Clic ! Et la poudre fait pouf'], coup: [1, 'Un coup de minuit'], an: [3, 'Tout le port sonne'],
+  // La chasse aux images
+  obturateur: [1, 'Clic, et la pellicule avance'],
   // La Veillée
   reverence: [2, 'Les navires applaudissent'],
   // Le pouvoir

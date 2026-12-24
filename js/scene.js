@@ -35,6 +35,7 @@ import { GALAS, PLANKTON } from './galas.js';
 import { ODD_FX, crateModel, drawOdd } from './oddities.js';
 import { drawGhost, newGhost } from './ghostview.js';
 import { berniqueOf, clearHelm, drawHelm, newHelm } from './helmview.js';
+import { clearDeck, drawDeck } from './safariview.js';
 import { firModel, poseSleigh, sleighOf, trailSleigh } from './rideview.js';
 import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
@@ -163,6 +164,7 @@ export class World {
     this.glow = new Particles(this.scene, true);
     this.arts = newArts();
     this.helm = newHelm();
+    this.deck = null; // en balade : voir safariview.js
     this.marks = new SkyMarks(this.scene);
     this.breeze = new Breeze();
     this.breeze.hang(this);
@@ -482,7 +484,7 @@ export class World {
       target.z += Math.cos(this.time * 47) * s;
     }
     const v = this.followVisit(dt);
-    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = 1 + LIFT[this.seaId] * (this.helm.chase ? 1 : v);
+    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = 1 + LIFT[this.seaId] * (this.helm.chase || this.deck ? 1 : v);
     if (v > 0) {
       const c = this.visitCam;
       this.seaU.uGlint.value = Math.max(1 - k, v);
@@ -494,8 +496,23 @@ export class World {
     this.setCam(this.camera, target, dist, elev, yaw);
     this.camera.updateMatrixWorld(true);
     const far = this.camera.position.length();
+    if (this.deck) return this.lookOut();
     const up = helm ? 0 : k * (1 - v); // au ras de l'eau, l'horizon se perd dans la brume
     shared.uFogRange.value.set(helm ? 110 : lerp(70, far + 60, up), helm ? 820 : lerp(560, far + 420, up));
+  }
+
+  // Du pont, l'appareil photo à la main : `deck` dit où l'on est, où l'on regarde et ce que voit l'objectif.
+  lookOut() {
+    const { camera: cam, deck: { x, y, high, yaw, pitch, fov, roll } } = this;
+    this.seaU.uGlint.value = 1;
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    cam.position.set(x, high, y);
+    const c = Math.cos(pitch);
+    cam.lookAt(x + Math.cos(yaw) * c, high + Math.sin(pitch), y + Math.sin(yaw) * c);
+    cam.rotateZ(roll);
+    cam.updateMatrixWorld(true);
+    shared.uFogRange.value.set(110, 820);
   }
 
   // Promenade autour de l'île : la caméra tourne sous le doigt, ou s'approche d'une construction.
@@ -931,6 +948,7 @@ export class World {
     this.gala = { parts: [] };
     clearArts(this);
     clearHelm(this);
+    clearDeck(this);
     this.windLines.clear();
     this.gusts = 0;
     if (this.bottle) this.bottle.visible = false;
@@ -1828,7 +1846,7 @@ export class World {
     this.dawn += (this.dawnGoal - this.dawn) * Math.min(1, dt * 1.3);
     shared.uDawn.value = this.dawn;
     shared.uFog.value.copy(this.palNow.horizon).lerp(MORNING, this.dawn);
-    this.far.visible = !!FAR[this.seaId] && (this.view < 0.6 || !!this.candid);
+    this.far.visible = !!FAR[this.seaId] && (this.view < 0.6 || !!this.candid || !!this.deck);
     this.farFog.copy(shared.uFog.value).multiplyScalar(FAR[this.seaId]?.fog ?? 1);
     if (this.far.visible && this.seaId === 'feu' && Math.random() < dt * 5) {
       const p = this.far.position;
@@ -1914,6 +1932,7 @@ export class World {
       drawOdd(this, night, dt);
       drawArts(this, night, dt);
       if (night.helm) drawHelm(this, night, dt);
+      if (this.deck) drawDeck(this, dt);
       this.gusts = Math.max(0, this.gusts - dt);
       const push = Math.hypot(night.current.x, night.current.y);
       this.windLines.draw(this.ribbons, night, night.over ? 0 : Math.max(this.gusts > 0 ? 3 : 0, push), night.drift, dt);

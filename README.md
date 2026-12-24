@@ -60,7 +60,7 @@ Chaque navire a un nom, que la lumière révèle. Le registre du port garde ses 
 
 Les navires sauvés font grandir l'île de leur mer : six constructions par île, à visiter de jour comme de nuit. Du 18 décembre au 2 janvier, le phare est décoré et un traîneau passe parfois au-dessus des vagues.
 
-Sur l'île, l'atelier du peintre propose vingt-huit robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
+Sur l'île, l'atelier du peintre propose vingt-neuf robes pour la tour et douze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite, avec le timbre de la fête du moment, une formule à choisir (« Joyeux Noël », « Bonne année », « Tu me manques »…) et un mot à soi.
 
 ![Quatre cartes postales : Noël, le Nouvel an, la Saint-Valentin et les grandes vacances](docs/cartes.jpg)
 
@@ -135,6 +135,10 @@ Au bas de La Veillée, « La boîte à musique » sert à composer ses propres a
 « Nuit claire » se joue sans montre et sans points : la lumière du phare dessine des constellations dans le ciel. Il faut suivre tous les traits d'un seul geste, sans en reprendre un. Quarante-cinq figures, cinq par mer, et sept façons de compliquer le chemin : traits à passer deux fois, sens uniques, flèches qui se retournent à chaque pas, traits fermés qu'une étoile ouvre, étoiles jumelles d'où l'on saute de l'une à l'autre, étoiles à toucher à l'heure dite, et le reflet qui trace en face. Un trait repris à l'envers s'efface ; « Indice » allume l'étoile suivante, quitte à revenir où l'on s'est trompé. On peut aussi demander un ciel au hasard, de trois tailles, ou celui du jour, le même pour tout le monde : un chemin y existe toujours. Les figures tracées restent au ciel de leur mer : on les revoit de l'accueil, de l'île et de la barre.
 
 ![Nuit claire : quatre constellations, en route et finies](docs/nuit-claire.jpg)
+
+« La chasse aux images » se joue au petit matin, du pont de la Bernique, un appareil photo à la main. Le bateau fait seul le tour de l'île ; on regarde autour de soi en glissant le doigt, on écarte pour rapprocher, on touche pour déclencher. Six rendez-vous par mer, cinquante-quatre en tout, et vingt vues par pellicule. Une photo se juge sur trois choses : de près, bien cadrée, au bon moment. Un coup de corne, et le sujet se montre : le canard couine, le volcan de la tortue fume, le coucou sort de sa boîte. L'album garde la meilleure photo de chacun, avec une marque pour ceux qu'on a pris devant le phare, et la Gazette passe une commande par jour.
+
+![La chasse aux images : le viseur, et les cinquante-quatre photos de l'album](docs/chasse-aux-images.jpg)
 
 La veille de Noël, un paquet attend au pied du sapin. On peut le secouer et deviner, mais il ne s'ouvre que le lendemain (ou tout de suite avec « Tout ouvrir »). Dedans, « La boule à neige » : l'île du joueur, sa tour et son village, sous un verre posé sur la table du gardien. On la fait tourner du doigt, un coup sec la secoue, et on peut la retourner pour que toute la neige s'amasse en haut puis retombe d'un coup. Les flocons se posent sur les toits. Une clef remonte la boîte à musique, qui ralentit avant de s'arrêter. Il y a une boule par mer ouverte, et on peut en garder l'image. Sur un téléphone qui donne ses mouvements à la page, on la secoue pour de vrai. Elle reste ensuite dans le carnet, toute l'année.
 
@@ -226,6 +230,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/haul.js`, `js/haului.js`, `js/rigging.js` : « Au long cours », les règles du voyage et des pièces, ses écrans, et les pièces sur le bateau.
 - `js/fishbook.js`, `js/lamparo.js`, `js/fishing.js`, `js/lamparoui.js` : « Le lamparo », l'album, les règles d'une marée, son déroulement et ses écrans. `js/fishart.js` dessine les poissons de l'album, `js/fishmodels.js` ceux de la mer, `js/lamparoview.js` et `js/crowd.js` les montrent par bancs entiers. `js/vivier.js` est la baignade de l'album.
 - `js/figures.js`, `js/asterism.js`, `js/stargazer.js`, `js/starview.js`, `js/starui.js`, `js/staraudio.js`, `js/skymarks.js` : « Nuit claire », les quarante-cinq constellations, les règles du trait unique avec leur chercheur de chemin et les ciels au hasard, le déroulement, l'image, les écrans, les sons, et les figures tracées qui restent au ciel de l'île.
+- `js/safari.js`, `js/album.js`, `js/snaps.js`, `js/safariview.js`, `js/safariui.js`, `js/safariaudio.js` : « La chasse aux images », la route, les rendez-vous et la note d'une photo, l'album et la commande du jour, le déroulement, la vue du bateau, les écrans et le bruit du déclencheur.
 - `js/foghorn.js`, `js/fogwatch.js`, `js/fogview.js`, `js/fogui.js`, `js/fogaudio.js` : « La purée de pois », les règles du son dans la brume, le déroulement d'un quart, son image, ses écrans et ses sons. `tools/fogbot.mjs` la joue à l'oreille.
 - `js/awake.js` : garde l'écran du téléphone allumé pendant la partie.
 - `js/nudges.js` : « À essayer », la proposition du jour sur l'accueil.

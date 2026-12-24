@@ -444,12 +444,17 @@ export function voyages(piece, book) {
 
 // --- La scène ----------------------------------------------------------------------
 
+// Une nuit de cette mer, sans rien ni personne dedans.
+export function emptyNight(sea) {
+  const night = new Night({ seed: 4, night: 1, sea, mods: modsFrom([], 'rosalie'), lives: 3, bounds: boundsFor(1.7) });
+  for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'mires', 'cracks', 'tracks', 'queue', 'foeQueue']) night[k].length = 0;
+  return Object.assign(night, { boss: null, bottle: null, sleigh: null, odd: null, tug: null });
+}
+
 export class Stage {
   constructor(piece) {
     this.piece = piece;
-    const night = new Night({ seed: 4, night: 1, sea: piece.sea, mods: modsFrom([], 'rosalie'), lives: 3, bounds: boundsFor(1.7) });
-    for (const k of ['ships', 'foes', 'reefs', 'ice', 'pools', 'bombs', 'stars', 'gates', 'bells', 'vents', 'mires', 'cracks', 'tracks', 'queue', 'foeQueue']) night[k].length = 0;
-    Object.assign(night, { boss: null, bottle: null, sleigh: null, odd: null, tug: null });
+    const night = emptyNight(piece.sea);
     if (night.tide) Object.assign(night.tide, { level: piece.room === 'maitres' ? 0 : 1, phase: 'haute' });
     if (piece.id === 'feu') night.addReef(HOME.x, HOME.y, 3.6).seen = 1;
     if (piece.id === 'murene') addRoof(night, HOME.x, HOME.y, 4.2).seen = 1;

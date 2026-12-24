@@ -5,6 +5,7 @@ import { HELM_SOUNDS, engine } from './helmaudio.js';
 import { FOG_SOUNDS, PITCH } from './fogaudio.js';
 import { LAMPARO_SOUNDS } from './lamparoaudio.js';
 import { GLOBE_SOUNDS } from './globesound.js';
+import { SAFARI_SOUNDS } from './safariaudio.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const EARSHOT = 34; // au-delà, un son vient tout à fait du côté
@@ -1438,6 +1439,7 @@ export class Sound {
     if (this.oddEvent(e, t, night)) return;
     if (night?.helm && HELM_SOUNDS[e.type]) return HELM_SOUNDS[e.type](this, t, e, night);
     if (night?.fog && FOG_SOUNDS[e.type]) return FOG_SOUNDS[e.type](this, t, e);
+    if (!night && SAFARI_SOUNDS[e.type]) return SAFARI_SOUNDS[e.type](this, t, e);
     if (!night && GLOBE_SOUNDS[e.type]) return GLOBE_SOUNDS[e.type](this, t, e);
     if (night?.lamparo && LAMPARO_SOUNDS[e.type]) return LAMPARO_SOUNDS[e.type](this, t, e);
     const scale = [74, 77, 79, 81, 84, 86, 89, 91];

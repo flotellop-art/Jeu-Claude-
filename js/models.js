@@ -386,6 +386,18 @@ function tower(b, y0, h, R, bands, coat) {
     });
     return undefined;
   }
+  // Trois bandes de film qui montent en tournant : des trous sur les bords, une image toutes les cinq rangées.
+  if (draw === 'pellicule') {
+    return skin(30, 24, (k, i) => {
+      const at = i % 8;
+      if (at > 5) return colors[1];
+      if (at === 0 || at === 5) return colors[k % 2 ? 0 : 1];
+      const [shot, line] = [Math.floor(k / 5) + Math.floor(i / 8) * 2, k % 5];
+      if (line === 4) return colors[0];
+      // Un ciel, un horizon, une mer.
+      return line > 1 ? mix(colors[2 + (shot % 2) * 3], colors[1], line === 3 ? 0.35 : 0) : shade(colors[shot % 3 ? 3 : 4], line ? 1 : 0.82);
+    }, { twist: 0.55 });
+  }
   // Des rayures de toile, un volant en haut, la mer en bas.
   if (draw === 'parasol') return skin(16, 24, (k, i, up) => (k < 2 ? colors[3] : k > 13 || (k === 13 && (i + up) % 2) ? colors[2] : colors[Math.floor(i / 3) % 2]), { stagger: 0 });
   if (draw === 'feuilles') {

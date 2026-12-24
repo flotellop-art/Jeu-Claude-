@@ -19,7 +19,7 @@ const PULSES = {
   chante: 12, reverence: [18, 40, 18, 40, 18, 40, 60],
   sabots: [8, 40, 8], attele: [12, 40, 12, 40, 30],
   geant: [60, 90, 90], sillage: [14, 30, 26], fusee: [10, 60, 24], repeche: [16, 40, 16, 40, 40], geyser: [40, 40, 20], merci: [20, 60, 45], filou: [8, 60, 8, 60, 8], rattrape: [24, 30, 40],
-  bouee: 18, ratee: 8, appel: [30, 30, 60], quai: [20, 50, 20, 50, 60], choc: 60, radoub: [18, 60, 18, 60, 18], amorti: [40, 30, 12],
+  bouee: 18, ratee: 8, appel: [30, 30, 60], obturateur: 14, quai: [20, 50, 20, 50, 60], choc: 60, radoub: [18, 60, 18, 60, 18], amorti: [40, 30, 12],
   trompe: 40, repond: 14, egare: 10, poumons: [8, 30, 8], 'butor-chant': [16, 30, 16], 'butor-vole': [14, 30, 14, 30, 30], charme: [30, 40, 30], eclaircie: [15, 60, 15, 60, 60],
   victoire: [40, 60, 40, 60, 200],
 };

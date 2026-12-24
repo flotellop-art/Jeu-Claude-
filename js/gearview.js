@@ -263,7 +263,7 @@ export const MINUIT = {
     const shut = o.sink * 14;
     body.position.set(m.x, 0.3 - shut + Math.sin(t * 0.8) * 0.1, m.y);
     body.rotation.order = 'YXZ';
-    body.rotation.set(dead ? Math.sin(t * 13) * 0.04 : 0, -Math.PI / 2, dead ? o.sink * 0.5 : m.open * Math.sin(t * 34) * 0.015);
+    body.rotation.set(dead ? Math.sin(t * 13) * 0.04 : 0, -(m.toward ?? Math.PI / 2), dead ? o.sink * 0.5 : m.open * Math.sin(t * 34) * 0.015);
     body.scale.setScalar(1.08);
     doors.forEach((d, i) => { d.rotation.y = (i ? 1 : -1) * 2.0 * m.open; });
     heart.scale.setScalar(1 + 0.12 * Math.sin(t * 9) * m.open);
