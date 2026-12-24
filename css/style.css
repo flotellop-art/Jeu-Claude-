@@ -1192,6 +1192,8 @@ body:has(.chasse) #conseil { bottom: calc(118px + var(--bas)); }
 /* Cache-cache : on marche dans l'image, les commandes restent au bord. */
 #ecran.cache-jeu { display: block; padding: 0; pointer-events: none; }
 .cache-jeu button { pointer-events: auto; }
+body:has(.cache-jeu) canvas { cursor: grab; }
+body:has(.cache-jeu) #conseil { bottom: calc(22px + var(--bas)); }
 .cache-jeu header { position: absolute; top: calc(12px + var(--haut)); left: calc(12px + var(--gauche)); right: calc(12px + var(--droite)); display: flex; align-items: center; gap: 12px; max-width: 760px; margin: auto; }
 .cache-jeu header .fin { width: auto; min-height: 44px; margin-left: auto; padding: 6px 16px; font-size: 17px; }
 .equipe { display: flex; gap: clamp(3px, 1.4vw, 8px); margin: 0; padding: 5px; border-radius: 30px; background: #0c2a36b3; }
