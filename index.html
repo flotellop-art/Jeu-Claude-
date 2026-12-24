@@ -9,7 +9,23 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/phare-192.png">
 <link rel="apple-touch-icon" href="icons/phare-192.png">
-<link rel="stylesheet" href="css/style.css">
+<!-- Le temps du chargement : de quoi montrer la lampe sans attendre la feuille de style, qui vient après. -->
+<style>
+body { margin: 0; overflow: hidden; position: fixed; inset: 0; background: #0a2b38; color: #fff3d9; font: 500 17px/1.45 Jost, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+#mer { position: absolute; inset: 0; }
+#ecran.allumage { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; animation: paraitre .4s both; }
+.allumage p { margin: 0; opacity: .8; }
+.allumage #panne { max-width: 30ch; opacity: 1; }
+#ecran.allumage :has(~ #panne:not([hidden])):not(svg) { display: none; }
+.allumage a { color: #ffd58a; }
+.allumage .feux { fill: #ffd58a; opacity: .34; transform-origin: 80px 34px; animation: tour 3.2s infinite linear; }
+#mesure { width: 160px; height: 4px; border-radius: 4px; background: #ffd58a22; overflow: hidden; }
+#mesure b { display: block; height: 100%; border-radius: 4px; background: #ffd58a; transform: translateX(-100%); transition: transform .3s; }
+@keyframes tour { 0%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(.02); } 50% { transform: scaleX(-1); } }
+@keyframes paraitre { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .allumage .feux { animation: none; } }
+</style>
 <link rel="preload" href="fonts/limelight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <!-- modules -->
@@ -173,8 +189,23 @@
     <path fill="#ffd58a" d="M71 26h18v16H71z"/><path fill="#2f7f86" d="M67 42h26v5H67zM69 26l11-12 11 12z"/>
   </svg>
   <p>On allume la lampe</p>
+  <i id="mesure" aria-hidden="true"><b></b></i>
   <p id="panne" hidden>Le jeu ne s’est pas chargé jusqu’au bout. <a href="">Réessayer</a></p>
 </main>
+<script>
+// La jauge avance avec les fichiers qui arrivent.
+{
+  const bar = document.querySelector('#mesure b');
+  const all = document.querySelectorAll('link[rel="modulepreload"]').length;
+  let here = 0;
+  new PerformanceObserver((list, watch) => {
+    here += list.getEntries().filter((e) => /\.js/.test(e.name)).length;
+    bar.style.transform = `translateX(${Math.min(0, (here / all) * 100 - 100)}%)`;
+    if (here >= all) watch.disconnect();
+  }).observe({ type: 'resource', buffered: true });
+}
+</script>
+<link rel="stylesheet" href="css/style.css">
 <svg width="0" height="0" aria-hidden="true"><filter id="teinte" color-interpolation-filters="sRGB"><feColorMatrix id="teinture"/></filter></svg>
 
 <noscript><p class="panne">Le Phare a besoin de JavaScript pour s'allumer.</p></noscript>

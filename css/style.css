@@ -31,16 +31,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 button:focus-visible, input:focus-visible, .manette :is(button, input, canvas):focus { outline: 3px solid var(--lampe); outline-offset: 3px; }
 svg { display: block; }
 
-/* Le temps du chargement */
-#ecran.allumage { display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; animation: paraitre .5s .35s both; }
-.allumage p { opacity: .8; }
-.allumage #panne { max-width: 30ch; opacity: 1; }
-#ecran.allumage p:has(+ #panne:not([hidden])) { display: none; }
-.allumage a { color: var(--lampe); }
-.allumage .feux { fill: #ffd58a; opacity: .34; transform-origin: 80px 34px; animation: tour 3.2s infinite linear; }
-@keyframes tour { 0%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(.02); } 50% { transform: scaleX(-1); } }
-@keyframes paraitre { from { opacity: 0; } }
-
 /* Compteurs */
 #hud {
   position: absolute; inset: 0 0 auto 0; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr) 44px; align-items: center; gap: 10px;
