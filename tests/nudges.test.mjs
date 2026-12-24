@@ -43,6 +43,19 @@ test('en hiver, une carte de vœux à envoyer, une fois', () => {
   assert.equal(nudgeFor(data, '2027-12-28').do, 'voeux');
 });
 
+test('le 24 décembre : le paquet, puis la fenêtre, puis l’île à pied', () => {
+  const data = complete({ totals: { runs: 3 } });
+  const next = () => nudgeFor(data, '2026-12-24').do;
+  const seen = [next()];
+  data.seen.paquet = '2026-12-24';
+  seen.push(next());
+  data.seen.fenetre = true;
+  seen.push(next());
+  data.seen.pied = true;
+  assert.deepEqual(seen, ['boule', 'fenetre', 'promenade']);
+  assert.notEqual(next(), 'promenade');
+});
+
 test('chaque proposition mène à un bouton qui existe', () => {
   const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe', 'snaps', 'seekplay', 'frayplay', 'folkplay', 'snowplay', 'outlook', 'relayplay'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const n of [...NUDGES, { id: 'voeux', do: 'voeux' }, { id: 'boule', do: 'boule' }]) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);

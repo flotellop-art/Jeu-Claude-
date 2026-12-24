@@ -24,7 +24,7 @@ test('chaque ligne a son dessin, ses envies, et un bouton qui existe', () => {
     assert.ok(c.moods === '' || c.moods.split(' ').every((m) => moods.includes(m)), c.name);
     assert.ok(!c.nudge || NUDGES.some((n) => n.id === c.nudge), c.nudge);
     assert.equal(!!c.open, !!c.shut, c.name);
-    assert.ok(c.text.length < 64 && c.text.endsWith('.'), c.text);
+    for (const text of [c.text, c.tonight ?? c.text]) assert.ok(text.length < 64 && text.endsWith('.'), text);
   }
   assert.equal(new Set(CONTENTS.map((c) => c.name)).size, CONTENTS.length);
   assert.equal(new Set(CONTENTS.map((c) => c.icon)).size, CONTENTS.length);
@@ -50,4 +50,6 @@ test('chaque envie a au moins quatre réponses, et tout s’ouvre à la fin', ()
   const songs = (data) => contentsFor(data, 'tout', { ...about, day: '2026-12-24', noel: true }).find((c) => c.do === 'chorale');
   assert.ok(songs(complete({})).fresh && !songs(complete({ seen: { chorale: true } })).fresh, 'les voix du sapin, neuves une fois');
   assert.ok(eve.includes('rennes') && eve.includes('voeux'));
+  const said = (day) => contentsFor(winner(), 'tout', { ...about, day, noel: true }).filter((c) => /^Ce soir/.test(c.text)).map((c) => c.do);
+  assert.deepEqual([said('2026-12-23'), said('2026-12-24'), said('2026-12-25')], [[], ['promenade', 'chorale', 'fenetre'], []]);
 });

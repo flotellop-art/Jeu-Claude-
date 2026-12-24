@@ -13,6 +13,7 @@ const some = (o) => Object.keys(o).length > 0;
 
 // `do` : le bouton du jeu qui y mène. `moods` : les envies auxquelles la chose répond. `nudge` : la suggestion de l'accueil qui dit si elle est neuve.
 // `open` : faux tant qu'elle est fermée, et `shut` dit ce qui l'ouvre. `here` : faux quand elle n'a pas lieu d'être, et elle ne s'affiche pas.
+// `tonight` : ce qu'on en dit le 24 décembre, quand le traîneau passe.
 export const CONTENTS = [
   { do: 'mers', icon: 'allume', name: 'Les nuits du phare', text: 'Neuf mers, sept nuits, un maître au bout de chacune.', moods: 'corse' },
   { do: 'rennes', icon: 'renne', name: 'Les six rennes', text: 'Un traîneau, une cheminée par cadeau, et six fugueurs.', moods: 'court', here: (d, { noel }) => noel, fresh: (d) => !d.noel.stars },
@@ -33,9 +34,9 @@ export const CONTENTS = [
   { do: 'puree', icon: 'horn', name: 'La purée de pois', text: 'On n’y voit rien. Il reste la corne, et l’oreille.', moods: 'corse', nudge: 'puree' },
   { do: 'voutes', icon: 'constellation', name: 'Nuit claire', text: 'Des constellations à tracer d’un seul trait, sans montre.', moods: 'calme', nudge: 'claire' },
   { do: 'chasse', icon: 'appareil', name: 'La chasse aux images', text: 'Un tour en mer au petit matin, l’appareil photo à la main.', moods: 'calme', nudge: 'chasse' },
-  { do: 'promenade', icon: 'bottes', name: 'À pied sur l’île', text: 'Les gardiens racontent. Et une photo tous ensemble.', moods: 'voir calme', nudge: 'pied' },
+  { do: 'promenade', icon: 'bottes', name: 'À pied sur l’île', text: 'Les gardiens racontent. Et une photo tous ensemble.', tonight: 'Ce soir, tends l’oreille et lève la tête.', moods: 'voir calme', nudge: 'pied' },
   { do: 'bonhomme', icon: 'bonhomme', name: 'Un bonhomme de neige', text: 'Trois boules à rouler à pied, et il reste sur l’île.', moods: 'calme', here: (d, { noel }) => noel || isOpen('glace', d.seas), fresh: (d) => !d.seen.bonhomme },
-  { do: 'chorale', icon: 'sapin', name: 'Les voix du sapin', text: 'Va chercher les cinq autres : chacun ajoute sa voix.', moods: 'calme voir', here: (d, { noel }) => noel, nudge: 'chorale' },
+  { do: 'chorale', icon: 'sapin', name: 'Les voix du sapin', text: 'Va chercher les cinq autres : chacun ajoute sa voix.', tonight: 'Ce soir, quelqu’un vient les écouter.', moods: 'calme voir', here: (d, { noel }) => noel, nudge: 'chorale' },
   { do: 'cache', icon: 'cache', name: 'Cache-cache', text: 'À pied sur l’île, à chercher les gardiens entre les maisons.', moods: 'calme court', nudge: 'cache' },
   { do: 'bataille', icon: 'moufle', name: 'Bataille de neige', text: 'Une minute, six gardiens, chacun pour soi.', moods: 'court', nudge: 'bataille' },
   { do: 'atelier', icon: 'courant', name: 'Atelier des mers', text: 'Dessine ta mer, défends-la, puis navigue dedans.', moods: 'calme', nudge: 'atelier' },
@@ -47,7 +48,7 @@ export const CONTENTS = [
   { do: 'famille', icon: 'famille', name: 'La photo de famille', text: 'Huit monstres, un retardateur, et Minuit qui bouge.', moods: 'corse', open: (d) => familyOpen(d.seas), shut: 'S’ouvre quand les neuf mers sont sauvées.', fresh: (d) => !d.family.won },
   { do: 'ile', icon: 'maison', name: 'L’île', text: 'Fais-en le tour, change l’heure, écris une carte postale.', moods: 'voir calme', here: (d) => isOpen(d.sea, d.seas) },
   { do: 'voeux', icon: 'lettre', name: 'La carte de vœux', text: 'Ton île, un timbre, et un mot de toi.', moods: 'voir', here: (d, { day }) => !!wishTime(day), fresh: (d, { day }) => d.seen.voeux !== wishTime(day) },
-  { do: 'fenetre', icon: 'fenetre', name: 'La fenêtre', text: 'L’île à l’heure qu’il est, à laisser allumée dans un coin.', moods: 'voir', fresh: (d) => !d.seen.fenetre },
+  { do: 'fenetre', icon: 'fenetre', name: 'La fenêtre', text: 'L’île à l’heure qu’il est, à laisser allumée dans un coin.', tonight: 'Ce soir, guette la lune, et attends minuit.', moods: 'voir', fresh: (d) => !d.seen.fenetre },
   { do: 'radio', icon: 'phono', name: 'Radio-Port', text: 'Toute la musique du jeu, et une veilleuse pour s’endormir.', moods: 'voir calme', fresh: (d) => !d.seen.radio },
   { do: 'boule', icon: 'boulette', name: 'La boule à neige', text: 'Secoue-la.', moods: 'voir', here: (d, { day }) => parcelOf(d, day) === 'ouvert' },
   { do: 'cabinet', icon: 'eye', name: 'Cabinet de curiosités', text: 'Tout ce que tu as croisé, sous une lampe, à faire tourner.', moods: 'voir' },
@@ -65,6 +66,7 @@ export function contentsFor(data, mood, about) {
     const open = c.open?.(data) ?? true;
     const nudge = NUDGES.find((n) => n.id === c.nudge);
     const fresh = c.fresh ? c.fresh(data, about) : nudge?.when(data, about.day); // une suggestion ne connaît que le jour
-    return { ...c, open, fresh: open && !!fresh };
+    const text = (about.day.endsWith('-12-24') && c.tonight) || c.text;
+    return { ...c, text, open, fresh: open && !!fresh };
   }).sort((a, b) => b.open - a.open);
 }

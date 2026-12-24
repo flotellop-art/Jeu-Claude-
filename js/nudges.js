@@ -57,6 +57,7 @@ export function nudgeFor(data, day) {
   if (gift === 'pret' || (gift === 'ferme' && data.seen.paquet !== day)) return { id: 'boule', line: 'Un paquet t’attend au pied du sapin', do: 'boule' };
   // Le 24 au soir, quelqu'un passe devant la lune.
   if (day.endsWith('-12-24') && !data.seen.fenetre) return { id: 'fenetre', line: 'Laisse l’île allumée ce soir', do: 'fenetre' };
+  if (day.endsWith('-12-24') && !data.seen.pied) return { id: 'pied', line: 'Ce soir, à pied, lève la tête', do: 'promenade' };
   if (data.totals.runs < 2) return null;
   // La saison des vœux, une fois par hiver.
   if (wishTime(day) && data.seen.voeux !== wishTime(day)) return { id: 'voeux', line: 'Une carte de vœux de ton île, à envoyer', do: 'voeux' };
