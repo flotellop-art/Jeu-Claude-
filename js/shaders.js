@@ -194,7 +194,8 @@ uniform vec3 uHere;
 uniform float uSeen[${MOST.reefs}];
 uniform vec3 uDeep, uMid, uLit, uFoam;
 uniform float uGlint, uCosmos, uCloud, uSand, uSwell;
-uniform vec2 uRoad;            // la route de la lune : sa force, son écart au phare
+uniform vec2 uRoad;            // la route de la lune, vue d'en haut : sa force, son écart au phare
+uniform vec4 uMoonAt;          // la même, vue de la barre ou de l'île : où est la lune, et sa force
 uniform sampler2D uTrail;      // la trace laissée dans le plancton : r, sa force ; g, sa fraîcheur. Au désert : r, les fleurs
 uniform float uPlankton, uBloom;
 uniform vec2 uTide;            // niveau de la mer sur les toits d'Ys, de 0 à 1, et force des lumières du fond
@@ -241,6 +242,16 @@ void main() {
   // Reflets de lune
   vec3 R = reflect(-uMoonDir, N);
   col += uMoonCol * pow(max(dot(R, V), 0.0), 26.0) * mix(0.07, 0.55, uGlint) * (1.0 - uDawn) * (1.0 - uCloud) * (1.0 - 0.9 * uSand);
+  if (uMoonAt.w > 0.01) {
+    // Chaque facette qui renvoie la lune vers l'œil s'allume : la route s'élargit en venant vers nous.
+    // Au loin elles sont trop petites : ce sont des tirets, plus ou moins longs, qui vont et viennent.
+    float row = floor(cameraPosition.y / dCam * 210.0), chance = fract(sin(row * 12.9898) * 43758.5453);
+    float dash = 0.52 + 0.46 * sin(uTime * (0.9 + 1.7 * chance) + chance * 60.0), away = smoothstep(70.0, 150.0, dCam);
+    vec3 half0 = normalize(uMoonAt.xyz + V + vec3((fract(chance * 37.0) - 0.5) * 0.035 * away, 0.0, 0.0));
+    float glide = pow(max(dot(normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.35)), half0), 0.0), 90.0);
+    glide = mix(glide, smoothstep(dash, dash + 0.12, glide), away);
+    col += uMoonCol * glide * uMoonAt.w * (1.0 - 0.8 * shade) * (1.0 - uDawn) * (1.0 - uCloud) * (1.0 - uSand);
+  }
   if (uCloud > 0.01) {
     vec3 soft = normalize(N + vec3(0.0, 0.8, 0.0));
     float wisp = 0.5 + 0.5 * sin(vW.x * 0.21 + 2.0 * sin(vW.z * 0.13 + uTime * 0.05) + vW.z * 0.09);
@@ -903,7 +914,7 @@ void main() {
   col = mix(col, moon * (1.0 - 0.96 * uCosmos), disc * (1.0 - uDawn));
   // Là-bas, la lune est noire et couronnée.
   float ray = 0.75 + 0.25 * sin(atan(d.y - m.y, d.x - m.x) * 11.0 + sin(uTime * 0.2) * 2.0);
-  col += vec3(1.0, 0.90, 0.80) * uCosmos * (1.0 - disc) * (exp(-(md - 0.06) * 85.0) * 0.8 + exp(-(md - 0.06) * 16.0) * 0.2 * ray) * (1.0 - uDawn);
+  col += vec3(1.0, 0.90, 0.80) * uCosmos * (1.0 - disc) * (exp(-(md / big - 0.06) * 85.0) * 0.8 + exp(-(md / big - 0.06) * 16.0) * 0.2 * ray) * (1.0 - uDawn);
   // Aurore : des voiles verts et mauves qui ondulent.
   if (uAurora > 0.01) {
     float x = atan(d.x, -d.z);

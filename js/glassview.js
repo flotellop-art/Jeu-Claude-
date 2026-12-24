@@ -28,11 +28,11 @@ export class LookingGlass {
   }
   // De près, la lune est au-dessus de l'horizon. La nuit venue, la caméra regarde l'eau : la lune monte là où le verre la montre.
   placeMoon() {
-    const { camera, skyMat, airs } = this.w;
+    const { camera, skyMat, airs, moonDisc } = this.w;
     const down = clamp01((-camera.getWorldDirection(this.ray).y - 0.45) / 0.3);
     this.ray.set(-0.56, 0.44, 0.5).unproject(camera).sub(camera.position).normalize();
     this.ray.y *= -1;
-    skyMat.uniforms.uMoonDisc.value.set(0.34, 0.33, -0.88).lerp(this.ray, down).normalize().multiplyScalar(1 - down * (airs === 'lunes' ? -0.1 : camera.aspect < 1 ? 0.5 : 0.35));
+    skyMat.uniforms.uMoonDisc.value.copy(moonDisc).lerp(this.ray, down).normalize().multiplyScalar(moonDisc.length() - down * (airs === 'lunes' ? -0.1 : camera.aspect < 1 ? 0.5 : 0.35));
   }
   draw() {
     this.placeMoon();

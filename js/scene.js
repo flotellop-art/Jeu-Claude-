@@ -129,6 +129,7 @@ export class World {
     this.looking = new LookingGlass(this);
     this.cosmos = { value: 0 }; // 1 au bout du monde : étoiles dans l'eau, voie lactée, mer qui tombe
     this.phase = { value: phaseAt(Date.now()) }; // l'âge de la lune
+    this.moonDisc = new Vector3(0.34, 0.33, -0.88); // où elle est ; sa longueur donne sa taille
     this.buildSky();
     this.buildSea();
     this.buildLight();
@@ -250,7 +251,7 @@ export class World {
     g.setIndex(new BufferAttribute(idx, 1));
     this.fieldTex = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     this.seaU = {
-      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uSand: this.sand, uGlass: this.glass, uMirror: { value: this.fieldTex }, uTide: { value: new Vector2(0, 0) },
+      ...shared, uSwell: S.swell, uGlint: { value: 1 }, uRoad: { value: new Vector2(0, 0) }, uMoonAt: { value: new Vector4(0, 1, 0, 0) }, uCosmos: this.cosmos, uCloud: this.cloud, uSand: this.sand, uGlass: this.glass, uMirror: { value: this.fieldTex }, uTide: { value: new Vector2(0, 0) },
       uTrail: { value: this.fieldTex }, uPlankton: { value: 0 }, uBloom: { value: 0 },
       uField: { value: this.fieldTex }, uFieldSize: { value: new Vector2(100, 100) }, uFieldAt: { value: 0 }, uHere: { value: new Vector3(0, 0, 176) }, uSeen: { value: new Array(S.MOST.reefs).fill(0) },
       uDeep: { value: this.palNow.deep }, uMid: { value: this.palNow.mid }, uLit: { value: this.palNow.lit }, uFoam: { value: this.palNow.foam },
@@ -347,6 +348,7 @@ export class World {
       this.moonlit = night;
       road.set(0, -(night.reefs[0]?.x ?? 14));
     }
+    this.hangMoon(veiled ? 0 : litOf(this.phase.value), ease);
     this.marks.update(this.seaId, this.gazing || (this.view > 0.7 && !this.helm.chase) ? 0 : (1 - this.dawn) * (night && veiled ? 0.15 : night ? 0.6 : 1), dt);
     const aurora = this.skyMat.uniforms.uAurora;
     aurora.value += ((sky.aurora ?? (this.seaId === 'glace' && !night ? 1 : 0)) - aurora.value) * ease;
@@ -699,6 +701,29 @@ export class World {
 
   // --- Synchronisation avec la nuit ------------------------------------------
 
+  // La lune : au-dessus de l'île, ou basse sur l'horizon quand on est à la barre, avec sa route sur l'eau devant.
+  hangMoon(lit, ease) {
+    const disc = this.moonDisc;
+    const wide = this.w / this.h;
+    const tall = wide < 0.85;
+    if (this.helm.chase) {
+      // À la barre, elle est posée sur l'horizon : plus haut ou plus grosse, elle passerait sous les compteurs.
+      const size = !tall ? 0.44 : this.helm.chase.elev > 0.38 ? 0.4 : 0.56;
+      disc.set(tall ? 0.13 : 0.24, size * 0.064, -1).normalize().multiplyScalar(size);
+    } else if (this.seaId === 'bout') disc.set(-0.29, 0.232, -0.928);
+    else if (this.gazing) disc.set(0.34, 0.33, -0.88);
+    else if (wide < 1.15) disc.set(0.34, 0.27, -0.88).normalize().multiplyScalar(0.8);
+    else {
+      // Sur un écran large, elle se lève à droite de la tour, dans le coin que l'accueil laisse libre.
+      const side = Math.atan(0.7 * wide * Math.tan((this.titleFov * Math.PI) / 360)) - this.titleCam.yaw;
+      disc.set(Math.sin(side), 0.155, -Math.cos(side)).normalize().multiplyScalar(0.64);
+    }
+    this.skyMat.uniforms.uMoonDisc.value.copy(disc);
+    const at = this.seaU.uMoonAt.value;
+    const long = disc.length();
+    at.set(disc.x / long, disc.y / long, disc.z / long, at.w + (lit * this.seaU.uGlint.value * (1 - this.cosmos.value) - at.w) * ease);
+  }
+
   setPalette(weather) {
     this.phase.value = WEATHER[weather]?.full ? 0.5 : phaseAt(Date.now()); // la vraie lune, sauf par les nuits qui la veulent pleine
     this.airs = weather;
@@ -870,7 +895,6 @@ export class World {
       this.glass.value = sea === 'miroir' ? 1 : 0;
       if (!this.glass.value) this.looking.drop();
       this.gears.value = sea === 'meca' ? 1 : 0;
-      this.skyMat.uniforms.uMoonDisc.value.set(...(sea === 'bout' ? [-0.29, 0.232, -0.928] : [0.34, 0.33, -0.88]));
       this.dropShips();
       this.soft.list.length = this.glow.list.length = 0; // la fumée du volcan ne suit pas sur la banquise
     }

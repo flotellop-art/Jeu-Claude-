@@ -152,7 +152,9 @@ Le carnet ouvre aussi le cabinet de curiosités : les quatre-vingt-dix navires, 
 
 « L’almanach du gardien » propose par où passer. Il a douze pages, une par mois, avec une image, un dicton et trois choses à faire quelque part dans le jeu : une épreuve, un air, une traversée, une robe à passer. Deux choses faites décollent la page suivante, la troisième donne un coup de tampon. Chaque saison finie offre une robe à la tour, et l’année entière une lumière.
 
-La lune du ciel est la vraie : même âge, même croissant que dehors, sauf par les nuits qui la veulent pleine. L’almanach dit où elle en est et quand elle sera pleine. Ces soirs-là, le poisson-lune quitte le bout du monde et passe au lamparo dans toutes les mers.
+La lune du ciel est la vraie : même âge, même croissant que dehors, sauf par les nuits qui la veulent pleine. À la barre, elle est posée sur l’horizon, avec sa route sur l’eau devant. L’almanach dit où elle en est et quand elle sera pleine. Ces soirs-là, le poisson-lune quitte le bout du monde et passe au lamparo dans toutes les mers.
+
+![La vraie lune du jour, à l'accueil, au-dessus de la Banquise et à la barre](docs/lune.jpg)
 
 Certains matins, quelqu'un frappe à la porte avec un marché. Neuf habitués se relaient : une factrice et son bateau-poste, une scaphandrière qui cherche un coffre sous sa bouée, un chat qui saute du phare sur les monstres…
 
