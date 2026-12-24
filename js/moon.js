@@ -36,6 +36,9 @@ export function tonight(now = new Date()) {
   return { phase: phaseAt(at), wait, full: !wait };
 }
 
+// Son nom ne change pas en cours de nuit : jusqu'à midi, c'est encore celui de la veille au soir.
+export const nameOfNight = (date) => moonName(phaseAt(new Date(date.getTime() - DAY / 2).setHours(21, 0, 0, 0)));
+
 // Le dessin, vu de l'hémisphère nord : elle se remplit par la droite.
 export function moonSvg(phase) {
   const [r, up] = [10, phase < 0.5];

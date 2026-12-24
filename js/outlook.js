@@ -3,7 +3,7 @@
 import { SEAS, SEA_IDS, isOpen } from './seas.js';
 import { lightAt, momentOf, moonAt, sunAt, towards } from './daylight.js';
 import { Stroll, isSleighNight, traffic } from './shots.js';
-import { litOf, moonName, phaseAt } from './moon.js';
+import { litOf, nameOfNight, phaseAt } from './moon.js';
 import { salvo, vigilAt } from './vigil.js';
 import { onlyWakes } from './bedside.js';
 import { save, saved } from './save.js';
@@ -32,7 +32,7 @@ export function skyAt(date, choice = 'ici') {
   const high = choice === 'jour' && sun.height < 10 ? [-0.62, 0.42, -0.66] : towards(sun);
   const night = light.dawn < 0.4;
   const names = [choice === 'ici' ? momentOf(sun.height, date) : choice === 'nuit' ? 'Nuit' : 'Plein jour'];
-  if (night && litOf(phase) > 0.02) names.push(moonName(phase).toLowerCase());
+  if (night && litOf(phase) > 0.02) names.push(nameOfNight(date).toLowerCase());
   return { ...light, sun: high, moon: towards({ ...moon, height: up > 0 ? HIGHEST * (1 - Math.exp(-up / HIGHEST)) : up }), name: names.join(', ') };
 }
 export const clockOf = (d) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;

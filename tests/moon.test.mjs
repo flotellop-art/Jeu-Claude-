@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MONTH, litOf, moonName, moonSvg, phaseAt, tonight } from '../js/moon.js';
+import { litOf, MONTH, moonName, moonSvg, nameOfNight, phaseAt, tonight } from '../js/moon.js';
 import { Night, STEP } from '../js/sim.js';
 import { boundsFor } from '../js/space.js';
 import { modsFrom } from '../js/upgrades.js';
@@ -62,4 +62,13 @@ test('à la pleine lune, le poisson-lune passe dans toutes les mers', () => {
     return seen;
   };
   for (const sea of SEA_IDS) assert.equal(comes(sea, true) - comes(sea, false), 1, sea);
+});
+
+test('la lune garde son nom toute la nuit, le même que dans « Aujourd’hui »', () => {
+  for (let d = 0; d < 60; d++) {
+    const at = (h, min) => new Date(2026, 11, 1 + d, h, min);
+    const name = moonName(tonight(at(18, 0)).phase);
+    for (const [h, min] of [[18, 0], [23, 59], [24, 5], [31, 0]]) assert.equal(nameOfNight(at(h, min)), name, `${d} ${h}`);
+  }
+  assert.equal(nameOfNight(new Date(2026, 11, 24, 23, 58)), 'Pleine lune');
 });
