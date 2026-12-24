@@ -114,7 +114,24 @@ const LOOKS = {
     b.box(-0.34, 0.6, 0, 0.055, 0.08, 0.055, white);
   },
   'chat-assis': (b) => b.place([0, 0, 0], 0, () => sittingCat(b), 0.21),
+  // Tant que le sapin est là, on lui a mis un bonnet. Il l'a gardé, ce qui a surpris tout le monde.
+  'chat-noel': (b) => {
+    LOOKS.chat(b);
+    bonnet(b, 0.31, 0.475);
+  },
+  'chat-assis-noel': (b) => {
+    LOOKS['chat-assis'](b);
+    bonnet(b, 0.06, 0.445);
+  },
 };
+function bonnet(b, x, y) {
+  const [red, white] = ['#d6433a', '#fff6e2'];
+  const ring = (list, color, glow) => b.lathe(x, 0, list.map(([up, r]) => ({ y: y + up, r, color, glow })), 9);
+  ring([[0, 0.085], [0.02, 0.092], [0.045, 0.085]], white, 0.2);
+  ring([[0.045, 0.072], [0.13, 0.054], [0.19, 0.028]], red, 0.15);
+  b.box(x - 0.045, y + 0.165, 0, 0.1, 0.04, 0.05, red, { glow: 0.15 });
+  b.box(x - 0.11, y + 0.13, 0, 0.065, 0.065, 0.065, white, { glow: 0.25 });
+}
 function walker(id) {
   const b = new Builder();
   LOOKS[id](b, SKIN[id]);
@@ -180,7 +197,7 @@ export class Crowd {
     const crouch = who.state === 'cache' ? 0.86 + (who.laugh > 6.6 ? Math.sin(t * 24) * 0.02 : 0) : 1 + Math.sin(t * 2.6 + o.beat) * 0.012 * (1 - pace);
     const counting = who === this.game?.hero && this.game.wait > 0;
     if (who.id === 'chat') {
-      const id = pace > 0.05 ? 'chat' : 'chat-assis';
+      const id = `${pace > 0.05 ? 'chat' : 'chat-assis'}${this.w.noel ? '-noel' : ''}`;
       mesh.geometry = this.w.model(`a-pied-${id}`, () => walker(id));
     }
     mesh.scale.set(2 - crouch, crouch, 2 - crouch).multiplyScalar(o.size);
