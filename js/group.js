@@ -15,9 +15,10 @@ export const LENS = { back: 6.4, least: 3.6, high: 2.1 }; // l'appareil : son re
 
 export class Group {
   // `still` : on n'appelle personne, on prend ce qu'il y a là. `front` : de quel côté regarder, si c'est décidé.
-  constructor(folk, { still = false, front } = {}) {
+  // `half` : ce qu'on doit voir de part et d'autre du milieu.
+  constructor(folk, { still = false, front, half = 2.15 } = {}) {
     const { hero, hiders, cat } = folk;
-    Object.assign(this, { folk, still, spot: { x: hero.x, z: hero.z }, t: 0, left: COUNT + 0.6, said: COUNT + 1, state: 'viens', events: [] });
+    Object.assign(this, { folk, still, half, spot: { x: hero.x, z: hero.z }, t: 0, left: COUNT + 0.6, said: COUNT + 1, state: 'viens', events: [] });
     const close = still ? [] : folk.floor.map((k) => folk.at(k)).filter((p) => Math.hypot(p.x - hero.x, p.z - hero.z) < 3 && Math.abs(p.y - hero.y) < 0.6);
     const turns = front === undefined ? Array.from({ length: 24 }, (_, i) => (i / 24) * TAU) : [front];
     const best = turns.map((a) => this.look(a, close)).reduce((p, q) => (q.good > p.good ? q : p));
@@ -77,7 +78,7 @@ export class Group {
     const { hero } = this.folk;
     const eye = lensAt(hero, this.front, this.back);
     const drop = eye.y - (hero.y + 0.95);
-    return { x: eye.x, y: eye.z, high: eye.y, yaw: wrap(this.front + Math.PI), pitch: -Math.atan2(drop, this.back), roll: 0, fov: (2 * Math.atan(2.15 / Math.min(1, wide) / this.back) * 180) / Math.PI };
+    return { x: eye.x, y: eye.z, high: eye.y, yaw: wrap(this.front + Math.PI), pitch: -Math.atan2(drop, this.back), roll: 0, fov: (2 * Math.atan(this.half / Math.min(1, wide) / this.back) * 180) / Math.PI };
   }
 
   // Un gardien qui vient prendre la pose.

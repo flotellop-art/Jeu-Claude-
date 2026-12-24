@@ -180,7 +180,7 @@ On peut aussi y marcher pour rien : « À pied », sur l'écran de l'île. Les g
 
 « Les voix du sapin » : tant que le sapin est dehors, du 18 décembre au 2 janvier, une boîte à musique y joue « Douce nuit », toute seule. On va chercher les cinq autres gardiens, dans la nuit, à leur lanterne. Chacun laisse là ce qu'il fait, prend sa place devant le sapin et ajoute sa partie : Rosalie l'air, Anselme la voix du milieu, Nour la guitare, Barnabé l'accordéon, Ysé la note d'en haut, Corbin les graves. Quand on les rejoint, le couplet reprend du début, à six. Le chat s'assoit devant et ne chante pas.
 
-![Les voix du sapin : au Cap, et dans la Mer de sable](docs/sapin.jpg)
+![Les voix du sapin, au Cap, sous la neige](docs/sapin.jpg)
 
 ![À pied sur l'île : le marché aux épices, Corbin devant la crêperie d'Ys, Ysé et Barnabé dans la Mer de nuages](docs/a-pied.jpg)
 

@@ -203,7 +203,7 @@ export function makeFolk(app) {
       if (!on || on.folk.group) return;
       const { folk, walkers } = on;
       const { carol } = choir;
-      const group = new Group(folk, carol && { still: true, front: carol.final ? carol.front : undefined });
+      const group = new Group(folk, carol && { still: true, ...(carol.final && { front: carol.front, half: 2.9 }) });
       if (!group.room) return void app.ui.hint('Pas assez de recul par ici. Fais quelques pas.', 3000);
       if (!group.still) for (const o of [...folk.hiders, folk.cat]) walkers.hop(o.id, 0.4);
       if (!group.still) app.ui.hint('Tout le monde arrive. Reste où tu es.', 5000);

@@ -68,6 +68,8 @@ const CALM_MOON = new Color('#8f96e8');
 // Ce qu'on voit à l'horizon de chaque mer, sur l'accueil.
 const FAR = { glace: { make: B.iceCliffs }, feu: { make: B.volcano, at: [-104, -2, -262], size: 0.72, fog: 0.72 }, ys: { make: Y.brokenDyke, fog: 0.85 }, bout: { make: B.worldEdge }, ciel: { make: H.peaks }, sable: { make: D.mesas, fog: 0.8 }, miroir: { make: C.stillWaves, fog: 0.8 }, meca: { make: K.works, fog: 0.82 } };
 const GATES = [SKY, PINK];
+// À pied, la nuit doit rester une nuit : c'est aux lanternes et au sapin de briller.
+const WALK = { cap: 0.72, glace: 0.62, feu: 0.95, ys: 0.8, bout: 0.8, ciel: 0.8, sable: 0.8, miroir: 0.85, meca: 0.85 };
 // Un peu plus de clarté sur l'île quand on la visite de nuit.
 const LIFT = { cap: 0.55, glace: 0.12, feu: 0.5, ys: 0.45, bout: 0.25, ciel: 0.3, sable: 0.45, miroir: 0.5, meca: 0.5 };
 
@@ -504,7 +506,7 @@ export class World {
       target.z += Math.cos(this.time * 47) * s;
     }
     const v = this.followVisit(dt);
-    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = 1 + LIFT[this.seaId] * (this.helm.chase || this.deck ? 1 : v);
+    for (const m of [this.island, this.village, ...this.movers.map((o) => o.mesh)]) m.material.uniforms.uBase.value = this.deck?.walk ? WALK[this.seaId] : 1 + LIFT[this.seaId] * (this.helm.chase || this.deck ? 1 : v);
     if (v > 0) {
       const c = this.visitCam;
       this.seaU.uGlint.value = Math.max(1 - k, v);
