@@ -176,6 +176,8 @@ test('le 24 décembre, l’accueil le propose une fois', () => {
   const data = complete({ seen: { paquet: '2026-12-24' } });
   assert.equal(nudgeFor(data, '2026-12-24').do, 'fenetre');
   data.seen.fenetre = true;
+  assert.equal(nudgeFor(data, '2026-12-24').do, 'promenade', 'ensuite, on descend sur l’île');
+  data.seen.pied = true;
   assert.equal(nudgeFor(data, '2026-12-24'), null);
 });
 
