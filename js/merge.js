@@ -82,7 +82,7 @@ export function merge(mine, theirs, base) {
   for (const k of ['coat', 'light', 'decor']) out.paint[k] = pick((d) => d.paint[k]);
   out.paint.known = best(a.paint.known, b.paint.known);
 
-  // Les mers dessinées et les airs composés : ceux des deux, sauf ceux que l'un des deux a jetés ou repris.
+  // Les mers dessinées, les airs composés et les tours peintes : ceux des deux, sauf ceux que l'un des deux a jetés ou repris.
   const gather = (list, strip, join) => {
     const key = (it) => JSON.stringify(strip(it));
     const [here, there, before] = [a, b, o].map((d) => new Map(d[list].map((it) => [key(it), it])));
@@ -90,6 +90,7 @@ export function merge(mine, theirs, base) {
     return [...kept].filter((k) => !before.has(k) || (here.has(k) && there.has(k))).map((k) => ({ ...JSON.parse(k), ...join(here.get(k), there.get(k)) }));
   };
   out.plans = gather('plans', bare, (x, y) => ({ stars: Math.max(x?.stars ?? 0, y?.stars ?? 0) }));
+  out.robes = gather('robes', (r) => r, () => ({}));
   out.airs = gather('airs', bareAir, (x, y) => ({ won: best(x?.won, y?.won) }));
   // Les journaux des deux appareils, du plus récent au plus ancien.
   out.press = [...new Map([...a.press, ...b.press].map((it) => [`${it.at} ${it.seed}`, it])).values()].sort((x, y) => y.at - x.at);

@@ -62,6 +62,10 @@ Les navires sauvés font grandir l'île de leur mer : six constructions par île
 
 Sur l'île, l'atelier du peintre propose vingt-six robes pour la tour et onze couleurs de lumière. Elles se gagnent en jouant et ne changent rien aux règles. Même celles qui restent à gagner peuvent s'essayer. Une carte postale garde l'île telle qu'on l'a faite.
 
+On peut aussi peindre la tour soi-même, carreau par carreau : seize pots, un pinceau, un rouleau, un anneau, un seau et onze pochoirs, avec un peintre qui suit dans sa nacelle. Un geste peut se répéter tout autour. Jusqu'à douze robes se gardent, et chacune s'envoie dans un message, par un code.
+
+![Une tour repeinte à la main, et les outils du peintre](docs/ravalement.jpg)
+
 L'île se décore aussi au fil des fêtes : enseigne lumineuse au Nouvel an, couronne des Rois, crêpe sur le toit à la Chandeleur, poissons d'avril jusque dans le dos des navires, cloches de Pâques, fanions du 14 Juillet, lunettes de soleil l'été, citrouilles d'Halloween, sapin et traîneau à Noël. Chaque décor peut aussi se choisir n'importe quand.
 
 ![Cinq décors de fête](docs/fetes.jpg)
@@ -214,6 +218,7 @@ Ouvre ensuite http://localhost:8080.
 - `js/feats.js`, `js/letters.js` : exploits et lettres du carnet de bord.
 - `js/gazette.js`, `js/gazetteview.js`, `js/press.js` : « La Gazette du port », ce qu'elle raconte, son impression, et le kiosque.
 - `js/feasts.js`, `js/decor.js`, `js/festive.js` : le calendrier des fêtes, leurs décors et leur mise en scène.
+- `js/facade.js`, `js/ravalement.js`, `js/nacelle.js` : peindre la tour soi-même, les règles et les pochoirs, le chantier et ses écrans, le peintre dans sa nacelle.
 - `js/paint.js`, `js/postcard.js` : robes du phare, couleurs de sa lumière, carte postale.
 - `js/scene.js`, `js/creatures.js`, `js/fx.js`, `js/shaders.js`, `js/looks.js` : image 3D, effets, couleurs de chaque mer. `js/field.js` : la carte des rochers (écume, ombres) que lit l'eau.
 - `js/models.js`, `js/beasts.js`, `js/drowned.js`, `js/heights.js`, `js/village.js` : îles, navires, monstres et villages, tous construits par le code.

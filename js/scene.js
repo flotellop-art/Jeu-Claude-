@@ -39,6 +39,7 @@ import { firModel, poseSleigh, sleighOf, trailSleigh } from './rideview.js';
 import { ART_FX, clearArts, drawArts, newArts } from './artview.js';
 import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
+import { Cradle } from './nacelle.js';
 
 const { shared, waveAt } = S;
 // L'anneau qui part du phare quand un pouvoir se déclenche.
@@ -165,7 +166,7 @@ export class World {
     return new ShaderMaterial({
       uniforms: {
         ...shared,
-        uSeen1: { value: 0 }, uOpacity: { value: opts.opacity ?? 1 }, uHurt: { value: 0 }, uWraith: { value: 0 }, uBase: { value: opts.base ?? 1 },
+        uSeen1: { value: 0 }, uOpacity: { value: opts.opacity ?? 1 }, uHurt: { value: 0 }, uWraith: { value: 0 }, uPlain: { value: 0 }, uBase: { value: opts.base ?? 1 },
         uTint: { value: new Color(1, 1, 1) }, uBend: { value: 0 }, uFlap: { value: opts.flap ?? 17 },
         uHide: { value: 0 }, uVeil: { value: this.palNow.deep },
       },
@@ -499,7 +500,7 @@ export class World {
     v.spot = i;
     v.tower = tower;
     v.idle = 0;
-    v.elev = tower ? (tower === 'tout' ? 0.24 : 0.12) : i < 0 ? 0.3 : 0.42;
+    v.elev = tower ? (tower === 'tout' ? 0.24 : tower === 'facade' ? 0.06 : 0.12) : i < 0 ? 0.3 : 0.42;
     // Le plus court chemin autour du phare.
     const yaw = i < 0 ? 0.42 : viewOf(this.seaId, i).yaw + 0.25;
     v.yaw += Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
@@ -531,6 +532,11 @@ export class World {
     v.zoom = Math.max(0.6, Math.min(2.6, (v.zoom ?? 1) * k));
     v.idle = 0;
   }
+  // Combien d'unités de la scène fait un pixel, là où l'on regarde.
+  visitScale() {
+    const { half, dist } = this.frameVisit(this.w / this.h);
+    return (2 * half * dist) / this.h;
+  }
   turnVisit(dx, dy) {
     const v = this.visit;
     v.yaw -= dx * 0.008;
@@ -539,8 +545,14 @@ export class World {
   }
   // Ce qu'on cadre pendant la visite, pour une image `wide` fois plus large que haute.
   frameVisit(wide) {
-    const { spot, tower, frame, pan, zoom = 1 } = this.visit;
+    const { spot, tower, frame, pan, zoom = 1, lift, whole } = this.visit;
     const near = spot >= 0;
+    // Sur le chantier du peintre : la tour entière, ou assez près pour viser un carreau du doigt.
+    if (tower === 'facade') {
+      const half = Math.tan((this.titleFov * Math.PI) / 360);
+      const tall = whole ? (wide > 1.1 ? 12 : 17.5) : wide > 1.1 ? 5 : 7;
+      return { half, near, eye: whole ? 12.4 : lift, s: { x: 0, z: 0 }, dist: Math.max(4.2 / (half * wide), tall / half) / zoom };
+    }
     // Un coin du village, la tour chez le peintre, ou l'île entière.
     const f = frame && { ...frame() };
     if (f && pan) [f.x, f.eye, f.z] = [f.x + pan.x, Math.max(0, f.eye + pan.y), f.z + pan.z];
@@ -634,9 +646,10 @@ export class World {
       const wide = this.w / this.h;
       const { half, near, s, dist, eye } = this.frameVisit(wide);
       // La légende prend le bas de l'écran, ou sa gauche sur un téléphone couché : on vise à côté du sujet.
-      const flat = this.h < 480 && wide > 1.2;
+      const yard = v.tower === 'facade';
+      const flat = (this.h < 480 && wide > 1.2) || (v.tower && wide > 1.1);
       const aside = flat && !v.bare ? dist * half * wide * 0.3 : 0;
-      const below = flat || v.bare ? 0 : dist * half * (wide < 0.85 ? 0.3 : 0.2);
+      const below = flat || v.bare ? 0 : dist * half * (yard ? 0.37 : wide < 0.85 ? 0.3 : 0.2);
       const goal = new Vector3(s.x - Math.cos(c.yaw) * aside, eye - below, s.z + Math.sin(c.yaw) * aside);
       const e = Math.min(1, dt * 3.2);
       c.target.lerp(goal, v.frame ? Math.min(1, dt * 9) : e);
@@ -647,11 +660,14 @@ export class World {
     return smooth(this.visiting);
   }
 
+  // Le regard qui passe par un pixel de l'écran : d'où il part, et vers où.
+  ray(px, py) {
+    const o = this.camera.position;
+    return { o, d: new Vector3((px / this.w) * 2 - 1, 1 - (py / this.h) * 2, 0.5).unproject(this.camera).sub(o) };
+  }
   // Point de la mer sous un pixel de l'écran.
   pick(px, py) {
-    const v = new Vector3((px / this.w) * 2 - 1, 1 - (py / this.h) * 2, 0.5).unproject(this.camera);
-    const o = this.camera.position;
-    v.sub(o);
+    const { o, d: v } = this.ray(px, py);
     if (v.y > -0.01) v.y = -0.01;
     const t = -o.y / v.y;
     return { x: o.x + v.x * t, y: o.z + v.z * t };
@@ -789,7 +805,31 @@ export class World {
   dressTower() {
     const { coat, light } = this;
     const lens = light.need && !light.tour ? `#${light.color.map((v) => Math.round(clamp01(v * 0.5 + 0.5) * 255).toString(16).padStart(2, '0')).join('')}` : undefined;
-    this.island.geometry = this.model(`ile-${this.seaId}-${coat.id}-${lens ? light.id : 'creme'}`, () => M.island(this.seaId, coat, lens));
+    this.ownIsle?.dispose();
+    this.ownIsle = coat.own ? M.island(this.seaId, coat, lens) : null; // une robe peinte à la main change trop souvent pour être gardée
+    this.island.geometry = this.ownIsle ?? this.model(`ile-${this.seaId}-${coat.id}-${lens ? light.id : 'creme'}`, () => M.island(this.seaId, coat, lens));
+  }
+  // Repeint des carreaux de la tour. `tone(n)` donne la couleur du n-ième.
+  dabTower(cells, tone) {
+    const color = this.ownIsle?.getAttribute('color');
+    if (!color) return;
+    for (const n of cells) {
+      const c = tone(n);
+      for (let v = 0; v < 6; v++) color.array.set(c, (this.ownIsle.userData.skin + n * 6 + v) * 3);
+    }
+    color.needsUpdate = true;
+  }
+
+  // Le chantier du peintre : la nacelle arrive, les guirlandes attendent dans leur boîte.
+  openYard(open) {
+    if (!open) this.cradle?.remove();
+    this.cradle = open ? new Cradle(this) : null;
+    this.festive.hidden = open;
+  }
+  drawYard(dt) {
+    const plain = this.island.material.uniforms.uPlain;
+    plain.value += ((this.cradle ? 0.85 : 0) - plain.value) * Math.min(1, dt * 4);
+    this.cradle?.draw(dt, Math.PI / 2 - this.visitCam.yaw, this.cradle.goal);
   }
 
   // Change de mer : île, horizon et couleurs.
@@ -1774,6 +1814,7 @@ export class World {
     this.soft.step(dt);
     this.ribbons.begin();
     this.animateVillage(dt);
+    this.drawYard(dt);
     this.festive.draw(dt);
     this.breeze.step(night, this.gusts, this.time, dt);
     // Le coq regarde d'où vient le vent.

@@ -5,12 +5,13 @@ import { PLANS_MOST, readPlan } from './plans.js';
 import { AIRS_MOST, readAir } from './airs.js';
 import { ISSUES_MOST, readIssue } from './gazette.js';
 import { readHaul } from './haul.js';
+import { readRobes } from './facade.js';
 
 const KEY = 'le-phare.1';
 const blankSea = () => ({ best: 0, night: 0, won: 0, wind: 0, blow: 0, saved: 0, run: null });
 const blank = () => ({
   sea: 'cap', seas: Object.fromEntries(SEA_IDS.map((id) => [id, blankSea()])),
-  keeper: 'rosalie', keepers: {}, served: {}, arts: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, family: { won: 0, best: 0 }, songs: {}, helm: {}, pair: {}, peche: { book: {}, best: {} }, haul: { best: 0, lit: 0, run: null }, tandem: { best: 0, lit: 0, run: null }, route: { day: '', stars: 0, lit: 0, time: 0, days: 0 }, noel: { stars: 0, gifts: 0, time: 0, herd: {} }, airs: [], press: [], paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, at: 0, plans: [], models: {}, almanach: {},
+  keeper: 'rosalie', keepers: {}, served: {}, arts: {}, letters: {}, seen: {}, feats: {}, wonders: {}, nights: {}, met: {}, fleet: {}, trials: {}, totals: { runs: 0, saved: 0, kills: 0, rescued: 0 }, daily: { day: '', best: 0 }, rush: { won: 0, stage: 0, time: 0, run: null }, tour: { won: 0, best: 0, stage: 0, wind: 0, blow: 0, finds: {}, met: {}, run: null }, tale: 0, family: { won: 0, best: 0 }, songs: {}, helm: {}, pair: {}, peche: { book: {}, best: {} }, haul: { best: 0, lit: 0, run: null }, tandem: { best: 0, lit: 0, run: null }, route: { day: '', stars: 0, lit: 0, time: 0, days: 0 }, noel: { stars: 0, gifts: 0, time: 0, herd: {} }, airs: [], press: [], paint: { coat: 'mer', light: 'creme', decor: 'date', known: {} }, duo: { best: 0, night: 0, run: null }, sharp: 0, at: 0, plans: [], robes: [], models: {}, almanach: {},
   settings: { son: true, musique: true, secousses: true, vibrations: true, gauche: false, legendes: false, tranquille: false, ouvert: false, allure: 'doux', disques: 'suite', mains: 'deux' },
 });
 let data = blank();
@@ -37,6 +38,7 @@ export function complete(raw) {
   if (SEA_IDS.includes(raw.sea)) out.sea = raw.sea;
   if (Array.isArray(raw.plans)) out.plans = raw.plans.map(readPlan).filter(Boolean).slice(0, PLANS_MOST);
   if (Array.isArray(raw.airs)) out.airs = raw.airs.map(readAir).filter(Boolean).slice(0, AIRS_MOST);
+  if (Array.isArray(raw.robes)) out.robes = readRobes(raw.robes);
   if (Array.isArray(raw.press)) out.press = raw.press.map(readIssue).filter(Boolean).slice(0, ISSUES_MOST);
   out.haul.run = readHaul(out.haul.run, SEA_IDS);
   out.tandem.run = readHaul(out.tandem.run, SEA_IDS, true);

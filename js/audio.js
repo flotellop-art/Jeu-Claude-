@@ -76,6 +76,7 @@ const ART_SOUNDS = {
 
 export class Sound {
   constructor(ctx = null) {
+    this.brushed = 0; // quand le pinceau pourra se refaire entendre
     this.settings = { son: true, musique: true };
     this.sceneName = 'titre';
     this.sea = 'cap';
@@ -1409,6 +1410,15 @@ export class Sound {
     }
     // Une pièce qui tinte et retombe.
     else if (name === 'jeton') [90, 97, 95, 102].forEach((m, i) => this.bell(m, t + i * 0.09, 0.07));
+    // Un pinceau mouillé qui passe, puis un seau qu'on vide sur un mur.
+    else if (name === 'pinceau') {
+      if (t < this.brushed) return;
+      this.brushed = t + 0.075;
+      this.hiss(t, 0.012, 0.17, 0.1, 'bandpass', 1500 + Math.random() * 1100, 1.1, 0.7);
+    } else if (name === 'seau') {
+      this.hiss(t, 0.02, 0.36, 0.42, 'bandpass', 1100, 0.7, 0.4);
+      for (let i = 0; i < 4; i++) this.tone('sine', 520 - i * 70, t + 0.1 + i * 0.07, 0.004, 0.06, 0.08, this.sfx, 0.6);
+    }
     else if (name === 'clic') this.tone('triangle', 660, t, 0.003, 0.2, 0.16);
   }
 

@@ -20,6 +20,7 @@ test('rien au début, puis une proposition qui change selon les jours', () => {
 test('ce qui a été essayé n’est plus proposé', () => {
   const data = complete({ totals: { runs: 9 }, trials: { trois: { stars: 1 } }, songs: { clair: { doux: 1 } }, helm: { cap: { stars: 1 } }, pair: { cap: { stars: 1 } }, haul: { best: 1 }, route: { day: '2026-12-24' }, daily: { best: 10 }, airs: [drawAir(1)], peche: { book: { sardine: { n: 1, cm: 16 } } } });
   data.plans = [{}];
+  data.robes = [{}];
   data.paint.coat = 'rouge';
   data.seen.radio = true;
   data.almanach = { janvier: '2026-12-24', fevrier: '2026-12-24' };

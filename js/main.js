@@ -36,6 +36,7 @@ import { adopt, complete, load, onChange, save, saved, slim } from './save.js';
 import { Cloud } from './cloud.js';
 import { canCarry, pack, unpack } from './transfer.js';
 import { makeStrolls } from './strolls.js';
+import { makeFacade } from './ravalement.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
 import { makeRadio } from './radio.js';
@@ -912,6 +913,15 @@ const strolls = makeStrolls({
   resume: (from) => (from === 'aube' ? showDawn() : from === 'fin' ? ui.end(ending) : toTitle()),
 });
 
+const facade = makeFacade({
+  canvas,
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  get touch() { return pointer.touch; },
+  isle: (tab) => actions.peindre(tab),
+});
+
 const atelier = makeAtelier({
   get mode() { return mode; },
   set mode(m) { mode = m; },
@@ -1022,6 +1032,7 @@ const actions = {
   'carte-nuit': showChart,
   ...film.actions,
   ...strolls.actions,
+  ...facade.actions,
   ...atelier.actions,
   ...boite.actions,
   ...radio.actions,
@@ -1197,6 +1208,12 @@ const actions = {
     screen.classList.add('fixe'); // seule la liste change : rien d'autre ne bouge
     const top = document.getElementById('exploits').getBoundingClientRect().top + screen.scrollTop - 76;
     screen.scrollTop = Math.min(scrollTop, top);
+  },
+  // De l'accueil au pied de l'échafaudage.
+  repeindre: () => {
+    actions.ile();
+    actions.peindre();
+    actions['facade-neuf']();
   },
   // Ce qui s'est fait sans finir une partie, un air composé ou une tour repeinte, compte à l'ouverture.
   almanach: (id) => {
@@ -1427,6 +1444,7 @@ canvas.addEventListener('pointerdown', (e) => {
   sound?.unlock();
   pointer.touch = e.pointerType === 'touch';
   if (e.button === 2) input.flash = true;
+  if (facade.grab(e)) return;
   if (mode === 'nuit') skipIntro();
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
   if (paired()) return takePost(e);
@@ -1444,6 +1462,7 @@ canvas.addEventListener('pointerdown', (e) => {
   aim(e);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (facade.drag(e)) return;
   if (turning() && pinch(e)) return;
   const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : seats[paired() ? 1 : 0];
   if (!seat) return;
@@ -1457,6 +1476,7 @@ canvas.addEventListener('pointermove', (e) => {
   aim(e, seat);
 });
 const release = (e) => {
+  if (facade.drop(e)) return;
   grips.delete(e.pointerId);
   const touch = e.pointerType === 'touch';
   const i = touch ? seats.findIndex((s) => s.id === e.pointerId) : 0;
@@ -1497,7 +1517,8 @@ addEventListener('keydown', (e) => {
   if (mode !== 'nuit') {
     // Au clavier : 1, 2 ou 3 choisit une carte, Entrée suit le bouton principal.
     const target = mode === 'aube' || mode === 'visite' ? ui.card(Number(e.key) - 1) : null;
-    if (turning() && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
+    if (facade.busy && facade.key(e)) return;
+    if (turning() && !facade.busy && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
     else if (way && !e.defaultPrevented && !e.target.matches('input:not([type="checkbox"])') && step(way)) e.preventDefault();
     if (target) target.click();
     else if (e.code === 'Enter' && mode !== 'visite' && document.activeElement === document.body) ui.mainButton()?.click();

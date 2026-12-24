@@ -610,7 +610,7 @@ export const OBJ_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vCol;
 varying float vGlow;
-uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith, uFlip;
+uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith, uFlip, uPlain;
 uniform vec3 uTint, uVeil;
 ${LIGHT}
 void main() {
@@ -642,6 +642,8 @@ void main() {
   // Traversée : le navire devient spectral.
   col = mix(col, vec3(0.18, 0.62, 0.50) * (0.5 + 0.6 * top) + vec3(0.5, 1.0, 0.82) * rim, uWraith);
   col = mix(col, vec3(1.0, 0.45, 0.30), uHurt * 0.75);
+  // Chez le peintre : une lumière d'atelier, pour que le mur ait la couleur du pot.
+  col = mix(col, base * (0.77 + 0.29 * max(dot(N, V), 0.0)), uPlain);
   gl_FragColor = vec4(fogged(col, length(cameraPosition - vW)), uOpacity);
 }`;
 

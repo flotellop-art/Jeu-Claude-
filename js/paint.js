@@ -4,6 +4,8 @@ import { TALE_SEAS } from './seas.js';
 import { HERD_IDS } from './sleighride.js';
 import { FISH } from './fishbook.js';
 import { SEASONS } from './seasons.js';
+import { coatFrom, robeSwatch } from './facade.js';
+import { saved } from './save.js';
 
 const CREAM = '#f3ead6';
 const got = (data, id) => !!data.feats[id];
@@ -77,7 +79,11 @@ export const LIGHTS = [
 ];
 
 const find = (list, id) => list.find((p) => p.id === id) ?? list[0];
-export const coatOf = (id) => find(COATS, id);
+// Une robe du peintre, ou l'une de celles qu'on a peintes soi-même.
+export function coatOf(id) {
+  const own = saved().robes.find((r) => r.id === id);
+  return own ? coatFrom(own) : find(COATS, id);
+}
 export const lampOf = (id) => find(LIGHTS, id);
 
 export function earned(paint, data) {
@@ -110,6 +116,7 @@ export function lightNow(light, t, out = []) {
 // La pastille d'une teinte, en CSS.
 const css = ([r, g, b]) => `rgb(${[r, g, b].map((v) => Math.round(Math.min(1, v) * 255)).join(' ')})`;
 export function swatch(p, sea) {
+  if (p.own) return robeSwatch(p.own);
   const [a, b] = p.colors ?? sea ?? [];
   if (p.tour) return `conic-gradient(${[...p.tour, p.tour[0]].map(css).join(', ')})`;
   if (p.color) return `radial-gradient(circle at 50% 45%, #fff 8%, ${css(p.color)} 62%)`;

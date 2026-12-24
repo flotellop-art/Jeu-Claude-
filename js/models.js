@@ -2,6 +2,7 @@
 // Repère : x vers l'avant, y vers le haut, z vers la droite.
 import { BufferGeometry, BufferAttribute } from '../vendor/three.min.js';
 import { makeRng } from './rng.js';
+import { COLS, POTS, ROWS, SHAFT, wash } from './facade.js';
 
 export const TAU = Math.PI * 2;
 const cache = new Map();
@@ -140,6 +141,7 @@ export class Builder {
     g.setAttribute('bend', new BufferAttribute(new Float32Array(this.ben), 2));
     g.computeBoundingSphere();
     g.boundingSphere.radius += 6;
+    if (this.skin) g.userData.skin = this.skin;
     return g;
   }
 }
@@ -281,6 +283,11 @@ function tower(b, y0, h, R, bands, coat) {
   if (draw === 'bandes') {
     // Les bandes de chaque mer partent de la seconde couleur.
     return skin(coat ? n : 6, 14, (k) => (coat ? colors[k] : colors[(k + 1) % 2]));
+  }
+  // La robe peinte à la main : un carreau par case. On retient où commence la peau, pour la repeindre sans refaire l'île.
+  if (draw === 'carreaux') {
+    b.skin = b.pos.length / 3;
+    return skin(ROWS, COLS, (k, i) => shade(POTS[coat.grid[k * COLS + i]].color, wash(k * COLS + i)));
   }
   if (draw === 'anneaux') return skin(coat.rows ?? 15, 16, (k) => colors[k % 2], { glow: () => coat.shine ?? 0 });
   if (draw === 'uni') return skin(12, 16, (k) => colors[k < 2 ? 1 : 0]);
@@ -483,9 +490,7 @@ export function island(sea = 'cap', coat = null, lens = '#fff0c4') {
     b.box(0, 0, 1.52, 0.75, 1.4, 0.06, '#3f6f7a');
   });
   // Tour
-  const y0 = 2.9;
-  const h = 14.5;
-  const R = (t) => 2.55 - 1.0 * Math.pow(t, 0.8);
+  const { y0, h, R } = SHAFT;
   b.lathe(0, 0, [{ y: y0 - 0.6, r: 3.3, color: STONE }, { y: y0 + 0.5, r: 3.05, color: '#a8a199' }], 14);
   tower(b, y0, h, R, look.bands, coat?.colors ? coat : null);
   for (const [t, a] of [[0.2, 1.25], [0.45, 1.9], [0.7, 1.35]]) {

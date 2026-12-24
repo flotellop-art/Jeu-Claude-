@@ -21,6 +21,7 @@ import { VILLAGE, GOALS, builtFor } from './village.js';
 import { ISLES } from './models.js';
 import { decors } from './feasts.js';
 import { COATS, LIGHTS, coatOf, earned, lampOf, progress, swatch } from './paint.js';
+import { ROBES_MOST, coatFrom } from './facade.js';
 import { MAX_LIVES } from './sim.js';
 import { GUEST_TIME } from './surprises.js';
 import { FOES, MASTERS } from './bestiary.js';
@@ -686,7 +687,11 @@ export class UI {
   legend(html) {
     if (!this.screen.classList.contains('ile')) return this.show('ile', `<nav>${html}</nav>`);
     const at = [...this.screen.querySelectorAll('button')].indexOf(document.activeElement);
+    const { scrollLeft = 0 } = this.screen.querySelector('.teintes') ?? {};
     this.screen.firstElementChild.innerHTML = typo(html);
+    const row = this.screen.querySelector('.teintes');
+    if (row) row.scrollLeft = scrollLeft;
+    row?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (at >= 0) this.screen.querySelectorAll('button')[at]?.focus({ preventScroll: true });
   }
 
@@ -697,14 +702,23 @@ export class UI {
     const now = tower ? coatOf(coat) : lampOf(light);
     const open = earned(now, data);
     const count = progress(now, data);
-    const state = open ? (tower ? 'La robe du phare' : 'La lumière du phare') : `À gagner${count ? ` : ${count[0]} sur ${count[1]}` : ''}`;
+    const state = now.own ? 'Peinte par toi' : open ? (tower ? 'La robe du phare' : 'La lumière du phare') : `À gagner${count ? ` : ${count[0]} sur ${count[1]}` : ''}`;
     this.legend(`
       <div class="mers atelier">
         <div aria-live="polite"><b>${now.name}</b><span>${state}</span></div>
-        <p>${open ? now.text : now.how}</p>
-        <div class="teintes">${(tower ? COATS : LIGHTS).map((p) => `<button class="${earned(p, data) ? '' : 'verrou'}" data-do="teinte" data-arg="${p.id}" aria-pressed="${p === now}" aria-label="${p.name}${earned(p, data) ? '' : ', à gagner'}" style="--teinte: ${swatch(p, ISLES[sea].bands)}"></button>`).join('')}</div>
+        ${now.own ? `<div class="soi">${[['peindre', 'Retoucher'], ['envoyer', 'Envoyer'], ['nommer', 'Nommer'], ['jeter', 'Jeter']].map(([id, name]) => `<button data-do="facade-${id}" data-arg="${now.id}">${name}</button>`).join('')}</div>` : `<p>${open ? now.text : now.how}</p>`}
+        <div class="teintes">${tower ? '<button class="neuve" data-do="facade-neuf" aria-label="À ma façon : peindre la tour soi-même"></button>' : ''}${(tower ? [...data.robes.map(coatFrom), ...COATS] : LIGHTS).map((p) => `<button class="${earned(p, data) ? '' : 'verrou'}" data-do="teinte" data-arg="${p.id}" aria-pressed="${p.id === now.id}" aria-label="${p.name}${earned(p, data) ? '' : ', à gagner'}" style="--teinte: ${swatch(p, ISLES[sea].bands)}"></button>`).join('')}</div>
       </div>
       ${this.painterTabs(tab, day)}`);
+  }
+  // Peindre la tour soi-même : par où commencer.
+  facadeStart(full) {
+    this.legend(`
+      <div class="mers atelier">
+        <div aria-live="polite"><b>À ma façon</b><span>Repeins la tour toi-même</span></div>
+        <p>${full ? `Tu gardes déjà ${ROBES_MOST} robes. Jettes-en une pour en peindre une autre.` : 'Seize pots, cinq outils et onze pochoirs. Le phare portera ta robe toutes les nuits.'}</p>
+      </div>
+      <div class="deux"><button class="gros" data-do="facade-peindre" ${full ? 'disabled' : ''}>Peindre</button><button class="fin" data-do="facade-coller" ${full ? 'disabled' : ''}>Coller une robe</button><button class="fin" data-do="peindre" data-retour>Retour</button></div>`);
   }
   painterTabs(tab, day) {
     const tabs = [['robe', 'pinceau', 'La tour'], ['lumiere', 'lens', 'La lumière'], ['decor', 'fanions', 'Le décor']].filter(([id]) => id !== tab);

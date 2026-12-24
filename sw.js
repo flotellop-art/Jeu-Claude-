@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-3be27c770b82';
+const CACHE = 'le-phare-5abffd4a706d';
 const FILES = [
   './',
   'index.html',
@@ -51,6 +51,7 @@ const FILES = [
   'js/epilogue.js',
   'js/errands.js',
   'js/errandview.js',
+  'js/facade.js',
   'js/family.js',
   'js/familyview.js',
   'js/feasts.js',
@@ -95,6 +96,7 @@ const FILES = [
   'js/mirror.js',
   'js/models.js',
   'js/monsters.js',
+  'js/nacelle.js',
   'js/natives.js',
   'js/nativeview.js',
   'js/nightchart.js',
@@ -120,6 +122,7 @@ const FILES = [
   'js/press.js',
   'js/quality.js',
   'js/radio.js',
+  'js/ravalement.js',
   'js/reader.js',
   'js/reel.js',
   'js/rideui.js',

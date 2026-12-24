@@ -23,6 +23,7 @@ export class Festive {
     this.w = world;
     this.id = '';
     this.meshes = [];
+    this.hidden = false; // pendant qu'on repeint la tour
   }
 
   // `year` : l'année à fêter, pour l'enseigne du Nouvel an.
@@ -49,6 +50,8 @@ export class Festive {
   draw(dt) {
     const { w, decor } = this;
     if (!decor) return;
+    for (const mesh of this.meshes) mesh.visible = !this.hidden;
+    if (this.hidden) return;
     const t = w.time;
     const night = 1 - w.dawn * 0.8;
     for (const { at, color, size, blink, soft = 0.85, flame, beat = 0 } of this.lights) {
