@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-0af88c9a66aa';
+const CACHE = 'le-phare-1ef82fd8356a';
 const FILES = [
   './',
   'index.html',
@@ -66,6 +66,7 @@ const FILES = [
   'js/fishbook.js',
   'js/fishing.js',
   'js/fishmodels.js',
+  'js/flakes.js',
   'js/fleet.js',
   'js/fogaudio.js',
   'js/foghorn.js',
@@ -82,6 +83,9 @@ const FILES = [
   'js/ghost.js',
   'js/ghostview.js',
   'js/glassview.js',
+  'js/globe.js',
+  'js/globesound.js',
+  'js/globeview.js',
   'js/haptics.js',
   'js/haul.js',
   'js/haului.js',
@@ -118,6 +122,7 @@ const FILES = [
   'js/offline.js',
   'js/orchestra.js',
   'js/paint.js',
+  'js/parcel.js',
   'js/passages.js',
   'js/pastimes.js',
   'js/pastimeview.js',

@@ -41,6 +41,7 @@ import { sleighModel, giftModel } from './noel.js';
 import { Festive } from './festive.js';
 import { Cradle } from './nacelle.js';
 import { SkyMarks } from './skymarks.js';
+import { GlobeView } from './globeview.js';
 
 const { shared, waveAt } = S;
 // L'anneau qui part du phare quand un pouvoir se déclenche.
@@ -563,6 +564,16 @@ export class World {
     const [across, tall, eye] = f ? [f.wide / 1.7, f.tall / 1.4, f.eye] : near ? [5.2, 6.5, 5] : tower === 'tout' ? [12, 21, 13] : tower ? [7.5, 14, 12.5] : [13.5, 17, 8.5];
     const half = Math.tan((this.titleFov * Math.PI) / 360);
     return { half, near, eye, s: f ?? (near ? viewOf(this.seaId, spot) : { x: 0, z: 0 }), dist: Math.max(across / (half * wide), tall / half) / zoom };
+  }
+  // La boule à neige prend toute l'image ; `null` la range.
+  showGlobe(on) {
+    if (on === !!this.globe) return;
+    if (on) this.globe = new GlobeView(this);
+    else {
+      this.globe.close();
+      this.globe = null;
+      this.fitCamera();
+    }
   }
   // Une photo de la visite, sans les menus, aux dimensions demandées.
   photo(w, h) {
@@ -1772,6 +1783,7 @@ export class World {
   // --- Image -------------------------------------------------------------------
 
   update(night, dt) {
+    if (this.globe) return this.globe.update(dt);
     const real = dt;
     // La nuit suspendue ralentit aussi les vagues et l'écume.
     this.calm += ((night?.slow > 0 ? 1 : 0) - this.calm) * Math.min(1, dt * 6);
@@ -1919,6 +1931,7 @@ export class World {
   }
 
   render() {
+    if (this.globe) return this.globe.render();
     if (this.glass.value) {
       this.glass.value = this.quality < 1 ? 0.5 : 1;
       if (this.glass.value === 1) this.looking.draw();

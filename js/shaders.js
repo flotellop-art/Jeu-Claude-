@@ -25,6 +25,7 @@ export const shared = {
   uSunCol: { value: new Color('#ffb37a') },
   uFog: { value: new Color('#0a1c24') },
   uFogRange: { value: new Vector2(300, 900) },
+  uBowl: { value: new Vector3(0, 0, 0) }, // la boule à neige : hauteur du centre, rayon et bas du verre ; rien n'en dépasse
 };
 
 const LIGHT = /* glsl */ `
@@ -611,10 +612,11 @@ precision highp float;
 varying vec3 vW, vCol;
 varying float vGlow;
 uniform float uSeen1, uOpacity, uHurt, uBase, uHide, uWraith, uFlip, uPlain;
-uniform vec3 uTint, uVeil;
+uniform vec3 uTint, uVeil, uBowl;
 ${LIGHT}
 void main() {
   if (uFlip < 0.0 && vW.y < 0.0) discard; // ce qui trempe ne se reflète pas
+  if (uBowl.y > 0.0 && (vW.y < uBowl.z || length(vec3(vW.x, vW.y - uBowl.x, vW.z)) > uBowl.y)) discard;
   vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
   vec3 V = normalize(vec3(cameraPosition.x, cameraPosition.y * uFlip, cameraPosition.z) - vW);
   if (dot(N, V) < 0.0) N = -N;

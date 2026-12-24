@@ -3,6 +3,7 @@ import { rushOpen } from './rush.js';
 import { tourOpen } from './tour.js';
 import { taleOpen } from './epilogue.js';
 import { PAGES, current } from './almanac.js';
+import { parcelOf } from './parcel.js';
 
 const none = (o) => !Object.keys(o).length;
 
@@ -30,6 +31,9 @@ export const NUDGES = [
 
 // Rien les deux premières parties : on apprend d'abord à guider des navires.
 export function nudgeFor(data, day) {
+  // Un paquet attend : c'est plus pressé que tout le reste. La veille, on le signale une fois.
+  const gift = parcelOf(data, day);
+  if (gift === 'pret' || (gift === 'ferme' && data.seen.paquet !== day)) return { id: 'boule', line: 'Un paquet t’attend au pied du sapin', do: 'boule' };
   if (data.totals.runs < 2) return null;
   const list = NUDGES.filter((n) => n.when(data));
   // Quand tout a été essayé, l'almanach a toujours une page en cours.

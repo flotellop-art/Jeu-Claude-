@@ -24,7 +24,7 @@ test('ce qui a été essayé n’est plus proposé', () => {
   data.plans = [{}];
   data.robes = [{}];
   data.paint.coat = 'rouge';
-  data.seen.radio = true;
+  data.seen.radio = data.seen.boule = true;
   data.almanach = { janvier: '2026-12-24', fevrier: '2026-12-24' };
   for (const day of days) assert.deepEqual(nudgeFor(data, day), { id: 'page', name: 'la page de mars de l’almanach', do: 'almanach' });
   for (const { id } of PAGES) data.almanach[id] = '2026-12-24';
@@ -32,6 +32,6 @@ test('ce qui a été essayé n’est plus proposé', () => {
 });
 
 test('chaque proposition mène à un bouton qui existe', () => {
-  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const n of NUDGES) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
 });

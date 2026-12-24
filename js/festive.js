@@ -32,6 +32,7 @@ export class Festive {
     const { w } = this;
     for (const mesh of this.meshes) w.drop({ mesh });
     this.id = id;
+    this.year = year;
     this.meshes = [];
     this.decor = DECORS[id] ?? null;
     if (!this.decor) return;

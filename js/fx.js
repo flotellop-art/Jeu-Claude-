@@ -8,9 +8,9 @@ const MAX_PART = 420;
 const MAX_RIBBON = 6000;
 
 export class Particles {
-  constructor(scene, additive) {
+  constructor(scene, additive, most = MAX_PART) {
     this.list = [];
-    const n = MAX_PART;
+    const n = (this.most = most);
     const g = new BufferGeometry();
     const corner = new Float32Array(n * 8);
     const index = new Uint16Array(n * 6);
@@ -62,7 +62,7 @@ export class Particles {
   }
   // Point tracé pour cette image seulement.
   put(x, y, z, size, color, alpha, kind = 0) {
-    if (this.count >= MAX_PART) return;
+    if (this.count >= this.most) return;
     const i = this.count++ * 4;
     for (let k = 0; k < 4; k++) {
       this.center.setXYZW(i + k, x, y, z, size);

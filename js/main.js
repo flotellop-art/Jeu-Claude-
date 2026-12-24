@@ -41,6 +41,8 @@ import { makeFacade } from './ravalement.js';
 import { makeAtelier } from './atelier.js';
 import { makeBoite } from './boite.js';
 import { makeRadio } from './radio.js';
+import { makeGlobe } from './globe.js';
+import { parcelOf } from './parcel.js';
 import { makeStargazer } from './stargazer.js';
 import { makeAwake } from './awake.js';
 import { makeRivals } from './rivals.js';
@@ -804,6 +806,7 @@ function toTitle() {
   rivals.clear();
   facade.leave();
   stargazer.leave();
+  globe.leave();
   world.visit = null;
   world.clear();
   world.setPaint(saved().paint);
@@ -974,6 +977,19 @@ const radio = makeRadio({
   leave: () => actions.carnet(),
 });
 
+const globe = makeGlobe({
+  today,
+  get mode() { return mode; },
+  set mode(m) { mode = m; },
+  get touch() { return matchMedia('(pointer: coarse)').matches; },
+  get world() { return world; },
+  get ui() { return ui; },
+  get sound() { return sound; },
+  feel: (name) => haptics.feel(name),
+  leave: () => showTitle(),
+  rest: () => actions.carnet(),
+});
+
 // Ce qu'une partie à part, sur l'eau ou au filet, voit du jeu.
 const apart = {
   saved, save, toTitle, today,
@@ -1031,8 +1047,9 @@ const rivals = makeRivals({
   rest: () => toTitle(),
 });
 
-// Le kiosque reprend la mer de l'accueil pour ses photos : il est fermé pendant une nuit.
+// Le kiosque reprend la mer de l'accueil pour ses photos : il est fermé pendant une nuit. La boule à neige aussi.
 const papers = () => back !== 'pause' && saved().press.length > 0;
+const gift = () => (back === 'pause' ? '' : parcelOf(saved(), today()));
 
 const film = makeFilm({
   pointer, canvas,
@@ -1056,6 +1073,7 @@ const actions = {
   ...boite.actions,
   ...radio.actions,
   ...stargazer.actions,
+  ...globe.actions,
   ...rivals.actions,
   ...arts.actions,
   ...press.actions,
@@ -1220,12 +1238,12 @@ const actions = {
   carnet: () => {
     if (mode === 'cabinet') strolls.leaveStage();
     back = mode;
-    ui.log(saved(), FEATS, 'tous', papers());
+    ui.log(saved(), FEATS, 'tous', papers(), gift());
   },
   exploits: (sort) => {
     const { screen } = ui;
     const { scrollTop } = screen;
-    ui.log(saved(), FEATS, sort, papers());
+    ui.log(saved(), FEATS, sort, papers(), gift());
     screen.classList.add('fixe'); // seule la liste change : rien d'autre ne bouge
     const top = document.getElementById('exploits').getBoundingClientRect().top + screen.scrollTop - 76;
     screen.scrollTop = Math.min(scrollTop, top);
@@ -1467,7 +1485,7 @@ canvas.addEventListener('pointerdown', (e) => {
   pointer.touch = e.pointerType === 'touch';
   if (e.button === 2) input.flash = true;
   else if (night?.fog && e.isPrimary) blow(true);
-  if (facade.grab(e)) return;
+  if (facade.grab(e) || globe.grab(e)) return;
   if (mode === 'nuit') skipIntro();
   if (duo() && e.pointerType === 'touch') return takeSeat(e);
   if (paired()) return takePost(e);
@@ -1485,7 +1503,7 @@ canvas.addEventListener('pointerdown', (e) => {
   aim(e);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (facade.drag(e)) return;
+  if (facade.drag(e) || globe.drag(e)) return;
   if (turning() && pinch(e)) return;
   const seat = e.pointerType === 'touch' ? seats.find((s) => s.id === e.pointerId) : seats[paired() ? 1 : 0];
   if (!seat) return;
@@ -1500,7 +1518,7 @@ canvas.addEventListener('pointermove', (e) => {
   aim(e, seat);
 });
 const release = (e) => {
-  if (facade.drop(e)) return;
+  if (facade.drop(e) || globe.drop(e)) return;
   grips.delete(e.pointerId);
   const touch = e.pointerType === 'touch';
   const i = touch ? seats.findIndex((s) => s.id === e.pointerId) : 0;
@@ -1546,6 +1564,7 @@ addEventListener('keydown', (e) => {
     const target = mode === 'aube' || mode === 'visite' ? ui.card(Number(e.key) - 1) : null;
     if (facade.busy && facade.key(e)) return;
     if (stargazer.busy && stargazer.key(e)) return;
+    if (globe.key(e)) return;
     if (turning() && !facade.busy && ARROWS[e.code]) world.turnVisit(-ARROWS[e.code][0] * 34, -ARROWS[e.code][1] * 34);
     else if (way && !e.defaultPrevented && !e.target.matches('input:not([type="checkbox"])') && step(way)) e.preventDefault();
     if (target) target.click();
@@ -1644,6 +1663,7 @@ function readPads(dt) {
       return;
     }
     if (stargazer.busy && stargazer.pad(p)) return;
+    globe.pad(p, dt);
     if (turning()) {
       world.turnVisit(-p.look[0] * 420 * dt, -p.look[1] * 300 * dt);
       if (p.zoom) world.zoomVisit(Math.exp(p.zoom * dt));
@@ -1943,7 +1963,8 @@ export function advance(dt) {
   boite.step(dt);
   radio.step(dt);
   stargazer.step(dt);
-  awake(mode === 'nuit' || mode === 'film' || radio.playing || stargazer.busy);
+  globe.step(dt);
+  awake(mode === 'nuit' || mode === 'film' || radio.playing || stargazer.busy || globe.playing);
   if (strolls.still || mode === 'atelier') return;
   if (mode === 'photo') world.updateCamera(dt);
   else if (mode !== 'pause') world.update(film.night ?? strolls.night ?? night, dt);
@@ -2006,6 +2027,7 @@ function start(carried) {
     atelier.resize();
     boite.resize();
     stargazer.resize();
+    globe.resize();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'nuit') showPause();
