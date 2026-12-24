@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NUDGES, nudgeFor } from '../js/nudges.js';
+import { NUDGES, nudgeFor, wishTime } from '../js/nudges.js';
 import { complete } from '../js/save.js';
 import { PAGES } from '../js/almanac.js';
 import { drawAir } from '../js/airs.js';
 
-const days = Array.from({ length: 40 }, (_, i) => `2026-12-${String(i % 31 + 1).padStart(2, '0')}`);
+const days = Array.from({ length: 40 }, (_, i) => `2026-10-${String(i % 31 + 1).padStart(2, '0')}`);
 
 test('rien au début, puis une proposition qui change selon les jours', () => {
   const data = complete({ totals: { runs: 0 } });
@@ -31,7 +31,16 @@ test('ce qui a été essayé n’est plus proposé', () => {
   for (const day of days) assert.equal(nudgeFor(data, day), null);
 });
 
+test('en hiver, une carte de vœux à envoyer, une fois', () => {
+  assert.deepEqual(['2026-12-19', '2026-12-20', '2026-12-31', '2027-01-01', '2027-01-06', '2027-01-07', '2027-07-14'].map(wishTime), [0, 2027, 2027, 2027, 2027, 0, 0]);
+  const data = complete({ totals: { runs: 3 }, seen: { boule: true } });
+  assert.equal(nudgeFor(data, '2026-12-28').do, 'voeux');
+  data.seen.voeux = 2027;
+  assert.notEqual(nudgeFor(data, '2027-01-02').do, 'voeux');
+  assert.equal(nudgeFor(data, '2027-12-28').do, 'voeux');
+});
+
 test('chaque proposition mène à un bouton qui existe', () => {
   const code = ['main', 'boite', 'atelier', 'strolls', 'crossing', 'fishing', 'fogwatch', 'stargazer', 'radio', 'globe'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
-  for (const n of NUDGES) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
+  for (const n of [...NUDGES, { id: 'voeux', do: 'voeux' }, { id: 'boule', do: 'boule' }]) assert.match(code, new RegExp(`^\\s*'?${n.do}'?:`, 'm'), n.id);
 });

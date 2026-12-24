@@ -1,6 +1,6 @@
 // Écrit par tools/offline.mjs : ne pas modifier à la main.
 // Le jeu entier est gardé d'un bloc, pour ne jamais mélanger deux versions.
-const CACHE = 'le-phare-bc75d42e35b6';
+const CACHE = 'le-phare-32ac01c944ef';
 const FILES = [
   './',
   'index.html',
@@ -86,6 +86,7 @@ const FILES = [
   'js/globe.js',
   'js/globesound.js',
   'js/globeview.js',
+  'js/greetings.js',
   'js/haptics.js',
   'js/haul.js',
   'js/haului.js',

@@ -5,6 +5,12 @@ import { taleOpen } from './epilogue.js';
 import { PAGES, current } from './almanac.js';
 import { parcelOf } from './parcel.js';
 
+// Du 20 décembre au 6 janvier : l'année des vœux, sinon rien.
+export function wishTime(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  return m === 12 && d >= 20 ? y + 1 : m === 1 && d <= 6 ? y : 0;
+}
+
 const none = (o) => !Object.keys(o).length;
 
 // `when` : la chose est accessible, et neuve. L'action est celle d'un bouton du jeu.
@@ -35,6 +41,8 @@ export function nudgeFor(data, day) {
   const gift = parcelOf(data, day);
   if (gift === 'pret' || (gift === 'ferme' && data.seen.paquet !== day)) return { id: 'boule', line: 'Un paquet t’attend au pied du sapin', do: 'boule' };
   if (data.totals.runs < 2) return null;
+  // La saison des vœux, une fois par hiver.
+  if (wishTime(day) && data.seen.voeux !== wishTime(day)) return { id: 'voeux', line: 'Une carte de vœux de ton île, à envoyer', do: 'voeux' };
   const list = NUDGES.filter((n) => n.when(data));
   // Quand tout a été essayé, l'almanach a toujours une page en cours.
   if (!list.length) return PAGES.every((p) => data.almanach[p.id]) ? null : { id: 'page', name: `la page ${current(data).of} de l’almanach`, do: 'almanach' };

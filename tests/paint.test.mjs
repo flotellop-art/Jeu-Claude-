@@ -81,6 +81,6 @@ test('chaque robe habille la tour de chaque mer', () => {
 });
 
 test('chaque mer a sa carte postale', async () => {
-  const { HELLO } = await import('../js/postcard.js');
+  const { HELLO } = await import('../js/greetings.js');
   assert.deepEqual(Object.keys(HELLO).sort(), [...SEA_IDS].sort());
 });

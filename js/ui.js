@@ -39,6 +39,7 @@ import { LAMPARO_SCREENS } from './lamparoui.js';
 import { ALMANAC_SCREENS } from './almanacui.js';
 import { RIVAL_SCREENS, markOf, named } from './rivals.js';
 import { canCarry } from './transfer.js';
+import { WORDS_LONG, cleanWords } from './greetings.js';
 import { stars } from './bits.js';
 import { PIECES, ROOMS, voyages } from './cabinet.js';
 import { ended, fmt, lower, many, minutes, plural, seconds, typo } from './text.js';
@@ -762,10 +763,40 @@ export class UI {
   }
 
   // La carte postale. `keep` la garde sur l'appareil ; sans lui, un appui long sur l'image suffit souvent.
-  postcard(src, keep, { alt = 'Carte postale de ton île', w = 1080, h = 1350 } = {}) {
-    const d = this.sheet(`<img src="${src}" alt="${alt}" width="${w}" height="${h}">${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);
+  // `hellos` et `draw` : les formules à feuilleter, et de quoi la redessiner avec ce qu'on y écrit.
+  postcard(src, keep, { alt = 'Carte postale de ton île', w = 1080, h = 1350, hellos, draw } = {}) {
+    const turn = (by, label) => `<button class="fleche" data-by="${by}" aria-label="${label}">${chevronSvg}</button>`;
+    const pen = hellos ? `<div class="formule">${turn(-1, 'Formule précédente')}<b aria-live="polite">${hellos[0]}</b>${turn(1, 'Formule suivante')}</div><input class="mot" type="text" maxlength="${WORDS_LONG}" autocomplete="off" enterkeyhint="done" placeholder="Ton mot, si tu veux" aria-label="Ton mot, si tu veux">` : '';
+    const d = this.sheet(`<img src="${src}" alt="${alt}" width="${w}" height="${h}">${pen}${keep ? '<button class="gros">Enregistrer</button>' : '<i>Appuie longuement sur l’image pour la garder.</i>'}`);
     d.classList.add('carte-postale');
-    this.keeps(d.querySelector('.gros'), keep);
+    const save = d.querySelector('.gros');
+    let latest = keep;
+    this.keeps(save, () => latest());
+    if (!hellos) return;
+    d.classList.add('a-ecrire');
+    const [title, field] = [d.querySelector('.formule b'), d.querySelector('.mot')];
+    let [at, turnNo, wait] = [0, 0, 0];
+    const redraw = async () => {
+      const mine = ++turnNo;
+      const next = await draw({ hello: hellos[at], words: cleanWords(field.value) });
+      if (mine !== turnNo) return; // une autre version est déjà partie
+      d.querySelector('img').src = next.src;
+      if (next.keep) latest = next.keep;
+      if (save) save.textContent = 'Enregistrer';
+    };
+    d.querySelector('.formule').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = e.target.closest('button');
+      if (!b) return;
+      at = (at + Number(b.dataset.by) + hellos.length) % hellos.length;
+      title.textContent = hellos[at];
+      redraw();
+    });
+    field.addEventListener('input', () => {
+      clearTimeout(wait);
+      wait = setTimeout(redraw, 250);
+    });
+    field.addEventListener('keydown', (e) => e.key === 'Enter' && (e.preventDefault(), field.blur()));
   }
   // Un bouton « Enregistrer », qui ne referme pas la feuille.
   keeps(b, keep) {

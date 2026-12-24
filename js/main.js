@@ -912,7 +912,7 @@ const strolls = makeStrolls({
   get night() { return night; },
   nameShip: (s) => crews.get(s.id)?.hull,
   unlockFeat: (id) => unlockFeat(id),
-  dressUp,
+  dressUp, feast: () => decorFor(saved().paint.decor, new Date())?.id ?? '',
   showPause: () => {
     stale = true;
     showPause();

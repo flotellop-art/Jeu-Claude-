@@ -8,6 +8,8 @@ import { FULL, Stage, collected, pieceOf } from './cabinet.js';
 import { coatOf, earned, lampOf } from './paint.js';
 import { TINTS, develop as print, matrixOf, sizeFor, subjects } from './photo.js';
 import { PHOTO, drawCard, keeperOf } from './postcard.js';
+import { greetings } from './greetings.js';
+import { wishTime } from './nudges.js';
 import { save, saved } from './save.js';
 
 export function makeStrolls(app) {
@@ -87,6 +89,13 @@ export function makeStrolls(app) {
       app.world.lookAtSpot(stroll.spot);
       showIsle();
     },
+    // Droit à la carte, le temps d'arriver sur l'île.
+    voeux: () => {
+      saved().seen.voeux = wishTime(app.today());
+      save();
+      actions.ile(-1);
+      setTimeout(() => app.mode === 'ile' && actions.photo(), 700);
+    },
     'ile-heure': () => {
       app.world.dawnGoal = app.world.dawnGoal ? 0 : 1;
       showIsle();
@@ -119,9 +128,14 @@ export function makeStrolls(app) {
     photo: async () => {
       const sea = app.world.seaId;
       const { page } = app.ui;
-      const card = await drawCard(app.world.photo(...PHOTO), { sea, saved: saved().seas[sea].saved, keeper: saved().keeper, day: app.today() });
-      const keep = await keeperOf(card).catch(() => null);
-      if (app.ui.page === page) app.ui.postcard(card.toDataURL('image/jpeg', 0.92), keep);
+      const photo = app.world.photo(...PHOTO);
+      const hellos = greetings(sea, app.feast());
+      const draw = async (text) => {
+        const card = await drawCard(photo, { saved: saved().seas[sea].saved, keeper: saved().keeper, day: app.today(), feast: app.feast(), ...text });
+        return { src: card.toDataURL('image/jpeg', 0.92), keep: await keeperOf(card).catch(() => null) };
+      };
+      const { src, keep } = await draw({ hello: hellos[0] });
+      if (app.ui.page === page) app.ui.postcard(src, keep, { hellos, draw });
     },
     'ile-retour': () => {
       const { from, dawn } = stroll;

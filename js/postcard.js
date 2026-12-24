@@ -1,18 +1,8 @@
-// La carte postale : une photo de l'île, un bord crème, un timbre et le cachet du jour.
+// La carte postale : une photo de l'île, un bord crème, un timbre et le cachet du jour. Ce qu'on y écrit est dans greetings.js.
 import { KEEPERS } from './keepers.js';
 import { dayName } from './share.js';
+import { FEASTS } from './feasts.js';
 
-export const HELLO = {
-  cap: 'Bons baisers du Cap',
-  glace: 'Souvenir de la Banquise',
-  feu: 'Chaleureux souvenir de l’Archipel',
-  ys: 'Un bonjour de la baie d’Ys',
-  bout: 'Salutations du Bout du monde',
-  ciel: 'Bien le bonjour d’en haut',
-  sable: 'Un grain de bonjour des dunes',
-  miroir: 'Bons baisers, et leurs reflets',
-  meca: 'Un bonjour remonté à la main',
-};
 const CARD = { w: 1080, h: 1350, edge: 44, foot: 210 };
 export const PHOTO = [CARD.w - CARD.edge * 2, CARD.h - CARD.edge - CARD.foot];
 const PAPER = '#f8ebcb';
@@ -34,6 +24,9 @@ function line(c, text, x, y, size, face, room) {
   }
   c.fillText(text, x, y);
 }
+
+// Le timbre des jours de fête : l'image de la fête, en grand.
+const feastStamp = ({ bg, icon }) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="328" height="400" viewBox="0 -4 36 44"><rect y="-4" width="36" height="44" fill="${bg}"/>${icon}</svg>`)}`;
 
 function stampOn(c, x, y, w, h, picture) {
   const own = document.createElement('canvas');
@@ -98,9 +91,11 @@ function postmark(c, x, y, r, text) {
   c.restore();
 }
 
-// `photo` : un canvas aux dimensions de PHOTO. `day` : AAAA-MM-JJ.
-export async function drawCard(photo, { sea, saved, keeper, day }) {
-  const [stamp] = await Promise.all([load('icons/phare-192.png'), document.fonts?.load('60px Limelight'), document.fonts?.load('600 30px Jost')]);
+// `photo` : un canvas aux dimensions de PHOTO. `day` : AAAA-MM-JJ. `hello` : la formule ; `words` : le mot du joueur, à la place
+// du compte des navires.
+export async function drawCard(photo, { saved, keeper, day, feast, hello, words }) {
+  const party = FEASTS.find((f) => f.id === feast);
+  const [stamp] = await Promise.all([load(party ? feastStamp(party) : 'icons/phare-192.png'), document.fonts?.load('60px Limelight'), document.fonts?.load('600 30px Jost')]);
   const { w, h, edge, foot } = CARD;
   const out = document.createElement('canvas');
   [out.width, out.height] = [w, h];
@@ -113,10 +108,10 @@ export async function drawCard(photo, { sea, saved, keeper, day }) {
   c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
   c.fillStyle = RED;
-  line(c, HELLO[sea], w / 2, h - foot + 96, 68, 'Limelight, serif', w - edge * 2);
+  line(c, hello, w / 2, h - foot + 96, 68, 'Limelight, serif', w - edge * 2);
   c.fillStyle = INK;
   const n = saved.toLocaleString('fr-FR');
-  line(c, `${saved > 1 ? `${n} navires rentrés` : 'La mer est belle'}. ${KEEPERS[keeper].name}, ${KEEPERS[keeper].role}`, w / 2, h - foot + 154, 36, 'Jost, sans-serif', w - edge * 2);
+  line(c, words || `${saved > 1 ? `${n} navires rentrés` : 'La mer est belle'}. ${KEEPERS[keeper].name}, ${KEEPERS[keeper].role}`, w / 2, h - foot + 154, 36, 'Jost, sans-serif', w - edge * 2);
   return out;
 }
 
