@@ -3,7 +3,7 @@
 // Avec une minuterie, la musique et la lumière baissent, puis tout s'éteint. `app` est le jeu (main.js).
 import { FADE, Stroll, isSleighNight, traffic } from './shots.js';
 
-export const SPANS = [0, 15, 30, 60]; // minutes ; 0 : sans fin
+const SPANS = [0, 15, 30, 60]; // minutes ; 0 : sans fin
 export const DUSK = 90; // secondes pour s'éteindre
 const ALONE = 12; // secondes sans un geste avant que les boutons s'effacent
 

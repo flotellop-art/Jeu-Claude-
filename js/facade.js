@@ -51,7 +51,7 @@ export const STENCILS = Object.entries(CUT).map(([id, [name, art]]) => {
   const dots = lines.flatMap((l, y) => [...l].flatMap((c, x) => (c === '#' ? [[x - Math.floor(wide / 2), Math.floor(lines.length / 2) - y]] : [])));
   return { id, name, wide, tall: lines.length, lines, dots };
 });
-export const stencilOf = (id) => STENCILS.find((s) => s.id === id) ?? STENCILS[0];
+const stencilOf = (id) => STENCILS.find((s) => s.id === id) ?? STENCILS[0];
 
 export const TOOLS = { pinceau: 'Pinceau', rouleau: 'Rouleau', anneau: 'Anneau', seau: 'Seau', pochoir: 'Pochoir' };
 export const AROUND = [1, 2, 3, 4, 6]; // combien de fois un geste se répète autour de la tour

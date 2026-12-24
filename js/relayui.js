@@ -42,7 +42,7 @@ function shaft(coat, long, lit) {
 }
 
 // Le portrait d'un gardien : le haut de son phare, dans un rond.
-export const badge = (coat, lit = false) => `<svg class="ecusson" viewBox="0 0 48 48" aria-hidden="true"><defs>${weave(coat)}${SHADE}<clipPath id="t-rond"><circle cx="24" cy="24" r="24"/></clipPath></defs>
+const badge = (coat, lit = false) => `<svg class="ecusson" viewBox="0 0 48 48" aria-hidden="true"><defs>${weave(coat)}${SHADE}<clipPath id="t-rond"><circle cx="24" cy="24" r="24"/></clipPath></defs>
   <g clip-path="url(#t-rond)"><path d="M0 0h48v48H0z" fill="#12475a"/>${lit ? '<path d="M24 15L-6 2v26zM24 15L54 2v26z" fill="#ffd58a" opacity=".5"/>' : ''}<g transform="translate(24 29)">${shaft(coat, 30, true)}</g></g></svg>`;
 
 const LOW = 30; // hauteur d'un phare sans étage

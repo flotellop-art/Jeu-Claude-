@@ -54,7 +54,7 @@ export function lanterns({ notes }, gap) {
 }
 
 // Le clavier : un point de l'ovale par hauteur de note, du grave à gauche à l'aigu à droite.
-export function keyboard(heights, { hw, hh }) {
+function keyboard(heights, { hw, hh }) {
   const [rx, ry] = [clamp(hw * 0.68, 24, 43), clamp(hh * 0.66, 27, 41)];
   const at = (deg) => ({ x: Math.cos((deg * TAU) / 360) * rx, y: Math.sin((deg * TAU) / 360) * ry });
   // La longueur de l'arc, degré par degré, pour des écarts égaux.

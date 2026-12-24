@@ -113,7 +113,7 @@ const LOOKS = {
   },
   'chat-assis': (b) => b.place([0, 0, 0], 0, () => sittingCat(b), 0.21),
 };
-export function walker(id) {
+function walker(id) {
   const b = new Builder();
   LOOKS[id](b, SKIN[id]);
   return b.build();
@@ -194,6 +194,7 @@ export class Walkers extends Crowd {
   constructor(world, game) {
     super(world, [game.hero, ...game.hiders, ...(game.cat ? [game.cat] : [])], game.ground);
     this.game = game;
+    this.calm = 0; // de 0 à 1 : on ne touche plus à rien, et l'on regarde la vue
     // Derrière un mur, on se devine à travers : la même silhouette, dessinée là où quelque chose la cache.
     const { mesh } = this.list[0];
     for (const o of this.list) o.mesh.renderOrder = 2;
@@ -233,13 +234,14 @@ export class Walkers extends Crowd {
     for (const k of ['x', 'y', 'z']) cam[k] += (hero[k] + (gaze ? (gaze[k] - hero[k]) * 0.6 : 0) - cam[k]) * ease(gaze ? 2.4 : k === 'y' ? 5 : 11);
     if (gaze) cam.yaw = wrap(cam.yaw + wrap(gaze.h + Math.PI - cam.yaw) * ease(2.2));
     else if (game.over) cam.yaw = wrap(cam.yaw + dt * 0.55); // la partie finie, on fait le tour de la bande
+    else if (this.calm) cam.yaw = wrap(cam.yaw + dt * 0.09 * this.calm); // on ne fait plus rien : elle fait le tour, sans se presser
     // Elle tourne d'elle-même quand on marche de côté, sans jamais faire demi-tour d'un coup.
     else if (game.wait <= 0 && !cam.held) {
       const off = wrap(hero.h - cam.yaw);
       cam.yaw = wrap(cam.yaw + Math.sin(off) * dt * 1.5 * clamp(hero.v / 4, 0, 1));
     }
     const tall = w.h > w.w;
-    const far = game.wait > 0 ? 3.6 : (gaze?.back ?? BACK) * (tall ? 1.12 : 1);
+    const far = game.wait > 0 ? 3.6 : (gaze?.back ?? BACK * (1 + 0.55 * this.calm)) * (tall ? 1.12 : 1);
     const eye = (pitch, back, yaw = cam.yaw) => ({ x: cam.x - Math.cos(yaw) * Math.cos(pitch) * back, z: cam.z - Math.sin(yaw) * Math.cos(pitch) * back, y: cam.y + 0.9 + Math.sin(pitch) * back });
     // Jusqu'où l'on peut reculer sans qu'un mur passe devant nous.
     const room = (pitch, yaw) => {
@@ -250,7 +252,7 @@ export class Walkers extends Crowd {
     let [pitch, back] = [LOW, room(LOW)];
     if (back < far) {
       // Un mur : on passe du côté dégagé s'il y en a un, sinon on prend de la hauteur, sinon on se rapproche.
-      if (!cam.held && !game.over && !gaze) for (const side of [-0.5, 0.5]) if (room(LOW, cam.yaw + side) === far) {
+      if (!cam.held && !game.over && !gaze && !this.calm) for (const side of [-0.5, 0.5]) if (room(LOW, cam.yaw + side) === far) {
         cam.yaw = wrap(cam.yaw + side * 2.6 * dt);
         break;
       }

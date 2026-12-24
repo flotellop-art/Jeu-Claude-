@@ -6,7 +6,7 @@ import { makeRng } from './rng.js';
 import { dayName } from './share.js';
 import { plural, typo } from './text.js';
 
-export const POSTER = { w: 1080, h: 1350 };
+const POSTER = { w: 1080, h: 1350 };
 const CREAM = '#fff3d9';
 const LAMP = '#ffd58a';
 const TITLE = 'Limelight, serif';

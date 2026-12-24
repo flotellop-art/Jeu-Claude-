@@ -19,7 +19,7 @@ export const FORMS = ['En sieste', 'En forme', 'En feu'];
 const NICKS = ['Capitaine', 'Moussaillon', 'La Vigie', 'Le Bosco', 'Matelot', 'Le Cuistot'];
 
 export const nickFor = (players) => NICKS.find((n) => !players.some((p) => p.name === n)) ?? `Gardien ${players.length + 1}`;
-export const coatFor = (players) => COATS.findIndex((c, i) => !players.some((p) => p.coat === i));
+const coatFor = (players) => COATS.findIndex((c, i) => !players.some((p) => p.coat === i));
 export const cleanName = (text) => String(text ?? '').replace(/[\u0000-\u001f<>&"]/g, '').replace(/\s+/g, ' ').trimStart().slice(0, NAME_MAX);
 
 // Les gardiens de la dernière soirée, ou deux nouveaux.

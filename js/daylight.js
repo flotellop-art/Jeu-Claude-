@@ -5,7 +5,7 @@ const smooth = (k) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3
 
 const shift = (date) => -date.getTimezoneOffset() / 60;
 // L'heure d'hiver, puis l'écart entre midi à la montre et midi au soleil : près d'une heure en France.
-export function noonAt(date) {
+function noonAt(date) {
   const y = date.getFullYear();
   const winter = Math.min(shift(new Date(y, 0, 1)), shift(new Date(y, 6, 1)));
   return (winter === 1 ? 12.85 : 12.1) + (shift(date) > winter ? 1 : 0);

@@ -5,7 +5,7 @@ import { talePlan } from './epilogue.js';
 import { SHOAL, fishOf, fishesOf, pointsOf } from './fishbook.js';
 
 export const TIDE = 100; // secondes de pêche
-export const NET_R = 10;
+const NET_R = 10;
 export const RISE = 0.42; // secondes entre le bouton et la prise
 export const HIGH = 1.15; // le filet se vide dans la barque
 export const SINK = 0.85; // et redescend

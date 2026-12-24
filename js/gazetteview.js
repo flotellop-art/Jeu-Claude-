@@ -3,7 +3,7 @@ import { edition } from './gazette.js';
 import { dayName } from './share.js';
 import { typo } from './text.js';
 
-export const PAGE = { w: 1080, h: 1920, edge: 56 };
+const PAGE = { w: 1080, h: 1920, edge: 56 };
 export const PLATE = [570, 560]; // la photo de la une
 const PAPER = '#efe4c8';
 const INK = '#2a2119';

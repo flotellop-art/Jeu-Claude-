@@ -5,7 +5,7 @@ import { MONSTERS } from './monsters.js';
 export const ECHO_WAIT = 3; // secondes entre un pouvoir et son écho
 export const TOW_SPEED = 7.2;
 export const LAMP_R = 13; // portée des petits phares
-export const BURST_R = 13;
+const BURST_R = 13;
 const TUG_SPEED = 13;
 const QUAY = { x: 13, y: 15.5 };
 

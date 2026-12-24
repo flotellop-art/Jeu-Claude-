@@ -20,6 +20,7 @@ import { writeCard } from './cardplay.js';
 const ALL = Object.keys(KEEPERS);
 const OUT = [...ALL, 'chat'];
 const AWAKE = ['corbin', 'chat']; // la nuit, les autres dorment
+const CALM = 14; // secondes sans bouger avant que l'écran s'efface devant la vue
 
 export function makeFolk(app) {
   let on = null; // la promenade : { folk, walkers, legs, nap, card, lost, ting, thanked }
@@ -74,7 +75,7 @@ export function makeFolk(app) {
     const folk = people(world.seaId, { you, ids: ALL.filter((id) => id !== you), done: sings ? null : saved().perdus[world.seaId] ?? 0 });
     for (const o of folk.hiders) o.said = told[o.id] ?? 0;
     const walkers = new Walkers(world, folk);
-    on = { folk, walkers, nap: world.nap, card: false, lost: null, ting: 2, thanked: 0, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)) };
+    on = { folk, walkers, nap: world.nap, card: false, lost: null, ting: 2, thanked: 0, still: 0, legs: new Legs(walkers.cam, (at, to) => ui.stick(at, to)) };
     world.nap = '';
     if (!sings) snow.begin(folk);
     walkers.more = (dt) => {
@@ -167,6 +168,21 @@ export function makeFolk(app) {
     }
   }
 
+  // On ne touche plus à rien : la caméra recule et fait le tour, et les boutons s'effacent. Au premier pas, tout revient.
+  function dream(dt) {
+    const { folk, walkers } = on;
+    const { calm } = walkers;
+    on.still = folk.hero.v > 0.05 || folk.group || walkers.cam.held || choir.carol || app.ui.paper() ? 0 : on.still + dt;
+    // On laisse finir qui parle ; ensuite, plus personne ne vient nous parler.
+    if (on.still < CALM) walkers.calm = 0;
+    else if (calm || !(folk.talker || on.card)) {
+      walkers.calm = Math.min(1, calm + dt / 5);
+      folk.hush = Math.max(folk.hush, 0.5);
+    }
+    if (!!calm === !!walkers.calm) return;
+    app.ui.screen.classList.toggle('songeur', !calm);
+    if (!calm) app.ui.hint('');
+  }
   // La photo de groupe : on compte, on ne bouge plus, et cela fait une carte postale.
   function pose(dt) {
     const { folk, walkers } = on;
@@ -257,6 +273,7 @@ export function makeFolk(app) {
         for (const o of folk.hiders) walkers.hop(o.id, 0.8);
       }
       pose(dt);
+      dream(dt);
       trail(dt);
       if (on.card && !folk.hush) {
         on.card = false;
@@ -269,6 +286,7 @@ export function makeFolk(app) {
     },
     grab(e) {
       if (!on) return false;
+      on.still = 0;
       on.legs.grab(e);
       return true;
     },
@@ -284,6 +302,7 @@ export function makeFolk(app) {
     },
     key(e, down = true) {
       if (!on) return false;
+      on.still = 0;
       if (e.code !== 'Space') return on.legs.key(e, down);
       if (!down) return false;
       e.preventDefault();
